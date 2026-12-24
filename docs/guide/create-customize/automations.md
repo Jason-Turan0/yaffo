@@ -10,15 +10,17 @@ Open **Library** → **Automations**.
 
 <div class="annotated-screenshot" markdown="1">
 
-![The Automations page with the system and custom list, and a selected automation's details and run history](assets/automations/automations-list.webp)
+![The Automations page with the system, custom, and service entries in the sidebar, and a selected automation's details and run history](assets/automations/automations-list.webp)
 
-<div class="screenshot-annotation" data-x="18.6" data-y="29.3" data-region="2.8 26.8 17.4 65.8" markdown="1">
+<div class="screenshot-annotation" data-x="18.6" data-y="29.3" data-region="2.8 26.8 17.4 73.2" markdown="1">
 
 ### Automation List
 
 The sidebar groups automations under **System**, **Syncs**, and **Custom**.
-Custom photo services appear under **Services** after you add one. An **ON**
-badge marks enabled ones. Select an automation to see its setup and run history.
+Custom photo services appear under **Services** after you add one and are
+marked **Draft** until you publish them; selecting one opens its builder. An
+**ON** badge marks enabled automations. Select an automation to see its
+setup and run history. [Read about photo services](#add-a-photo-service).
 
 </div>
 
