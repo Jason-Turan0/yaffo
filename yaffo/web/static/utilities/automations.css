@@ -70,6 +70,42 @@
     max-width: 560px;
 }
 
+.config-field-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 5px;
+}
+
+.automation-configure-form .config-field-label label {
+    margin-bottom: 0;
+}
+
+.automation-configure-form .help-tip[data-icon]::before {
+    display: block;
+}
+
+@media (hover: none), (pointer: coarse) {
+    .automation-configure-form .help-tip {
+        min-width: 44px;
+    }
+
+    .automation-configure-form .help-tip[data-tooltip]:focus::after,
+    .automation-configure-form .help-tip[data-tooltip]:active::after {
+        opacity: 1;
+    }
+}
+
+.config-preview p {
+    margin: 8px 0 0;
+}
+
+.config-preview-summary {
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--color-text);
+}
+
 .automation-runs-title {
     margin: 0 0 12px;
     font-size: var(--font-size-lg);

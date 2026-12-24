@@ -279,9 +279,25 @@
       "chat": {
         "cancelMessage": "Discard this generation and keep the current automation?"
       },
+      "configPreview": {
+        "failed": "Couldn't load the preview for this setting.",
+        "loading": "Loading the preview…"
+      },
       "delete": {
         "message": "Delete \"{{name}}\"?\nThis cannot be undone.",
         "title": "Delete Automation"
+      },
+      "matchPreview": {
+        "breakdown": "If Yaffo re-sorted your assigned faces at this setting:",
+        "empty": "Assign some faces to people to preview this setting.",
+        "mistakes_one": "{{formattedCount}} possible mistake",
+        "mistakes_other": "{{formattedCount}} possible mistakes",
+        "noMatch": "Left for you, no close match: {{percent}}",
+        "otherPerson_one": "Different person: {{formattedCount}} face",
+        "otherPerson_other": "Different person: {{formattedCount}} faces",
+        "samePerson": "Same person as now: {{percent}}",
+        "summary": "{{assigned}} assigned automatically · {{left}} left for you · {{mistakes}}",
+        "unclear": "Left for you, more than one possible person: {{percent}}"
       },
       "run": {
         "noTriggers": "This automation has no triggers — add one under Edit triggers before running it.",

@@ -45,6 +45,7 @@ from yaffo.lib.distance_units import (
     supported_distance_unit_options,
 )
 from yaffo.lib.site_agents import llm_config
+from yaffo.web.helpers.config_previews import CONFIG_PREVIEWS
 from yaffo.web.routes.utilities.common import automations_sidebar_context
 from yaffo.web.routes.utilities.run_history import RunView, run_views
 from yaffo.lib.db.repositories import service_builder_repository as services
@@ -147,6 +148,8 @@ def init_automations_routes(app: Flask):
             field = {
                 "key": f.key, "label": str(f.label),
                 "help": str(f.help) if f.help is not None else None,
+                "helper": str(f.helper) if f.helper is not None else None,
+                "preview": f.preview,
                 "min": f.min, "max": f.max, "step": f.step, "type": f.type,
                 "required": f.required,
                 "value": config_value(automation, f),
@@ -380,7 +383,7 @@ def init_automations_routes(app: Flask):
                     )
                 config[field.unit_key] = unit
                 config[f"{field.key}_kilometers"] = distance_to_kilometers(value, unit)
-            elif field.type in ("float", "int"):
+            elif field.type in ("float", "int", "slider"):
                 try:
                     value = float(raw) if field.type == "float" else int(raw)
                 except ValueError:
@@ -512,6 +515,16 @@ def init_automations_routes(app: Flask):
             slug=slug,
             media_count=len(context.media_item_ids) if context else None,
         ))), 202
+
+    @app.route("/utilities/automations/<slug>/config/<key>/preview", methods=["GET"])
+    def automations_config_preview(slug: str, key: str):
+        """What a setting's possible values would do (see ConfigField.preview)."""
+        automation = repo.get_by_slug(db.session, slug)
+        fields = config_fields_for(automation) if automation is not None else []
+        preview = next((field.preview for field in fields if field.key == key), None)
+        if preview is None:
+            abort(404)
+        return jsonify(asdict(CONFIG_PREVIEWS[preview](db.session)))
 
     @app.route("/utilities/automations/validate-cron", methods=["GET"])
     def automations_validate_cron():

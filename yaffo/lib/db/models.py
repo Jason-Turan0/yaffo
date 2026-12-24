@@ -363,8 +363,9 @@ AUTOMATION_HANDLER_CLASSIFY_LABELS = "classify_labels"
 # UI similarity scale as the face screens (0 = least similar, 100 = most similar;
 # overridable via Automation.config["threshold"]). The task scales it to a cosine
 # cutoff on the face model's fixed similarity band (similarity.SIMILARITY_BANDS):
-# 80 = cosine 0.66 for buffalo_l, above where family look-alikes score (0.45-0.55).
-AUTO_ASSIGN_FACES_DEFAULT_THRESHOLD = 80
+# 45 = cosine 0.415 for buffalo_l. Look-alikes can score that high, but rarely while
+# also being clearly ahead of everyone else (faces/match_rule.py).
+AUTO_ASSIGN_FACES_DEFAULT_THRESHOLD = 45
 
 # Default window (minutes) within which the geotag-from-neighbors automation borrows
 # a GPS-tagged photo's coordinates (overridable via config["max_minutes"]).

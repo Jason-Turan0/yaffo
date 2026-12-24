@@ -1,4 +1,5 @@
 import json
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from datetime import date
 
@@ -234,6 +235,23 @@ def get_people_with_embeddings(session: Session, limit: int | None = None) -> li
     calculations have something to compare against (and don't max() over empty)."""
     query = session.query(Person).filter(Person.stage_embeddings.any())
     return (query.limit(limit) if limit is not None else query).all()
+
+
+_EMBEDDING_BATCH = 5000
+
+
+def assigned_embedding_batches(session: Session) -> Iterator[Sequence[tuple[int, bytes]]]:
+    """(person id, embedding) for every face assigned to a person faces can be matched
+    to (see get_people_with_embeddings), in batches so a large library's embeddings are
+    never all in memory."""
+    rows = session.execute(
+        select(PersonFace.person_id, Face.embedding)
+        .join(Face, Face.id == PersonFace.face_id)
+        .where(PersonFace.person_id.in_(select(PersonEmbedding.person_id)), Face.embedding.isnot(None))
+        .execution_options(yield_per=_EMBEDDING_BATCH)
+    )
+    for batch in rows.partitions():
+        yield [(row.person_id, row.embedding) for row in batch]
 
 
 def link_face_to_person(session: Session, person_id: int, face_id: int) -> bool:

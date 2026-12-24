@@ -1,7 +1,7 @@
 {# The user's Test of a service draft (sync_services.sync_service_test): what each hook
    returned and every web call, with whether it went out. Styled like the panel it sits
    in: section headings with info hovers, the web calls as the Access tab's rows. #}
-{% macro help_tip(text) %}<button type="button" class="help-tip" data-icon="info" aria-label="{{ text }}" data-tooltip="{{ text }}"></button>{% endmacro %}
+{% from "components/help_tip.html" import help_tip %}
 {% macro heading(title, help=none) %}
     <div class="service-heading">
         <h3 class="automation-section-title">{{ title }}</h3>

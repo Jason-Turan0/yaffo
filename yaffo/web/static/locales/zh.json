@@ -279,9 +279,25 @@
       "chat": {
         "cancelMessage": "放弃这一代并保留当前的自动化？"
       },
+      "configPreview": {
+        "failed": "无法加载此设置的预览。",
+        "loading": "正在加载预览…"
+      },
       "delete": {
         "message": "删除 ”{{name}}“？\n此操作无法撤消。",
         "title": "删除自动化"
+      },
+      "matchPreview": {
+        "breakdown": "如果 Yaffo 按此设置重新分配你已分配的人脸：",
+        "empty": "请先将一些人脸分配给人物，以预览此设置。",
+        "mistakes_one": "{{formattedCount}} 个可能的错误",
+        "mistakes_other": "{{formattedCount}} 个可能的错误",
+        "noMatch": "留给你处理，没有足够接近的匹配：{{percent}}",
+        "otherPerson_one": "不同的人：{{formattedCount}} 张人脸",
+        "otherPerson_other": "不同的人：{{formattedCount}} 张人脸",
+        "samePerson": "与现在相同的人：{{percent}}",
+        "summary": "自动分配 {{assigned}} · 留给你处理 {{left}} · {{mistakes}}",
+        "unclear": "留给你处理，可能是多个人：{{percent}}"
       },
       "run": {
         "noTriggers": "此自动化没有触发器 - 在运行之前在“编辑触发器”下添加一个触发器。",

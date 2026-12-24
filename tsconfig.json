@@ -23,6 +23,7 @@
     "yaffo/web/static/components/modal.js",
     "yaffo/web/static/components/overlay.js",
     "yaffo/web/static/components/percentage_slider.js",
+    "yaffo/web/static/components/slider.js",
     "yaffo/web/static/faces/index.js",
     "yaffo/web/static/filters/filter_config.js",
     "yaffo/web/static/filters/location-autocomplete.js",

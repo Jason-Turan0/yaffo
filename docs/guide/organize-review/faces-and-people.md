@@ -170,14 +170,18 @@ that face assignment.
 ## Automatic Assignment
 
 The built-in **Auto-assign faces** automation runs when a photo is indexed. It
-compares each detected face with your known people and assigns a face when one
-person clears the configured match threshold.
+compares each detected face with your known people and assigns it when the best
+match passes the **Match threshold** and is clearly ahead of anyone else.
 
-By default, a face that strongly matches more than one person stays unassigned
+By default, a face that looks almost equally like two people stays unassigned
 for you to review. You can instead enable **Assign when multiple people match**
-to choose the highest-scoring match. A higher threshold makes fewer, more
-confident assignments.
+to always use the best match. A higher threshold makes fewer, more confident
+assignments.
 
 Open **Library** → **Automations** → **Auto-assign faces** to enable or disable
-the automation and change those settings. Review automatic results periodically,
+the automation and change those settings under **Configuration**. As you move the
+slider, Yaffo shows what that setting would do with the faces you've already
+assigned: how many it would assign, how many it would leave for you, and how many
+would go to someone other than their current person. Hover over the info icon, or
+tap it on a phone, for the full breakdown. Review automatic results periodically,
 especially while each person has only a few examples.

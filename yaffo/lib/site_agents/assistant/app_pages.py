@@ -69,7 +69,7 @@ NOT_PAGES: frozenset[str] = frozenset({
     # The remote gallery needs a scope (a shared folder or album) from the device page.
     "sharing_device_files",
     "themes_status", "theme_css", "theme_preview_css", "theme_tokens_css",
-    "automations_status", "automations_runs", "automations_validate_cron",
+    "automations_status", "automations_runs", "automations_validate_cron", "automations_config_preview",
     # A sync's Items fragment, and its filter screen (needs a sync to send to).
     "sync_items", "sync_filter", "sync_peer_filter", "sync_choices",
     # The service builder, and its chat status poll (need a service to build).

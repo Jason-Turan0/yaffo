@@ -369,6 +369,7 @@ def seed_system_automations(db) -> None:
         AUTOMATION_HANDLER_GEOTAG_FROM_NEIGHBORS,
         AUTOMATION_HANDLER_CLASSIFY_LABELS,
         AUTOMATION_HANDLER_DUPLICATE_SCAN,
+        AUTO_ASSIGN_FACES_DEFAULT_THRESHOLD,
         GEOTAG_FROM_NEIGHBORS_DEFAULT_MINUTES,
         CLASSIFY_LABELS_DEFAULT_THRESHOLD,
         CLASSIFY_LABELS_DEFAULT_MAX,
@@ -383,10 +384,8 @@ def seed_system_automations(db) -> None:
     system_automations = [
         (AUTOMATION_HANDLER_FILE_SYNC, True, None,
          [("schedule", "0 * * * *", None)]),
-        # The INIT migration seeds threshold 50 (the code-side fallback
-        # AUTO_ASSIGN_FACES_DEFAULT_THRESHOLD is 80) — mirror the migration.
         (AUTOMATION_HANDLER_AUTO_ASSIGN_FACES, True,
-         {"threshold": 50},
+         {"threshold": AUTO_ASSIGN_FACES_DEFAULT_THRESHOLD},
          [("event", None, EVENT_MEDIA_INDEXED)]),
         (AUTOMATION_HANDLER_EXPORT_PHOTO_TAG, True,
          {"export_location_tag_enabled": True, "export_people_tag_enabled": True},

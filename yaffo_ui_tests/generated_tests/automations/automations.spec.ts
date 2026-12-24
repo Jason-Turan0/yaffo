@@ -343,6 +343,20 @@ test.describe('Automations', () => {
       await expect(panel).toContainText('Match threshold');
       await expect(panel.locator('#config-threshold')).toBeVisible();
       await expect(panel.locator('#config-assign_multiple_matches')).toBeAttached();
+
+      // The preview follows the threshold as it is typed, before anything is saved.
+      const summary = panel.locator('.config-preview-summary');
+      await expect(summary).toContainText('assigned automatically');
+      await panel.locator('#config-threshold').fill('0');
+      const loosest = await summary.innerText();
+      await panel.locator('#config-threshold').fill('100');
+      await expect(summary).not.toHaveText(loosest);
+      await expect(panel.locator('.slider-value')).toHaveText('100');
+
+      // The breakdown is in the slider's help icon.
+      await panel.locator('.slider .help-tip').hover();
+      await expect(page.getByRole('tooltip')).toContainText('Same person as now');
+      await panel.locator('#config-threshold').fill(original);
       await panel.locator('summary').click();
       await expect(panel).not.toHaveAttribute('open', '');
 

@@ -494,11 +494,14 @@ perform this maintenance.
 trigger). On each indexed batch its handler `enqueue_auto_assign_faces` enqueues
 `auto_assign_faces_automation_task(automation_id, media_item_ids)`, which for every
 detected face computes `calculate_face_similarity` against all known people and
-links the face to the **one** person clearing the configured threshold — a face
-with zero or several strong matches is left unassigned. The threshold is the lone
-**configurable** setting: stored in `config["threshold"]`, declared in
-`automation_config.AUTOMATION_CONFIG`, edited via the **Configure** modal on the
-detail page. (Was a Starlark seed example before it was promoted. It also replaced
+links the face to its best match if `lib/faces/match_rule.decide_match` accepts it:
+the score is at/above the configured threshold **and** ahead of the next person by
+`CLEAR_WINNER_MARGIN`. Otherwise the face is left unassigned.
+`config["assign_multiple_matches"]` drops the lead requirement. Both settings are
+declared in `automation_config.AUTOMATION_CONFIG` and edited in the
+**Configuration** panel on the detail page, where the threshold previews its effect
+on the faces already assigned (`web/helpers/match_preview.py`, which applies the
+same `decide_match`). (Was a Starlark seed example before it was promoted. It also replaced
 the old manual "Auto-Assign People" utility page — that page, its route, and its
 `auto_assign_faces` batch task were removed in favour of this automation.)
 
@@ -593,8 +596,12 @@ A system automation can expose runtime-tunable settings without a code change.
 `ConfigField`s keyed by handler, read in two non-diverging places — the route
 (`automations_update_config` validates each field against its `[min, max]` and
 writes `Automation.config`; bounds are the trust boundary) and the running task
-(reads the live value via `config_value`). The detail page renders a **Configure**
-modal (`render_modal`) when the selected automation declares fields. Config is
+(reads the live value via `config_value`). The detail page renders a
+**Configuration** panel when the selected automation declares fields. A field's
+`type` picks its input (`slider` uses `components/slider.html`), `helper` puts text
+behind an info icon, and `preview` names a live preview of the value being chosen: a
+builder in `web/helpers/config_previews.py` plus a renderer of the same name in
+`static/utilities/automations.js`. Config is
 runtime state the task reads live (like a schedule), so it's editable on system
 rows even though their code/identity stays route-locked.
 

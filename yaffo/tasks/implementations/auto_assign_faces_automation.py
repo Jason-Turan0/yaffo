@@ -1,8 +1,8 @@
 """System automation `auto_assign_faces`: on a photo_indexed event, assign each
 detected face to a known person it matches at or above the configured threshold.
-By default, a face is left unassigned when several people clear the bar
-(ambiguous), but the automation can be configured to pick the highest-scoring
-match in that case.
+By default, a face is left unassigned unless one person is clearly the best match
+(lib/faces/match_rule), but the automation can be configured to always pick the
+highest-scoring match.
 
 Distinct from tasks.implementations.auto_assign_faces, which is the manual
 'assign every matching face to ONE chosen person' batch job driven from the faces
@@ -17,6 +17,7 @@ from yaffo.lib.automation.automation_runs import RunOutcome, record_run
 from yaffo.lib.automation.progress_reporter import ProgressReporter
 from yaffo.lib.db.models import Automation, AUTOMATION_HANDLER_AUTO_ASSIGN_FACES
 from yaffo.lib.db.repositories import person_repository, media_repository
+from yaffo.lib.faces.match_rule import decide_match
 from yaffo.lib.faces.similarity import calculate_face_similarity, ui_threshold_to_similarity
 from yaffo.lib.task_queue import task_queue
 from yaffo.lib.task_refs import AUTO_ASSIGN_FACES
@@ -44,11 +45,11 @@ def _assign_faces(
     assign_multiple_matches: bool = False,
     on_committed: Callable[[int], None] | None = None,
 ) -> int:
-    """For each face in the given photos, assign it to the single person it matches
-    at/above `threshold`; skip faces with zero matches. Multiple strong matches are
-    skipped unless `assign_multiple_matches` is true, in which case the
-    highest-scoring match is used. Returns how many links were made. People are
-    loaded once for the whole batch.
+    """For each face in the given photos, assign it to the person it matches best, if
+    that match is at/above `threshold` and clearly ahead of anyone else (see
+    decide_match). With `assign_multiple_matches` the best match is used however close
+    the next one is. Returns how many links were made. People are loaded once for the
+    whole batch.
 
     Similarity matching holds no DB lock: matched (person_id, face_id) links are
     buffered and bulk-written every `_FLUSH_SIZE` photos (and once at the end).
@@ -74,16 +75,13 @@ def _assign_faces(
     def media_item_processor(media_item_id: int):
         nonlocal photos_in_buffer
         for face in media_repository.get_faces_for_media_item(session, media_item_id):
-            strong = [
-                (person_id, score)
-                for person_id, score in calculate_face_similarity(face, people).items()
-                if score >= threshold
-            ]
-            if len(strong) == 1:
-                pending.append((strong[0][0], face.id))
-            elif assign_multiple_matches and strong:
-                person_id, _score = max(strong, key=lambda match: match[1])
-                pending.append((person_id, face.id))
+            scores = calculate_face_similarity(face, people)
+            ranked = sorted(scores, key=scores.__getitem__, reverse=True)
+            runner_up = scores[ranked[1]] if len(ranked) > 1 else float("-inf")
+            decision = decide_match(
+                scores[ranked[0]], runner_up, threshold, always_use_best=assign_multiple_matches)
+            if decision.assign:
+                pending.append((ranked[0], face.id))
         photos_in_buffer += 1
         if photos_in_buffer >= _FLUSH_SIZE:
             flush()

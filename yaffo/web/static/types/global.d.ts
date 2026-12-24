@@ -289,6 +289,7 @@ type PhotoOrganizerComponents = {
     multiSelect?: MultiSelectApi;
     searchableSelect?: SearchableSelectApi;
     percentageSlider?: PercentageSliderApi;
+    initSliders?: (i18n: I18nService) => void;
     cronBuilder?: CronBuilderApi;
     createCronBuilder: (deps: CronBuilderDeps) => CronBuilderApi;
     initCronBuilder?: (deps: CronBuilderDeps) => CronBuilderApi;
@@ -617,6 +618,7 @@ type SettingsNamespace = {
 type AutomationsNamespace = {
     initAutomationDelete?: (selectedName: string, i18n: I18nService) => void;
     initAutomationDetails?: () => void;
+    initConfigPreviews?: (i18n: I18nService) => void;
     initAutomationRunNow?: (
         runUrl: string,
         config: AppConfig,

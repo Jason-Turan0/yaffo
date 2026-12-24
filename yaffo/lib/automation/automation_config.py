@@ -43,14 +43,22 @@ class ConfigField:
     """A single runtime setting on a system automation, written to Automation.config.
 
     `type` drives both the input rendered in the Configure modal and the coercion
-    applied on save: 'float'/'int' -> number input, 'string' -> text input,
+    applied on save: 'float'/'int' -> number input, 'slider' -> range input for a
+    whole number (needs min and max), 'string' -> text input,
     'bool' -> checkbox, 'distance' -> numeric input plus mi/km unit selector.
-    min/max/step apply to the numeric types only."""
+    min/max/step apply to the numeric types only.
+
+    `help` is always shown under the input. `helper` is shown when its icon beside the
+    label is hovered, for text most people don't need. `preview` names what shows the
+    effect of the value being chosen: a builder in yaffo/web/helpers/config_previews.py
+    and a renderer of the same name in static/utilities/automations.js."""
     key: str
     label: Any
     type: str
     default: str | float | int | bool
     help: Optional[Any] = None
+    helper: Optional[Any] = None
+    preview: Optional[str] = None
     min: Optional[float] = None
     max: Optional[float] = None
     step: Optional[float] = None
@@ -116,23 +124,25 @@ AUTOMATION_CONFIG: dict[str, list[ConfigField]] = {
         ConfigField(
             key="threshold",
             label=lazy_gettext("Match threshold"),
-            help=lazy_gettext(
-                "Threshold to use when comparing faces (0 = least similar, 100 = most similar) "
-                "Higher is stricter: fewer, more confident assignments."
+            helper=lazy_gettext(
+                "How alike a face must look to someone before Yaffo assigns it "
+                "(0 = least similar, 100 = most similar). Higher is stricter: fewer "
+                "assignments, and fewer mistakes."
             ),
             min=0,
             max=100,
             step=1,
             default=AUTO_ASSIGN_FACES_DEFAULT_THRESHOLD,
-            type='int'
+            type='slider',
+            preview="face_match",
         ),
         ConfigField(
             key="assign_multiple_matches",
             label=lazy_gettext("Assign when multiple people match"),
-            help=lazy_gettext(
-                "When on, a face matching more than one person above the threshold "
-                "is assigned to the highest-scoring match. When off, ambiguous "
-                "faces are left unassigned."
+            helper=lazy_gettext(
+                "When on, a face that looks like more than one person is always "
+                "assigned to the best match. When off, it's assigned only if one "
+                "person is clearly the best match, and otherwise left for you."
             ),
             default=False,
             type='bool',

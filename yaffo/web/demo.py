@@ -34,6 +34,7 @@ DEMO_PUBLIC_READ_ENDPOINTS = frozenset(
         "automations_index",
         "automations_runs",
         "automations_show",
+        "automations_config_preview",
         "automations_status",
         "automations_validate_cron",
         "sync_choices",

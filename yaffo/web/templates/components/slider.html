@@ -1,0 +1,14 @@
+{% from "components/help_tip.html" import help_tip %}
+
+{# A labelled range input that shows its value, with an optional help icon. Needs
+   components/slider.css, and components/slider.js to keep the value current. #}
+{% macro slider(id, name, label, value, min=0, max=100, step=1, helper=none) %}
+<div class="slider">
+    <div class="slider-head">
+        <label for="{{ id }}">{{ label }}</label>
+        {% if helper %}{{ help_tip(helper) }}{% endif %}
+        <output class="slider-value" for="{{ id }}">{{ value | format_decimal }}</output>
+    </div>
+    <input type="range" id="{{ id }}" name="{{ name }}" min="{{ min }}" max="{{ max }}" step="{{ step }}" value="{{ value }}">
+</div>
+{% endmacro %}

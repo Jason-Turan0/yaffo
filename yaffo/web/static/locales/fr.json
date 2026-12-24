@@ -279,9 +279,25 @@
       "chat": {
         "cancelMessage": "Abandonner cette génération et conserver l'automatisation actuelle ?"
       },
+      "configPreview": {
+        "failed": "Impossible de charger l'aperçu de ce réglage.",
+        "loading": "Chargement de l'aperçu…"
+      },
       "delete": {
         "message": "Supprimer \"{{name}}\" ?\nCela ne peut pas être annulé.",
         "title": "Supprimer l'automatisation"
+      },
+      "matchPreview": {
+        "breakdown": "Si Yaffo reclassait vos visages attribués avec ce réglage :",
+        "empty": "Attribuez quelques visages à des personnes pour prévisualiser ce réglage.",
+        "mistakes_one": "{{formattedCount}} erreur possible",
+        "mistakes_other": "{{formattedCount}} erreurs possibles",
+        "noMatch": "À vous de décider, aucune correspondance suffisante : {{percent}}",
+        "otherPerson_one": "Autre personne : {{formattedCount}} visage",
+        "otherPerson_other": "Autre personne : {{formattedCount}} visages",
+        "samePerson": "Même personne qu'actuellement : {{percent}}",
+        "summary": "{{assigned}} attribués automatiquement · {{left}} à vous de décider · {{mistakes}}",
+        "unclear": "À vous de décider, plusieurs personnes possibles : {{percent}}"
       },
       "run": {
         "noTriggers": "Cette automatisation n'a pas de déclencheurs : ajoutez-en un sous Modifier les déclencheurs avant de l'exécuter.",

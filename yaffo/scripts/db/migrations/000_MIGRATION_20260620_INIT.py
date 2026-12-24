@@ -9,7 +9,11 @@ import importlib.util
 import sqlite3
 from pathlib import Path
 
-from yaffo.lib.db.models import CLASSIFY_LABELS_DEFAULT_THRESHOLD, CLASSIFY_LABELS_DEFAULT_MAX
+from yaffo.lib.db.models import (
+    AUTO_ASSIGN_FACES_DEFAULT_THRESHOLD,
+    CLASSIFY_LABELS_DEFAULT_MAX,
+    CLASSIFY_LABELS_DEFAULT_THRESHOLD,
+)
 
 # Starter vocabulary for the classify-labels automation — common subjects, scenes,
 # activities, and events in personal photos. Seeded as `is_default` rows; users
@@ -298,11 +302,11 @@ def migrate(conn: sqlite3.Connection) -> None:
 
     # Seed the built-in auto-assign-faces automation (enabled) + its photo_indexed
     # event trigger. config holds the tunable match threshold (see automation_config).
-    cursor.execute("""
+    cursor.execute(f"""
         INSERT OR IGNORE INTO automations (slug, name, description, is_system, enabled, handler, status, config)
         VALUES ('auto_assign_faces', 'Auto-assign faces',
-                'When a photo is indexed, assign each detected face to the one person it matches above the threshold — a face matching several people is left unassigned.',
-                1, 1, 'auto_assign_faces', 'READY', '{"threshold": 50}')
+                'When a photo is indexed, assign each detected face to the one person it clearly matches above the threshold.',
+                1, 1, 'auto_assign_faces', 'READY', '{{"threshold": {AUTO_ASSIGN_FACES_DEFAULT_THRESHOLD}}}')
     """)
     cursor.execute("""
         INSERT INTO automation_triggers (automation_id, trigger_type, enabled, event_type)

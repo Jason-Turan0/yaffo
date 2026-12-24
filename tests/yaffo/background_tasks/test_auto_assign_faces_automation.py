@@ -1,4 +1,4 @@
-"""Unit tests for the auto-assign-faces *system* automation: the unique-strong-match
+"""Unit tests for the auto-assign-faces *system* automation: the clear-winner
 logic in _assign_faces and the handler's enqueue/no-op behaviour. The face-similarity
 math and repositories are stubbed so the test stays fast and DB-free; what's under
 test is the threshold + ambiguity policy and the handler wiring.
@@ -75,6 +75,22 @@ def test_ambiguous_match_can_assign_highest_score(monkeypatch, progress_reporter
     ) == 1
     assert linked == [(8, 10)]
     assert progress_reporter.run_with_progress_calls == [[1]]
+
+
+def test_clear_winner_is_assigned_when_someone_else_also_passes(monkeypatch, progress_reporter):
+    face = SimpleNamespace(id=10)
+    linked = _patch(
+        monkeypatch, faces_by_photo={1: [face]}, scores_by_face={10: {7: 0.45, 8: 0.70, 9: 0.40}},
+    )
+    assert mod._assign_faces(None, progress_reporter, media_item_ids=[1], threshold=0.38) == 1
+    assert linked == [(8, 10)]
+
+
+def test_near_tie_is_skipped_when_only_one_passes(monkeypatch, progress_reporter):
+    face = SimpleNamespace(id=10)
+    linked = _patch(monkeypatch, faces_by_photo={1: [face]}, scores_by_face={10: {7: 0.51, 8: 0.49}})
+    assert mod._assign_faces(None, progress_reporter, media_item_ids=[1], threshold=0.50) == 0
+    assert linked == []
 
 
 def test_no_match_above_threshold_is_skipped(monkeypatch, progress_reporter):
