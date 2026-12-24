@@ -3,15 +3,15 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from yaffo.db.models import Job, MediaItem, JOB_STATUS_CANCELLED, JOB_STATUS_RUNNING
-from yaffo.db.repositories.job_repository import is_job_cancelled, mark_job_stopped, refresh_estimated_completion
-from yaffo.logging_config import get_logger
+from yaffo.lib.db.models import Job, MediaItem, JOB_STATUS_CANCELLED, JOB_STATUS_RUNNING
+from yaffo.lib.db.repositories.job_repository import is_job_cancelled, mark_job_stopped, refresh_estimated_completion
+from yaffo.lib.logging_config import get_logger
 from yaffo.tasks.job_completion import finalize_job
-from yaffo.job_codes import OUTCOME_REGENERATED, load_job_data
-from yaffo.indexing.thumbnail_repair import missing_files_per_item, repair_item_thumbnails
-from yaffo.clock import utcnow
-from yaffo.task_queue import task_queue
-from yaffo.task_refs import REGENERATE_THUMBNAILS
+from yaffo.lib.job_codes import OUTCOME_REGENERATED, load_job_data
+from yaffo.lib.indexing.thumbnail_repair import missing_files_per_item, repair_item_thumbnails
+from yaffo.lib.clock import utcnow
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import REGENERATE_THUMBNAILS
 from yaffo.taskq import TaskContext
 
 logger = get_logger(__name__, 'background_tasks')

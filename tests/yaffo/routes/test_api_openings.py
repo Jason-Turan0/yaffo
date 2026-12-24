@@ -2,8 +2,8 @@
 Used by the media page's Open File / Open Folder and the assistant's open links."""
 import pytest
 
-from yaffo.db import db
-from yaffo.db.models import MediaItem
+from yaffo.lib.db import db
+from yaffo.lib.db.models import MediaItem
 
 pytestmark = pytest.mark.unit
 
@@ -22,7 +22,7 @@ def media_root(tmp_path, monkeypatch):
     root = tmp_path / "Photos"
     (root / "2019").mkdir(parents=True)
     (root / "2019" / "a.jpg").write_bytes(b"x")
-    monkeypatch.setattr("yaffo.site_agents.assistant.file_targets.get_media_dir_entries",
+    monkeypatch.setattr("yaffo.lib.site_agents.assistant.file_targets.get_media_dir_entries",
                         lambda session: [SimpleNamespace(id="m1", path=root)])
     return root
 
@@ -64,7 +64,7 @@ def test_opening_reports_when_the_os_cannot_open(client, media_root, monkeypatch
 
 def test_opening_needs_no_assistant(client, opened, media_root, monkeypatch):
     """The media page opens files whether or not the assistant is turned on."""
-    monkeypatch.setattr("yaffo.site_agents.assistant.settings.is_enabled", lambda session=None: False)
+    monkeypatch.setattr("yaffo.lib.site_agents.assistant.settings.is_enabled", lambda session=None: False)
     photo = media_root / "2019" / "a.jpg"
     item = MediaItem(full_file_path=str(photo))
     db.session.add(item)

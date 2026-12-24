@@ -10,7 +10,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, scoped_session, sessionmaker
 
-from yaffo.automation.progress_reporter import ProgressReporter
+from yaffo.lib.automation.progress_reporter import ProgressReporter
 from yaffo.tasks.implementations import (
     assign_location_name_automation as naming,
     auto_assign_faces_automation as faces,
@@ -19,13 +19,13 @@ from yaffo.tasks.implementations import (
     export_photo_tag as export,
     geotag_from_neighbors_automation as geotag,
 )
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     Automation, ClassificationLabel, Face, Job, MediaItem, MediaLabel, Person, PersonFace,
     FACE_STATUS_ASSIGNED, FACE_STATUS_UNASSIGNED, JOB_STATUS_COMPLETED, JOB_STATUS_FAILED,
 )
 from yaffo.taskq import TaskContext
-from yaffo.automation import automation_runs
+from yaffo.lib.automation import automation_runs
 
 pytestmark = pytest.mark.unit
 RunFixture = tuple[scoped_session[Session], list[float]]

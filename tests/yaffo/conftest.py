@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 
 import pytest
 
-from yaffo.task_queue import task_queue
+from yaffo.lib.task_queue import task_queue
 from yaffo.taskq import Pipeline, Signature
 from yaffo.taskq.core import Result
 from yaffo.taskq.signatures import iter_signatures

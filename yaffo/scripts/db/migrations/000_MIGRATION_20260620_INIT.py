@@ -9,7 +9,7 @@ import importlib.util
 import sqlite3
 from pathlib import Path
 
-from yaffo.db.models import CLASSIFY_LABELS_DEFAULT_THRESHOLD, CLASSIFY_LABELS_DEFAULT_MAX
+from yaffo.lib.db.models import CLASSIFY_LABELS_DEFAULT_THRESHOLD, CLASSIFY_LABELS_DEFAULT_MAX
 
 # Starter vocabulary for the classify-labels automation — common subjects, scenes,
 # activities, and events in personal photos. Seeded as `is_default` rows; users

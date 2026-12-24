@@ -5,7 +5,7 @@ By default this increments the patch version in the committed `VERSION` file
 `yaffo/_build_info.py` with the resulting version, a UTC build timestamp, the
 short git sha, and the Google OAuth desktop-client secret from
 `YAFFO_OAUTH_GOOGLE_CLIENT_SECRET` (kept out of the repository; see
-yaffo/sync/oauth_clients.py). The release workflow can choose the bump part or set an exact
+yaffo/lib/sync/oauth_clients.py). The release workflow can choose the bump part or set an exact
 version, then `build_dmg.sh` can stamp that same version without bumping again.
 """
 from __future__ import annotations

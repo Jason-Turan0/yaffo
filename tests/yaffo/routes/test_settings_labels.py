@@ -5,15 +5,15 @@ import json
 
 import pytest
 
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     Automation,
     ClassificationLabel,
     MediaItem,
     MediaLabel,
     MEDIA_STATUS_INDEXED,
 )
-from yaffo.task_refs import CLASSIFY_LABELS
+from yaffo.lib.task_refs import CLASSIFY_LABELS
 
 pytestmark = pytest.mark.unit
 

@@ -3,10 +3,10 @@ from tqdm import tqdm
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy import create_engine
 
-from yaffo.common import DB_PATH
+from yaffo.lib.common import DB_PATH
 from yaffo.web.routes.utilities.common import get_media_dirs
-from yaffo.indexing.index_photos import get_photo_files, index_photos_batch
-from yaffo.db.models import MediaItem
+from yaffo.lib.indexing.index_photos import get_photo_files, index_photos_batch
+from yaffo.lib.db.models import MediaItem
 
 
 def index_photos():

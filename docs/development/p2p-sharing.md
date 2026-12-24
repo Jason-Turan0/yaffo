@@ -337,7 +337,7 @@ to authorize them.
 ## Data model
 
 Committed numbered migrations under `yaffo/scripts/db/migrations/`, mirrored in
-`yaffo/db/models.py`: **006** creates `known_devices` + `share_grants`; **007**
+`yaffo/lib/db/models.py`: **006** creates `known_devices` + `share_grants`; **007**
 creates `albums` + `album_items` and adds `share_grants.album_id`.
 
 ### `known_devices` — one row per paired peer

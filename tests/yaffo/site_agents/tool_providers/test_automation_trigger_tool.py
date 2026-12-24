@@ -1,5 +1,5 @@
 """Unit tests for the add_automation_trigger tool
-(yaffo/site_agents/automation/tool_providers/automation_trigger_tool.py).
+(yaffo/lib/site_agents/automation/tool_providers/automation_trigger_tool.py).
 
 The tool lets the automation-builder agent decide when its automation runs. These
 exercise it against a throwaway database: adding schedule + event triggers, the
@@ -10,8 +10,8 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     Automation,
     AutomationTrigger,
     EVENT_MEDIA_INDEXED,
@@ -19,7 +19,7 @@ from yaffo.db.models import (
     TRIGGER_TYPE_EVENT,
     TRIGGER_TYPE_SCHEDULE,
 )
-from yaffo.site_agents.automation.tool_providers.automation_trigger_tool import (
+from yaffo.lib.site_agents.automation.tool_providers.automation_trigger_tool import (
     AutomationTriggerToolProvider,
 )
 

@@ -12,11 +12,11 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from yaffo.db import db
-from yaffo.db.models import ASSISTANT_EVENT_USER, ASSISTANT_STATUS_RUNNING, Job
-from yaffo.db.repositories import assistant_repository
+from yaffo.lib.db import db
+from yaffo.lib.db.models import ASSISTANT_EVENT_USER, ASSISTANT_STATUS_RUNNING, Job
+from yaffo.lib.db.repositories import assistant_repository
 from yaffo.entrypoints import task_host, task_worker
-from yaffo.site_agents.model_clients import providers
+from yaffo.lib.site_agents.model_clients import providers
 from yaffo.taskq.store import Store
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -74,7 +74,7 @@ def test_the_host_process_loads_no_task_modules_and_no_key_code():
     """In a fresh interpreter, because this one has already imported both."""
     code = (
         "import sys, yaffo.entrypoints.task_host\n"
-        "print(*[m for m in sys.modules if m.startswith(('yaffo.tasks.implementations', 'yaffo.site_agents'))"
+        "print(*[m for m in sys.modules if m.startswith(('yaffo.tasks.implementations', 'yaffo.lib.site_agents'))"
         " or m in ('cv2', 'onnxruntime', 'keyring')])"
     )
     result = subprocess.run([sys.executable, "-c", code], cwd=REPO_ROOT, capture_output=True, text=True, check=True)

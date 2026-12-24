@@ -9,13 +9,13 @@ from PIL import Image
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     Album, AlbumItem, ApplicationSettings, MediaItem, SyncAdapter,
     MEDIA_STATUS_INDEXED, SYNC_HANDLER_FOLDER_SOURCE, SYNC_HANDLER_FOLDER_TARGET,
 )
-from yaffo.sync import folder_target, source_run
-from yaffo.sync.run_common import RunContext
+from yaffo.lib.sync import folder_target, source_run
+from yaffo.lib.sync.run_common import RunContext
 
 MEDIA_DIR_ID = "6f1c0000-0000-4000-8000-000000000001"
 EXIF_DATETIME_ORIGINAL = 36867
@@ -155,9 +155,9 @@ def fake_onedrive(monkeypatch):
 def onedrive_sync(session, library, fake_onedrive):
     """A OneDrive source sync, signed in, importing Camera Roll into Imports/OneDrive,
     turned on. Returns a function so tests can adjust the fake first."""
-    from yaffo.db.models import SyncAdapter
-    from yaffo.sync import connections, setup
-    from yaffo.sync.preset_seed import ensure_presets
+    from yaffo.lib.db.models import SyncAdapter
+    from yaffo.lib.sync import connections, setup
+    from yaffo.lib.sync.preset_seed import ensure_presets
 
     def make(folder: str = "CAMROLL", label: str = "Camera Roll"):
         ensure_presets(session)

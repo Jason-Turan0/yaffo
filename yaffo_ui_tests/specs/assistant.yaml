@@ -26,7 +26,7 @@ context:
     path: web/static/assistant/plan_card.js
     description: Change-plan cards — steps worded from server facts, Approve / Decline, count confirmation, the outcome and Undo
   - tag: assistant-plans
-    path: site_agents/assistant/plans.py
+    path: lib/site_agents/assistant/plans.py
     description: Recording, approving (replay of the frozen calls), declining, expiring and undoing change plans
   - tag: job-card-template
     path: web/templates/fragments/job_status_fragment.html

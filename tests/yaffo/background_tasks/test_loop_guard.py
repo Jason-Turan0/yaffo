@@ -14,12 +14,12 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from yaffo.task_queue import task_queue
-from yaffo.automation.events import emit_event, event_chain_scope
-from yaffo.automation.registry import HANDLERS
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.automation.events import emit_event, event_chain_scope
+from yaffo.lib.automation.registry import HANDLERS
 from yaffo.tasks.implementations import dispatch_event as de
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     Automation,
     AutomationTrigger,
     EVENT_MEDIA_LABELED,

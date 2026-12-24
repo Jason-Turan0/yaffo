@@ -9,19 +9,19 @@ them (job_codes.py).
 """
 from sqlalchemy.orm import Session
 
-from yaffo.db.models import Automation, Job, MediaItem, JOB_STATUS_COMPLETED, JOB_STATUS_FAILED
-from yaffo.db.repositories.job_repository import (
+from yaffo.lib.db.models import Automation, Job, MediaItem, JOB_STATUS_COMPLETED, JOB_STATUS_FAILED
+from yaffo.lib.db.repositories.job_repository import (
     is_job_cancelled, open_run_job, refresh_estimated_completion,
 )
-from yaffo.logging_config import get_logger
-from yaffo.sync.engine import run_sync
-from yaffo.sync.run_common import RunContext
-from yaffo.task_queue import task_queue
-from yaffo.task_refs import SYNC_RUN
+from yaffo.lib.logging_config import get_logger
+from yaffo.lib.sync.engine import run_sync
+from yaffo.lib.sync.run_common import RunContext
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import SYNC_RUN
 from yaffo.taskq import TaskContext
-from yaffo.indexing.index_jobs import enqueue_index_jobs, reindex_media_items
-from yaffo.clock import utcnow
-from yaffo import job_codes as codes
+from yaffo.lib.indexing.index_jobs import enqueue_index_jobs, reindex_media_items
+from yaffo.lib.clock import utcnow
+from yaffo.lib import job_codes as codes
 
 logger = get_logger(__name__, 'background_tasks')
 

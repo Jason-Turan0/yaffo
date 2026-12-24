@@ -51,7 +51,7 @@ def raise_mid_run(*, task):
     # Open a run Job keyed by this task's id, then raise outside any handling.
     from sqlalchemy import create_engine
     from sqlalchemy.orm import Session
-    from yaffo.db.repositories.job_repository import open_run_job
+    from yaffo.lib.db.repositories.job_repository import open_run_job
     engine = create_engine("sqlite:///" + os.environ["TASKQ_APP_DB"])
     with Session(engine) as session:
         open_run_job(session, task.id, name="probe_run")
@@ -63,7 +63,7 @@ def crash_mid_run(*, task):
     # the way a native crash in the ML code would.
     from sqlalchemy import create_engine
     from sqlalchemy.orm import Session
-    from yaffo.db.repositories.job_repository import open_run_job
+    from yaffo.lib.db.repositories.job_repository import open_run_job
     engine = create_engine("sqlite:///" + os.environ["TASKQ_APP_DB"])
     with Session(engine) as session:
         open_run_job(session, task.id, name="probe_run")
@@ -87,7 +87,7 @@ def probe(tmp_path, monkeypatch):
     monkeypatch.setenv("TASKQ_OUT", str(out))
     app_db = tmp_path / "app.db"
     from sqlalchemy import create_engine
-    from yaffo.db import db as app_models
+    from yaffo.lib.db import db as app_models
     app_engine = create_engine(f"sqlite:///{app_db}")
     app_models.metadata.create_all(app_engine)
     app_engine.dispose()

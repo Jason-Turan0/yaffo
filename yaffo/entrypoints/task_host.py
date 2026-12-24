@@ -16,10 +16,10 @@ from sqlalchemy.orm import Session, sessionmaker
 from yaffo.tasks.periodic import PERIODIC_TASKS
 from yaffo.tasks.task_failures import record_task_failure
 from yaffo.bootstrap import create_session_factory
-from yaffo.common import DB_PATH, QUEUE_DB_PATH
-from yaffo.config import get_int as get_config_int
+from yaffo.lib.common import DB_PATH, QUEUE_DB_PATH
+from yaffo.lib.config import get_int as get_config_int
 from yaffo.entrypoints import task_worker
-from yaffo.logging_config import get_logger
+from yaffo.lib.logging_config import get_logger
 from yaffo.taskq.host import Host, default_workers
 
 logger = get_logger(__name__, "background_tasks")

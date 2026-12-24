@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from yaffo import themes
+from yaffo.lib import themes
 
 STATIC_DIR = Path(__file__).resolve().parents[2] / "yaffo" / "web" / "static"
 

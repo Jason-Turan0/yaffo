@@ -65,7 +65,7 @@ window.fetch = function secureFetch(input, init = {}) {
 So when the JavaScript calls `fetch()`, it's intercepted by the security wrapper that automatically adds the CSRF token from `window.APP_CONFIG.csrfToken`.
 
 ### Repository Code
-From `/Users/jason.turan/projects/yaffo/yaffo/db/repositories/album_repository.py`:
+From `/Users/jason.turan/projects/yaffo/yaffo/lib/db/repositories/album_repository.py`:
 ```python
 def reorder(session: Session, album_id: int, ordered_media_item_ids: list[int]) -> None:
     """Persist manual order (drag-to-reorder). Ids not in the album are ignored;

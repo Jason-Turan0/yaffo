@@ -536,7 +536,7 @@ type UtilitiesNamespace = {
     initNewAutomationKinds?: (modalElement: HTMLElement) => { update: () => void };
 };
 
-/** One file a source sync's Test would bring in (yaffo/sync/preview.py RecordPreview). */
+/** One file a source sync's Test would bring in (yaffo/lib/sync/preview.py RecordPreview). */
 type SyncTestRecord = {
     filename: string;
     size: number | null;
@@ -577,7 +577,7 @@ type SyncDevicePoll = {
     error?: string;
 };
 
-/** The sync Test payload (yaffo/sync/preview.py SyncTestResult + problem_text). */
+/** The sync Test payload (yaffo/lib/sync/preview.py SyncTestResult + problem_text). */
 type SyncTestResult = {
     role: string;
     problem: string | null;

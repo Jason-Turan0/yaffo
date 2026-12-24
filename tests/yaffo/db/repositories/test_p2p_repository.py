@@ -5,16 +5,16 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     GRANT_SCOPE_ALBUM,
     GRANT_SCOPE_FOLDER,
     GRANT_SCOPE_MEDIA_DIR,
     TRUST_STATE_REVOKED,
     TRUST_STATE_TRUSTED,
 )
-from yaffo.db.repositories import album_repository as album_repo
-from yaffo.db.repositories import p2p_repository as repo
+from yaffo.lib.db.repositories import album_repository as album_repo
+from yaffo.lib.db.repositories import p2p_repository as repo
 
 pytestmark = pytest.mark.unit
 

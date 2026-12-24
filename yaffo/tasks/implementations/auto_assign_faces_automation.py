@@ -12,16 +12,16 @@ from typing import Callable
 
 from sqlalchemy.orm import Session
 
-from yaffo.automation.automation_config import AUTOMATION_CONFIG, config_value
-from yaffo.automation.automation_runs import RunOutcome, record_run
-from yaffo.automation.progress_reporter import ProgressReporter
-from yaffo.db.models import Automation, AUTOMATION_HANDLER_AUTO_ASSIGN_FACES
-from yaffo.db.repositories import person_repository, media_repository
-from yaffo.faces.similarity import calculate_face_similarity, ui_threshold_to_similarity
-from yaffo.task_queue import task_queue
-from yaffo.task_refs import AUTO_ASSIGN_FACES
+from yaffo.lib.automation.automation_config import AUTOMATION_CONFIG, config_value
+from yaffo.lib.automation.automation_runs import RunOutcome, record_run
+from yaffo.lib.automation.progress_reporter import ProgressReporter
+from yaffo.lib.db.models import Automation, AUTOMATION_HANDLER_AUTO_ASSIGN_FACES
+from yaffo.lib.db.repositories import person_repository, media_repository
+from yaffo.lib.faces.similarity import calculate_face_similarity, ui_threshold_to_similarity
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import AUTO_ASSIGN_FACES
 from yaffo.taskq import TaskContext
-from yaffo import job_codes as codes
+from yaffo.lib import job_codes as codes
 
 # The handler's config fields (see automation_config.AUTOMATION_CONFIG), by key.
 _CONFIG_FIELDS = {

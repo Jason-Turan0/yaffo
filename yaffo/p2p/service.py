@@ -23,9 +23,9 @@ import threading
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, Optional
 
-from yaffo.db import db
-from yaffo.db.repositories import p2p_repository
-from yaffo.logging_config import get_logger
+from yaffo.lib.db import db
+from yaffo.lib.db.repositories import p2p_repository
+from yaffo.lib.logging_config import get_logger
 from yaffo.p2p.errors import P2PServiceError
 from yaffo.p2p.handlers.dispatcher import handle_stream_request
 from yaffo.p2p.handlers.list_files import ListFilesEndpoint
@@ -53,7 +53,7 @@ from yaffo.p2p.peer_api import PeerApi
 from yaffo.p2p.presence import PresenceWatcher
 from yaffo.p2p.puller import PeerSession
 from yaffo.p2p.transfers import TransferManager
-from yaffo.process_status import register_web_extra
+from yaffo.lib.process_status import register_web_extra
 
 if TYPE_CHECKING:
     from yaffo.p2p.pairing import PairingCode

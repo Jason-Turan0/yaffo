@@ -16,16 +16,16 @@ from typing import Optional
 
 from flask import Flask, abort, redirect, render_template, request, url_for
 
-from yaffo.db import db
-from yaffo.automation.events import emit_album_changed
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.automation.events import emit_album_changed
+from yaffo.lib.db.models import (
     ALBUM_CHANGE_ADDED, ALBUM_CHANGE_DELETED, ALBUM_CHANGE_REMOVED, ALBUM_CHANGE_RENAMED, GRANT_SCOPE_ALBUM,
     TRUST_STATE_TRUSTED, Album, MediaItem,
 )
-from yaffo.db.repositories import album_repository as repo
-from yaffo.db.repositories import p2p_repository, settings_repository
-from yaffo.db.repositories.media_filter_repository import apply_media_filters
-from yaffo.filters.layout import FILTER_LAYOUT, default_keys, merge_layout
+from yaffo.lib.db.repositories import album_repository as repo
+from yaffo.lib.db.repositories import p2p_repository, settings_repository
+from yaffo.lib.db.repositories.media_filter_repository import apply_media_filters
+from yaffo.lib.filters.layout import FILTER_LAYOUT, default_keys, merge_layout
 from yaffo.web.routes.filter_panel import build_filters_context, to_media_filters, to_query_params
 from yaffo.web.routes.selection import SELECTION_ARGS, Selection, selection_from_args
 

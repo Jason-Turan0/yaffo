@@ -19,7 +19,7 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
 
 from yaffo.p2p.identity import CURVE
-from yaffo.runtime_mode import reject_in_demo
+from yaffo.lib.runtime_mode import reject_in_demo
 
 PAIRING_CODE_TTL_SECONDS = 300
 

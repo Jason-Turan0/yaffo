@@ -30,7 +30,7 @@ DONE = "done"
 ERROR = "error"
 
 DEFAULT_BOOTSTRAP = "yaffo.tasks.implementations"
-DEFAULT_QUEUE_REF = "yaffo.task_queue:task_queue"
+DEFAULT_QUEUE_REF = "yaffo.lib.task_queue:task_queue"
 
 
 def worker_main(
@@ -45,7 +45,7 @@ def worker_main(
     importlib.import_module(bootstrap)  # side effect: registers every task
     module_name, attr = queue_ref.split(":")
     task_queue = getattr(importlib.import_module(module_name), attr)
-    from yaffo.logging_config import get_logger
+    from yaffo.lib.logging_config import get_logger
 
     logger = get_logger(__name__, "background_tasks")
     logger.debug(f"worker {worker_id} started (max_tasks={max_tasks})")

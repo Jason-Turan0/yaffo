@@ -7,16 +7,16 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     AUTOMATION_STATUS_IN_PROGRESS, ApplicationSettings, CONVERSATION_TYPE_TEST, CONVERSATION_TYPE_USER, SyncAdapter,
 )
-from yaffo.db.repositories import service_builder_repository as services
-from yaffo.sync import connections, secrets_store
+from yaffo.lib.db.repositories import service_builder_repository as services
+from yaffo.lib.sync import connections, secrets_store
 
 pytestmark = pytest.mark.unit
 
-PRESETS = Path(__file__).parents[3] / "yaffo" / "sync" / "presets"
+PRESETS = Path(__file__).parents[3] / "yaffo" / "lib" / "sync" / "presets"
 IMMICH_CONNECTION = ('"provider": "custom",\n    "connection": {"auth_kind": "api_key", "instance": ["base_url"], '
                      '"check": {"method": "GET", "url": "{base_url}/api/users/me", "account_label": ["email"]}, '
                      '"api_key": {"in": "header", "name": "x-api-key"}, "key_label": "Immich API key"},\n')
@@ -31,7 +31,7 @@ def secrets_file(tmp_path, monkeypatch) -> Path:
 
 @pytest.fixture
 def with_key(monkeypatch):
-    monkeypatch.setattr("yaffo.site_agents.llm_config.selected_key_missing", lambda *a, **k: False)
+    monkeypatch.setattr("yaffo.lib.site_agents.llm_config.selected_key_missing", lambda *a, **k: False)
 
 
 @pytest.fixture
@@ -201,7 +201,7 @@ def test_a_service_that_fails_the_current_check_offers_regenerate(client, app, w
 
 
 def test_a_service_in_use_cant_be_deleted(client, app, tmp_path):
-    from yaffo.sync import setup
+    from yaffo.lib.sync import setup
 
     row = new_service(client)
     services.save_draft(db.session, row.id, custom_immich())
@@ -217,7 +217,7 @@ def test_a_service_in_use_cant_be_deleted(client, app, tmp_path):
 
 
 def test_a_deleted_services_chat_goes_with_it(client, app):
-    from yaffo.db.models import CONVERSATION_TYPE_USER, Conversation
+    from yaffo.lib.db.models import CONVERSATION_TYPE_USER, Conversation
 
     old = new_service(client, "Old Flickr")
     old_id = old.id
@@ -271,7 +271,7 @@ def test_live_reads_can_be_allowed_and_revoked(client, app, with_key, queued, im
     assert not services.live_reads_allowed(row)
 
 
-FLICKR = Path(__file__).parents[3] / "yaffo" / "site_agents" / "adapter" / "examples" / "flickr_target.star"
+FLICKR = Path(__file__).parents[3] / "yaffo" / "lib" / "site_agents" / "adapter" / "examples" / "flickr_target.star"
 
 
 @pytest.fixture
@@ -318,8 +318,8 @@ def test_an_oauth1_service_signs_in_its_test_account_with_the_users_app(client, 
 
 def test_a_sync_using_an_oauth1_service_signs_in_through_the_browser(client, app, flickr):
     from scripts.fake_flickr import CONSUMER_KEY, CONSUMER_SECRET
-    from yaffo.db.repositories import sync_repository
-    from yaffo.sync import setup
+    from yaffo.lib.db.repositories import sync_repository
+    from yaffo.lib.sync import setup
 
     row = new_service(client, "Flickr sets")
     services.save_draft(db.session, row.id, FLICKR.read_text())

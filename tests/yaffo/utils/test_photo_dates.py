@@ -9,7 +9,7 @@ from PIL import Image
 
 from datetime import timezone
 
-from yaffo.media.photo_dates import (
+from yaffo.lib.media.photo_dates import (
     PhotoDateInfo,
     get_date_from_filename,
     get_date_from_metadata,

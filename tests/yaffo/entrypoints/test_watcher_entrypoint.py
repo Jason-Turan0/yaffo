@@ -10,8 +10,8 @@ from pathlib import Path
 import pytest
 from watchdog.events import FileDeletedEvent
 
-from yaffo.db import db
-from yaffo.db.models import ApplicationSettings, MEDIA_STATUS_INDEXED, MediaItem
+from yaffo.lib.db import db
+from yaffo.lib.db.models import ApplicationSettings, MEDIA_STATUS_INDEXED, MediaItem
 from yaffo.entrypoints.watcher import build
 from yaffo.tasks import watcher
 

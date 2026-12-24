@@ -6,21 +6,21 @@ from flask import Flask, jsonify, render_template, request, url_for
 from flask_babel import gettext
 from sqlalchemy import and_, func, or_
 
-from yaffo.logging_config import get_logger
+from yaffo.lib.logging_config import get_logger
 
 import pydash as _
 from sqlalchemy.orm import joinedload
-from yaffo.db.models import (
+from yaffo.lib.db.models import (
     db, Face, Person, PersonFace, FACE_STATUS_IGNORED, FACE_STATUS_UNASSIGNED, MediaItem, ApplicationSettings,
 )
 
 from sklearn.metrics.pairwise import cosine_similarity
 
-from yaffo.db.repositories.media_repository import get_distinct_years, get_distinct_months
-from yaffo.faces.similarity import load_embedding, similarity_to_ui_fraction, ui_threshold_to_similarity
-from yaffo.faces.face_clusters import cluster_faces
+from yaffo.lib.db.repositories.media_repository import get_distinct_years, get_distinct_months
+from yaffo.lib.faces.similarity import load_embedding, similarity_to_ui_fraction, ui_threshold_to_similarity
+from yaffo.lib.faces.face_clusters import cluster_faces
 from yaffo.web.helpers.context import context
-from yaffo.media.photo_dates import parse_date_taken
+from yaffo.lib.media.photo_dates import parse_date_taken
 
 DEFAULT_THRESHOLD = 50  # UI similarity slider 0-100 (0 = least similar, 100 = most)
 DEFAULT_BATCH_SIZE = 2000  # max unassigned faces pulled + clustered per pass

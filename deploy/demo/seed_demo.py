@@ -14,7 +14,7 @@ MediaItem.full_file_path/Face.full_file_path match what the running container
 will serve, and so face/label embeddings come from the exact model versions
 baked into the image. Never run this against a container with
 YAFFO_DEMO_MODE=1 — pairing/grant writes are rejected in demo mode by design
-(yaffo.runtime_mode.reject_in_demo); override it to "0" for this one-off run.
+(yaffo.lib.runtime_mode.reject_in_demo); override it to "0" for this one-off run.
 See deploy/demo/seed-local.sh for the full local orchestration.
 
 The fixture content (from yaffo_ui_tests/test_data) is two different sources:
@@ -67,8 +67,8 @@ def _data_dir() -> Path:
 
 
 def _seed_chicago_weekend_album(session, media_root: Path) -> None:
-    from yaffo.db.models import MediaItem
-    from yaffo.db.repositories import album_repository
+    from yaffo.lib.db.models import MediaItem
+    from yaffo.lib.db.repositories import album_repository
 
     if album_repository.get_album_by_name(session, ALBUM_NAME) is not None:
         print(f"  Album already exists: {ALBUM_NAME}")
@@ -114,11 +114,11 @@ def cmd_seed(role: str) -> None:
         seed_people,
     )
 
-    from yaffo import themes
+    from yaffo.lib import themes
     from yaffo.web.app import create_app
-    from yaffo.db import db
-    from yaffo.db.models import ApplicationSettings, MediaItem
-    from yaffo.db.repositories.media_dir_repository import add_media_dir, get_media_dir_entries
+    from yaffo.lib.db import db
+    from yaffo.lib.db.models import ApplicationSettings, MediaItem
+    from yaffo.lib.db.repositories.media_dir_repository import add_media_dir, get_media_dir_entries
     from yaffo.p2p.identity import load_or_create_identity
     from yaffo.scripts.db.migrate import run_migrations
 
@@ -171,7 +171,7 @@ def cmd_seed(role: str) -> None:
             themes.set_theme("neobrutalist")
             print("  Theme set: neobrutalist")
 
-            from yaffo.app_settings import get_shared_download_dir, set_shared_download_dir
+            from yaffo.lib.app_settings import get_shared_download_dir, set_shared_download_dir
 
             if get_shared_download_dir(db.session) is None:
                 RECEIVER_DOWNLOAD_DIR.mkdir(parents=True, exist_ok=True)
@@ -196,7 +196,7 @@ def cmd_label() -> None:
     from seed_database import seed_media_labels
 
     from yaffo.web.app import create_app
-    from yaffo.db import db
+    from yaffo.lib.db import db
 
     app = create_app()
     with app.app_context():
@@ -205,10 +205,10 @@ def cmd_label() -> None:
 
 def cmd_pair(role: str, peer_device_id: str, peer_pubkey: str, peer_display_name: str) -> None:
     from yaffo.web.app import create_app
-    from yaffo.db import db
-    from yaffo.db.models import GRANT_SCOPE_ALBUM, GRANT_SCOPE_FOLDER
-    from yaffo.db.repositories import album_repository, p2p_repository
-    from yaffo.db.repositories.media_dir_repository import get_media_dir_entries
+    from yaffo.lib.db import db
+    from yaffo.lib.db.models import GRANT_SCOPE_ALBUM, GRANT_SCOPE_FOLDER
+    from yaffo.lib.db.repositories import album_repository, p2p_repository
+    from yaffo.lib.db.repositories.media_dir_repository import get_media_dir_entries
 
     app = create_app()
     with app.app_context():

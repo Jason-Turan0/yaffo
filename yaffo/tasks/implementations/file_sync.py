@@ -1,6 +1,6 @@
-from yaffo.indexing.file_sync import run_file_sync
-from yaffo.task_queue import task_queue
-from yaffo.task_refs import FILE_SYNC
+from yaffo.lib.indexing.file_sync import run_file_sync
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import FILE_SYNC
 from yaffo.taskq import TaskContext
 
 

@@ -6,10 +6,10 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from yaffo.automation.sandbox import automation_actions
-from yaffo.automation.sandbox import maintenance_actions as maintenance
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.automation.sandbox import automation_actions
+from yaffo.lib.automation.sandbox import maintenance_actions as maintenance
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     FACE_STATUS_ASSIGNED,
     FACE_STATUS_IGNORED,
     FACE_STATUS_PROCESSING,
@@ -26,9 +26,9 @@ from yaffo.db.models import (
     Person,
     PersonFace,
 )
-from yaffo.indexing.index_jobs_dto import IndexJobs
-from yaffo.indexing import file_sync
-from yaffo.task_refs import ASSIGN_FACES_TO_PERSON, AUTO_ASSIGN_FACES, DISPATCH_EVENT
+from yaffo.lib.indexing.index_jobs_dto import IndexJobs
+from yaffo.lib.indexing import file_sync
+from yaffo.lib.task_refs import ASSIGN_FACES_TO_PERSON, AUTO_ASSIGN_FACES, DISPATCH_EVENT
 from yaffo.taskq import TaskQueue
 
 pytestmark = pytest.mark.unit

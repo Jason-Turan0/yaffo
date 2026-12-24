@@ -7,8 +7,8 @@ from pathlib import Path
 from sqlalchemy.orm import Session, sessionmaker
 
 from yaffo.bootstrap import create_session_factory
-from yaffo.common import DB_PATH
-from yaffo.logging_config import get_logger
+from yaffo.lib.common import DB_PATH
+from yaffo.lib.logging_config import get_logger
 from yaffo.tasks import watcher
 
 logger = get_logger(__name__, "watcher")

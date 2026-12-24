@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from yaffo.faces.life_stages import (
+from yaffo.lib.faces.life_stages import (
     STAGE_BEFORE_BIRTH, STAGE_UNKNOWN, effective_birthdate, life_stage, life_stage_for_age, life_stage_for_year,
 )
 

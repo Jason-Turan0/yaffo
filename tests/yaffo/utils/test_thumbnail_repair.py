@@ -10,8 +10,8 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from yaffo.tasks.implementations.regenerate_thumbnails import regenerate_thumbnails_task
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     FACE_STATUS_ASSIGNED,
     FACE_STATUS_IGNORED,
     JOB_STATUS_CANCELLED,
@@ -23,9 +23,9 @@ from yaffo.db.models import (
     Person,
     PersonFace,
 )
-from yaffo.indexing.index_video import face_crop_frame_index
-from yaffo.indexing.thumbnail_marker import THUMBNAIL_DIR_MARKER
-from yaffo.indexing.thumbnail_repair import (
+from yaffo.lib.indexing.index_video import face_crop_frame_index
+from yaffo.lib.indexing.thumbnail_marker import THUMBNAIL_DIR_MARKER
+from yaffo.lib.indexing.thumbnail_repair import (
     THUMBNAIL_REPAIR_JOB,
     MissingThumbnails,
     find_missing_thumbnails,
@@ -33,8 +33,8 @@ from yaffo.indexing.thumbnail_repair import (
     start_thumbnail_repair,
     thumbnail_dir_available,
 )
-from yaffo.indexing import thumbnail_repair
-from yaffo.task_queue import task_queue
+from yaffo.lib.indexing import thumbnail_repair
+from yaffo.lib.task_queue import task_queue
 from yaffo.taskq import TaskContext
 from yaffo.tasks import job_completion
 

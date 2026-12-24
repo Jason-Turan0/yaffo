@@ -133,9 +133,9 @@
         "serverObserver": "recorded"
     },
     "dependencyHashes": {
-        "yaffo/scripts/db/migrations/000_MIGRATION_20260620_INIT.py": "16d33b9d6167ec011e7f97a29bc1f35896674478c831beacb1846cecc0ca1763",
+        "yaffo/scripts/db/migrations/000_MIGRATION_20260620_INIT.py": "f2bff567dc17656543027e362bc8debf985d1252873c29e4e10b7fb0ec32b488",
         "yaffo/web/routes/assistant.py": "d6e2723e846b0764d1e860aa8d209e0f88e61b0c429064b65791b8763413247a",
-        "yaffo/web/routes/base.py": "65e520913960adb59e9d9c2f126a0afc09d79bf5d27d917cc0cc74a112698289",
+        "yaffo/web/routes/base.py": "484be6b70c521e62be0d90d7c60cd24f8f2e15041e3dc61fb3cde4ef50b75d3d",
         "yaffo/web/routes/utilities/automations.py": "6621798e81190fae74487390ef11e6ac598ffa458c932b3526a03d53c6f88adf",
         "yaffo/web/static/action-links.css": "fb3fd8e47c18993d826f7d34f8ccb24dc1aeb18a9aacb45c3a4fc41a901a4300",
         "yaffo/web/static/app.js": "0528b79fdc7d6be60af1e15f34314204a2f553a897b33e59d99593b5d31c593b",

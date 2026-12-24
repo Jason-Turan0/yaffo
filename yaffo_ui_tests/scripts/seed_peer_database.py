@@ -33,8 +33,8 @@ def seed_peer_database() -> None:
     thumbnail_dir.mkdir(parents=True, exist_ok=True)
 
     from yaffo.web.app import create_app
-    from yaffo.db import db
-    from yaffo.db.models import ApplicationSettings
+    from yaffo.lib.db import db
+    from yaffo.lib.db.models import ApplicationSettings
 
     app = create_app()
     with app.app_context():

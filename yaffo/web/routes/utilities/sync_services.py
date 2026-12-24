@@ -24,27 +24,27 @@ from flask import Flask, abort, jsonify, redirect, render_template, request, url
 from flask_babel import gettext
 from sqlalchemy.orm import Session
 
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     AUTOMATION_STATUS_IN_PROGRESS, AUTOMATION_STATUS_READY, CONVERSATION_TYPE_PERMISSION, CONVERSATION_TYPE_TEST,
     CONVERSATION_TYPE_USER,
     SyncAdapter,
 )
-from yaffo.db.repositories import service_builder_repository as services
-from yaffo.db.repositories import sync_repository
-from yaffo.logging_config import get_logger
+from yaffo.lib.db.repositories import service_builder_repository as services
+from yaffo.lib.db.repositories import sync_repository
+from yaffo.lib.logging_config import get_logger
 from yaffo.web.routes.utilities.common import automations_sidebar_context
 from yaffo.web.routes.utilities.sync_account import SERVICE_TEST_ACCOUNT
 from yaffo.web.routes.utilities.sync_views import error_text
-from yaffo.site_agents import llm_config
-from yaffo.sync import access, connections, credentials, oauth, oauth1, secrets_store
-from yaffo.sync.adapter_static import analyze_adapter
-from yaffo.sync.adapter_test import run_adapter_test
-from yaffo.sync.adapters import AdapterUnavailable, LoadedAdapter, load_adapter, load_working
-from yaffo.sync.options import OPTION_REMOTE_COLLECTION, OPTION_REMOTE_FOLDER
-from yaffo.sync.providers import AUTH_OAUTH1, AUTH_OAUTH2, InstanceUrlError, normalize_instance_url
-from yaffo.task_queue import task_queue
-from yaffo.task_refs import GENERATE_ADAPTER
+from yaffo.lib.site_agents import llm_config
+from yaffo.lib.sync import access, connections, credentials, oauth, oauth1, secrets_store
+from yaffo.lib.sync.adapter_static import analyze_adapter
+from yaffo.lib.sync.adapter_test import run_adapter_test
+from yaffo.lib.sync.adapters import AdapterUnavailable, LoadedAdapter, load_adapter, load_working
+from yaffo.lib.sync.options import OPTION_REMOTE_COLLECTION, OPTION_REMOTE_FOLDER
+from yaffo.lib.sync.providers import AUTH_OAUTH1, AUTH_OAUTH2, InstanceUrlError, normalize_instance_url
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import GENERATE_ADAPTER
 
 logger = get_logger(__name__, 'webapp')
 

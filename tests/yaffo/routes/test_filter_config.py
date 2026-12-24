@@ -14,11 +14,11 @@ from sqlalchemy.orm import Session
 from werkzeug.datastructures import MultiDict
 
 import yaffo
-from yaffo.db import db
-from yaffo.db.models import ApplicationSettings
-from yaffo.filters.media_filter_params import MEDIA_FILTER_PARAMS
-from yaffo.db.repositories import settings_repository
-from yaffo.filters import layout as fc
+from yaffo.lib.db import db
+from yaffo.lib.db.models import ApplicationSettings
+from yaffo.lib.filters.media_filter_params import MEDIA_FILTER_PARAMS
+from yaffo.lib.db.repositories import settings_repository
+from yaffo.lib.filters import layout as fc
 
 pytestmark = pytest.mark.unit
 

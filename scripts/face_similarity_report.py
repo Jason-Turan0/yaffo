@@ -19,15 +19,15 @@ from typing import Optional
 import numpy as np
 
 from yaffo.web.app import create_app
-from yaffo.common import APP_NAME
-from yaffo.db import db
-from yaffo.db.models import Face, Person, PersonFace
-from yaffo.db.repositories.person_repository import get_similarity_bounds
-from yaffo.faces.similarity import (
+from yaffo.lib.common import APP_NAME
+from yaffo.lib.db import db
+from yaffo.lib.db.models import Face, Person, PersonFace
+from yaffo.lib.db.repositories.person_repository import get_similarity_bounds
+from yaffo.lib.faces.similarity import (
     load_embedding,
     similarity_to_ui_percent,
 )
-from yaffo.faces.life_stages import effective_birthdate, life_stage, life_stage_for_year
+from yaffo.lib.faces.life_stages import effective_birthdate, life_stage, life_stage_for_year
 YAFFO_DATA_DIR = Path.home() / "Pictures" / f"{APP_NAME}.db"
 
 def _resolve_person(value: str) -> Optional[Person]:

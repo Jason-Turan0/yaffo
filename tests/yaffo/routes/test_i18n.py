@@ -4,8 +4,8 @@ from datetime import date
 import pytest
 from flask_babel import gettext
 
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     FACE_STATUS_IGNORED,
     FACE_STATUS_UNASSIGNED,
     ApplicationSettings,
@@ -15,8 +15,8 @@ from yaffo.db.models import (
     Person,
     PersonFace,
 )
-from yaffo.distance_units import DISTANCE_UNIT_SETTING
-from yaffo.i18n import LOCALE_SETTING
+from yaffo.lib.distance_units import DISTANCE_UNIT_SETTING
+from yaffo.lib.i18n import LOCALE_SETTING
 
 pytestmark = pytest.mark.unit
 
@@ -55,7 +55,7 @@ def test_settings_locale_persists_and_renders_gettext(client, app):
 
 def test_missing_gettext_logs_warning(app, monkeypatch):
     warnings = []
-    monkeypatch.setattr("yaffo.i18n.logger.warning", lambda *args: warnings.append(args))
+    monkeypatch.setattr("yaffo.lib.i18n.logger.warning", lambda *args: warnings.append(args))
     with app.app_context():
         db.session.add(ApplicationSettings(name=LOCALE_SETTING, type="string", value="de"))
         db.session.commit()
@@ -136,11 +136,11 @@ def test_saved_locale_translates_settings_label_validation(client):
 
 def test_saved_locale_translates_settings_llm_forms(client, monkeypatch):
     monkeypatch.setattr(
-        "yaffo.site_agents.llm_config.get_api_key",
+        "yaffo.lib.site_agents.llm_config.get_api_key",
         lambda provider_id: None,
     )
     monkeypatch.setattr(
-        "yaffo.site_agents.model_catalog.refresh",
+        "yaffo.lib.site_agents.model_catalog.refresh",
         lambda *args, **kwargs: [],
     )
     client.post("/settings/locale", data={"locale": "de"})

@@ -8,18 +8,18 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from yaffo.tasks.event_filters import trigger_matches
-from yaffo.automation.events import EventContext
+from yaffo.lib.automation.events import EventContext
 from yaffo.tasks.implementations import dispatch_event as de
 from yaffo.tasks.implementations import dispatcher as sched
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     Automation, AutomationTrigger, Job,
     ALBUM_CHANGE_ADDED, ALBUM_CHANGE_DELETED, EVENT_ALBUM_CHANGED, EVENT_MEDIA_DELETED, JOB_STATUS_RUNNING,
     TRIGGER_TYPE_EVENT,
 )
-from yaffo.clock import utcnow
+from yaffo.lib.clock import utcnow
 from yaffo.taskq import TaskContext
-from yaffo.automation import automation_dispatch, events
+from yaffo.lib.automation import automation_dispatch, events
 
 pytestmark = pytest.mark.unit
 

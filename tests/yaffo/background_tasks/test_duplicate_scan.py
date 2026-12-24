@@ -11,8 +11,8 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from yaffo.tasks.implementations import duplicate_scan as mod
-from yaffo.db import db
-from yaffo.db.models import JOB_STATUS_PENDING, Automation, Job, MediaItem
+from yaffo.lib.db import db
+from yaffo.lib.db.models import JOB_STATUS_PENDING, Automation, Job, MediaItem
 from yaffo.taskq import TaskContext
 
 pytestmark = pytest.mark.unit

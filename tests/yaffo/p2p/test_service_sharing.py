@@ -8,11 +8,11 @@ import json
 import pytest
 
 from yaffo.web.app import create_app
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     GRANT_SCOPE_ALBUM, GRANT_SCOPE_FOLDER, GRANT_SCOPE_MEDIA_DIR, MEDIA_TYPE_PHOTO, Album, AlbumItem, MediaItem,
 )
-from yaffo.db.repositories import media_dir_repository, p2p_repository
+from yaffo.lib.db.repositories import media_dir_repository, p2p_repository
 from yaffo.p2p.handlers.list_files import build_list_files_request
 from yaffo.p2p.handlers.list_shared import MESSAGE_LIST_SHARED
 from yaffo.p2p.handlers.pull_file import build_pull_file_request
@@ -191,7 +191,7 @@ def test_list_files_entity_filters_and_facets(serving_context):
     """People/labels/tags/locations: the peer filters by the SERVING side's
     entity ids/values, learned from the facets — and the facets are computed
     strictly within the granted scope."""
-    from yaffo.db.models import ClassificationLabel, Face, MediaLabel, Person, PersonFace, Tag
+    from yaffo.lib.db.models import ClassificationLabel, Face, MediaLabel, Person, PersonFace, Tag
 
     app, service, requester, media_dir, root = serving_context
     with app.app_context():

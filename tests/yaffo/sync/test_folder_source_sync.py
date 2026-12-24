@@ -5,16 +5,16 @@ from pathlib import Path
 
 import pytest
 
-from yaffo.db.models import Job, MediaItem, JOB_STATUS_CANCELLED, JOB_STATUS_RUNNING, MEDIA_STATUS_IMPORTED, \
+from yaffo.lib.db.models import Job, MediaItem, JOB_STATUS_CANCELLED, JOB_STATUS_RUNNING, MEDIA_STATUS_IMPORTED, \
     MEDIA_STATUS_INDEXED, SYNC_ITEM_FAILED, SYNC_ITEM_IMPORTED, SYNC_ITEM_LINKED_EXISTING, EVENT_MEDIA_MODIFIED
-from yaffo.db.repositories import sync_repository
-from yaffo.sync import folder_source, setup
-from yaffo.sync.engine import run_sync
-from yaffo.sync.files import file_sha1
-from yaffo.sync.schemas import PAUSE_DESTINATION_MISSING
+from yaffo.lib.db.repositories import sync_repository
+from yaffo.lib.sync import folder_source, setup
+from yaffo.lib.sync.engine import run_sync
+from yaffo.lib.sync.files import file_sha1
+from yaffo.lib.sync.schemas import PAUSE_DESTINATION_MISSING
 
 from .conftest import MEDIA_DIR_ID, write_jpeg
-from yaffo import job_codes as codes
+from yaffo.lib import job_codes as codes
 
 pytestmark = pytest.mark.unit
 
@@ -312,7 +312,7 @@ class UnreadableCard(folder_source.FolderSource):
 
 
 def test_a_failed_imports_message_is_kept_and_logged(session, make_source, run_context, monkeypatch):
-    from yaffo.sync import adapters, run_common
+    from yaffo.lib.sync import adapters, run_common
     warnings = []
     monkeypatch.setattr(run_common.logger, "warning", warnings.append)
     builtin = adapters.BUILTINS["folder_source"]

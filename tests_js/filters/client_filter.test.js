@@ -1,5 +1,5 @@
 import { loadModule } from '../support/load_module.js';
-// The server's filter table (yaffo/filters/media_filter_params.py), kept in step
+// The server's filter table (yaffo/lib/filters/media_filter_params.py), kept in step
 // by tests/yaffo/domain/test_media_filter_params.py.
 import config from '../fixtures/media_filter_config.json';
 

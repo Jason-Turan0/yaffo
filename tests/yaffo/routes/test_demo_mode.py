@@ -7,8 +7,8 @@ import pytest
 from flask import Flask
 
 from yaffo.web.app import create_app
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     FACE_STATUS_ASSIGNED,
     FACE_STATUS_UNASSIGNED,
     GRANT_SCOPE_MEDIA_DIR,
@@ -19,9 +19,9 @@ from yaffo.db.models import (
     Person,
     ShareGrant,
 )
-from yaffo.db.repositories import custom_page_repository as page_repo
-from yaffo.db.repositories import media_dir_repository
-from yaffo.db.repositories import p2p_repository
+from yaffo.lib.db.repositories import custom_page_repository as page_repo
+from yaffo.lib.db.repositories import media_dir_repository
+from yaffo.lib.db.repositories import p2p_repository
 from yaffo.web.demo import (
     DEMO_PUBLIC_READ_ENDPOINTS,
     DEMO_ROLE_RECEIVER,
@@ -30,7 +30,7 @@ from yaffo.web.demo import (
     validate_demo_route_map,
 )
 from yaffo.p2p.pairing import new_pairing_code
-from yaffo.runtime_mode import DemoModeOperationBlocked
+from yaffo.lib.runtime_mode import DemoModeOperationBlocked
 from yaffo.taskq import TaskQueue, TaskRef
 from yaffo.web.helpers.file_system import list_directory
 
@@ -474,7 +474,7 @@ def test_service_layer_blocks_tasks_filesystem_pairing_and_paid_keys(
     tmp_path,
 ):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "must-not-be-visible")
-    from yaffo.site_agents import llm_config
+    from yaffo.lib.site_agents import llm_config
 
     with demo_app.app_context():
         assert llm_config.get_api_key("anthropic") is None

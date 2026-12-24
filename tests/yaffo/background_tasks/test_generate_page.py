@@ -10,16 +10,16 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from yaffo.tasks.implementations import generate_page as task
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     Conversation,
     PAGE_VERSION_STATUS_FAILED,
     PAGE_VERSION_STATUS_IN_PROGRESS,
     PAGE_VERSION_STATUS_READY,
 )
-from yaffo.db.models import ApplicationSettings
-from yaffo.db.repositories import custom_page_repository as repo
-from yaffo.site_agents.agent import AgentEvent
+from yaffo.lib.db.models import ApplicationSettings
+from yaffo.lib.db.repositories import custom_page_repository as repo
+from yaffo.lib.site_agents.agent import AgentEvent
 from yaffo.taskq import TaskContext
 
 pytestmark = pytest.mark.unit
@@ -29,7 +29,7 @@ pytestmark = pytest.mark.unit
 def api_key(monkeypatch):
     """A configured key by default; the agent is stubbed so it's never used to call
     a model, but run_generation now resolves it up front (and fails closed without)."""
-    monkeypatch.setattr("yaffo.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key")
+    monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key")
 
 
 @pytest.fixture
@@ -124,7 +124,7 @@ class TestFailure:
         assert ("error", "hit the output token limit") in [(m.type, m.content) for m in fetched.messages]
 
     def test_missing_api_key_fails_closed(self, session, version, monkeypatch):
-        monkeypatch.setattr("yaffo.site_agents.llm_config.get_api_key", lambda *a, **k: None)
+        monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: None)
         # the agent must never be built without a key.
         monkeypatch.setattr(task, "create_page_builder_agent",
                             lambda *a, **k: pytest.fail("agent built without a key"))
@@ -199,9 +199,9 @@ class TestProgressLabelsCoverAgentTools:
     with the page agent's real tool set so a new/renamed tool gets a label."""
 
     def _agent_tool_names(self) -> set[str]:
-        from yaffo.site_agents.common.tool_providers.data_query_tool import DataQueryToolProvider
-        from yaffo.site_agents.page.tool_providers.widget_template_tool import WidgetTemplateToolProvider
-        from yaffo.site_agents.page.tool_providers.widget_tool import WidgetToolProvider
+        from yaffo.lib.site_agents.common.tool_providers.data_query_tool import DataQueryToolProvider
+        from yaffo.lib.site_agents.page.tool_providers.widget_template_tool import WidgetTemplateToolProvider
+        from yaffo.lib.site_agents.page.tool_providers.widget_tool import WidgetToolProvider
 
         session = object()  # get_tools doesn't touch the session
         providers = [

@@ -7,20 +7,20 @@ from pathlib import Path
 import pytest
 from sqlalchemy.orm import Session
 
-from yaffo.db.models import (
+from yaffo.lib.db.models import (
     AutomationTrigger, MediaItem, SyncAdapter, SyncItem, SYNC_ITEM_DELETED_AT_SOURCE, SYNC_ITEM_FAILED,
     SYNC_ITEM_IMPORTED, TRIGGER_TYPE_SCHEDULE,
 )
-from yaffo.db.repositories import sync_repository
-from yaffo.sync import connections, preset_seed, source_run
-from yaffo.sync.engine import run_sync
-from yaffo.sync.handlers import ERROR_RATE_LIMITED
-from yaffo.sync.schemas import (
+from yaffo.lib.db.repositories import sync_repository
+from yaffo.lib.sync import connections, preset_seed, source_run
+from yaffo.lib.sync.engine import run_sync
+from yaffo.lib.sync.handlers import ERROR_RATE_LIMITED
+from yaffo.lib.sync.schemas import (
     CONNECTION_NEEDS_SIGN_IN, CURSOR_LIST, PAUSE_OPTION_MISSING, RUNTIME_NEEDS_SIGN_IN, RUNTIME_PAUSED,
 )
-from yaffo.sync.web import url_hash
-from yaffo.clock import utcnow
-from yaffo import job_codes as codes
+from yaffo.lib.sync.web import url_hash
+from yaffo.lib.clock import utcnow
+from yaffo.lib import job_codes as codes
 
 
 def imported_files(library: Path) -> list[Path]:

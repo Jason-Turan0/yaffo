@@ -123,7 +123,7 @@ Replace `/api/open-file`, `/api/open-folder`, and `/api/assistant/open` with one
 endpoint that takes ids, `POST /api/openings` (step 3). It reuses what
 `/api/assistant/open` already does:
 
-- The body is a `FileTarget` (`yaffo/site_agents/assistant/file_targets.py`):
+- The body is a `FileTarget` (`yaffo/lib/site_agents/assistant/file_targets.py`):
   `{"show": "file" | "folder", "media_item_id": 41}`, or
   `{"show": "folder", "media_dir_id": "…", "path": "2024/July"}`.
 - `resolve_target` looks the path up again and requires it to be inside a

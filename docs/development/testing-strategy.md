@@ -157,7 +157,7 @@ the state needs manual repair.
    - Add ruff's `B` (bugbear) rules, and review its `S` (security) rules for
      `yaffo/p2p` and `yaffo/web/routes`.
    - Turn on mypy with a config limited to modules that are already well typed:
-     `yaffo/p2p`, `yaffo/taskq`, `yaffo/faces`, `yaffo/filters`, `yaffo/db/repositories`.
+     `yaffo/p2p`, `yaffo/taskq`, `yaffo/lib/faces`, `yaffo/lib/filters`, `yaffo/lib/db/repositories`.
 
 ### Level 2: property-based and model-based tests
 
@@ -173,7 +173,7 @@ Candidates, in priority order:
 | `granted_media_query()` | Agrees with a ~10-line pure-Python reference version of "what's granted" across random files, folder, media-dir and album grants, and revocations. The reference version also documents the rules, including that granting the same scope twice keeps one grant |
 | `clean_relative_path()`, `path_inside()`, `grant_target()` | No accepted path resolves outside its root, for random strings including `..`, separators, Unicode and absolute paths |
 | Task queue (`yaffo/taskq`) | A stateful test (Hypothesis `RuleBasedStateMachine`) runs random sequences of enqueue, claim, worker crash, retry and complete. Invariants: no job lost, no job completed twice, repeated runs have no extra effect |
-| Photo date parsing (`yaffo/media/photo_dates`) | Format, then parse, gives back the same date; parsing never crashes on arbitrary EXIF strings |
+| Photo date parsing (`yaffo/lib/media/photo_dates`) | Format, then parse, gives back the same date; parsing never crashes on arbitrary EXIF strings |
 | Face matching (`benchmarks/face/facebench/evaluate.py`, app matching code) | IoU is symmetric and between 0 and 1; assignment never gives the same face to two people |
 | ONNX Runtime provider selection (when the CoreML change lands) | Always returns a non-empty list with CPU last; `ctx_id >= 0` exactly when a non-CPU provider is chosen |
 
@@ -201,7 +201,7 @@ tests against each one. A bug the tests don't notice (a **surviving mutant**) is
 line the tests run without checking.
 
 - **Where:** `mutmut` on `yaffo/p2p/handlers/sharing.py` (about 400 mutants),
-  `yaffo/taskq`, and the grant functions in `yaffo/db/repositories/p2p_repository.py`.
+  `yaffo/taskq`, and the grant functions in `yaffo/lib/db/repositories/p2p_repository.py`.
   Stryker, which has a Vitest runner, on the few static modules that matter most.
 - **When:** run by hand or nightly, not on every PR. Use only the tests that cover
   each mutated line, and derandomize Hypothesis during mutation runs.

@@ -5,8 +5,8 @@ import tomllib
 
 import pytest
 
-import yaffo.config as config
-from yaffo.config import get_int, _render, _TEMPLATE
+import yaffo.lib.config as config
+from yaffo.lib.config import get_int, _render, _TEMPLATE
 
 pytestmark = pytest.mark.unit
 

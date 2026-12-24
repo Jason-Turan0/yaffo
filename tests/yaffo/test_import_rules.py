@@ -48,31 +48,8 @@ CATEGORIES: dict[str, tuple[str, ...]] = {
     SHARED: (
         "yaffo",  # Only yaffo/__init__.py: a new top-level module needs its own entry.
         "yaffo._build_info",
-        "yaffo.app_settings",
-        "yaffo.automation",
         "yaffo.bootstrap",
-        "yaffo.clock",
-        "yaffo.common",
-        "yaffo.config",
-        "yaffo.db",
-        "yaffo.distance_units",
-        "yaffo.faces",
-        "yaffo.filters",
-        "yaffo.geo",
-        "yaffo.i18n",
-        "yaffo.indexing",
-        "yaffo.job_codes",
-        "yaffo.labeling",
-        "yaffo.logging_config",
-        "yaffo.media",
-        "yaffo.process_status",
-        "yaffo.runtime_mode",
-        "yaffo.safe_paths",
-        "yaffo.site_agents",
-        "yaffo.sync",
-        "yaffo.task_queue",
-        "yaffo.task_refs",
-        "yaffo.themes",
+        "yaffo.lib",
         "yaffo.version",
         # Shared code may queue work, so only the queue's host and worker are tasks code.
         "yaffo.taskq",
@@ -114,7 +91,7 @@ ALLOWED: dict[str, set[str]] = {
 FIX_BY_IMPORTED = {
     SHARED: "Pass the value in over the sandbox's pipe instead.",
     TASKS: (
-        "To queue work, use its declaration in yaffo.task_refs. "
+        "To queue work, use its declaration in yaffo.lib.task_refs. "
         "To run the code directly, move it into a shared package."
     ),
     WEB: "Move the part you need into a shared package, or pass its result in as an argument.",
@@ -135,7 +112,7 @@ MAIN_BLOCK_ENTRYPOINTS = {
     ("yaffo.tasks.watcher", "yaffo.entrypoints.watcher"),
 }
 # What the queue host is given instead of importing it.
-NOT_IMPORTED_BY_HOST = ("yaffo.automation", "yaffo.site_agents", "yaffo.tasks")
+NOT_IMPORTED_BY_HOST = ("yaffo.lib.automation", "yaffo.lib.site_agents", "yaffo.tasks")
 
 
 class Import(NamedTuple):
@@ -268,7 +245,8 @@ def test_every_module_has_a_category() -> None:
     assert not uncategorized, (
         f"No category for: {', '.join(uncategorized)}\n"
         f"Add each module, or its package, to CATEGORIES in {Path(__file__).name}, under the "
-        "code that uses it: 'web' or 'tasks' if only that process does, otherwise 'shared'."
+        "code that uses it: 'web' or 'tasks' if only that process does. Code for every process "
+        "goes in yaffo/lib."
     )
 
 

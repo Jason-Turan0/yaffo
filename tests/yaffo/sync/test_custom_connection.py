@@ -6,22 +6,22 @@ from pathlib import Path
 import pytest
 import requests
 
-from yaffo.db.models import SYNC_ADAPTER_STATUS_READY, SyncAdapter
-from yaffo.sync import credentials, setup
-from yaffo.sync.adapter_static import CURRENT_CONTRACT, analyze_adapter
-from yaffo.sync.adapters import load_adapter
-from yaffo.sync.engine import run_sync
-from yaffo.sync.preset_seed import grants_from_manifest
-from yaffo.sync.providers import (
+from yaffo.lib.db.models import SYNC_ADAPTER_STATUS_READY, SyncAdapter
+from yaffo.lib.sync import credentials, setup
+from yaffo.lib.sync.adapter_static import CURRENT_CONTRACT, analyze_adapter
+from yaffo.lib.sync.adapters import load_adapter
+from yaffo.lib.sync.engine import run_sync
+from yaffo.lib.sync.preset_seed import grants_from_manifest
+from yaffo.lib.sync.providers import (
     AUTH_API_KEY, AUTH_BASIC, AUTH_OAUTH2, ConnectionBlockError, normalize_instance_url, provider_from_block,
 )
-from yaffo.sync.schemas import AdapterVersion
+from yaffo.lib.sync.schemas import AdapterVersion
 
 from .conftest import MEDIA_DIR_ID
 
 pytestmark = pytest.mark.unit
 
-PRESETS = Path(__file__).parents[3] / "yaffo" / "sync" / "presets"
+PRESETS = Path(__file__).parents[3] / "yaffo" / "lib" / "sync" / "presets"
 
 PIXELFED = {
     "auth_kind": "api_key",

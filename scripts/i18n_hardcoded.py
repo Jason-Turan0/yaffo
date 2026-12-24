@@ -9,7 +9,7 @@ from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
-from yaffo.common import BUNDLE_ROOT
+from yaffo.lib.common import BUNDLE_ROOT
 
 ROOT = BUNDLE_ROOT
 TEMPLATES_DIR = ROOT / "yaffo" / "web" / "templates"

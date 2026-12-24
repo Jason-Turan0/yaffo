@@ -4,10 +4,10 @@ from sqlalchemy.orm import sessionmaker
 from sklearn.cluster import DBSCAN
 import pickle
 
-from yaffo.common import DB_PATH
-from yaffo.db import db
-from yaffo.db.models import Face, Person, PersonFace  # adjust imports to your project
-from yaffo.faces.similarity import load_embedding
+from yaffo.lib.common import DB_PATH
+from yaffo.lib.db import db
+from yaffo.lib.db.models import Face, Person, PersonFace  # adjust imports to your project
+from yaffo.lib.faces.similarity import load_embedding
 
 # --- CONFIG ---
 # ArcFace embeddings are L2-normalized, so we cluster by cosine distance (1 - cos).

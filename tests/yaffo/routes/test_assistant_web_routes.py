@@ -2,17 +2,17 @@
 import pytest
 from bs4 import BeautifulSoup
 
-from yaffo.db import db
-from yaffo.db.repositories import assistant_repository as conversations
-from yaffo.db.repositories import assistant_web_repository as permissions
-from yaffo.site_agents.assistant import settings
+from yaffo.lib.db import db
+from yaffo.lib.db.repositories import assistant_repository as conversations
+from yaffo.lib.db.repositories import assistant_web_repository as permissions
+from yaffo.lib.site_agents.assistant import settings
 
 pytestmark = pytest.mark.unit
 
 
 @pytest.fixture
 def web(client, monkeypatch, queued):
-    monkeypatch.setattr("yaffo.site_agents.llm_config.get_api_key", lambda *args, **kwargs: "key")
+    monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *args, **kwargs: "key")
     settings.set_web_enabled(True)
     conversation = conversations.create_conversation(db.session, "Read these docs")
     permission = permissions.ask(db.session, conversation.id, {

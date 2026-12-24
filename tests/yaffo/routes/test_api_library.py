@@ -2,8 +2,8 @@
 import pytest
 import requests
 
-from yaffo.db import db
-from yaffo.db.models import MediaItem, Tag
+from yaffo.lib.db import db
+from yaffo.lib.db.models import MediaItem, Tag
 
 pytestmark = pytest.mark.unit
 

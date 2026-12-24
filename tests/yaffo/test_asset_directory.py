@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 import yaffo
-from yaffo.common import STATIC_DIR
+from yaffo.lib.common import STATIC_DIR
 
 pytestmark = pytest.mark.unit
 
@@ -26,7 +26,7 @@ def test_asset_directory_can_be_separate_from_mutable_data(tmp_path):
             sys.executable,
             "-c",
             (
-                "from yaffo.common import DB_PATH, FFMPEG_DIR, MODEL_CACHE_DIR; "
+                "from yaffo.lib.common import DB_PATH, FFMPEG_DIR, MODEL_CACHE_DIR; "
                 "print(DB_PATH); print(MODEL_CACHE_DIR); print(FFMPEG_DIR)"
             ),
         ],
@@ -53,7 +53,7 @@ def test_static_directory_in_the_packaged_app_is_where_the_spec_puts_it(tmp_path
             "-c",
             (
                 "import sys; sys.frozen = True; sys._MEIPASS = sys.argv[1]; "
-                "from yaffo.common import STATIC_DIR; print(STATIC_DIR)"
+                "from yaffo.lib.common import STATIC_DIR; print(STATIC_DIR)"
             ),
             str(tmp_path / "bundle"),
         ],

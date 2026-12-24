@@ -20,5 +20,5 @@
   "Not Indexed", "Orphaned in DB").
 - Buttons "Sync Database" (#sync-button, hidden until work) and "Reindex Library"
   (#reindex-button, confirm-dialog then destructive) match `static/utilities/index_photos.js`.
-- "Supported Media" matches `yaffo/common.py`: PHOTO {.jpg .jpeg .png .heic},
+- "Supported Media" matches `yaffo/lib/common.py`: PHOTO {.jpg .jpeg .png .heic},
   VIDEO {.mp4 .mov .m4v .avi .mkv .wmv .flv}, PLAYABLE_VIDEO {.mp4 .mov .m4v}.

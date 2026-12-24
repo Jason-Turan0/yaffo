@@ -18,7 +18,7 @@
   the 6.7% magenta covers). Cause is the shipped nav change, not fixture drift: the
   pages bar is now server-persisted — base.html renders it `hidden` and gives the
   toggle `.collapsed` when `show_pages_bar` is false, nav.js PUTs
-  /pages/bar-visibility (yaffo/web/routes/pages.py, yaffo/app_settings.py) — and an
+  /pages/bar-visibility (yaffo/web/routes/pages.py, yaffo/lib/app_settings.py) — and an
   absent setting row means hidden, where the old localStorage read treated "no
   value" as visible. Editor content (header actions, conversation, Send/Cancel,
   sidebar lists) is unchanged, so the shot was adopted.

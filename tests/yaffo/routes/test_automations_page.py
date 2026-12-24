@@ -6,8 +6,8 @@ import json
 
 import pytest
 
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     Automation,
     AutomationTrigger,
     AUTOMATION_STATUS_ACCEPTED,
@@ -57,8 +57,8 @@ def test_status_returns_code_and_messages(app, client):
 def test_status_started_at_is_utc_stamped(app, client):
     """started_at must carry a UTC offset (created_at is naive utcnow) so the chat's
     elapsed counter doesn't read it as local time and go negative."""
-    from yaffo.db.repositories import automation_repository as repo
-    from yaffo.db.models import CONVERSATION_TYPE_USER
+    from yaffo.lib.db.repositories import automation_repository as repo
+    from yaffo.lib.db.models import CONVERSATION_TYPE_USER
 
     _add(app)
     with app.app_context():
@@ -107,7 +107,7 @@ def test_chat_without_api_key_rejected(app, client):
 
 
 def test_chat_records_the_prompt_and_queues_one_generation(app, client, queued, monkeypatch):
-    monkeypatch.setattr("yaffo.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key")
+    monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key")
     _add(app)
 
     assert client.post("/utilities/automations/a1/chat", json={"message": "tag lakes"}).status_code == 202
@@ -258,7 +258,7 @@ def test_update_details_system_rejected(app, client):
 
 
 def _add_job(app, slug="a1", **kw):
-    from yaffo.db.models import Job
+    from yaffo.lib.db.models import Job
     with app.app_context():
         automation = db.session.query(Automation).filter_by(slug=slug).first()
         defaults = dict(name="find_duplicates", status="COMPLETED", automation_id=automation.id)
@@ -339,7 +339,7 @@ def test_only_unfinished_runs_offer_cancel(app, client):
 
 
 def test_cancel_from_run_history_cancels_and_returns_the_row(app, client):
-    from yaffo.db.models import Job
+    from yaffo.lib.db.models import Job
     _add(app)
     _add_job(app, id="running", name="a1", status="RUNNING", task_count=4, completed_count=1)
 
@@ -361,7 +361,7 @@ def test_cancel_from_run_history_cancels_and_returns_the_row(app, client):
 
 
 def test_cancel_from_run_history_leaves_a_finished_run_alone(app, client):
-    from yaffo.db.models import Job
+    from yaffo.lib.db.models import Job
     _add(app)
     _add_job(app, id="done", name="a1", status="COMPLETED", task_count=1, completed_count=1)
 
@@ -387,7 +387,7 @@ def _sync_pipeline(app, import_status="COMPLETED", index_status="RUNNING", **ind
 
 def test_a_started_sync_row_shows_its_import_and_index_progress(app, client):
     from datetime import timedelta
-    from yaffo.clock import utcnow
+    from yaffo.lib.clock import utcnow
     _sync_pipeline(app, completed_count=24, estimated_completed_at=utcnow() + timedelta(minutes=12, seconds=30))
 
     body = client.get("/utilities/automations/sync/runs").get_data(as_text=True)
@@ -410,7 +410,7 @@ def test_a_finished_sync_pipeline_reads_its_outcome(app, client):
 
 
 def test_cancelling_a_sync_row_cancels_the_work_it_started(app, client):
-    from yaffo.db.models import Job
+    from yaffo.lib.db.models import Job
     _sync_pipeline(app, import_status="RUNNING", index_status="PENDING")
 
     body = client.post("/jobs/s1/cancel-run").get_data(as_text=True)
@@ -553,7 +553,7 @@ def test_no_triggers_show_run_picker(app, client):
 
 def test_run_view_summarizes_batch_job():
     from yaffo.web.routes.utilities.run_history import run_view
-    from yaffo.db.models import Job
+    from yaffo.lib.db.models import Job
     job = Job(id="j", name="find_duplicates", status="COMPLETED",
               task_count=120, completed_count=118, error_count=2)
     view = run_view(job)
@@ -564,7 +564,7 @@ def test_run_view_summarizes_batch_job():
 
 def test_run_view_flags_a_completed_run_with_errors_on_its_chip():
     from yaffo.web.routes.utilities.run_history import run_view
-    from yaffo.db.models import Job
+    from yaffo.lib.db.models import Job
     with_errors = run_view(Job(id="j", name="index_photos", status="COMPLETED",
                                task_count=10, completed_count=9, error_count=1))
     assert (with_errors.status_label, with_errors.status_chip) == ("Completed with errors", "chip-warning")
@@ -577,7 +577,7 @@ def test_run_view_never_shows_the_stored_message():
     """`message` is an English note for debugging and the assistant; a run reads
     from its kind (or its automation's name) instead."""
     from yaffo.web.routes.utilities.run_history import run_view
-    from yaffo.db.models import Job
+    from yaffo.lib.db.models import Job
     job = Job(id="j", name="index_photos", status="COMPLETED",
               task_count=1, completed_count=1, message="Indexed {totalCount}/{taskCount} photos")
     view = run_view(job)
@@ -587,7 +587,7 @@ def test_run_view_never_shows_the_stored_message():
 
 def test_run_view_shows_empty_automation_run_summary():
     from yaffo.web.routes.utilities.run_history import run_view
-    from yaffo.db.models import Job
+    from yaffo.lib.db.models import Job
     job = Job(id="empty", name="duplicate_scan", status="COMPLETED",
               automation_id=7, task_count=0, job_data='{"outcome": "no_media"}')
     view = run_view(job)
@@ -597,7 +597,7 @@ def test_run_view_shows_empty_automation_run_summary():
 
 def test_run_view_reads_a_system_automation_outcome_with_tuning_under_details():
     from yaffo.web.routes.utilities.run_history import run_view
-    from yaffo.db.models import Job
+    from yaffo.lib.db.models import Job
     job = Job(id="one-photo", name="classify_labels", status="COMPLETED",
               automation_id=6, task_count=1, completed_count=1,
               job_data='{"outcome": "labeled", "labeled": 0, "total": 1, '
@@ -612,7 +612,7 @@ def test_run_view_moves_a_pre_codes_summary_sentence_to_details():
     """No migration: a system run recorded before outcome codes reads from its
     counts, with its old English sentence only under Details."""
     from yaffo.web.routes.utilities.run_history import run_view
-    from yaffo.db.models import Job
+    from yaffo.lib.db.models import Job
     job = Job(id="old", name="classify_labels", status="COMPLETED",
               automation_id=6, task_count=40, completed_count=40,
               job_data='{"output": "labeled 12 of 40 photo(s) at threshold 0.24 (max 4 each)"}')
@@ -623,7 +623,7 @@ def test_run_view_moves_a_pre_codes_summary_sentence_to_details():
 
 def test_run_view_flags_failed():
     from yaffo.web.routes.utilities.run_history import run_view
-    from yaffo.db.models import Job
+    from yaffo.lib.db.models import Job
     job = Job(id="j", name="x", status="FAILED", task_count=1, error="boom")
     view = run_view(job)
     assert view.is_error is True
@@ -634,7 +634,7 @@ def test_run_view_flags_failed():
 
 def test_run_view_computes_progress_for_in_progress():
     from yaffo.web.routes.utilities.run_history import run_view
-    from yaffo.db.models import Job
+    from yaffo.lib.db.models import Job
     job = Job(id="j", name="find_duplicates", status="RUNNING",
               task_count=50, completed_count=10, error_count=2)
     view = run_view(job)
@@ -644,7 +644,7 @@ def test_run_view_computes_progress_for_in_progress():
 
 def test_run_view_progress_zero_when_no_task_count():
     from yaffo.web.routes.utilities.run_history import run_view
-    from yaffo.db.models import Job
+    from yaffo.lib.db.models import Job
     job = Job(id="j", name="x", status="RUNNING", task_count=0)
     assert run_view(job).progress == 0
 
@@ -737,7 +737,7 @@ def test_saved_locale_translates_run_history_empty_state(app, client):
 
 def test_recent_jobs_newest_first_and_scoped(app, client):
     from datetime import datetime
-    from yaffo.db.repositories import automation_repository as repo
+    from yaffo.lib.db.repositories import automation_repository as repo
     _add(app, slug="a1")
     _add(app, slug="a2", name="A2")
     _add_job(app, slug="a1", id="old", created_at=datetime(2026, 1, 1))
@@ -1082,7 +1082,7 @@ def test_save_schedule_edits_existing(app, client):
 
 
 def test_schedule_scope_is_saved_and_invalid_folder_rejected(app, client, tmp_path):
-    from yaffo.db.repositories import media_dir_repository
+    from yaffo.lib.db.repositories import media_dir_repository
 
     _add(app)
     root = tmp_path / "library"
@@ -1221,7 +1221,7 @@ def test_trigger_missing_id_404(app, client):
 
 
 def test_test_files_runs_against_photos_under_path(app, client):
-    from yaffo.db.models import MediaItem
+    from yaffo.lib.db.models import MediaItem
     _add(app, published_code="print(len(ctx['media_item_ids']))")
     with app.app_context():
         db.session.add_all([
@@ -1244,7 +1244,7 @@ def test_test_files_prefers_working_code(app, client):
 
 
 def test_test_files_records_mutating_action_without_performing(app, client):
-    from yaffo.db.models import MediaItem, Tag
+    from yaffo.lib.db.models import MediaItem, Tag
     _add(app, published_code="tag_media_items([{'media_item_id': pid, 'name': 'beach'} for pid in ctx['media_item_ids']])")
     with app.app_context():
         db.session.add(MediaItem(full_file_path="/media/a.jpg"))
@@ -1272,7 +1272,7 @@ def test_test_files_unknown_404(app, client):
 
 
 def test_cancel_settles_to_accepted(app, client):
-    from yaffo.db.models import AUTOMATION_STATUS_IN_PROGRESS
+    from yaffo.lib.db.models import AUTOMATION_STATUS_IN_PROGRESS
     _add(app, status=AUTOMATION_STATUS_IN_PROGRESS)
     assert client.post("/utilities/automations/a1/cancel").status_code == 204
     with app.app_context():
@@ -1288,7 +1288,7 @@ def test_cancel_settles_to_accepted(app, client):
 ])
 @pytest.mark.parametrize("suffix", ["", "/runs"])
 def test_run_error_help_on_page_and_polled_fragment(app, client, monkeypatch, status, error_count, error, show_help, suffix):
-    monkeypatch.setattr("yaffo.site_agents.llm_config.get_api_key", lambda *a, **k: "key")
+    monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: "key")
     _add(app)
     _add_job(app, id="help-run", status=status, task_count=3,
              completed_count=1, error_count=error_count, error=error)
@@ -1318,7 +1318,7 @@ def test_a_sync_row_reads_stopping_until_its_cancelled_work_stops(app, client):
     """Scenario 24: after a cascade cancel the row reads Stopping while either linked
     Job is still stopping, and Cancelled once both have."""
     from datetime import datetime
-    from yaffo.db.models import Job
+    from yaffo.lib.db.models import Job
     _sync_pipeline(app, import_status="CANCELLED", index_status="CANCELLED")
 
     assert "Stopping" in client.get("/utilities/automations/sync/runs").get_data(as_text=True)
@@ -1357,7 +1357,7 @@ def test_a_sync_whose_import_failed_reads_failed(app, client):
 def test_a_sync_whose_linked_jobs_were_dismissed_falls_back_to_its_own_record(app, client):
     """Scenario 52b: with the import/index Jobs dismissed, the row is the sync's own
     record: Completed, with what it queued."""
-    from yaffo.db.models import Job
+    from yaffo.lib.db.models import Job
     _sync_pipeline(app, index_status="COMPLETED")
     with app.app_context():
         for job_id in ("imp", "idx"):
@@ -1390,7 +1390,7 @@ def test_cancel_route_keeps_show_label_and_drops_an_unsafe_page(app, client):
 def test_saved_locale_translates_the_new_run_history_strings(app, client):
     """Scenario 57: today's new run-history strings are translated like the rest."""
     from datetime import timedelta
-    from yaffo.clock import utcnow
+    from yaffo.lib.clock import utcnow
     _sync_pipeline(app, completed_count=24, estimated_completed_at=utcnow() + timedelta(minutes=12))
     client.post("/settings/locale", data={"locale": "de"})
 
@@ -1431,7 +1431,7 @@ def test_time_left_reads_in_hours_and_minutes(seconds_left, expected):
 ])
 def test_system_automation_outcomes_read_as_sentences(data, summary):
     from yaffo.web.routes.utilities.run_history import run_view
-    from yaffo.db.models import Job
+    from yaffo.lib.db.models import Job
     job = Job(id="j", name="x", status="COMPLETED", automation_id=1, task_count=1, completed_count=1,
               job_data=json.dumps(data))
     assert run_view(job).summary == summary
@@ -1439,7 +1439,7 @@ def test_system_automation_outcomes_read_as_sentences(data, summary):
 
 def test_a_custom_scripts_output_is_shown_as_is():
     from yaffo.web.routes.utilities.run_history import run_view
-    from yaffo.db.models import Automation, Job
+    from yaffo.lib.db.models import Automation, Job
     job = Job(id="j", name="tag-cats", status="COMPLETED", automation_id=1, task_count=1, completed_count=1,
               job_data=json.dumps({"output": ["tagged 3 cats"]}))
     job.automation = Automation(slug="tag-cats", name="Tag cats", is_system=False)
@@ -1450,7 +1450,7 @@ def test_a_custom_scripts_output_is_shown_as_is():
 
 def test_a_custom_scripts_last_line_is_its_summary_with_the_full_output_under_details():
     from yaffo.web.routes.utilities.run_history import run_view
-    from yaffo.db.models import Automation, Job
+    from yaffo.lib.db.models import Automation, Job
     output = ["checking 40 photos", "photo 7: cat", "", "Tagged 12 of 40 photos"]
     job = Job(id="j", name="tag-cats", status="COMPLETED", automation_id=1, task_count=1, completed_count=1,
               job_data=json.dumps({"output": output}))
@@ -1462,7 +1462,7 @@ def test_a_custom_scripts_last_line_is_its_summary_with_the_full_output_under_de
 
 def test_a_failed_custom_scripts_output_stays_reachable_under_details():
     from yaffo.web.routes.utilities.run_history import run_view
-    from yaffo.db.models import Automation, Job
+    from yaffo.lib.db.models import Automation, Job
     job = Job(id="j", name="tag-cats", status="FAILED", automation_id=1, task_count=1, error_count=1,
               error="NameError: tagg", job_data=json.dumps({"output": ["starting"], "problem": "script_error"}))
     job.automation = Automation(slug="tag-cats", name="Tag cats", is_system=False)
@@ -1474,7 +1474,7 @@ def test_a_failed_custom_scripts_output_stays_reachable_under_details():
 @pytest.mark.parametrize("outcome", ["no_media_dirs", "no_thumbnail_dir", "no_folder_connected"])
 def test_a_skipped_file_sync_reads_skipped(outcome):
     from yaffo.web.routes.utilities.run_history import run_view
-    from yaffo.db.models import Job
+    from yaffo.lib.db.models import Job
     job = Job(id="j", name="file_sync", status="FAILED", task_count=1,
               job_data=json.dumps({"outcome": outcome}), error="No media folders are configured.")
     view = run_view(job)
@@ -1485,7 +1485,7 @@ def test_a_skipped_file_sync_reads_skipped(outcome):
 
 def test_problem_lines_are_rendered_from_their_codes():
     from yaffo.web.routes.utilities.run_history import problem_text
-    from yaffo.db.models import Job
+    from yaffo.lib.db.models import Job
 
     def text(data, status="COMPLETED"):
         return problem_text(Job(id="j", name="x", status=status, job_data=json.dumps(data)))
@@ -1512,7 +1512,7 @@ def test_problem_lines_are_rendered_from_their_codes():
 ])
 def test_job_card_progress_reads_from_the_kind_for_a_job_or_its_dict(name, data, expected):
     from yaffo.web.routes.utilities.run_history import job_progress_text
-    from yaffo.db.models import Job
+    from yaffo.lib.db.models import Job
     job = Job(id="j", name=name, status="RUNNING", task_count=10, completed_count=2, error_count=1,
               cancelled_count=0, message="ignored", job_data=json.dumps(data) if data else None)
     assert job_progress_text(job) == expected

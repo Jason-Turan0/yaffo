@@ -2,10 +2,10 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from yaffo.db import db
-from yaffo.db.models import ApplicationSettings
-from yaffo.db.repositories import settings_repository
-from yaffo.db.repositories.settings_repository import Setting
+from yaffo.lib.db import db
+from yaffo.lib.db.models import ApplicationSettings
+from yaffo.lib.db.repositories import settings_repository
+from yaffo.lib.db.repositories.settings_repository import Setting
 
 pytestmark = pytest.mark.unit
 

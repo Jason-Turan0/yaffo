@@ -276,7 +276,7 @@ export const environmentFileContents = (environment: IsolatedEnvironment): strin
 ].join("\n") + "\n";
 
 /**
- * The AI providers' API key variables (yaffo/site_agents/model_clients/providers.py).
+ * The AI providers' API key variables (yaffo/lib/site_agents/model_clients/providers.py).
  * An environment key wins over the keychain, so one inherited from the developer's
  * shell or .env would give the app under test a real, billed key: it would show
  * Ask Yaffo, hide Settings' key controls, and could call the provider for real.

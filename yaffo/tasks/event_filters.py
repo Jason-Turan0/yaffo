@@ -22,11 +22,11 @@ from typing import Callable
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
-from yaffo.automation.events import EventContext
-from yaffo.db.models import (
+from yaffo.lib.automation.events import EventContext
+from yaffo.lib.db.models import (
     AutomationTrigger, ALBUM_CHANGE_DELETED, EVENT_ALBUM_CHANGED, EVENT_DEVICE_ONLINE, EVENT_MEDIA_DELETED,
 )
-from yaffo.clock import utcnow
+from yaffo.lib.clock import utcnow
 
 CONFIG_ALBUM_ID = "album_id"
 CONFIG_CHANGES = "changes"

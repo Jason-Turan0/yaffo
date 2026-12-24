@@ -118,9 +118,9 @@
         "serverObserver": "recorded"
     },
     "dependencyHashes": {
-        "yaffo/themes.py": "ced88c52ed24af36333a841e2dcd4e834908e2ea7b0931fd4376e79373b1ba01",
+        "yaffo/lib/themes.py": "ced88c52ed24af36333a841e2dcd4e834908e2ea7b0931fd4376e79373b1ba01",
         "yaffo/web/routes/assistant.py": "d6e2723e846b0764d1e860aa8d209e0f88e61b0c429064b65791b8763413247a",
-        "yaffo/web/routes/base.py": "65e520913960adb59e9d9c2f126a0afc09d79bf5d27d917cc0cc74a112698289",
+        "yaffo/web/routes/base.py": "484be6b70c521e62be0d90d7c60cd24f8f2e15041e3dc61fb3cde4ef50b75d3d",
         "yaffo/web/routes/pages.py": "6709a206768d4140dc7c5b407af3fbe4456f908f33966e62c690400f622549ef",
         "yaffo/web/routes/people.py": "d23743ad56c165f0b97f139ce49a3837ee14e241a6da7416234a26ebbc489d35",
         "yaffo/web/routes/themes_page.py": "78d49ad1761784cd85f71e78d02a93eef80483cea86311ed1dbc7e5005b366da",

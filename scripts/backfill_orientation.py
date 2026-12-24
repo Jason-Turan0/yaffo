@@ -23,11 +23,11 @@ import argparse
 from pathlib import Path
 
 from yaffo.web.app import create_app
-from yaffo.common import MEDIA_TYPE_PHOTO
-from yaffo.db import db
-from yaffo.db.models import MediaItem
+from yaffo.lib.common import MEDIA_TYPE_PHOTO
+from yaffo.lib.db import db
+from yaffo.lib.db.models import MediaItem
 from yaffo.scripts.db.migrate import run_migrations
-from yaffo.media.image import (
+from yaffo.lib.media.image import (
     ORIENTATION_UPRIGHT,
     exif_orientation,
     image_from_path,

@@ -27,10 +27,10 @@ from pathlib import Path
 
 from flask import Blueprint, Flask, current_app, jsonify, request
 
-from yaffo.db import db
-from yaffo.db.models import TRUST_STATE_TRUSTED
-from yaffo.db.repositories import media_dir_repository, p2p_repository
-from yaffo.filters.media_filter_params import validate_wire_filters
+from yaffo.lib.db import db
+from yaffo.lib.db.models import TRUST_STATE_TRUSTED
+from yaffo.lib.db.repositories import media_dir_repository, p2p_repository
+from yaffo.lib.filters.media_filter_params import validate_wire_filters
 from yaffo.p2p.errors import P2PServiceError
 from yaffo.p2p.peer_api import (
     API_VERSION,
@@ -52,9 +52,9 @@ from yaffo.p2p.peer_api import (
 from yaffo.p2p.handlers.sharing import MAX_LIST_FILES_LIMIT
 from yaffo.p2p.signaling import CallError
 from yaffo.p2p.transfers import RELAY_BATCH_BUDGET_BYTES
-from yaffo.process_status import register_web_extra
+from yaffo.lib.process_status import register_web_extra
 from yaffo.web.security import LOOPBACK_HOSTS, exempt_blueprint_from_csrf, request_hostname
-from yaffo.sync.files import TEMP_PREFIX, TEMP_SUFFIX
+from yaffo.lib.sync.files import TEMP_PREFIX, TEMP_SUFFIX
 
 INTERNAL_HEADER = "X-Yaffo-Internal"
 LOOPBACK_ADDRESSES = frozenset({"127.0.0.1", "::1"})

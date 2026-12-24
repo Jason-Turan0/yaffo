@@ -22,9 +22,9 @@ from typing import Callable
 
 from sqlalchemy.orm import Session
 
-from yaffo import themes
+from yaffo.lib import themes
 from yaffo.tasks.task_reads import get_theme_status
-from yaffo.db.models import (
+from yaffo.lib.db.models import (
     CONVERSATION_TYPE_ASSISTANT,
     CONVERSATION_TYPE_ERROR,
     CONVERSATION_TYPE_STATUS,
@@ -32,14 +32,14 @@ from yaffo.db.models import (
     PAGE_VERSION_STATUS_IN_PROGRESS,
     PAGE_VERSION_STATUS_READY,
 )
-from yaffo.i18n import DEFAULT_LOCALE, get_saved_locale
-from yaffo.logging_config import get_logger
-from yaffo.site_agents import llm_config
-from yaffo.site_agents.agent import create_theme_builder_agent
-from yaffo.site_agents.common.history import builder_history
-from yaffo.site_agents.theme.prompt_generator.theme_user_prompt import build_theme_user_message
-from yaffo.task_queue import task_queue
-from yaffo.task_refs import GENERATE_THEME
+from yaffo.lib.i18n import DEFAULT_LOCALE, get_saved_locale
+from yaffo.lib.logging_config import get_logger
+from yaffo.lib.site_agents import llm_config
+from yaffo.lib.site_agents.agent import create_theme_builder_agent
+from yaffo.lib.site_agents.common.history import builder_history
+from yaffo.lib.site_agents.theme.prompt_generator.theme_user_prompt import build_theme_user_message
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import GENERATE_THEME
 from yaffo.taskq import TaskContext
 
 logger = get_logger(__name__, 'background_tasks')

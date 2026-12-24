@@ -2,7 +2,7 @@
 
 Kept deliberately free of task-code imports: the host reads this to schedule ticks
 without importing the task modules. Their code is in tasks/, and workers run it."""
-from yaffo.task_refs import DISPATCH_SCHEDULED_TASKS, SWEEP_ORPHANED_JOBS
+from yaffo.lib.task_refs import DISPATCH_SCHEDULED_TASKS, SWEEP_ORPHANED_JOBS
 from yaffo.taskq import CronSpec, crontab
 
 # (registered task name, cron spec): schedule-based automations, and finishing Jobs

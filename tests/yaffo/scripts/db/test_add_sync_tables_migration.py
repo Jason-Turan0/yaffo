@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from yaffo.db.models import Automation, MediaItem, SyncAdapter, SyncItem
-from yaffo.db.migration_files import MIGRATIONS_DIR, discover_migrations
+from yaffo.lib.db.models import Automation, MediaItem, SyncAdapter, SyncItem
+from yaffo.lib.db.migration_files import MIGRATIONS_DIR, discover_migrations
 
 pytestmark = pytest.mark.unit
 

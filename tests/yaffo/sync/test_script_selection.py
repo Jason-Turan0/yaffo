@@ -1,12 +1,12 @@
 """A custom target rule reads the library and its published code is consented."""
 import pytest
 
-from yaffo.sync import setup
-from yaffo.sync.adapters import load_adapter
-from yaffo.sync.consent import has_consent
-from yaffo.sync.schemas import SELECTION_SCRIPT, Selection
-from yaffo.sync.selection import resolve_selection
-from yaffo.db.repositories import sync_repository
+from yaffo.lib.sync import setup
+from yaffo.lib.sync.adapters import load_adapter
+from yaffo.lib.sync.consent import has_consent
+from yaffo.lib.sync.schemas import SELECTION_SCRIPT, Selection
+from yaffo.lib.sync.selection import resolve_selection
+from yaffo.lib.db.repositories import sync_repository
 
 pytestmark = pytest.mark.unit
 

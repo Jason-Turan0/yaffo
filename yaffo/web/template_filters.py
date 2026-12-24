@@ -11,8 +11,8 @@ from babel.numbers import format_percent as babel_format_percent
 from flask import has_app_context
 from flask_babel import get_locale
 
-from yaffo.common import is_browser_playable_video
-from yaffo.i18n import DEFAULT_LOCALE
+from yaffo.lib.common import is_browser_playable_video
+from yaffo.lib.i18n import DEFAULT_LOCALE
 from yaffo.web.routes.utilities.index_failures import index_failure_message
 from yaffo.web.routes.utilities.run_history import job_details, job_progress_text, problem_text, run_status
 

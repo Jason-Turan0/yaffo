@@ -4,11 +4,11 @@ import json
 
 import pytest
 
-from yaffo.db import db
-from yaffo.db.models import Automation
+from yaffo.lib.db import db
+from yaffo.lib.db.models import Automation
 from types import SimpleNamespace
 
-from yaffo.indexing.file_sync import MediaScan
+from yaffo.lib.indexing.file_sync import MediaScan
 
 pytestmark = pytest.mark.unit
 
@@ -181,8 +181,8 @@ def test_sync_validation_uses_saved_locale_and_error_code(client, monkeypatch):
 def test_reindex_library_forces_every_indexed_file(app, client, monkeypatch, tmp_path):
     """Reindex rebuilds what's already there — so it enqueues with force, which is what
     makes indexing re-run on files Sync would skip."""
-    from yaffo.db import db
-    from yaffo.db.models import MediaItem
+    from yaffo.lib.db import db
+    from yaffo.lib.db.models import MediaItem
 
     present = tmp_path / "present.jpg"
     present.write_bytes(b"\xff\xd8\xff")
@@ -233,7 +233,7 @@ def test_page_offers_the_reindex_button(client, monkeypatch, tmp_path):
 
 def _add_job(app, job_id, name, status, minutes_ago, **fields):
     from datetime import datetime, timedelta
-    from yaffo.db.models import Job
+    from yaffo.lib.db.models import Job
     created = datetime(2026, 9, 1, 12, 0) - timedelta(minutes=minutes_ago)
     with app.app_context():
         db.session.add(Job(
@@ -350,7 +350,7 @@ def test_job_card_reads_stopping_until_the_cancelled_work_stops(app, client):
     """Scenario 25: a cancelled job whose task hasn't stopped yet (no completed_at)
     reads Stopping on its card, then Cancelled once it has."""
     from datetime import datetime
-    from yaffo.db.models import Job
+    from yaffo.lib.db.models import Job
     _add_job(app, "index-stopping", "index_photos", "CANCELLED", 1, completed_count=4)
 
     fragment = client.get("/jobs/index-stopping/fragment").get_data(as_text=True)
@@ -364,7 +364,7 @@ def test_job_card_reads_stopping_until_the_cancelled_work_stops(app, client):
 
 
 def _add_failed(app, path, code="decode_error"):
-    from yaffo.db.models import MediaItem
+    from yaffo.lib.db.models import MediaItem
     with app.app_context():
         item = MediaItem(full_file_path=str(path), status="FAILED", index_error=code,
                          index_error_detail="OSError: image file is truncated (78 bytes not processed)")
@@ -389,7 +389,7 @@ def test_page_has_no_failures_section_without_failures(app, client):
 
 
 def test_retry_all_queues_the_failed_files_that_still_exist(app, client, tmp_path, monkeypatch):
-    from yaffo.indexing.index_jobs_dto import IndexJobs
+    from yaffo.lib.indexing.index_jobs_dto import IndexJobs
     present = tmp_path / "burst.jpg"
     present.write_bytes(b"x")
     _add_failed(app, present)
@@ -412,7 +412,7 @@ def test_retry_all_with_nothing_failed_says_so(app, client, tmp_path, monkeypatc
 
 
 def test_scan_done_record_counts_missing_thumbnails(app, client, monkeypatch, tmp_path):
-    from yaffo.indexing.thumbnail_repair import MissingThumbnails
+    from yaffo.lib.indexing.thumbnail_repair import MissingThumbnails
 
     fake = MediaScan(unindexed=[], orphaned=[], total_imported=1, total_indexed=1, total_filesystem=1)
     monkeypatch.setattr("yaffo.web.routes.utilities.index_photos.iter_media_scan", lambda *a, **k: iter([fake]))
@@ -436,7 +436,7 @@ def test_scan_done_record_says_when_thumbnails_cant_be_checked(app, client, monk
 
 
 def test_regenerate_thumbnails_starts_one_job_for_the_missing_items(app, client, monkeypatch):
-    from yaffo.indexing.thumbnail_repair import MissingThumbnails
+    from yaffo.lib.indexing.thumbnail_repair import MissingThumbnails
 
     monkeypatch.setattr("yaffo.web.routes.utilities.index_photos.find_missing_thumbnails",
                         lambda session, thumbnail_dir: MissingThumbnails(True, faces=5, posters=1,
@@ -457,7 +457,7 @@ def test_regenerate_thumbnails_starts_one_job_for_the_missing_items(app, client,
     (dict(available=True), "nothing_missing"),
 ])
 def test_regenerate_thumbnails_refuses_when_there_is_nothing_to_do(app, client, monkeypatch, missing, code):
-    from yaffo.indexing.thumbnail_repair import MissingThumbnails
+    from yaffo.lib.indexing.thumbnail_repair import MissingThumbnails
 
     monkeypatch.setattr("yaffo.web.routes.utilities.index_photos.find_missing_thumbnails",
                         lambda session, thumbnail_dir: MissingThumbnails(**missing))
@@ -520,7 +520,7 @@ def test_a_finished_thumbnail_repair_says_what_it_regenerated(app, client, outco
 
 
 def test_files_that_couldnt_be_indexed_are_a_card_shown_up_front(app, client, monkeypatch, tmp_path):
-    from yaffo.db.models import MediaItem, MEDIA_STATUS_FAILED
+    from yaffo.lib.db.models import MediaItem, MEDIA_STATUS_FAILED
 
     media = tmp_path / "media"
     media.mkdir()

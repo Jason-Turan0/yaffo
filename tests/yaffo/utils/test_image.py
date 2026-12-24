@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from yaffo.media.image import (
+from yaffo.lib.media.image import (
     exif_orientation,
     image_from_path,
     image_to_numpy,

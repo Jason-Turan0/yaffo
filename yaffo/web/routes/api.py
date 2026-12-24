@@ -15,9 +15,9 @@ import requests
 from flask import Blueprint, Response, current_app, jsonify, request
 from flask_babel import gettext, ngettext
 
-from yaffo.automation.events import emit_event
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.automation.events import emit_event
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     EVENT_MEDIA_MODIFIED,
     FACE_STATUS_ASSIGNED,
     FACE_STATUS_IGNORED,
@@ -28,13 +28,13 @@ from yaffo.db.models import (
     Person,
     Tag,
 )
-from yaffo.db.repositories.person_repository import clear_faces
-from yaffo.faces.assignment import assign_faces_to_person_now
+from yaffo.lib.db.repositories.person_repository import clear_faces
+from yaffo.lib.faces.assignment import assign_faces_to_person_now
 from yaffo.web.demo import DEMO_ROLE_RECEIVER, DEMO_ROLE_SOURCE, demo_unsafe_allowed
-from yaffo.logging_config import get_logger
-from yaffo.site_agents.assistant.file_targets import SHOW_FOLDER, FileTarget, TargetError, resolve_target
-from yaffo.task_queue import task_queue
-from yaffo.task_refs import ASSIGN_FACES_TO_PERSON
+from yaffo.lib.logging_config import get_logger
+from yaffo.lib.site_agents.assistant.file_targets import SHOW_FOLDER, FileTarget, TargetError, resolve_target
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import ASSIGN_FACES_TO_PERSON
 from yaffo.web.helpers.open_in_os import open_in_os
 
 logger = get_logger(__name__, "webapp")

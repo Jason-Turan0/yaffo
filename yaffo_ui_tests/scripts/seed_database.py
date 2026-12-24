@@ -17,8 +17,8 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 
 from yaffo.tasks.implementations.classify_labels_automation import classify_media_items
-from yaffo.common import MEDIA_TYPE_PHOTO, MEDIA_TYPE_VIDEO, PHOTO_EXTENSIONS
-from yaffo.db.models import (
+from yaffo.lib.common import MEDIA_TYPE_PHOTO, MEDIA_TYPE_VIDEO, PHOTO_EXTENSIONS
+from yaffo.lib.db.models import (
     Face,
     MediaItem,
     Person,
@@ -28,15 +28,15 @@ from yaffo.db.models import (
     FACE_STATUS_UNASSIGNED,
     MEDIA_STATUS_INDEXED,
 )
-from yaffo.db.repositories.person_repository import (
+from yaffo.lib.db.repositories.person_repository import (
     bulk_link_faces_to_people,
     update_person_embedding,
 )
-from yaffo.db.repositories.media_dir_repository import add_media_dir
-from yaffo.faces.similarity import serialize_embedding
+from yaffo.lib.db.repositories.media_dir_repository import add_media_dir
+from yaffo.lib.faces.similarity import serialize_embedding
 from yaffo.install.download_assets import download_ffmpeg, download_exiftool, download_insightface, download_clip
-from yaffo.labeling.image_classifier import get_clip_threshold
-from yaffo.indexing.index_video import index_video
+from yaffo.lib.labeling.image_classifier import get_clip_threshold
+from yaffo.lib.indexing.index_video import index_video
 
 # Add yaffo project to path
 YAFFO_PROJECT_ROOT = Path(__file__).parent.parent.parent
@@ -296,7 +296,7 @@ def _load_default_classification_labels() -> list[tuple]:
 def seed_sync_adapters(db) -> None:
     """The built-in Folder source and target (migration 016's seed). Preset adapters
     such as OneDrive seed themselves on first use."""
-    from yaffo.db.models import SyncAdapter
+    from yaffo.lib.db.models import SyncAdapter
 
     db.session.add_all([
         SyncAdapter(slug="builtin.folder_source", name="Folder", role="source", provider="local",
@@ -317,10 +317,10 @@ def seed_example_photo_service(db) -> None:
     only by a comment, so Publish is offered without inventing endpoints. A Test
     result can't be seeded: Test reads a real signed-in account live.
     """
-    from yaffo.db.models import CONVERSATION_TYPE_ASSISTANT, CONVERSATION_TYPE_USER
-    from yaffo.db.repositories import service_builder_repository as services
+    from yaffo.lib.db.models import CONVERSATION_TYPE_ASSISTANT, CONVERSATION_TYPE_USER
+    from yaffo.lib.db.repositories import service_builder_repository as services
 
-    code = (YAFFO_PROJECT_ROOT / "yaffo/site_agents/adapter/examples/flickr_target.star").read_text()
+    code = (YAFFO_PROJECT_ROOT / "yaffo/lib/site_agents/adapter/examples/flickr_target.star").read_text()
     row = services.create_service(db.session, "Flickr exports")
     services.add_message(db.session, row.id, CONVERSATION_TYPE_USER,
                          "Send selected photos to Flickr sets. Let me choose a destination set.")
@@ -354,7 +354,7 @@ def seed_example_photo_service(db) -> None:
 def seed_system_automations(db) -> None:
     """Seed the built-in system automations + triggers, mirroring what the
     production migrations seed (000_INIT, with events renamed by 002)."""
-    from yaffo.db.models import (
+    from yaffo.lib.db.models import (
         Automation,
         AutomationTrigger,
         AUTOMATION_STATUS_READY,
@@ -434,7 +434,7 @@ def seed_system_automations(db) -> None:
 def seed_classification_labels(db) -> None:
     """Seed the default classification-label vocabulary the classify-labels
     automation scores photos against (same starter set a fresh install gets)."""
-    from yaffo.db.models import ClassificationLabel
+    from yaffo.lib.db.models import ClassificationLabel
 
     existing = {name for (name,) in db.session.query(ClassificationLabel.name).all()}
     added = 0
@@ -450,8 +450,8 @@ def seed_classification_labels(db) -> None:
 
 def seed_custom_automations(db, seed_profile: str) -> None:
     """Seed one reviewed custom automation for the Bennett demo library."""
-    from yaffo.automation.sandbox.starlark_runner import validate_starlark
-    from yaffo.db.models import (
+    from yaffo.lib.automation.sandbox.starlark_runner import validate_starlark
+    from yaffo.lib.db.models import (
         Automation,
         Conversation,
         AUTOMATION_STATUS_READY,
@@ -522,8 +522,8 @@ def seed_custom_automations(db, seed_profile: str) -> None:
 def seed_custom_themes(db) -> None:
     """Seed one published custom theme (stored whole in ApplicationSettings as
     custom_theme:<slug>) so the themes page has a deletable, non-built-in entry."""
-    from yaffo import themes
-    from yaffo.db.models import PAGE_VERSION_STATUS_ACCEPTED
+    from yaffo.lib import themes
+    from yaffo.lib.db.models import PAGE_VERSION_STATUS_ACCEPTED
 
     slug = "test-ocean"
     if themes.get_custom_theme(slug, db.session) is not None:
@@ -572,13 +572,13 @@ def seed_custom_pages(db, seed_profile: str) -> None:
     The Obama peer has no Florida-trip fixture, so it intentionally has no
     custom page instead of rendering an empty copy of the source's page.
     """
-    from yaffo.db.models import (
+    from yaffo.lib.db.models import (
         CustomPage,
         CONVERSATION_TYPE_ASSISTANT,
         CONVERSATION_TYPE_USER,
     )
-    from yaffo.db.repositories import custom_page_repository as pages
-    from yaffo.site_agents.widget_templates import TEMPLATES_BY_NAME
+    from yaffo.lib.db.repositories import custom_page_repository as pages
+    from yaffo.lib.site_agents.widget_templates import TEMPLATES_BY_NAME
 
     for existing_page in db.session.query(CustomPage).all():
         pages.delete_page(db.session, existing_page.id)
@@ -644,13 +644,13 @@ def seed_example_page_drafts(db) -> None:
     browser clock and get the same elapsed timer on every capture.
     """
     from datetime import datetime
-    from yaffo.db.models import (
+    from yaffo.lib.db.models import (
         CONVERSATION_TYPE_ASSISTANT,
         CONVERSATION_TYPE_USER,
         PAGE_VERSION_STATUS_READY,
     )
-    from yaffo.db.repositories import custom_page_repository as pages
-    from yaffo.site_agents.widget_templates import TEMPLATES_BY_NAME
+    from yaffo.lib.db.repositories import custom_page_repository as pages
+    from yaffo.lib.site_agents.widget_templates import TEMPLATES_BY_NAME
 
     def photos(year: int, limit: int) -> dict:
         return {"source": "media_items", "year": {"eq": year}, "media_type": {"eq": "photo"},
@@ -698,8 +698,8 @@ def seed_example_page_drafts(db) -> None:
 
 def seed_albums(db, seed_profile: str) -> None:
     """Seed the primary library's volleyball album after indexing."""
-    from yaffo.db.models import MediaItem
-    from yaffo.db.repositories import album_repository
+    from yaffo.lib.db.models import MediaItem
+    from yaffo.lib.db.repositories import album_repository
 
     if seed_profile != SEED_PROFILE_BENNETT or album_repository.list_albums(db.session):
         return
@@ -720,10 +720,10 @@ def index_media_library(photos_dir: Path, thumbnail_dir: Path) -> int:
     """Index every supported photo/video under `photos_dir` into MediaItem/Face
     rows. Shared by the UI-test seed and the demo golden-state seed so both
     walk EXIF/face-detection/dedup the same way. Returns the count indexed."""
-    from yaffo.db import db
-    from yaffo.db.models import MediaItem
-    from yaffo.faces.face_analysis import load_detection_settings
-    from yaffo.indexing.index_photos import get_exif_data_batch, index_photo
+    from yaffo.lib.db import db
+    from yaffo.lib.db.models import MediaItem
+    from yaffo.lib.faces.face_analysis import load_detection_settings
+    from yaffo.lib.indexing.index_photos import get_exif_data_batch, index_photo
 
     # Normally created by the Settings UI route when thumbnail_dir is set; seeding
     # writes the ApplicationSettings row directly, bypassing that, so face/poster
@@ -825,8 +825,8 @@ def seed_database() -> int:
     thumbnail_dir = data_dir / "thumbnails"
 
     from yaffo.web.app import create_app
-    from yaffo.db import db
-    from yaffo.db.models import ApplicationSettings, MediaItem
+    from yaffo.lib.db import db
+    from yaffo.lib.db.models import ApplicationSettings, MediaItem
 
     app = create_app()
     seed_profile = os.environ.get("YAFFO_SEED_PROFILE", SEED_PROFILE_BENNETT)

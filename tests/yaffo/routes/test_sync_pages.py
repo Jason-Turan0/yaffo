@@ -9,15 +9,15 @@ import pytest
 from PIL import Image
 
 from yaffo.tasks.implementations import sync_run
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     Album, AlbumItem, ApplicationSettings, Automation, AutomationTrigger, Job, KnownDevice, MediaItem, SyncAdapter,
     SyncItem,
     EVENT_ALBUM_CHANGED, MEDIA_STATUS_INDEXED, SYNC_HANDLER_PEER_SOURCE,
 )
-from yaffo.db.repositories import sync_repository
+from yaffo.lib.db.repositories import sync_repository
 from yaffo.web.routes.utilities.sync_views import build_page
-from yaffo.sync import setup as sync_setup
+from yaffo.lib.sync import setup as sync_setup
 
 pytestmark = pytest.mark.unit
 

@@ -6,7 +6,7 @@
 //
 // Which fields exist, their names, types, allowed values and defaults are NOT
 // declared here: the page passes the server's table (client_filter_config() in
-// yaffo/filters/media_filter_params.py), and criteria use its keys. The matching
+// yaffo/lib/filters/media_filter_params.py), and criteria use its keys. The matching
 // rules below are the browser's copy of media_filter_repository.apply_media_filters
 // and must stay in step with it.
 //

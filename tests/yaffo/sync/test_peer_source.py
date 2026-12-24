@@ -8,20 +8,20 @@ from pathlib import Path
 import pytest
 from sqlalchemy.orm import Session
 
-from yaffo.db.models import (
+from yaffo.lib.db.models import (
     AutomationTrigger, SyncAdapter, SyncItem,
     EVENT_DEVICE_ONLINE, SYNC_HANDLER_PEER_SOURCE, SYNC_ITEM_IMPORTED, SYNC_ITEM_LINKED_EXISTING, SYNC_ITEM_SKIPPED,
 )
-from yaffo.db.repositories import sync_repository
-from yaffo.sync import adapters, peer_source, setup
-from yaffo.sync.engine import run_sync
-from yaffo.sync.files import TEMP_PREFIX, TEMP_SUFFIX, file_sha1
-from yaffo.sync.peer_client import PeerClientError
-from yaffo.sync.preview import preview_sync
-from yaffo.sync.schemas import CURSOR_LIST, PAUSE_DEVICE_REVOKED, PAUSE_OPTION_MISSING, RUNTIME_PAUSED
+from yaffo.lib.db.repositories import sync_repository
+from yaffo.lib.sync import adapters, peer_source, setup
+from yaffo.lib.sync.engine import run_sync
+from yaffo.lib.sync.files import TEMP_PREFIX, TEMP_SUFFIX, file_sha1
+from yaffo.lib.sync.peer_client import PeerClientError
+from yaffo.lib.sync.preview import preview_sync
+from yaffo.lib.sync.schemas import CURSOR_LIST, PAUSE_DEVICE_REVOKED, PAUSE_OPTION_MISSING, RUNTIME_PAUSED
 
 from .conftest import MEDIA_DIR_ID, write_jpeg
-from yaffo import job_codes as codes
+from yaffo.lib import job_codes as codes
 
 pytestmark = pytest.mark.unit
 
@@ -548,7 +548,7 @@ def test_records_carry_the_hash_date_and_folder_inside_the_scope():
 
 def test_running_out_of_time_mid_download_keeps_the_partial_and_continues_soon(session, library, peer, make_sync,
                                                                               run_context, monkeypatch):
-    from yaffo.sync import source_run
+    from yaffo.lib.sync import source_run
 
     peer.add("Vacation 2026/a.jpg")
     sync = make_sync()

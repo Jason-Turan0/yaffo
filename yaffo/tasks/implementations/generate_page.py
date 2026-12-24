@@ -18,7 +18,7 @@ from typing import Callable, Optional
 from sqlalchemy.orm import Session
 
 from yaffo.tasks.task_reads import get_version_status
-from yaffo.db.models import (
+from yaffo.lib.db.models import (
     CONVERSATION_TYPE_ASSISTANT,
     CONVERSATION_TYPE_ERROR,
     CONVERSATION_TYPE_STATUS,
@@ -26,16 +26,16 @@ from yaffo.db.models import (
     PAGE_VERSION_STATUS_FAILED,
     PAGE_VERSION_STATUS_READY,
 )
-from yaffo.db.repositories import custom_page_repository as page_repo
-from yaffo.i18n import DEFAULT_LOCALE, get_saved_locale
-from yaffo.logging_config import get_logger
-from yaffo.site_agents import llm_config
-from yaffo.site_agents.agent import create_page_builder_agent
-from yaffo.site_agents.common.history import builder_history
-from yaffo.site_agents.page.prompt_generator import build_user_message
-from yaffo.site_agents.serializers import widget_draft
-from yaffo.task_queue import task_queue
-from yaffo.task_refs import GENERATE_PAGE
+from yaffo.lib.db.repositories import custom_page_repository as page_repo
+from yaffo.lib.i18n import DEFAULT_LOCALE, get_saved_locale
+from yaffo.lib.logging_config import get_logger
+from yaffo.lib.site_agents import llm_config
+from yaffo.lib.site_agents.agent import create_page_builder_agent
+from yaffo.lib.site_agents.common.history import builder_history
+from yaffo.lib.site_agents.page.prompt_generator import build_user_message
+from yaffo.lib.site_agents.serializers import widget_draft
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import GENERATE_PAGE
 from yaffo.taskq import TaskContext
 
 logger = get_logger(__name__, 'background_tasks')

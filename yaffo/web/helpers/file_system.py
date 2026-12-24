@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
-from yaffo.runtime_mode import reject_in_demo
+from yaffo.lib.runtime_mode import reject_in_demo
 
 
 @dataclass

@@ -7,14 +7,14 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from yaffo.automation.sandbox import automation_actions as actions
-from yaffo.automation.sandbox import automation_compare as compare
-from yaffo import themes
-from yaffo.automation.sandbox import duplicates, location_suggestions, preferences, undo
-from yaffo.db import db
-from yaffo.distance_units import get_saved_distance_unit
-from yaffo.i18n import get_saved_locale
-from yaffo.db.models import (
+from yaffo.lib.automation.sandbox import automation_actions as actions
+from yaffo.lib.automation.sandbox import automation_compare as compare
+from yaffo.lib import themes
+from yaffo.lib.automation.sandbox import duplicates, location_suggestions, preferences, undo
+from yaffo.lib.db import db
+from yaffo.lib.distance_units import get_saved_distance_unit
+from yaffo.lib.i18n import get_saved_locale
+from yaffo.lib.db.models import (
     FACE_STATUS_IGNORED, FACE_STATUS_UNASSIGNED, JOB_STATUS_COMPLETED, JOB_STATUS_RUNNING, ClassificationLabel, Face, Job, JobResult,
     MediaItem, MediaLabel, Person, PersonEmbedding, Tag,
 )

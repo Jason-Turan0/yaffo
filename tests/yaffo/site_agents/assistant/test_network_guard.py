@@ -19,25 +19,25 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from yaffo.automation.sandbox import automation_actions, maintenance_actions
-from yaffo.automation.sandbox.automation_host import host_api
-from yaffo import themes
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.automation.sandbox import automation_actions, maintenance_actions
+from yaffo.lib.automation.sandbox.automation_host import host_api
+from yaffo.lib import themes
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     FACE_STATUS_PROCESSING, FACE_STATUS_UNASSIGNED, JOB_STATUS_COMPLETED, JOB_STATUS_RUNNING, PLAN_STATUS_UNDONE,
     ApplicationSettings,
     Automation, Face, Job, MediaItem, Person,
 )
-from yaffo.db.repositories import assistant_repository
-from yaffo.site_agents import assistant
-from yaffo.site_agents.assistant import plans
-from yaffo.site_agents.assistant.tool_providers.diagnostics import diagnostics as diag
-from yaffo.site_agents.assistant.tool_providers.diagnostics.diagnostics import TOOLS, DiagnosticsToolProvider
-from yaffo.site_agents.assistant.tool_providers.diagnostics.fs import AssistantFS
-from yaffo.site_agents.assistant.tool_providers.knowledge.knowledge import DocSection, KnowledgeBase
-from yaffo.site_agents.assistant.tool_providers.links import LINK_TO_PAGE, LINK_TO_PHOTOS, LinkToolProvider
-from yaffo.site_agents.assistant.tool_providers.script_tool import RUN_SCRIPT, ScriptToolProvider
-from yaffo.site_agents.assistant.tool_providers.knowledge.tools import READ_DOC, SEARCH_DOCS, KnowledgeToolProvider
+from yaffo.lib.db.repositories import assistant_repository
+from yaffo.lib.site_agents import assistant
+from yaffo.lib.site_agents.assistant import plans
+from yaffo.lib.site_agents.assistant.tool_providers.diagnostics import diagnostics as diag
+from yaffo.lib.site_agents.assistant.tool_providers.diagnostics.diagnostics import TOOLS, DiagnosticsToolProvider
+from yaffo.lib.site_agents.assistant.tool_providers.diagnostics.fs import AssistantFS
+from yaffo.lib.site_agents.assistant.tool_providers.knowledge.knowledge import DocSection, KnowledgeBase
+from yaffo.lib.site_agents.assistant.tool_providers.links import LINK_TO_PAGE, LINK_TO_PHOTOS, LinkToolProvider
+from yaffo.lib.site_agents.assistant.tool_providers.script_tool import RUN_SCRIPT, ScriptToolProvider
+from yaffo.lib.site_agents.assistant.tool_providers.knowledge.tools import READ_DOC, SEARCH_DOCS, KnowledgeToolProvider
 from yaffo.taskq.store import Store
 
 pytestmark = pytest.mark.unit

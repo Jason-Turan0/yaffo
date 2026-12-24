@@ -8,16 +8,16 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy.orm import sessionmaker
 
-from yaffo import process_status
+from yaffo.lib import process_status
 from yaffo.web.app import create_app
-from yaffo.db import db
-from yaffo.db.models import AssistantEvent
-from yaffo.site_agents.assistant import call_logs, settings
-from yaffo.site_agents.assistant.history import transcript_turns
-from yaffo.site_agents.assistant.redact import Redactor
-from yaffo.site_agents.assistant.tool_providers.diagnostics import file_details, health
-from yaffo.site_agents.assistant.tool_providers.diagnostics.fs import AssistantFS, FsError
-from yaffo.site_agents.model_clients import call_log
+from yaffo.lib.db import db
+from yaffo.lib.db.models import AssistantEvent
+from yaffo.lib.site_agents.assistant import call_logs, settings
+from yaffo.lib.site_agents.assistant.history import transcript_turns
+from yaffo.lib.site_agents.assistant.redact import Redactor
+from yaffo.lib.site_agents.assistant.tool_providers.diagnostics import file_details, health
+from yaffo.lib.site_agents.assistant.tool_providers.diagnostics.fs import AssistantFS, FsError
+from yaffo.lib.site_agents.model_clients import call_log
 from yaffo.tasks import watcher
 
 

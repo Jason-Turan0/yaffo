@@ -14,8 +14,8 @@ from tqdm import tqdm
 
 from scripts.i18n_llm_cli import CliOptions, CliUnavailableError, DEFAULT_TIMEOUT_SECONDS, translate_with_cli
 
-from yaffo.common import BUNDLE_ROOT
-from yaffo.logging_config import get_logger
+from yaffo.lib.common import BUNDLE_ROOT
+from yaffo.lib.logging_config import get_logger
 logger = get_logger(__name__)
 
 ROOT = BUNDLE_ROOT

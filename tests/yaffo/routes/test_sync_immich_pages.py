@@ -6,10 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from yaffo.db import db
-from yaffo.db.models import ApplicationSettings, Automation, SyncAdapter
-from yaffo.db.repositories import sync_repository
-from yaffo.sync import connections
+from yaffo.lib.db import db
+from yaffo.lib.db.models import ApplicationSettings, Automation, SyncAdapter
+from yaffo.lib.db.repositories import sync_repository
+from yaffo.lib.sync import connections
 
 pytestmark = pytest.mark.unit
 

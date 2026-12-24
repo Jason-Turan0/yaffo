@@ -1,6 +1,6 @@
 """Theme management page.
 
-Backed by the registry in yaffo.themes: built-in (system) themes ship with the
+Backed by the registry in yaffo.lib.themes: built-in (system) themes ship with the
 app and cannot be deleted; custom themes live in ApplicationSettings and will
 eventually be designed through a conversation with an AI agent (the chat dialog
 on each panel is the prepared UI for that). One theme is the default — the
@@ -13,18 +13,18 @@ from datetime import datetime
 from flask import Flask, abort, jsonify, make_response, redirect, render_template, request, url_for
 from flask_babel import gettext
 
-from yaffo import themes
-from yaffo.db.models import (
+from yaffo.lib import themes
+from yaffo.lib.db.models import (
     CONVERSATION_TYPE_USER,
     PAGE_VERSION_STATUS_ACCEPTED,
     PAGE_VERSION_STATUS_CANCELLED,
     PAGE_VERSION_STATUS_IN_PROGRESS,
     PAGE_VERSION_STATUS_READY,
 )
-from yaffo.site_agents import llm_config
-from yaffo.task_queue import task_queue
-from yaffo.task_refs import GENERATE_THEME
-from yaffo.themes import CustomTheme, ThemeAssets
+from yaffo.lib.site_agents import llm_config
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import GENERATE_THEME
+from yaffo.lib.themes import CustomTheme, ThemeAssets
 
 # save_custom_theme caps slugs at 41 chars; leave room for a "-N" uniqueness
 # suffix when two labels slugify identically.

@@ -12,8 +12,8 @@ import re
 import numpy as np
 import pytest
 
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     ApplicationSettings, Face, MediaItem, Person, PersonEmbedding,
     FACE_STATUS_ASSIGNED, FACE_STATUS_IGNORED, FACE_STATUS_UNASSIGNED,
 )

@@ -7,9 +7,9 @@ from PIL import Image, PngImagePlugin
 import piexif
 import subprocess
 import json
-from yaffo.media.exiftool_path import get_exiftool_path
+from yaffo.lib.media.exiftool_path import get_exiftool_path
 
-from yaffo.media.write_metadata import (
+from yaffo.lib.media.write_metadata import (
     write_photo_metadata,
     _write_heic_metadata,
     _write_jpeg_metadata,
@@ -99,7 +99,7 @@ class TestWritePhotoMetadata:
         assert success is False
         assert "Unsupported file format" in error
 
-    @patch('yaffo.media.write_metadata._write_jpeg_metadata')
+    @patch('yaffo.lib.media.write_metadata._write_jpeg_metadata')
     def test_write_photo_metadata_jpeg(self, mock_write_jpeg, temp_jpeg):
         mock_write_jpeg.return_value = (True, None)
 
@@ -118,7 +118,7 @@ class TestWritePhotoMetadata:
         assert args[2] == "Test Location"
         assert args[3] == ["Alice", "Bob"]
 
-    @patch('yaffo.media.write_metadata._write_png_metadata')
+    @patch('yaffo.lib.media.write_metadata._write_png_metadata')
     def test_write_photo_metadata_png(self, mock_write_png, temp_png):
         mock_write_png.return_value = (True, None)
 
@@ -131,7 +131,7 @@ class TestWritePhotoMetadata:
         mock_write_png.assert_called_once()
 
     def test_write_photo_metadata_date_extension(self, temp_jpeg):
-        with patch('yaffo.media.write_metadata._write_jpeg_metadata') as mock:
+        with patch('yaffo.lib.media.write_metadata._write_jpeg_metadata') as mock:
             mock.return_value = (True, None)
 
             # Short date should be extended with time
@@ -141,7 +141,7 @@ class TestWritePhotoMetadata:
             assert args[1] == "2024-01-15 00:00:00"
 
     def test_write_photo_metadata_date_no_extension(self, temp_jpeg):
-        with patch('yaffo.media.write_metadata._write_jpeg_metadata') as mock:
+        with patch('yaffo.lib.media.write_metadata._write_jpeg_metadata') as mock:
             mock.return_value = (True, None)
 
             # Full datetime should not be modified
@@ -152,8 +152,8 @@ class TestWritePhotoMetadata:
 
 
 class TestWriteJpegMetadata:
-    @patch('yaffo.media.write_metadata._HAS_EXIFTOOL', True)
-    @patch('yaffo.media.write_metadata._run_exiftool')
+    @patch('yaffo.lib.media.write_metadata._HAS_EXIFTOOL', True)
+    @patch('yaffo.lib.media.write_metadata._run_exiftool')
     def test_write_jpeg_with_exiftool(self, mock_exiftool, temp_jpeg):
         success, error = _write_jpeg_metadata(
             temp_jpeg,
@@ -174,7 +174,7 @@ class TestWriteJpegMetadata:
         assert "-XMP:PersonInImage=Alice" in args
         assert "-XMP:PersonInImage=Bob" in args
 
-    @patch('yaffo.media.write_metadata._HAS_EXIFTOOL', False)
+    @patch('yaffo.lib.media.write_metadata._HAS_EXIFTOOL', False)
     def test_write_jpeg_with_piexif(self, temp_jpeg):
         success, error = _write_jpeg_metadata(
             temp_jpeg,
@@ -195,7 +195,7 @@ class TestWriteJpegMetadata:
         assert exif_dict["0th"][piexif.ImageIFD.ImageDescription] == b"New York"
         assert exif_dict["0th"][piexif.ImageIFD.Artist] == b"Alice, Bob"
 
-    @patch('yaffo.media.write_metadata._HAS_EXIFTOOL', False)
+    @patch('yaffo.lib.media.write_metadata._HAS_EXIFTOOL', False)
     def test_write_jpeg_preserves_existing_exif(self, temp_jpeg_with_exif):
         success, error = _write_jpeg_metadata(
             temp_jpeg_with_exif,
@@ -211,7 +211,7 @@ class TestWriteJpegMetadata:
         exif_dict = piexif.load(img.info.get("exif", b""))
         assert exif_dict["0th"][piexif.ImageIFD.Make] == b"OriginalCamera"
 
-    @patch('yaffo.media.write_metadata._HAS_EXIFTOOL', False)
+    @patch('yaffo.lib.media.write_metadata._HAS_EXIFTOOL', False)
     def test_write_jpeg_people_sorted(self, temp_jpeg):
         success, error = _write_jpeg_metadata(
             temp_jpeg,
@@ -313,9 +313,9 @@ class TestWritePngMetadata:
 
 
 class TestWriteHeicMetadata:
-    @patch('yaffo.media.write_metadata._IS_MAC', False)
-    @patch('yaffo.media.write_metadata._HAS_EXIFTOOL', True)
-    @patch('yaffo.media.write_metadata._run_exiftool')
+    @patch('yaffo.lib.media.write_metadata._IS_MAC', False)
+    @patch('yaffo.lib.media.write_metadata._HAS_EXIFTOOL', True)
+    @patch('yaffo.lib.media.write_metadata._run_exiftool')
     def test_write_heic_exiftool(self, mock_exiftool, temp_dir):
         heic_path = temp_dir / "test.heic"
         heic_path.touch()
@@ -336,8 +336,8 @@ class TestWriteHeicMetadata:
         assert "-XMP:Location=Test Location" in args
         assert "-XMP:PersonInImage=Alice" in args
 
-    @patch('yaffo.media.write_metadata._IS_MAC', False)
-    @patch('yaffo.media.write_metadata._HAS_EXIFTOOL', False)
+    @patch('yaffo.lib.media.write_metadata._IS_MAC', False)
+    @patch('yaffo.lib.media.write_metadata._HAS_EXIFTOOL', False)
     def test_write_heic_no_tool(self, temp_dir):
         heic_path = temp_dir / "test.heic"
         heic_path.touch()
@@ -354,8 +354,8 @@ class TestWriteHeicMetadata:
 
 
 class TestRunExiftool:
-    @patch('yaffo.media.write_metadata._EXIFTOOL_PATH', '/usr/bin/exiftool')
-    @patch('yaffo.media.write_metadata.subprocess.run')
+    @patch('yaffo.lib.media.write_metadata._EXIFTOOL_PATH', '/usr/bin/exiftool')
+    @patch('yaffo.lib.media.write_metadata.subprocess.run')
     def test_run_exiftool_success(self, mock_run):
         mock_run.return_value = Mock(returncode=0, stdout="Success")
 
@@ -366,15 +366,15 @@ class TestRunExiftool:
         assert call_args[0][0][0] == '/usr/bin/exiftool'
         assert call_args[0][0][1] == '-version'
 
-    @patch('yaffo.media.write_metadata.get_exiftool_path', return_value=None)
-    @patch('yaffo.media.write_metadata._EXIFTOOL_PATH', None)
+    @patch('yaffo.lib.media.write_metadata.get_exiftool_path', return_value=None)
+    @patch('yaffo.lib.media.write_metadata._EXIFTOOL_PATH', None)
     def test_run_exiftool_not_available(self, mock_get_path):
         # With no cached path and none discoverable on the host, exiftool is unavailable.
         with pytest.raises(FileNotFoundError, match="exiftool not available"):
             _run_exiftool(["-version"])
 
-    @patch('yaffo.media.write_metadata._EXIFTOOL_PATH', '/usr/bin/exiftool')
-    @patch('yaffo.media.write_metadata.subprocess.run')
+    @patch('yaffo.lib.media.write_metadata._EXIFTOOL_PATH', '/usr/bin/exiftool')
+    @patch('yaffo.lib.media.write_metadata.subprocess.run')
     def test_run_exiftool_command_error(self, mock_run):
         mock_run.side_effect = Exception("Command failed")
 
@@ -511,9 +511,9 @@ class TestIntegrationWithRealImage:
 class TestWriteKeywords:
     """Labels + custom tags are written as keywords across the three formats."""
 
-    @patch('yaffo.media.write_metadata._HAS_EXIFTOOL', True)
-    @patch('yaffo.media.write_metadata._get_existing_keywords', return_value=[])
-    @patch('yaffo.media.write_metadata._run_exiftool')
+    @patch('yaffo.lib.media.write_metadata._HAS_EXIFTOOL', True)
+    @patch('yaffo.lib.media.write_metadata._get_existing_keywords', return_value=[])
+    @patch('yaffo.lib.media.write_metadata._run_exiftool')
     def test_jpeg_keywords_via_exiftool(self, mock_exiftool, _existing, temp_jpeg):
         _write_jpeg_metadata(temp_jpeg, None, None, None, ["beach", "sunset"])
 
@@ -524,9 +524,9 @@ class TestWriteKeywords:
         assert "-XMP:Subject=sunset" in args
         assert "-IPTC:Keywords=sunset" in args
 
-    @patch('yaffo.media.write_metadata._HAS_EXIFTOOL', True)
-    @patch('yaffo.media.write_metadata._get_existing_keywords', return_value=["beach"])
-    @patch('yaffo.media.write_metadata._run_exiftool')
+    @patch('yaffo.lib.media.write_metadata._HAS_EXIFTOOL', True)
+    @patch('yaffo.lib.media.write_metadata._get_existing_keywords', return_value=["beach"])
+    @patch('yaffo.lib.media.write_metadata._run_exiftool')
     def test_keywords_merge_with_existing(self, mock_exiftool, _existing, temp_jpeg):
         _write_jpeg_metadata(temp_jpeg, None, None, None, ["BEACH", "city"])
 
@@ -534,7 +534,7 @@ class TestWriteKeywords:
         # existing 'beach' kept (first casing wins), new 'city' added, no duplicate
         assert subjects == ["-XMP:Subject=beach", "-XMP:Subject=city"]
 
-    @patch('yaffo.media.write_metadata._HAS_EXIFTOOL', False)
+    @patch('yaffo.lib.media.write_metadata._HAS_EXIFTOOL', False)
     def test_jpeg_keywords_via_piexif(self, temp_jpeg):
         _write_jpeg_metadata(temp_jpeg, None, None, None, ["sunset", "beach"])
 
@@ -560,9 +560,9 @@ class TestWriteVideoMetadata:
         yield f
         shutil.rmtree(d, ignore_errors=True)
 
-    @patch('yaffo.media.write_metadata._HAS_EXIFTOOL', True)
-    @patch('yaffo.media.write_metadata._get_existing_keywords', return_value=[])
-    @patch('yaffo.media.write_metadata._run_exiftool')
+    @patch('yaffo.lib.media.write_metadata._HAS_EXIFTOOL', True)
+    @patch('yaffo.lib.media.write_metadata._get_existing_keywords', return_value=[])
+    @patch('yaffo.lib.media.write_metadata._run_exiftool')
     def test_dispatch_routes_mov_to_video_writer(self, mock_exiftool, _kw, temp_mov):
         success, error = write_photo_metadata(temp_mov, keywords=["barbecue", "favorite"])
         assert success is True and error is None
@@ -570,9 +570,9 @@ class TestWriteVideoMetadata:
         assert "-XMP:Subject=barbecue" in args
         assert "-XMP:Subject=favorite" in args
 
-    @patch('yaffo.media.write_metadata._HAS_EXIFTOOL', True)
-    @patch('yaffo.media.write_metadata._get_existing_keywords', return_value=[])
-    @patch('yaffo.media.write_metadata._run_exiftool')
+    @patch('yaffo.lib.media.write_metadata._HAS_EXIFTOOL', True)
+    @patch('yaffo.lib.media.write_metadata._get_existing_keywords', return_value=[])
+    @patch('yaffo.lib.media.write_metadata._run_exiftool')
     def test_writes_keywords_and_location_not_people(self, mock_exiftool, _kw, temp_mov):
         _write_video_metadata(temp_mov, "2024:01:15 10:30:00", "Backyard", ["summer"])
         args = mock_exiftool.call_args[0][0]
@@ -582,24 +582,24 @@ class TestWriteVideoMetadata:
         # people are never written to video containers
         assert not any("PersonInImage" in a for a in args)
 
-    @patch('yaffo.media.write_metadata._HAS_EXIFTOOL', True)
-    @patch('yaffo.media.write_metadata._get_existing_keywords', return_value=["barbecue"])
-    @patch('yaffo.media.write_metadata._run_exiftool')
+    @patch('yaffo.lib.media.write_metadata._HAS_EXIFTOOL', True)
+    @patch('yaffo.lib.media.write_metadata._get_existing_keywords', return_value=["barbecue"])
+    @patch('yaffo.lib.media.write_metadata._run_exiftool')
     def test_merges_with_existing_keywords(self, mock_exiftool, _kw, temp_mov):
         _write_video_metadata(temp_mov, None, None, ["picnic", "barbecue"])
         subjects = [a for a in mock_exiftool.call_args[0][0] if a.startswith("-XMP:Subject=")]
         # existing 'barbecue' kept, 'picnic' added, no duplicate
         assert sorted(subjects) == ["-XMP:Subject=barbecue", "-XMP:Subject=picnic"]
 
-    @patch('yaffo.media.write_metadata._HAS_EXIFTOOL', True)
-    @patch('yaffo.media.write_metadata._run_exiftool')
+    @patch('yaffo.lib.media.write_metadata._HAS_EXIFTOOL', True)
+    @patch('yaffo.lib.media.write_metadata._run_exiftool')
     def test_nothing_applicable_is_noop_success(self, mock_exiftool, temp_mov):
         # only people would apply (which video skips) -> no exiftool call, still ok
         success, error = _write_video_metadata(temp_mov, None, None, None)
         assert success is True and error is None
         mock_exiftool.assert_not_called()
 
-    @patch('yaffo.media.write_metadata._HAS_EXIFTOOL', False)
+    @patch('yaffo.lib.media.write_metadata._HAS_EXIFTOOL', False)
     def test_no_exiftool_returns_failure(self, temp_mov):
         success, error = _write_video_metadata(temp_mov, None, None, ["x"])
         assert success is False

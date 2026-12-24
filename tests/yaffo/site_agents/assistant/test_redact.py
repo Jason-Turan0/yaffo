@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from yaffo.site_agents.assistant.redact import EMAIL_MASK, MASK, Redactor
+from yaffo.lib.site_agents.assistant.redact import EMAIL_MASK, MASK, Redactor
 
 pytestmark = pytest.mark.unit
 
@@ -78,7 +78,7 @@ def test_a_symlinked_folder_matches_as_configured_and_resolved(tmp_path):
 
 def test_install_roots_name_each_configured_folder(monkeypatch):
     from types import SimpleNamespace
-    from yaffo.site_agents.assistant import redact as module
+    from yaffo.lib.site_agents.assistant import redact as module
     monkeypatch.setattr(module, "get_media_dir_entries",
                         lambda session: [SimpleNamespace(id="m1", path=Path("/Volumes/Photos"))])
     monkeypatch.setattr(module, "get_thumbnail_dir", lambda session: Path("/Users/alex/thumbs"))

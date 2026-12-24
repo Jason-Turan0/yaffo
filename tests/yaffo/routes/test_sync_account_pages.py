@@ -8,10 +8,10 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 import requests
 
-from yaffo.db import db
-from yaffo.db.models import Album, AlbumItem, ApplicationSettings, Automation, MediaItem, SyncAdapter, MEDIA_STATUS_INDEXED
-from yaffo.db.repositories import sync_repository
-from yaffo.sync import connections, pending_sign_ins
+from yaffo.lib.db import db
+from yaffo.lib.db.models import Album, AlbumItem, ApplicationSettings, Automation, MediaItem, SyncAdapter, MEDIA_STATUS_INDEXED
+from yaffo.lib.db.repositories import sync_repository
+from yaffo.lib.sync import connections, pending_sign_ins
 
 pytestmark = pytest.mark.unit
 
@@ -88,8 +88,8 @@ def test_a_new_onedrive_sync_starts_at_the_account_step(client, library, fake):
 
 
 def test_onedrive_target_preview_shows_rule_folder(client, library):
-    from yaffo.sync import setup
-    from yaffo.sync.schemas import Selection
+    from yaffo.lib.sync import setup
+    from yaffo.lib.sync.schemas import Selection
 
     client.get("/utilities/automations")  # seed the preset adapters
     adapter = db.session.query(SyncAdapter).filter_by(slug="preset.onedrive_target").one()
@@ -139,10 +139,10 @@ def test_onedrive_target_preview_shows_rule_folder(client, library):
 
 
 def test_google_target_can_be_reviewed_without_choosing_an_existing_album(client, library, monkeypatch):
-    from yaffo.sync import setup
-    from yaffo.sync.adapters import load_adapter
-    from yaffo.db.models import Album
-    from yaffo.sync.schemas import Selection
+    from yaffo.lib.sync import setup
+    from yaffo.lib.sync.adapters import load_adapter
+    from yaffo.lib.db.models import Album
+    from yaffo.lib.sync.schemas import Selection
 
     assert client.get("/utilities/automations").status_code == 200
     adapter_row = db.session.query(SyncAdapter).filter_by(slug="preset.google_photos_target").one()
@@ -157,7 +157,7 @@ def test_google_target_can_be_reviewed_without_choosing_an_existing_album(client
                                            {"access_token": "test", "refresh_token": "test"})
     setup.set_connection(db.session, target, key)
 
-    from yaffo.sync.web import WebClient
+    from yaffo.lib.sync.web import WebClient
 
     def fake_request(_self, _connection, method, url, **_kwargs):
         assert method == "GET" and url.endswith("/albums")

@@ -5,8 +5,8 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from yaffo.tasks.implementations import generate_automation as task
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     AUTOMATION_STATUS_ACCEPTED,
     AUTOMATION_STATUS_IN_PROGRESS,
     AUTOMATION_STATUS_READY,
@@ -15,8 +15,8 @@ from yaffo.db.models import (
     CONVERSATION_TYPE_USER,
     Automation,
 )
-from yaffo.db.repositories import automation_repository as repo
-from yaffo.site_agents.agent import AgentEvent
+from yaffo.lib.db.repositories import automation_repository as repo
+from yaffo.lib.site_agents.agent import AgentEvent
 from yaffo.taskq import TaskContext
 
 pytestmark = pytest.mark.unit
@@ -26,7 +26,7 @@ SLUG = "tag-beach-photos"
 
 @pytest.fixture(autouse=True)
 def api_key(monkeypatch):
-    monkeypatch.setattr("yaffo.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key")
+    monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key")
 
 
 @pytest.fixture

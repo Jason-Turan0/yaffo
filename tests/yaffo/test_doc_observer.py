@@ -142,7 +142,7 @@ class TestAgainstTheRealApp:
     def app(self, monkeypatch, tmp_path):
         monkeypatch.setenv(ENV_FLAG, "1")
         from yaffo.web.app import create_app
-        from yaffo.db import db
+        from yaffo.lib.db import db
         application = create_app(db_path=tmp_path / "test.db", config={"TESTING": True})
         with application.app_context():
             db.create_all()

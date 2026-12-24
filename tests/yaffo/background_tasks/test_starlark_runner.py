@@ -9,7 +9,7 @@ import time
 
 import pytest
 
-from yaffo.automation.sandbox.starlark_runner import (
+from yaffo.lib.automation.sandbox.starlark_runner import (
     TIMEOUT_ERROR, RunLimits, StarlarkResult, run_starlark,
 )
 

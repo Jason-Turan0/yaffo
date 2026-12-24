@@ -1,8 +1,8 @@
 import socket
 from typing import Optional
 
-from yaffo.db import db
-from yaffo.db.repositories import p2p_repository
+from yaffo.lib.db import db
+from yaffo.lib.db.repositories import p2p_repository
 from yaffo.p2p.identity import DeviceIdentity, device_id_from_pubkey_b64
 from yaffo.p2p.messages import PROTOCOL_VERSION, PeerLookup, build_signed_message, verify_signed_message
 from yaffo.p2p.pairing import PairingCode, PairingError, new_pairing_code, sign_nonce, verify_nonce_signature

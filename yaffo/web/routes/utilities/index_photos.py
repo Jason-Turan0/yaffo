@@ -6,17 +6,17 @@ from sqlalchemy import and_, or_
 from flask import Flask, Response, current_app, jsonify, render_template, request, stream_with_context
 from flask_babel import gettext
 
-from yaffo.db import db
-from yaffo.db.models import Job, MEDIA_STATUS_FAILED, MediaItem
+from yaffo.lib.db import db
+from yaffo.lib.db.models import Job, MEDIA_STATUS_FAILED, MediaItem
 from yaffo.web.routes.utilities.common import get_media_dirs, get_thumbnail_dir, automations_sidebar_context
 from yaffo.web.routes.utilities.index_failures import failed_media
 from yaffo.web.routes.utilities.run_history import RUN_FINISHED_STATUSES, run_view
-from yaffo.indexing.file_sync import FILE_SYNC_JOB, MediaScan, iter_media_scan, perform_sync
-from yaffo.indexing.index_jobs import (
+from yaffo.lib.indexing.file_sync import FILE_SYNC_JOB, MediaScan, iter_media_scan, perform_sync
+from yaffo.lib.indexing.index_jobs import (
     LIBRARY_JOB_NAMES, active_library_jobs, enqueue_index_jobs, reindex_media_items,
 )
-from yaffo.indexing.thumbnail_marker import ensure_thumbnail_dir
-from yaffo.indexing.thumbnail_repair import MissingThumbnails, find_missing_thumbnails, start_thumbnail_repair
+from yaffo.lib.indexing.thumbnail_marker import ensure_thumbnail_dir
+from yaffo.lib.indexing.thumbnail_repair import MissingThumbnails, find_missing_thumbnails, start_thumbnail_repair
 
 
 # NDJSON records the scan stream emits (one JSON object per line). Named so the page

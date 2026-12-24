@@ -10,7 +10,7 @@ Shot asset: docs/guide/create-customize/assets/photo-services/new-photo-service.
 - Cause: the Pages strip became an app-wide, server-persisted preference.
   base.html renders `hidden` on #navbar-pages-bar and `collapsed` on
   #nav-pages-toggle from `show_pages_bar`; nav.js applies `bar.hidden` on load
-  and PUTs /pages/bar-visibility on toggle; yaffo/app_settings.py
+  and PUTs /pages/bar-visibility on toggle; yaffo/lib/app_settings.py
   get_show_pages_bar() returns False when no ApplicationSettings row exists, so
   the strip is collapsed by default. With the strip gone the navbar is ~45px
   shorter and the automations page behind the dialog sits higher — a vertical

@@ -3,10 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from yaffo.sync.adapter_static import CURRENT_CONTRACT, analyze_adapter, pattern_regex
-from yaffo.sync.schemas import GRANT_ENDPOINT, GRANT_FOLLOWUP
+from yaffo.lib.sync.adapter_static import CURRENT_CONTRACT, analyze_adapter, pattern_regex
+from yaffo.lib.sync.schemas import GRANT_ENDPOINT, GRANT_FOLLOWUP
 
-PRESET = Path(__file__).resolve().parents[3] / "yaffo" / "sync" / "presets" / "onedrive_source.star"
+PRESET = Path(__file__).resolve().parents[3] / "yaffo" / "lib" / "sync" / "presets" / "onedrive_source.star"
 
 GRAPH = "https://graph.microsoft.com/v1.0"
 

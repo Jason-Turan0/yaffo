@@ -1,6 +1,6 @@
 """Extract the video frames Yaffo samples for face detection, as the app does.
 
-Offsets mirror yaffo/indexing/index_video.py (_sample_offsets): one frame every 3s,
+Offsets mirror yaffo/lib/indexing/index_video.py (_sample_offsets): one frame every 3s,
 capped at 20, evenly spaced. Frames are written as PNG like the app (re-compressing
 an already-compressed video frame would add artifacts), cached next to the test set,
 and loaded through the same decoder as photos.

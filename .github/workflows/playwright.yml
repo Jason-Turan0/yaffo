@@ -121,12 +121,12 @@ jobs:
             'yaffo_ui_tests/test_data/obama/images/**',
             'yaffo_ui_tests/scripts/seed_database.py',
             'yaffo_ui_tests/lib/services/isolated_runner.ts',
-            'yaffo/indexing/index_photos.py',
-            'yaffo/indexing/index_video.py',
-            'yaffo/faces/face_analysis.py',
-            'yaffo/labeling/image_classifier.py',
+            'yaffo/lib/indexing/index_photos.py',
+            'yaffo/lib/indexing/index_video.py',
+            'yaffo/lib/faces/face_analysis.py',
+            'yaffo/lib/labeling/image_classifier.py',
             'yaffo/install/download_assets.py',
-            'yaffo/db/models.py',
+            'yaffo/lib/db/models.py',
             'pyproject.toml'
           ) }}-v1" >> "$GITHUB_OUTPUT"
 

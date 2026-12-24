@@ -1,9 +1,9 @@
 """Move Yaffo's modules to the layout in docs/development/dependency-injection-refactor.md.
 
-    uvx --python 3.13 --with rope python scripts/refactor/move_packages.py finish
-    uvx --python 3.13 --with rope python scripts/refactor/move_packages.py finish --apply
+    uvx --python 3.13 --with rope python scripts/refactor/move_packages.py lib
+    uvx --python 3.13 --with rope python scripts/refactor/move_packages.py lib --apply
 
-There are three plans: `web`, `packages`, then `finish`. All three are done. They can run together, or separately with a
+The plans run in this order: `web`, `packages`, `finish`, `lib`. All are done. They can run together, or separately with a
 commit in between. The default is a dry run, which does the whole job on a temporary copy
 and reports the result. `--apply` changes this checkout, refuses to start unless it is
 clean, and stages (but does not commit) the result.
@@ -90,15 +90,27 @@ PLANS: dict[str, dict[str, str]] = {
         **{f"yaffo/{name}.py": f"yaffo/install/{name}.py"
            for name in ("download_assets", "launcher", "setup", "shortcuts")},
     },
+    "lib": {
+        **{f"yaffo/{name}": f"yaffo/lib/{name}"
+           for name in ("automation", "db", "faces", "filters", "geo", "indexing", "labeling",
+                        "media", "site_agents", "sync")},
+        **{f"yaffo/{name}.py": f"yaffo/lib/{name}.py"
+           for name in ("app_settings", "clock", "common", "config", "distance_units", "i18n",
+                        "job_codes", "logging_config", "process_status", "runtime_mode",
+                        "safe_paths", "task_queue", "task_refs", "themes")},
+    },
 }
-PLAN_ORDER = ["web", "packages", "finish"]
+PLAN_ORDER = ["web", "packages", "finish", "lib"]
+# Nothing is renamed here and every import is absolute, so exact replacement is enough.
+# It also keeps the order of imports, which rope can change.
+PLANS_WITHOUT_ROPE = {"lib"}
 GONE_FOLDERS = ("yaffo/utils", "yaffo/domain", "yaffo/background_tasks")
 # In yaffo/utils, rope takes `import time` for the sibling time.py, and would point the
 # standard library's users at the new module. Moved with an exact replace instead.
 WITHOUT_ROPE = {"yaffo/utils/time.py"}
 DATA_FOLDERS = {"yaffo/templates", "yaffo/static"}  # moved as files, not as Python
 REMOVED_FOLDERS = {"web": [], "packages": ["yaffo/utils", "yaffo/domain"],
-                   "finish": ["yaffo/background_tasks"]}  # must end up gone
+                   "finish": ["yaffo/background_tasks"], "lib": []}  # must end up gone
 APP_SHIM = "from yaffo.web.app import create_app as create_app  # kept for `yaffo.app:create_app` users\n"
 
 LAUNCHER_SHIM = '''"""The name that installed desktop shortcuts run: `python -m yaffo.launcher`."""
@@ -224,10 +236,32 @@ def rewrite_local_imports(root: Path, moves: dict[str, str]) -> None:
             write_text(root / name, "".join(lines))
 
 
-def move_without_rope(root: Path, moves: dict[str, str]) -> None:
-    chosen = {s: d for s, d in moves.items() if s in WITHOUT_ROPE}
+def rewrite_package_imports(root: Path, moves: dict[str, str]) -> None:
+    """`from yaffo import themes` -> `from yaffo.lib import themes`, for modules that keep their name."""
+    targets = {Path(s).stem: module_name(d).rpartition(".")[0] for s, d in moves.items()}
+
+    def replace(match: re.Match[str]) -> str:
+        parents = {targets.get(name.split(" as ")[0].strip()) for name in match[2].split(",")}
+        if parents == {None}:
+            return match[0]
+        if len(parents) > 1:
+            raise MigrationError(f"split this import first: {match[0].strip()}")
+        return f"{match[1]}from {parents.pop()} import {match[2]}"
+
+    for name in project_files(root):
+        if name.endswith(".py") and not name.startswith("scripts/refactor/"):
+            text = (root / name).read_bytes().decode("utf-8")
+            updated = re.sub(r"(?m)^([ \t]*)from yaffo import ([\w, ]+)", replace, text)
+            if updated != text:
+                write_text(root / name, updated)
+
+
+def move_without_rope(root: Path, moves: dict[str, str], everything: bool = False) -> None:
+    chosen = {s: d for s, d in moves.items() if everything or s in WITHOUT_ROPE}
     if not chosen:
         return
+    if everything:
+        rewrite_package_imports(root, chosen)
     replacer = Replacer(chosen)
     for name in project_files(root):
         if name.endswith(".py") and not name.startswith("scripts/refactor/"):
@@ -239,12 +273,14 @@ def move_without_rope(root: Path, moves: dict[str, str]) -> None:
         shutil.move(root / src, root / dst)
 
 
-def move_python(root: Path, moves: dict[str, str]) -> None:
+def move_python(root: Path, moves: dict[str, str], use_rope: bool = True) -> None:
     for dst in moves.values():
         parts = Path(dst).parts
         for depth in range(2, len(parts)):
             make_package(root, "/".join(parts[:depth]))
-    move_without_rope(root, moves)
+    move_without_rope(root, moves, everything=not use_rope)
+    if not use_rope:
+        return
     # rope takes a folder without __init__.py (yaffo/domain, yaffo/db/repositories) for a
     # source root, and rewrites imports of its modules as top-level ones. Give it one.
     folders = {(root / n).parent for n in project_files(root) if n.startswith("yaffo/") and n.endswith(".py")}
@@ -287,7 +323,8 @@ def python_resources(root: Path, project: Project) -> list:
 # --- Text replacement -------------------------------------------------------------------
 
 def any_of(names: list[str]) -> str:
-    return "|".join(re.escape(n) for n in sorted(names, key=len, reverse=True))
+    # (?!) never matches; an empty alternation would match everywhere.
+    return "|".join(re.escape(n) for n in sorted(names, key=len, reverse=True)) or "(?!)"
 
 
 class Replacer:
@@ -301,13 +338,17 @@ class Replacer:
         self.modules = {module_name(s): module_name(d) for s, d in moves.items() if is_python_move(s)}
         # `yaffo.app` is also the product's domain name, so it needs something after it that
         # only a module has. The lookbehind keeps out demo.yaffo.app and https://yaffo.app.
-        module_names = [m for m in self.modules if m != "yaffo.app"]
+        # `yaffo.db` is also the database's file name, so it needs a submodule or an import.
+        module_names = [m for m in self.modules if m not in ("yaffo.app", "yaffo.db")]
         alternatives = any_of(module_names)
         if "yaffo.app" in self.modules:
             alternatives += r"|yaffo\.app(?=:create_app|\.[a-z]+_|\s+import\b)"
+        if "yaffo.db" in self.modules:
+            alternatives += r"|yaffo\.db(?=\.[a-z]|\s+import\b)|(?<=import )yaffo\.db"
         self.module_re = re.compile(rf"(?<![\w./@-])(?:{alternatives})(?!\w)")
-        # tests/yaffo/routes and friends mirror the package but don't move.
-        self.path_re = re.compile(rf"(?<![\w.-])(?<!tests/)(?:{any_of(list(self.paths))})(?![\w-])")
+        # tests/yaffo/routes and friends mirror the package but don't move, and /opt/yaffo is
+        # a folder on the servers in deploy/.
+        self.path_re = re.compile(rf"(?<![\w.-])(?<!tests/)(?<!/opt/)(?:{any_of(list(self.paths))})(?![\w-])")
         # "yaffo" / "static" and 'yaffo', 'static'
         self.segment_res = [(self._segments(src), Path(dst).parts) for src, dst in moves.items()]
         # utils/image.py on its own, usually in a comment. Only for names that disappear:
@@ -426,8 +467,19 @@ def special_edits_finish(root: Path, report: Report) -> None:
     """Nothing beyond the renames."""
 
 
+def special_edits_lib(root: Path, report: Report) -> None:
+    # One folder further down, but still the repo root and the yaffo package.
+    edit(root, "yaffo/lib/common.py", r"(BUNDLE_ROOT = Path\(__file__\)\.resolve\(\)\.)parents\[1\]",
+         r"\1parents[2]", report)
+    edit(root, "yaffo/lib/common.py", r'(Path\(__file__\)\.resolve\(\)\.)parent( / "resources")',
+         r"\1parents[1]\2", report)
+    edit(root, "yaffo/lib/automation/sandbox/starlark_runner.py",
+         r"(Path\(__file__\)\.resolve\(\)\.)parents\[3\]", r"\1parents[4]", report)
+    edit(root, "pyproject.toml", r'(?m)^(    ")(site_agents|sync|labeling)/', r"\1lib/\2/", report, count=4)
+
+
 SPECIAL_EDITS = {"web": special_edits_web, "packages": special_edits_packages,
-                 "finish": special_edits_finish}
+                 "finish": special_edits_finish, "lib": special_edits_lib}
 HANDLED_FILE_PATHS = {"yaffo/web/doc_observer.py", "yaffo/labeling/clip_tokenizer/tokenizer.py"}
 
 
@@ -517,8 +569,9 @@ def run_plan(root: Path, plan: str, report: Report) -> None:
     report.moved += len(moved_files)
 
     imports = import_table(root)
-    rewrite_local_imports(root, moves)
-    move_python(root, moves)
+    if plan not in PLANS_WITHOUT_ROPE:
+        rewrite_local_imports(root, moves)
+    move_python(root, moves, use_rope=plan not in PLANS_WITHOUT_ROPE)
     for src, dst in moves.items():
         if src in DATA_FOLDERS:
             shutil.move(root / src, root / dst)

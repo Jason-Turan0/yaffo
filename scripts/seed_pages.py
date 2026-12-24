@@ -16,8 +16,8 @@ Idempotent: re-running replaces any seeded page with the same title.
 from __future__ import annotations
 
 from yaffo.web.app import create_app
-from yaffo.db import db
-from yaffo.db.repositories import custom_page_repository as page_repo
+from yaffo.lib.db import db
+from yaffo.lib.db.repositories import custom_page_repository as page_repo
 
 # Square-thumbnail grid, shared by the simple photo widgets.
 _GRID_CSS = (

@@ -6,8 +6,8 @@ assignments go with them; the button confirms that before calling this.
 """
 from types import SimpleNamespace
 
-from yaffo.db import db
-from yaffo.db.models import MediaItem
+from yaffo.lib.db import db
+from yaffo.lib.db.models import MediaItem
 
 
 def test_reindex_enqueues_a_forced_index_job(app, client, monkeypatch, tmp_path):

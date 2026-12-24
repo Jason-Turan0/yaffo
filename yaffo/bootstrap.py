@@ -7,9 +7,9 @@ from sqlalchemy import create_engine
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
-# Importing yaffo.db also registers the SQLite settings (WAL, busy_timeout, synchronous)
+# Importing yaffo.lib.db also registers the SQLite settings (WAL, busy_timeout, synchronous)
 # that every engine in the process gets on connect.
-from yaffo.db import log_slow_queries
+from yaffo.lib.db import log_slow_queries
 
 
 def create_app_engine(db_path: Path, logger: logging.Logger) -> Engine:

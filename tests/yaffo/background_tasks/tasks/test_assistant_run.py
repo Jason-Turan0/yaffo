@@ -8,14 +8,14 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from yaffo.tasks.implementations import assistant_run as run_module
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     ASSISTANT_STATUS_FAILED, ASSISTANT_STATUS_IDLE, ASSISTANT_STATUS_RUNNING, JOB_STATUS_FAILED, ApplicationSettings,
     Automation, Job,
 )
-from yaffo.db.repositories import assistant_repository as repo
-from yaffo.site_agents.agent import AgentEvent
-from yaffo.site_agents.assistant.tool_providers.diagnostics.diagnostics import DiagnosticsToolProvider
+from yaffo.lib.db.repositories import assistant_repository as repo
+from yaffo.lib.site_agents.agent import AgentEvent
+from yaffo.lib.site_agents.assistant.tool_providers.diagnostics.diagnostics import DiagnosticsToolProvider
 from yaffo.taskq import TaskContext
 from yaffo.taskq.store import Store
 
@@ -24,7 +24,7 @@ pytestmark = pytest.mark.unit
 
 @pytest.fixture
 def session(tmp_path, monkeypatch):
-    monkeypatch.setattr("yaffo.site_agents.assistant.call_logs.LOG_ROOT", tmp_path / "assistant_logs")
+    monkeypatch.setattr("yaffo.lib.site_agents.assistant.call_logs.LOG_ROOT", tmp_path / "assistant_logs")
     engine = create_engine(f"sqlite:///{tmp_path / 'test.db'}")
     db.metadata.create_all(engine)
     with Session(engine) as sess:

@@ -1,7 +1,7 @@
 """Earlier builder turns as the model gets them on a follow-up."""
 import pytest
 
-from yaffo.site_agents.common.history import NO_REPLY, builder_history
+from yaffo.lib.site_agents.common.history import NO_REPLY, builder_history
 
 pytestmark = pytest.mark.unit
 

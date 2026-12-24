@@ -1,11 +1,11 @@
 import json
 from itertools import batched
 
-from yaffo.db.models import Job
-from yaffo.logging_config import get_logger
-from yaffo.indexing.index_jobs import INDEX_BATCH_SIZE
-from yaffo.task_queue import task_queue
-from yaffo.task_refs import COMPLETE_JOB_CALLBACK, INDEX_PHOTO, START_INDEX_STAGE
+from yaffo.lib.db.models import Job
+from yaffo.lib.logging_config import get_logger
+from yaffo.lib.indexing.index_jobs import INDEX_BATCH_SIZE
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import COMPLETE_JOB_CALLBACK, INDEX_PHOTO, START_INDEX_STAGE
 from yaffo.taskq import TaskContext, chord
 
 logger = get_logger(__name__, 'background_tasks')

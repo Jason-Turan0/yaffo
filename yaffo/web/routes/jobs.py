@@ -1,6 +1,6 @@
 from flask import render_template, Flask, jsonify, request, make_response
-from yaffo.db import db
-from yaffo.db.models import Job, JOB_STATUS_COMPLETED, JOB_STATUS_FAILED, JOB_STATUS_CANCELLED, JOB_STATUS_PENDING, JOB_STATUS_RUNNING, JobResult
+from yaffo.lib.db import db
+from yaffo.lib.db.models import Job, JOB_STATUS_COMPLETED, JOB_STATUS_FAILED, JOB_STATUS_CANCELLED, JOB_STATUS_PENDING, JOB_STATUS_RUNNING, JobResult
 import json
 
 from yaffo.web.routes.utilities.run_history import pipeline_job_ids, run_views

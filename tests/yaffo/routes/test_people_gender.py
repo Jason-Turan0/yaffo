@@ -1,7 +1,7 @@
 import pytest
 
-from yaffo.db import db
-from yaffo.db.models import Person
+from yaffo.lib.db import db
+from yaffo.lib.db.models import Person
 
 pytestmark = pytest.mark.unit
 

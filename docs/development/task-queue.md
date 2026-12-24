@@ -42,8 +42,8 @@ Key modules:
   worker. They create the process's database access and pass it in; the host is also
   given the function its workers run and its failure hook.
 - `yaffo/taskq/cron.py` — minute-granularity cron spec used by periodic tasks.
-- `yaffo/task_queue.py` — process-wide `task_queue` object.
-- `yaffo/task_refs.py` — task declarations.
+- `yaffo/lib/task_queue.py` — process-wide `task_queue` object.
+- `yaffo/lib/task_refs.py` — task declarations.
 - `yaffo/tasks/implementations/` — task implementations.
 - `yaffo/tasks/periodic.py` — declarative periodic task list the host
   reads without importing task modules.
@@ -89,7 +89,7 @@ crashes, and shutdown events.
 
 ## Persistence Model
 
-The durable queue file is `QUEUE_DB_PATH` from `yaffo.common`, normally
+The durable queue file is `QUEUE_DB_PATH` from `yaffo.lib.common`, normally
 `queue.db` under the configured Yaffo data directory.
 
 `Store` creates these tables:
@@ -133,7 +133,7 @@ gain the `priority` column when a `Store` first opens them.
 
 A task has two parts, so that queueing work never loads the code that does it.
 
-**Declare it** in `yaffo/task_refs.py`, which imports only `yaffo.taskq`:
+**Declare it** in `yaffo/lib/task_refs.py`, which imports only `yaffo.taskq`:
 
 ```python
 from yaffo.taskq import TaskRef
@@ -144,8 +144,8 @@ GENERATE_EXAMPLE = TaskRef("generate_example_task")
 **Implement it** in a module under `yaffo/tasks/implementations/`:
 
 ```python
-from yaffo.task_queue import task_queue
-from yaffo.task_refs import GENERATE_EXAMPLE
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import GENERATE_EXAMPLE
 from yaffo.taskq import TaskContext
 
 
@@ -198,7 +198,7 @@ interactive, since a tick stuck behind bulk work would make every schedule late.
 
 `Store.queue_wait(name, args)` reports how many tasks will be dispatched before a
 waiting task and what is running now. The assistant's chat poll uses it to say why
-a reply hasn't started (`yaffo/site_agents/assistant/run_queue.py`).
+a reply hasn't started (`yaffo/lib/site_agents/assistant/run_queue.py`).
 
 Rules for task definitions:
 
@@ -238,8 +238,8 @@ a lock, whatever the declaration says.
 Queue one call with its declaration. This returns a lightweight `Result` handle:
 
 ```python
-from yaffo.task_queue import task_queue
-from yaffo.task_refs import GENERATE_EXAMPLE
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import GENERATE_EXAMPLE
 
 result = task_queue.enqueue(GENERATE_EXAMPLE, example_id)
 task_id = result.id
@@ -412,7 +412,7 @@ state, not the primary UI progress model.
 A Job never stores text a user reads. It stores codes, and the run history and
 job cards translate them at render time (`routes/utilities/run_history.py`), so
 every run reads in the viewer's language. The codes live in
-`yaffo/job_codes.py`; file sync's outcomes live with it
+`yaffo/lib/job_codes.py`; file sync's outcomes live with it
 (`indexing/file_sync.py`, `SYNC_*`).
 
 | Field | Holds |

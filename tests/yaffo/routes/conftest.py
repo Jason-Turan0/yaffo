@@ -8,9 +8,9 @@ neutralise it — the chat route is deterministic unless a test opts in.
 """
 import pytest
 
-from yaffo import themes
+from yaffo.lib import themes
 from yaffo.web.app import create_app
-from yaffo.db import db
+from yaffo.lib.db import db
 
 
 @pytest.fixture
@@ -52,4 +52,4 @@ def reset_theme_cache():
 def no_api_key(monkeypatch):
     """Default every route test to 'no API key' so the chat route never reaches a
     real model. Tests that exercise generation override get_api_key + create_agent."""
-    monkeypatch.setattr("yaffo.site_agents.llm_config.get_api_key", lambda *a, **k: None)
+    monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: None)

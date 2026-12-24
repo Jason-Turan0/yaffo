@@ -19,13 +19,13 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from yaffo.tasks.implementations import index_stage  # importing the package registers every task
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     MediaItem, Job,
     JOB_STATUS_COMPLETED, MEDIA_STATUS_INDEXED,
 )
-from yaffo.indexing.index_jobs import IMPORT_BATCH_SIZE, INDEX_BATCH_SIZE, enqueue_index_jobs
-from yaffo.task_queue import task_queue
+from yaffo.lib.indexing.index_jobs import IMPORT_BATCH_SIZE, INDEX_BATCH_SIZE, enqueue_index_jobs
+from yaffo.lib.task_queue import task_queue
 from yaffo.taskq import TaskContext
 from yaffo.tasks import job_completion
 
@@ -192,9 +192,9 @@ def test_reindex_resets_the_rows_and_deletes_faces_thumbnails_and_assignments(im
     """The whole reindex action, end to end: the row is reset (IMPORTED, no faces, no
     assignments, thumbnail file gone), the affected person's gallery is rebuilt from
     what's left, and the index job re-runs on a file Sync would have skipped."""
-    from yaffo.db.models import Face, Person, PersonFace, PersonEmbedding, MEDIA_STATUS_INDEXED
-    from yaffo.faces.similarity import serialize_embedding
-    from yaffo.indexing.index_jobs import reindex_media_items
+    from yaffo.lib.db.models import Face, Person, PersonFace, PersonEmbedding, MEDIA_STATUS_INDEXED
+    from yaffo.lib.faces.similarity import serialize_embedding
+    from yaffo.lib.indexing.index_jobs import reindex_media_items
 
     engine, _ = immediate_db
     photo = _make_files(tmp_path, 1)[0]
@@ -242,7 +242,7 @@ def test_a_pipeline_cancelled_before_it_runs_ends_cancelled_not_stopping(immedia
     each chord's callback still fires, and both Jobs end CANCELLED with completed_at,
     so their rows read Cancelled, not Stopping."""
     import yaffo.tasks.implementations.import_photo as import_photo_mod
-    from yaffo.db.models import JOB_STATUS_CANCELLED
+    from yaffo.lib.db.models import JOB_STATUS_CANCELLED
     from yaffo.web.routes.utilities.run_history import run_view
     engine, _ = immediate_db
     files = _make_files(tmp_path, 3)

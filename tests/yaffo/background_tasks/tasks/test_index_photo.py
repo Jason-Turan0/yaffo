@@ -18,15 +18,15 @@ from flask import has_app_context
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     AUTOMATION_HANDLER_FILE_SYNC, AUTOMATION_STATUS_READY, Automation, Face, Job, MediaItem,
     JOB_STATUS_RUNNING, MEDIA_STATUS_INDEXED,
 )
 import yaffo.tasks.implementations.index_photo as index_photo_mod
 from yaffo.tasks.implementations.index_photo import index_photo_task
-from yaffo.faces.face_analysis import DetectionSettings
-from yaffo.indexing.index_errors import IndexFailure
+from yaffo.lib.faces.face_analysis import DetectionSettings
+from yaffo.lib.indexing.index_errors import IndexFailure
 from yaffo.taskq import TaskContext
 
 pytestmark = pytest.mark.unit
@@ -162,8 +162,8 @@ def test_an_index_batch_stamps_its_start_and_refreshes_the_estimate(db_for_index
 
 
 def test_a_permanent_failure_marks_the_item_failed_and_a_success_clears_it(db_for_index, tmp_path, monkeypatch):
-    from yaffo.db.models import MEDIA_STATUS_FAILED
-    from yaffo.indexing.index_errors import IndexFailure, file_signature
+    from yaffo.lib.db.models import MEDIA_STATUS_FAILED
+    from yaffo.lib.indexing.index_errors import IndexFailure, file_signature
     engine, thumbnail_dir = db_for_index
     files = _batch(engine, tmp_path, 1)
     real_index_photo = index_photo_mod.index_photo
@@ -190,7 +190,7 @@ def test_a_permanent_failure_marks_the_item_failed_and_a_success_clears_it(db_fo
 
 
 def test_a_file_that_couldnt_be_reached_stays_imported_for_the_next_sync(db_for_index, tmp_path, monkeypatch):
-    from yaffo.indexing.index_errors import IndexFailure
+    from yaffo.lib.indexing.index_errors import IndexFailure
     engine, _ = db_for_index
     files = _batch(engine, tmp_path, 1)
     monkeypatch.setattr(index_photo_mod, "index_photo", lambda path, thumbs, detection, exif: IndexFailure(

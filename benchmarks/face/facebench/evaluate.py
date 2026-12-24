@@ -175,7 +175,7 @@ def collect_probes(items: list[TestItem], analyses: dict[str, list[Face]]) -> li
 
 def _medoid(embs: np.ndarray) -> np.ndarray:
     """The real face closest to the normalized centroid (as the app's stage medoid).
-    Explicit reduction, not matmul -- see yaffo/faces/similarity.py on Accelerate warnings."""
+    Explicit reduction, not matmul -- see yaffo/lib/faces/similarity.py on Accelerate warnings."""
     centroid = embs.mean(axis=0)
     centroid /= np.linalg.norm(centroid) or 1.0
     return embs[int(np.argmax((embs * centroid).sum(axis=1)))]

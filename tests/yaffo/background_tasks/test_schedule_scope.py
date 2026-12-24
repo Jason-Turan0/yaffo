@@ -6,10 +6,10 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from yaffo.automation.schedule_scope import media_item_ids, selected_paths
-from yaffo.db import db
-from yaffo.db.models import Automation, AutomationTrigger, Job, MediaItem, JOB_STATUS_FAILED, TRIGGER_TYPE_SCHEDULE
-from yaffo.db.repositories import media_dir_repository
+from yaffo.lib.automation.schedule_scope import media_item_ids, selected_paths
+from yaffo.lib.db import db
+from yaffo.lib.db.models import Automation, AutomationTrigger, Job, MediaItem, JOB_STATUS_FAILED, TRIGGER_TYPE_SCHEDULE
+from yaffo.lib.db.repositories import media_dir_repository
 from yaffo.taskq import TaskContext
 
 pytestmark = pytest.mark.unit

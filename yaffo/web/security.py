@@ -6,7 +6,7 @@ import secrets
 from flask import Flask, Response, abort, jsonify, render_template, request, session
 from flask_babel import gettext
 
-from yaffo.config import get as get_config
+from yaffo.lib.config import get as get_config
 
 CSRF_CODE = "csrf_failed"
 CROSS_ORIGIN_CODE = "cross_origin_request"

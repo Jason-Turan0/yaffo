@@ -11,7 +11,7 @@ import os
 import subprocess
 import sys
 
-from yaffo.config import get_int as get_config_int
+from yaffo.lib.config import get_int as get_config_int
 from yaffo.install.setup import run_setup, run_uninstall
 from yaffo.install.shortcuts import install_shortcut
 

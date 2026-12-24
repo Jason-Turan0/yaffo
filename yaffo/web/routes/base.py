@@ -5,10 +5,10 @@ from flask_babel import gettext
 from sqlalchemy.exc import OperationalError
 from werkzeug.exceptions import HTTPException
 
-from yaffo import themes
-from yaffo.db import db
-from yaffo.db.repositories import media_dir_repository
-from yaffo.logging_config import get_logger
+from yaffo.lib import themes
+from yaffo.lib.db import db
+from yaffo.lib.db.repositories import media_dir_repository
+from yaffo.lib.logging_config import get_logger
 from yaffo.web.helpers.file_system import DirEntry, list_directory, listing_to_dict
 
 logger = get_logger(__name__, 'webapp')

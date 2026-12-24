@@ -7,10 +7,10 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from yaffo.tasks.implementations.run_automation import run_automation_code_task
-from yaffo.db import db
-from yaffo.db.models import Automation, Job, MediaItem, Tag, JOB_STATUS_COMPLETED, JOB_STATUS_FAILED
+from yaffo.lib.db import db
+from yaffo.lib.db.models import Automation, Job, MediaItem, Tag, JOB_STATUS_COMPLETED, JOB_STATUS_FAILED
 from yaffo.taskq import TaskContext
-from yaffo.automation import events
+from yaffo.lib.automation import events
 
 pytestmark = pytest.mark.unit
 

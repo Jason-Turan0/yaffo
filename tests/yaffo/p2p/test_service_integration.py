@@ -12,8 +12,8 @@ import time
 import pytest
 
 from yaffo.web.app import create_app
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     GRANT_SCOPE_ALBUM,
     GRANT_SCOPE_MEDIA_DIR,
     MEDIA_TYPE_PHOTO,
@@ -23,16 +23,16 @@ from yaffo.db.models import (
     TRUST_STATE_REVOKED,
     TRUST_STATE_TRUSTED,
 )
-from yaffo.db.repositories import album_repository, media_dir_repository, p2p_repository
+from yaffo.lib.db.repositories import album_repository, media_dir_repository, p2p_repository
 from yaffo.p2p.identity import InMemorySecretStore
 from yaffo.p2p.lan_discovery import LanCandidate
 from yaffo.p2p.pairing import PairingError
 from yaffo.p2p.service import P2PService, P2PServiceError
 from yaffo.p2p.signaling import CallError
-from yaffo.sync import setup as sync_setup
-from yaffo.sync.engine import run_sync
-from yaffo.sync.run_common import RunContext
-from yaffo import job_codes as codes
+from yaffo.lib.sync import setup as sync_setup
+from yaffo.lib.sync.engine import run_sync
+from yaffo.lib.sync.run_common import RunContext
+from yaffo.lib import job_codes as codes
 
 pytestmark = pytest.mark.integration
 

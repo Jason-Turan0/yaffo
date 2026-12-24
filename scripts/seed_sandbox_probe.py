@@ -18,8 +18,8 @@ Idempotent: re-running replaces the 'Sandbox probe' page.
 from __future__ import annotations
 
 from yaffo.web.app import create_app
-from yaffo.db import db
-from yaffo.db.repositories import custom_page_repository as page_repo
+from yaffo.lib.db import db
+from yaffo.lib.db.repositories import custom_page_repository as page_repo
 
 _TITLE = "Sandbox probe"
 _SUBTITLE = "Security test: a widget that tries to exfiltrate data. The CSP should block every network channel."

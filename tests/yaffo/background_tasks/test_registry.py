@@ -3,10 +3,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from yaffo import task_refs
-from yaffo.automation.events import EventContext
-from yaffo.automation.registry import HANDLERS
-from yaffo.db import models
+from yaffo.lib import task_refs
+from yaffo.lib.automation.events import EventContext
+from yaffo.lib.automation.registry import HANDLERS
+from yaffo.lib.db import models
 
 pytestmark = pytest.mark.unit
 

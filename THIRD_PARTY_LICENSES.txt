@@ -54,7 +54,7 @@ Bundled: yes (resources/models/clip/ViT-B-32__openai)
 
 The underlying CLIP weights are released by OpenAI under the MIT license. The
 bundled files are an ONNX re-export of those weights published by the immich
-project; the tokenizer is vendored separately (yaffo/labeling/clip_tokenizer).
+project; the tokenizer is vendored separately (yaffo/lib/labeling/clip_tokenizer).
 
 ---
 
@@ -110,7 +110,7 @@ The authoritative dependency list is in pyproject.toml. Major dependencies:
 - beautifulsoup4 (MIT) with soupsieve (MIT), markdownify (MIT) with six (MIT):
   documentation pages the service builder reads, as Markdown
 - Public Suffix List (MPL-2.0, https://publicsuffix.org): a snapshot is bundled
-  as yaffo/sync/data/public_suffix_list.dat, unmodified; it decides which website
+  as yaffo/lib/sync/data/public_suffix_list.dat, unmodified; it decides which website
   domains the service builder asks before reading
 
 Run `pip-licenses` to generate a complete, current license report.

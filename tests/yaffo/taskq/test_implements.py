@@ -6,7 +6,7 @@ import time
 
 import pytest
 
-from yaffo.runtime_mode import DemoModeOperationBlocked
+from yaffo.lib.runtime_mode import DemoModeOperationBlocked
 from yaffo.taskq import (
     PRIORITY_INTERACTIVE, PRIORITY_NORMAL, TaskContext, TaskQueue, TaskRef, chord,
 )
@@ -107,7 +107,7 @@ def test_non_json_arguments_are_rejected(queue):
 
 
 def test_demo_mode_blocks_every_way_to_queue(queue, monkeypatch):
-    monkeypatch.setattr("yaffo.runtime_mode._PROCESS_DEMO_MODE", True)
+    monkeypatch.setattr("yaffo.lib.runtime_mode._PROCESS_DEMO_MODE", True)
     for enqueue in (
         lambda: queue.enqueue(ADD, 1),
         lambda: queue.schedule(ADD, (1,), delay=1),

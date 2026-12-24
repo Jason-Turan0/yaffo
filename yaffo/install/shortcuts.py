@@ -10,7 +10,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from yaffo.common import RESOURCES_DIR
+from yaffo.lib.common import RESOURCES_DIR
 
 
 @dataclass(frozen=True)

@@ -15,8 +15,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from yaffo.common import media_type_for_path, MEDIA_TYPE_VIDEO
-from yaffo.media.exiftool_path import get_exiftool_path
+from yaffo.lib.common import media_type_for_path, MEDIA_TYPE_VIDEO
+from yaffo.lib.media.exiftool_path import get_exiftool_path
 
 # Tags written to both photos and videos (keywords = labels + custom tags + the
 # favorite marker), plus capture date and GPS.

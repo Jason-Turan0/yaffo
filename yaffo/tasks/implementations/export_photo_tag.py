@@ -15,17 +15,17 @@ from pathlib import Path
 
 from sqlalchemy.orm import Session, selectinload
 
-from yaffo.automation.automation_config import AUTOMATION_CONFIG, config_value
-from yaffo.automation.automation_runs import RunOutcome, record_run
-from yaffo.automation.progress_reporter import ProgressReporter
-from yaffo.automation.watcher_suppression import record_self_write
-from yaffo.db.models import Automation, Face, MediaItem, MediaLabel, AUTOMATION_HANDLER_EXPORT_PHOTO_TAG
-from yaffo.logging_config import get_logger
-from yaffo.media.write_metadata import write_photo_metadata
-from yaffo.task_queue import task_queue
-from yaffo.task_refs import EXPORT_PHOTO_TAG
+from yaffo.lib.automation.automation_config import AUTOMATION_CONFIG, config_value
+from yaffo.lib.automation.automation_runs import RunOutcome, record_run
+from yaffo.lib.automation.progress_reporter import ProgressReporter
+from yaffo.lib.automation.watcher_suppression import record_self_write
+from yaffo.lib.db.models import Automation, Face, MediaItem, MediaLabel, AUTOMATION_HANDLER_EXPORT_PHOTO_TAG
+from yaffo.lib.logging_config import get_logger
+from yaffo.lib.media.write_metadata import write_photo_metadata
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import EXPORT_PHOTO_TAG
 from yaffo.taskq import TaskContext
-from yaffo import job_codes as codes
+from yaffo.lib import job_codes as codes
 
 logger = get_logger(__name__, 'background_tasks')
 

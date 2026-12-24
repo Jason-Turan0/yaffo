@@ -7,12 +7,12 @@ from io import BytesIO
 import pytest
 import requests
 
-from yaffo.db import db
+from yaffo.lib.db import db
 from yaffo.web.app import create_app
-from yaffo.db.repositories import llm_model_repository as repository
-from yaffo.site_agents import llm_config, model_catalog as catalog
-from yaffo.site_agents.model_clients import providers
-from yaffo.site_agents.model_clients.factory import create_model_client
+from yaffo.lib.db.repositories import llm_model_repository as repository
+from yaffo.lib.site_agents import llm_config, model_catalog as catalog
+from yaffo.lib.site_agents.model_clients import providers
+from yaffo.lib.site_agents.model_clients.factory import create_model_client
 
 pytestmark = pytest.mark.unit
 

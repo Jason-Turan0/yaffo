@@ -5,9 +5,9 @@ from __future__ import annotations
 from flask import Flask, request
 from flask_babel import gettext
 
-from yaffo.db import db
-from yaffo.db.repositories import settings_repository
-from yaffo.filters.layout import FILTER_LAYOUT, applied_count, clean_layout
+from yaffo.lib.db import db
+from yaffo.lib.db.repositories import settings_repository
+from yaffo.lib.filters.layout import FILTER_LAYOUT, applied_count, clean_layout
 
 
 def init_filter_config_routes(app: Flask):

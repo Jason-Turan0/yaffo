@@ -19,16 +19,16 @@ from typing import Callable, Optional
 
 from sqlalchemy.orm import Session
 
-from yaffo.automation.automation_config import AUTOMATION_CONFIG, config_value
-from yaffo.automation.automation_runs import RunOutcome, record_run
-from yaffo.automation.progress_reporter import ProgressReporter
-from yaffo.db.models import Automation, AUTOMATION_HANDLER_GEOTAG_FROM_NEIGHBORS, MediaItem
-from yaffo.db.repositories import media_repository
-from yaffo.media.photo_dates import parse_date_taken
-from yaffo.task_queue import task_queue
-from yaffo.task_refs import GEOTAG_FROM_NEIGHBORS
+from yaffo.lib.automation.automation_config import AUTOMATION_CONFIG, config_value
+from yaffo.lib.automation.automation_runs import RunOutcome, record_run
+from yaffo.lib.automation.progress_reporter import ProgressReporter
+from yaffo.lib.db.models import Automation, AUTOMATION_HANDLER_GEOTAG_FROM_NEIGHBORS, MediaItem
+from yaffo.lib.db.repositories import media_repository
+from yaffo.lib.media.photo_dates import parse_date_taken
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import GEOTAG_FROM_NEIGHBORS
 from yaffo.taskq import TaskContext
-from yaffo import job_codes as codes
+from yaffo.lib import job_codes as codes
 
 # The handler's lone config field (see automation_config.AUTOMATION_CONFIG).
 _MINUTES_FIELD = AUTOMATION_CONFIG[AUTOMATION_HANDLER_GEOTAG_FROM_NEIGHBORS][0]

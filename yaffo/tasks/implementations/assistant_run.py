@@ -19,7 +19,7 @@ from typing import Callable, Optional
 from sqlalchemy.orm import Session
 
 from yaffo.tasks.task_reads import get_assistant_status
-from yaffo.db.models import (
+from yaffo.lib.db.models import (
     ASSISTANT_EVENT_ASSISTANT,
     ASSISTANT_EVENT_ERROR,
     ASSISTANT_EVENT_TOOL,
@@ -27,18 +27,18 @@ from yaffo.db.models import (
     ASSISTANT_STATUS_IDLE,
     ASSISTANT_STATUS_RUNNING,
 )
-from yaffo.db.repositories import assistant_repository as repo
-from yaffo.i18n import DEFAULT_LOCALE, get_saved_locale
-from yaffo.logging_config import get_logger
-from yaffo.site_agents.agent import create_assistant_agent
-from yaffo.site_agents.assistant import settings as assistant_settings
-from yaffo.site_agents.assistant.call_logs import conversation_log_dir
-from yaffo.site_agents.assistant.context_prefetch import prefetch_for_context
-from yaffo.site_agents.assistant.history import ROLE_USER, transcript_turns
-from yaffo.site_agents.assistant.prompt_generator.prompt import build_assistant_user_message
-from yaffo.site_agents.assistant.redact import redactor_for
-from yaffo.task_queue import task_queue
-from yaffo.task_refs import ASSISTANT_RUN
+from yaffo.lib.db.repositories import assistant_repository as repo
+from yaffo.lib.i18n import DEFAULT_LOCALE, get_saved_locale
+from yaffo.lib.logging_config import get_logger
+from yaffo.lib.site_agents.agent import create_assistant_agent
+from yaffo.lib.site_agents.assistant import settings as assistant_settings
+from yaffo.lib.site_agents.assistant.call_logs import conversation_log_dir
+from yaffo.lib.site_agents.assistant.context_prefetch import prefetch_for_context
+from yaffo.lib.site_agents.assistant.history import ROLE_USER, transcript_turns
+from yaffo.lib.site_agents.assistant.prompt_generator.prompt import build_assistant_user_message
+from yaffo.lib.site_agents.assistant.redact import redactor_for
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import ASSISTANT_RUN
 from yaffo.taskq import TaskContext
 
 logger = get_logger(__name__, 'background_tasks')

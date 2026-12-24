@@ -53,7 +53,7 @@ pages:
       first-class concept in the model is a gap.
     walkthrough: true
     also_depends_on:
-      - yaffo/db/models.py    # the entities the glossary names
+      - yaffo/lib/db/models.py    # the entities the glossary names
 
   start-here/ask-yaffo:
     covers: >-
@@ -69,14 +69,14 @@ pages:
       web access, what is sent to the AI provider, and what it won't do.
     walkthrough: true
     also_depends_on:
-      - yaffo/automation/sandbox/automation_host.py  # what it can change
-      - yaffo/site_agents/assistant/prompt_generator/prompt.py        # what it can check
-      - yaffo/site_agents/assistant/redact.py                         # what is sent
-      - yaffo/site_agents/assistant/plans.py                          # expiry, confirmations, undo
-      - yaffo/site_agents/assistant/settings.py                       # capability defaults
-      - yaffo/site_agents/assistant/tool_providers/web_tool.py         # bounded, redacted web reads
-      - yaffo/db/repositories/assistant_web_repository.py             # approval scope and denials
-      - yaffo/sync/fetch_docs.py                                      # HTTPS and redirect boundaries
+      - yaffo/lib/automation/sandbox/automation_host.py  # what it can change
+      - yaffo/lib/site_agents/assistant/prompt_generator/prompt.py        # what it can check
+      - yaffo/lib/site_agents/assistant/redact.py                         # what is sent
+      - yaffo/lib/site_agents/assistant/plans.py                          # expiry, confirmations, undo
+      - yaffo/lib/site_agents/assistant/settings.py                       # capability defaults
+      - yaffo/lib/site_agents/assistant/tool_providers/web_tool.py         # bounded, redacted web reads
+      - yaffo/lib/db/repositories/assistant_web_repository.py             # approval scope and denials
+      - yaffo/lib/sync/fetch_docs.py                                      # HTTPS and redirect boundaries
 
   library-basics/indexing-library:
     covers: >-
@@ -85,9 +85,9 @@ pages:
       changes, and the list of supported media formats.
     walkthrough: true
     also_depends_on:
-      - yaffo/common.py       # PHOTO_EXTENSIONS / VIDEO_EXTENSIONS back "Supported Media"
-      - yaffo/indexing/file_sync.py  # scan, orphan, and sync semantics
-      - yaffo/indexing/index_jobs.py # import and reindex job creation
+      - yaffo/lib/common.py       # PHOTO_EXTENSIONS / VIDEO_EXTENSIONS back "Supported Media"
+      - yaffo/lib/indexing/file_sync.py  # scan, orphan, and sync semantics
+      - yaffo/lib/indexing/index_jobs.py # import and reindex job creation
       - yaffo/tasks/watcher.py  # live filesystem changes
       - yaffo/tasks/implementations/file_sync.py  # scheduled reconciliation
       - yaffo/scripts/db/migrations/000_MIGRATION_20260620_INIT.py  # hourly schedule
@@ -99,7 +99,7 @@ pages:
       to do when results look wrong. A new filter is a gap.
     walkthrough: true
     also_depends_on:
-      - yaffo/filters/layout.py   # the canonical filter group list
+      - yaffo/lib/filters/layout.py   # the canonical filter group list
 
   library-basics/photo-details:
     covers: >-
@@ -109,7 +109,7 @@ pages:
       shortcut.
     walkthrough: true
     also_depends_on:
-      - yaffo/common.py  # playable versus externally opened video containers
+      - yaffo/lib/common.py  # playable versus externally opened video containers
       - yaffo/tasks/implementations/export_photo_tag.py  # optional metadata export
 
   library-basics/organizing-photos:
@@ -119,7 +119,7 @@ pages:
       workflow. A hub page: it explains relationships rather than screens.
     walkthrough: true
     also_depends_on:
-      - yaffo/db/models.py  # the entities and relationships this hub explains
+      - yaffo/lib/db/models.py  # the entities and relationships this hub explains
 
   organize-review/faces-and-people:
     covers: >-
@@ -127,7 +127,7 @@ pages:
       faces, and automatic assignment. Background for the assignment workflow.
     walkthrough: true
     also_depends_on:
-      - yaffo/faces/life_stages.py  # why a person's birthdate improves matching
+      - yaffo/lib/faces/life_stages.py  # why a person's birthdate improves matching
       - yaffo/tasks/implementations/auto_assign_faces_automation.py  # assignment policy
       - yaffo/scripts/db/migrations/000_MIGRATION_20260620_INIT.py  # built-in trigger and defaults
 
@@ -147,9 +147,9 @@ pages:
     walkthrough: true
     also_depends_on:
       - yaffo/scripts/db/migrations/000_MIGRATION_20260620_INIT.py  # seeded vocabulary
-      - yaffo/automation/automation_config.py  # confidence and per-photo limits
+      - yaffo/lib/automation/automation_config.py  # confidence and per-photo limits
       - yaffo/tasks/implementations/classify_labels_automation.py  # offline classification policy
-      - yaffo/db/repositories/classification_repository.py  # enabled vocabulary and assignments
+      - yaffo/lib/db/repositories/classification_repository.py  # enabled vocabulary and assignments
 
   organize-review/locations:
     covers: >-
@@ -158,9 +158,9 @@ pages:
       and the empty state.
     walkthrough: true
     also_depends_on:
-      - yaffo/filters/layout.py  # the canonical filter group list
-      - yaffo/automation/automation_config.py  # nearby-name radius semantics
-      - yaffo/geo/reverse_geocode.py  # external recommendation fallback
+      - yaffo/lib/filters/layout.py  # the canonical filter group list
+      - yaffo/lib/automation/automation_config.py  # nearby-name radius semantics
+      - yaffo/lib/geo/reverse_geocode.py  # external recommendation fallback
 
   organize-review/duplicates:
     covers: >-
@@ -189,7 +189,7 @@ pages:
       album.
     walkthrough: true
     also_depends_on:
-      - yaffo/db/repositories/album_repository.py  # membership, order, and cover rules
+      - yaffo/lib/db/repositories/album_repository.py  # membership, order, and cover rules
       - yaffo/web/routes/selection.py  # "every match" selection semantics on the add screen
 
   create-customize/custom-pages:
@@ -212,10 +212,10 @@ pages:
       teardown.
     walkthrough: true
     also_depends_on:
-      - yaffo/site_agents/widget_templates.py  # the complete built-in widget catalog
-      - yaffo/db/repositories/custom_page_repository.py  # page/version publishing semantics
+      - yaffo/lib/site_agents/widget_templates.py  # the complete built-in widget catalog
+      - yaffo/lib/db/repositories/custom_page_repository.py  # page/version publishing semantics
       - yaffo/tasks/implementations/generate_page.py  # durable assistant generation
-      - yaffo/site_agents/llm_config.py  # provider and API-key requirements
+      - yaffo/lib/site_agents/llm_config.py  # provider and API-key requirements
       - yaffo_ui_tests/scripts/seed_database.py  # Florida Trip and the shared example page drafts
 
   create-customize/themes:
@@ -225,7 +225,7 @@ pages:
       theme is a gap.
     walkthrough: true
     also_depends_on:
-      - yaffo/themes.py       # THEMES is the authoritative built-in list
+      - yaffo/lib/themes.py       # THEMES is the authoritative built-in list
 
   create-customize/automations:
     covers: >-
@@ -242,9 +242,9 @@ pages:
     walkthrough: true
     also_depends_on:
       - yaffo/scripts/db/migrations/000_MIGRATION_20260620_INIT.py
-      - yaffo/automation/automation_config.py
+      - yaffo/lib/automation/automation_config.py
       - yaffo/tasks/implementations/export_photo_tag.py
-      - yaffo/media/write_metadata.py
+      - yaffo/lib/media/write_metadata.py
 
   create-customize/importing:
     covers: >-
@@ -258,12 +258,12 @@ pages:
       limits, online events, and waiting for unavailable devices or drives.
     walkthrough: true
     also_depends_on:
-      - yaffo/sync/preset_seed.py
-      - yaffo/sync/setup.py
-      - yaffo/sync/source_run.py
-      - yaffo/sync/folder_source.py
-      - yaffo/sync/peer_source.py
-      - yaffo/sync/connections.py
+      - yaffo/lib/sync/preset_seed.py
+      - yaffo/lib/sync/setup.py
+      - yaffo/lib/sync/source_run.py
+      - yaffo/lib/sync/folder_source.py
+      - yaffo/lib/sync/peer_source.py
+      - yaffo/lib/sync/connections.py
 
   create-customize/exporting:
     covers: >-
@@ -277,14 +277,14 @@ pages:
       remotely deleted copies, and one-direction behavior.
     walkthrough: true
     also_depends_on:
-      - yaffo/sync/preset_seed.py
-      - yaffo/sync/setup.py
-      - yaffo/sync/target_run.py
-      - yaffo/sync/folder_target.py
-      - yaffo/sync/connections.py
-      - yaffo/sync/presets/google_photos_target.star
-      - yaffo/sync/presets/onedrive_target.star
-      - yaffo/sync/presets/immich_target.star
+      - yaffo/lib/sync/preset_seed.py
+      - yaffo/lib/sync/setup.py
+      - yaffo/lib/sync/target_run.py
+      - yaffo/lib/sync/folder_target.py
+      - yaffo/lib/sync/connections.py
+      - yaffo/lib/sync/presets/google_photos_target.star
+      - yaffo/lib/sync/presets/onedrive_target.star
+      - yaffo/lib/sync/presets/immich_target.star
 
   create-customize/photo-services:
     covers: >-
@@ -307,11 +307,11 @@ pages:
       real signed-in account, so describe it in prose rather than picturing it.
     walkthrough: true
     also_depends_on:
-      - yaffo/db/repositories/service_builder_repository.py # drafts, publishing, permissions
-      - yaffo/sync/adapter_test.py                 # live reads and recorded writes in Test
-      - yaffo/sync/fetch_docs.py                   # documentation-domain approval
-      - yaffo/sync/connections.py                  # test accounts and shared sign-in
-      - yaffo/sync/setup.py                        # published service setup and consent
+      - yaffo/lib/db/repositories/service_builder_repository.py # drafts, publishing, permissions
+      - yaffo/lib/sync/adapter_test.py                 # live reads and recorded writes in Test
+      - yaffo/lib/sync/fetch_docs.py                   # documentation-domain approval
+      - yaffo/lib/sync/connections.py                  # test accounts and shared sign-in
+      - yaffo/lib/sync/setup.py                        # published service setup and consent
 
   sharing/pairing-devices:
     covers: >-
@@ -324,7 +324,7 @@ pages:
     walkthrough: true
     also_depends_on:
       - yaffo/p2p/pairing.py
-      - yaffo/db/repositories/p2p_repository.py
+      - yaffo/lib/db/repositories/p2p_repository.py
 
   sharing/sharing-folders-albums:
     covers: >-
@@ -336,7 +336,7 @@ pages:
       never change the seeded album's members.
     walkthrough: true
     also_depends_on:
-      - yaffo/db/repositories/p2p_repository.py
+      - yaffo/lib/db/repositories/p2p_repository.py
       - yaffo/p2p/handlers/sharing.py
 
   sharing/receiving-photos:
@@ -381,11 +381,11 @@ pages:
       section or capability switch is a gap.
     walkthrough: true
     also_depends_on:
-      - yaffo/site_agents/llm_config.py               # saved model and key configuration
-      - yaffo/site_agents/model_catalog.py            # discovery filters, limits, and fallback
-      - yaffo/site_agents/model_clients/providers.py  # provider and starter-model registry
-      - yaffo/db/repositories/llm_model_repository.py  # catalog persistence and invalidation
-      - yaffo/site_agents/assistant/settings.py        # diagnostic, action, and web defaults
+      - yaffo/lib/site_agents/llm_config.py               # saved model and key configuration
+      - yaffo/lib/site_agents/model_catalog.py            # discovery filters, limits, and fallback
+      - yaffo/lib/site_agents/model_clients/providers.py  # provider and starter-model registry
+      - yaffo/lib/db/repositories/llm_model_repository.py  # catalog persistence and invalidation
+      - yaffo/lib/site_agents/assistant/settings.py        # diagnostic, action, and web defaults
 
   reference-maintenance/comparison:
     covers: >-
@@ -415,4 +415,4 @@ pages:
     also_depends_on:
       - yaffo/install/setup.py        # the uninstall helper
       - yaffo/install/shortcuts.py    # desktop shortcut removal
-      - yaffo/common.py       # ROOT_DIR: what "user data" means
+      - yaffo/lib/common.py       # ROOT_DIR: what "user data" means

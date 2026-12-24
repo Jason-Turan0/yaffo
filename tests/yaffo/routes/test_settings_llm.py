@@ -8,10 +8,10 @@ import json
 import pytest
 from bs4 import BeautifulSoup
 
-from yaffo.site_agents import llm_config
-from yaffo.site_agents import model_catalog
-from yaffo.site_agents.model_clients import providers
-from yaffo.db import db
+from yaffo.lib.site_agents import llm_config
+from yaffo.lib.site_agents import model_catalog
+from yaffo.lib.site_agents.model_clients import providers
+from yaffo.lib.db import db
 
 pytestmark = pytest.mark.unit
 

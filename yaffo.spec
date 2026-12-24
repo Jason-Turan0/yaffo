@@ -45,11 +45,11 @@ datas += [
     ("yaffo/web/templates", "yaffo/web/templates"),
     ("yaffo/web/static", "yaffo/web/static"),
     ("yaffo/translations", "yaffo/translations"),
-    ("yaffo/labeling/clip_tokenizer", "yaffo/labeling/clip_tokenizer"),  # vendored CLIP vocab .gz
+    ("yaffo/lib/labeling/clip_tokenizer", "yaffo/lib/labeling/clip_tokenizer"),  # vendored CLIP vocab .gz
     ("yaffo/scripts/db/migrations", "yaffo/scripts/db/migrations"),  # loaded by file path
-    ("yaffo/sync/presets", "yaffo/sync/presets"),  # preset adapters, read as text
-    ("yaffo/sync/data", "yaffo/sync/data"),  # the Public Suffix List snapshot (service builder)
-    ("yaffo/site_agents/adapter/examples", "yaffo/site_agents/adapter/examples"),  # the builder's worked examples
+    ("yaffo/lib/sync/presets", "yaffo/lib/sync/presets"),  # preset adapters, read as text
+    ("yaffo/lib/sync/data", "yaffo/lib/sync/data"),  # the Public Suffix List snapshot (service builder)
+    ("yaffo/lib/site_agents/adapter/examples", "yaffo/lib/site_agents/adapter/examples"),  # the builder's worked examples
     ("yaffo/assistant_knowledge", "yaffo/assistant_knowledge"),  # the assistant's docs bundle
     ("resources", "resources"),  # UI resources + THIRD_PARTY_LICENSES
 ]

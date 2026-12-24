@@ -6,13 +6,13 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from yaffo.automation.sandbox import automation_actions as actions
-from yaffo.automation.sandbox import maintenance_actions as maintenance
-from yaffo.automation.sandbox.automation_host import HOST_API, host_api
-from yaffo.automation.sandbox.starlark_runner import RunLimits
-from yaffo import themes
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.automation.sandbox import automation_actions as actions
+from yaffo.lib.automation.sandbox import maintenance_actions as maintenance
+from yaffo.lib.automation.sandbox.automation_host import HOST_API, host_api
+from yaffo.lib.automation.sandbox.starlark_runner import RunLimits
+from yaffo.lib import themes
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     ASSISTANT_EVENT_PLAN,
     PLAN_STATUS_DECLINED,
     PLAN_STATUS_EXECUTED,
@@ -37,12 +37,12 @@ from yaffo.db.models import (
     JOB_STATUS_COMPLETED,
     JOB_STATUS_RUNNING,
 )
-from yaffo.db.repositories import album_repository
-from yaffo.db.repositories import assistant_repository as repo
-from yaffo.site_agents.assistant import plans
-from yaffo.site_agents.assistant import settings as assistant_settings
-from yaffo.site_agents.assistant.schemas import plan_view
-from yaffo.site_agents.assistant.tool_providers.script_tool import RUN_SCRIPT, ScriptToolProvider
+from yaffo.lib.db.repositories import album_repository
+from yaffo.lib.db.repositories import assistant_repository as repo
+from yaffo.lib.site_agents.assistant import plans
+from yaffo.lib.site_agents.assistant import settings as assistant_settings
+from yaffo.lib.site_agents.assistant.schemas import plan_view
+from yaffo.lib.site_agents.assistant.tool_providers.script_tool import RUN_SCRIPT, ScriptToolProvider
 
 pytestmark = pytest.mark.unit
 

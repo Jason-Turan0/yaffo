@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from yaffo.db import db
-from yaffo.db.models import JOB_STATUS_COMPLETED, Job, JobResult
+from yaffo.lib.db import db
+from yaffo.lib.db.models import JOB_STATUS_COMPLETED, Job, JobResult
 from yaffo.web.routes.utilities import remove_duplicates as mod
 
 pytestmark = pytest.mark.unit

@@ -1,6 +1,6 @@
 # Dependency Injection and Package Layout Refactor
 
-Status: **stages A to E are done** (December 2026). Stage F is planned.
+Status: **all six stages are done** (December 2026). The follow-ups at the end are not.
 
 It covers two related changes:
 
@@ -110,7 +110,7 @@ already stores only a task's name, arguments, priority and lock, so a declaratio
 plain data:
 
 ```python
-# yaffo/task_refs.py: imports only yaffo.taskq
+# yaffo/lib/task_refs.py: imports only yaffo.taskq
 GENERATE_PAGE = TaskRef("generate_page_task", priority=PRIORITY_INTERACTIVE)
 
 # routes: queue the work
@@ -410,28 +410,31 @@ the global `SessionFactory`, which nothing uses by then.
   `yaffo/db/migration_files.py`. `face_analysis` imported `download_assets` only for a
   function that nothing called, so that function is gone.
 
-**Stage F** moves the shared packages and modules into `yaffo/lib/`. `lib` states a rule:
+**Stage F** moves the shared packages and modules into `yaffo/lib/`, including
+`task_queue.py` and `task_refs.py`, because shared code queues work through both. `lib` states a rule:
 code in it loads in every process and is handed its dependencies. It is not a place for
 leftovers, so everything in it still belongs to a named package or module. These stay
 outside:
 
 | Stays outside | Why |
 |---|---|
-| `taskq` | It contains the host and the worker, which are processes of their own |
+| `taskq` | It contains the host and the worker, which are processes of their own. Code in `lib` does import its queueing half |
 | `p2p` | It runs only in the web process |
 | `bootstrap.py` | Only the entry points create engines |
 | `scripts` | Migrations are loaded by file path, and `yaffo.spec` names them |
-| `task_queue.py`, `task_refs.py` | To be decided: shared code queues work through both, so they probably belong in `lib` |
+| `version.py`, `_build_info.py` | The build scripts write `_build_info.py` by path |
+| `translations/`, `assistant_knowledge/`, `resources/` | Data, which build tools find by path |
 
-A test then fails when code in `lib` uses `db.session`, `current_app` or
-`has_app_context`. Seven modules do today, and start as exceptions that can only shrink:
+`tests/yaffo/test_lib_ambient_globals.py` fails when code in `lib` uses `db.session` or a
+Flask global such as `current_app`. Seven modules still do, and are exceptions that can
+only shrink:
 
 | Module | Uses |
 |---|---|
 | `themes`, `i18n`, `distance_units`, `site_agents/llm_config`, `site_agents/assistant/settings` | `db.session`, always or when no session is passed |
 | `runtime_mode`, `sync/peer_client` | Whether there is a Flask app, and behave differently if so |
 
-Fixing those changes behavior, so it comes after the move. The
+Fixing those changes behavior, so it is a follow-up. The
 [settings repository](#follow-up-one-repository-for-settings) covers most of the first row.
 
 ### Checks before each commit

@@ -6,16 +6,16 @@ from typing import Optional
 
 from flask import Flask, request
 from werkzeug.middleware.proxy_fix import ProxyFix
-from yaffo import themes
-from yaffo.config import get_int as get_config_int
-from yaffo.common import DB_PATH
-from yaffo.db import db, log_slow_queries
+from yaffo.lib import themes
+from yaffo.lib.config import get_int as get_config_int
+from yaffo.lib.common import DB_PATH
+from yaffo.lib.db import db, log_slow_queries
 from yaffo.web.demo import configure_demo, init_demo_boundary
-from yaffo.distance_units import supported_distance_unit_options
+from yaffo.lib.distance_units import supported_distance_unit_options
 from yaffo.web.doc_observer import init_doc_observer
-from yaffo.i18n import init_i18n, select_locale, supported_locale_options, text_direction
-from yaffo.logging_config import get_logger
-from yaffo.process_status import start_web_status
+from yaffo.lib.i18n import init_i18n, select_locale, supported_locale_options, text_direction
+from yaffo.lib.logging_config import get_logger
+from yaffo.lib.process_status import start_web_status
 from yaffo.web.security import init_request_security
 from yaffo.web.template_filters import init_template_filters
 from yaffo.web.routes.init_routes import init_routes

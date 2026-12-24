@@ -6,8 +6,8 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from yaffo.tasks.task_failures import MAX_ERROR_CHARS, _summary, record_task_failure
-from yaffo.db import db
-from yaffo.db.models import Job
+from yaffo.lib.db import db
+from yaffo.lib.db.models import Job
 
 pytestmark = pytest.mark.unit
 

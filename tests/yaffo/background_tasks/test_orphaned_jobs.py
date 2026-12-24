@@ -10,11 +10,11 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from yaffo.tasks.implementations import orphaned_jobs
 from yaffo.tasks.implementations.orphaned_jobs import find_orphaned_jobs, sweep_orphaned_jobs
-from yaffo.db import db
-from yaffo.db.models import Job
+from yaffo.lib.db import db
+from yaffo.lib.db.models import Job
 from yaffo.taskq import TaskContext
 from yaffo.taskq.store import Store
-from yaffo.clock import utcnow
+from yaffo.lib.clock import utcnow
 from yaffo.tasks import job_completion
 
 pytestmark = pytest.mark.unit

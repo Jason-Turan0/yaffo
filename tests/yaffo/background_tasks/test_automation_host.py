@@ -6,7 +6,7 @@ calls resolve_query with the converted query dict and feeds its result back.
 """
 import pytest
 
-from yaffo.automation.sandbox.automation_host import (
+from yaffo.lib.automation.sandbox.automation_host import (
     HOST_API,
     HostCall,
     build_host_functions,
@@ -14,7 +14,7 @@ from yaffo.automation.sandbox.automation_host import (
     render_host_api,
     summarize_call,
 )
-from yaffo.automation.sandbox.starlark_runner import run_starlark
+from yaffo.lib.automation.sandbox.starlark_runner import run_starlark
 
 pytestmark = pytest.mark.unit
 
@@ -26,11 +26,11 @@ def test_host_returns_are_coerced_to_sandbox_safe_types(monkeypatch):
     from decimal import Decimal
 
     monkeypatch.setattr(
-        "yaffo.automation.sandbox.automation_actions.resolve_query",
+        "yaffo.lib.automation.sandbox.automation_actions.resolve_query",
         lambda session, query: [{"name": "Billy", "birthdate": datetime.date(2015, 6, 1), "score": Decimal("0.5")}],
     )
     monkeypatch.setattr(
-        "yaffo.automation.sandbox.automation_actions.enrich_media_rows",
+        "yaffo.lib.automation.sandbox.automation_actions.enrich_media_rows",
         lambda session, rows: rows,
     )
 
@@ -51,10 +51,10 @@ def test_data_query_callable_is_invoked_from_starlark(monkeypatch):
         return [{"id": 1}, {"id": 2}]
 
     monkeypatch.setattr(
-        "yaffo.automation.sandbox.automation_actions.resolve_query", fake_resolve_query
+        "yaffo.lib.automation.sandbox.automation_actions.resolve_query", fake_resolve_query
     )
     monkeypatch.setattr(
-        "yaffo.automation.sandbox.automation_actions.enrich_media_rows",
+        "yaffo.lib.automation.sandbox.automation_actions.enrich_media_rows",
         lambda session, rows: rows,  # enrichment tested separately
     )
 
@@ -79,7 +79,7 @@ def test_data_query_callable_is_invoked_from_starlark(monkeypatch):
 def test_data_query_not_called_when_script_omits_it(monkeypatch):
     calls = []
     monkeypatch.setattr(
-        "yaffo.automation.sandbox.automation_actions.resolve_query",
+        "yaffo.lib.automation.sandbox.automation_actions.resolve_query",
         lambda session, query: calls.append(query),
     )
 
@@ -142,7 +142,7 @@ def test_report_progress_noops_without_a_reporter_in_preview():
 def test_recording_run_skips_mutating_impl_but_records_it(monkeypatch):
     performed = []
     monkeypatch.setattr(
-        "yaffo.automation.sandbox.automation_actions.media_repository.add_tags",
+        "yaffo.lib.automation.sandbox.automation_actions.media_repository.add_tags",
         lambda *a, **k: performed.append(a),
     )
     functions, calls = build_recording_host_functions(object())
@@ -167,7 +167,7 @@ def test_live_run_performs_mutating_impl(monkeypatch):
 
     performed = []
     monkeypatch.setattr(
-        "yaffo.automation.sandbox.automation_actions.media_repository.add_tags",
+        "yaffo.lib.automation.sandbox.automation_actions.media_repository.add_tags",
         lambda session, items: performed.extend(items),
     )
     run_starlark(
@@ -180,7 +180,7 @@ def test_live_run_performs_mutating_impl(monkeypatch):
 def test_summaries_are_friendly(monkeypatch):
     # read summaries resolve ids to file names / person names via labels
     monkeypatch.setattr(
-        "yaffo.automation.sandbox.labels.media_repository.get_media_item_filename",
+        "yaffo.lib.automation.sandbox.labels.media_repository.get_media_item_filename",
         lambda session, media_item_id: {5: "p5.jpg"}.get(media_item_id),
     )
 
@@ -188,7 +188,7 @@ def test_summaries_are_friendly(monkeypatch):
         def __init__(self, name): self.name = name
 
     monkeypatch.setattr(
-        "yaffo.automation.sandbox.labels.person_repository.get_person_by_id",
+        "yaffo.lib.automation.sandbox.labels.person_repository.get_person_by_id",
         lambda session, person_id: _P("Grandma") if person_id == 9 else None,
     )
     s = object()
@@ -208,7 +208,7 @@ def test_batch_write_is_recorded_not_performed(monkeypatch):
     """A batch mutating call is recorded for the preview but its impl doesn't run."""
     performed = []
     monkeypatch.setattr(
-        "yaffo.automation.sandbox.automation_actions.media_repository.add_tags",
+        "yaffo.lib.automation.sandbox.automation_actions.media_repository.add_tags",
         lambda *a, **k: performed.append(a),
     )
     functions, calls = build_recording_host_functions(object())
@@ -223,7 +223,7 @@ def test_batch_write_is_recorded_not_performed(monkeypatch):
 def test_face_similarity_is_read_only_and_runs_in_preview(monkeypatch):
     # read-only compare functions execute (and are recorded) even in a recording run
     monkeypatch.setattr(
-        "yaffo.automation.sandbox.automation_compare.person_repository.get_person_by_id",
+        "yaffo.lib.automation.sandbox.automation_compare.person_repository.get_person_by_id",
         lambda session, person_id: None,  # unknown person -> empty scores, no embedding math
     )
     functions, calls = build_recording_host_functions(object())

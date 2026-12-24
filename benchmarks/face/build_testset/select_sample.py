@@ -47,11 +47,11 @@ PEOPLE_OVERRIDES = "people.json"  # in the test set folder: personal data, never
 
 BURST_SECONDS = 10
 
-# Mirrors yaffo/faces/life_stages.py.
+# Mirrors yaffo/lib/faces/life_stages.py.
 LIFE_STAGES = [("baby", 0, 2), ("child", 3, 12), ("teen", 13, 19), ("adult", 20, 59), ("senior", 60, 200)]
 KID_STAGES = {"baby", "child", "teen"}
 
-# Thresholds mirror yaffo/faces/similarity.py (buffalo_l).
+# Thresholds mirror yaffo/lib/faces/similarity.py (buffalo_l).
 LOW_SIMILARITY = 0.35          # PLAUSIBLE_MATCH_SIMILARITY
 NEAR_THRESHOLD = (0.45, 0.55)  # around auto-assign 55 (= 0.485)
 SMALL_FACE_PX = 60
@@ -393,7 +393,7 @@ def file_sha1(path: Path) -> str:
 
 
 def video_frame_index(crop: str | None, video_path: Path) -> int | None:
-    """Mirrors yaffo.indexing.index_video.face_crop_frame_index."""
+    """Mirrors yaffo.lib.indexing.index_video.face_crop_frame_index."""
     if not crop:
         return None
     prefix = f"face_{video_path.stem}_f"

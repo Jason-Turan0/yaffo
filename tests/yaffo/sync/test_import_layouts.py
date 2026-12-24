@@ -5,11 +5,11 @@ from pathlib import Path
 
 import pytest
 
-from yaffo.db.repositories import sync_repository
-from yaffo.sync import setup
-from yaffo.sync.engine import run_sync
-from yaffo.sync.source_run import destination_folder
-from yaffo.sync.schemas import LAYOUT_FLAT, LAYOUT_SOURCE_FOLDERS, LAYOUT_YEAR, LAYOUT_YEAR_MONTH
+from yaffo.lib.db.repositories import sync_repository
+from yaffo.lib.sync import setup
+from yaffo.lib.sync.engine import run_sync
+from yaffo.lib.sync.source_run import destination_folder
+from yaffo.lib.sync.schemas import LAYOUT_FLAT, LAYOUT_SOURCE_FOLDERS, LAYOUT_YEAR, LAYOUT_YEAR_MONTH
 
 from .conftest import MEDIA_DIR_ID, write_jpeg
 

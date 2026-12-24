@@ -26,9 +26,9 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-from yaffo.common import ASSET_DIR, FFMPEG_DIR, MODEL_CACHE_DIR
-from yaffo.logging_config import get_logger
-from yaffo.media.exiftool_path import EXIFTOOL_DIR_PREFIX, get_exiftool_path
+from yaffo.lib.common import ASSET_DIR, FFMPEG_DIR, MODEL_CACHE_DIR
+from yaffo.lib.logging_config import get_logger
+from yaffo.lib.media.exiftool_path import EXIFTOOL_DIR_PREFIX, get_exiftool_path
 
 logger = get_logger(__name__, "webapp")
 

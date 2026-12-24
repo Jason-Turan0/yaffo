@@ -1,15 +1,15 @@
-from yaffo.clock import utcnow
+from yaffo.lib.clock import utcnow
 
-from yaffo.automation.automation_dispatch import invoke_automation
-from yaffo.automation.automation_runs import record_dispatch_failure
-from yaffo.automation.schedule import compute_next_run
-from yaffo.automation.schedule_scope import selected_paths, media_item_ids
-from yaffo.automation.events import EventContext
-from yaffo.db.models import Automation, AutomationTrigger, TRIGGER_TYPE_EVENT, TRIGGER_TYPE_SCHEDULE
-from yaffo.db.repositories.job_repository import has_running_run
-from yaffo.logging_config import get_logger
-from yaffo.task_queue import task_queue
-from yaffo.task_refs import DISPATCH_SCHEDULED_TASKS
+from yaffo.lib.automation.automation_dispatch import invoke_automation
+from yaffo.lib.automation.automation_runs import record_dispatch_failure
+from yaffo.lib.automation.schedule import compute_next_run
+from yaffo.lib.automation.schedule_scope import selected_paths, media_item_ids
+from yaffo.lib.automation.events import EventContext
+from yaffo.lib.db.models import Automation, AutomationTrigger, TRIGGER_TYPE_EVENT, TRIGGER_TYPE_SCHEDULE
+from yaffo.lib.db.repositories.job_repository import has_running_run
+from yaffo.lib.logging_config import get_logger
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import DISPATCH_SCHEDULED_TASKS
 from yaffo.taskq import TaskContext
 
 logger = get_logger(__name__, 'background_tasks')

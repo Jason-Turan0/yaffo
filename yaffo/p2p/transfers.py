@@ -29,7 +29,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
-from yaffo.logging_config import get_logger
+from yaffo.lib.logging_config import get_logger
 from yaffo.p2p.handlers.list_files import build_list_files_request
 from yaffo.p2p.handlers.sharing import (
     MAX_LIST_FILES_LIMIT,
@@ -51,7 +51,7 @@ from yaffo.p2p.puller import (
     TransferAborted,
     pace_relay_bytes,
 )
-from yaffo.runtime_mode import demo_mode_enabled
+from yaffo.lib.runtime_mode import demo_mode_enabled
 
 logger = get_logger(__name__, "webapp")
 

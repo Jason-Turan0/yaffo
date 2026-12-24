@@ -11,8 +11,8 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     EVENT_MEDIA_MODIFIED,
     FACE_STATUS_ASSIGNED,
     FACE_STATUS_PROCESSING,
@@ -22,7 +22,7 @@ from yaffo.db.models import (
     Person,
     PersonFace,
 )
-from yaffo.faces import assignment
+from yaffo.lib.faces import assignment
 from yaffo.taskq import TaskContext
 
 pytestmark = pytest.mark.unit

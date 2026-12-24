@@ -14,25 +14,25 @@ from flask import (
 )
 from flask_babel import gettext
 
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     PAGE_VERSION_STATUS_CANCELLED,
     PAGE_VERSION_STATUS_IN_PROGRESS,
     PAGE_VERSION_STATUS_READY,
     Widget,
 )
-from yaffo.db.repositories import custom_page_repository as page_repo
-from yaffo.db.repositories.data_query_repository import resolve_data_query, resolve_query
+from yaffo.lib.db.repositories import custom_page_repository as page_repo
+from yaffo.lib.db.repositories.data_query_repository import resolve_data_query, resolve_query
 from yaffo.web.demo import DEMO_ROLE_RECEIVER, DEMO_ROLE_SOURCE, demo_unsafe_allowed
-from yaffo.logging_config import get_logger
-from yaffo.site_agents import llm_config
-from yaffo.site_agents.serializers import version_status_payload
-from yaffo.site_agents.widget_api import widget_api_source
-from yaffo.site_agents.widget_theme import WIDGET_THEME_CSS
-from yaffo.task_queue import task_queue
-from yaffo.task_refs import GENERATE_PAGE
+from yaffo.lib.logging_config import get_logger
+from yaffo.lib.site_agents import llm_config
+from yaffo.lib.site_agents.serializers import version_status_payload
+from yaffo.lib.site_agents.widget_api import widget_api_source
+from yaffo.lib.site_agents.widget_theme import WIDGET_THEME_CSS
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import GENERATE_PAGE
 from yaffo.web.helpers.context import context
-from yaffo.app_settings import get_show_pages_bar, set_show_pages_bar
+from yaffo.lib.app_settings import get_show_pages_bar, set_show_pages_bar
 
 logger = get_logger(__name__)
 

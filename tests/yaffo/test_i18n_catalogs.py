@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from deep_translator.exceptions import TooManyRequests
 
-from yaffo.i18n import normalize_locale, text_direction
+from yaffo.lib.i18n import normalize_locale, text_direction
 import scripts.i18n_catalogs as i18n_catalogs
 from scripts.i18n_catalogs import (
     BROWSER_LOCALES_DIR,
@@ -493,7 +493,7 @@ def test_settings_llm_forms_use_gettext_and_localized_notifications():
     assert "_('API key')" in key_template
     assert 'gettext("AI model updated.")' in routes
     # The translated model labels are shared with the Assistant settings dropdown.
-    llm_config = Path("yaffo/site_agents/llm_config.py").read_text(encoding="utf-8")
+    llm_config = Path("yaffo/lib/site_agents/llm_config.py").read_text(encoding="utf-8")
     assert 'gettext("Claude Sonnet 4.6 — balanced")' in llm_config
 
 

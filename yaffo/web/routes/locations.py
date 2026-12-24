@@ -3,10 +3,10 @@ from flask import Flask, render_template, jsonify, request
 from flask_babel import gettext
 from sqlalchemy.orm import selectinload
 
-from yaffo.automation.automation_config import AUTOMATION_CONFIG
-from yaffo.common import shape_for_dimensions
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.automation.automation_config import AUTOMATION_CONFIG
+from yaffo.lib.common import shape_for_dimensions
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     Automation,
     Face,
     MediaItem,
@@ -14,12 +14,12 @@ from yaffo.db.models import (
     EVENT_MEDIA_MODIFIED,
     AUTOMATION_HANDLER_ASSIGN_LOCATION_NAME,
 )
-from yaffo.automation.events import emit_event
-from yaffo.db.repositories import settings_repository
-from yaffo.filters.layout import FILTER_LAYOUT, control_params, default_keys, merge_layout
-from yaffo.filters.media_filter_params import client_filter_config, parse_filter_params
+from yaffo.lib.automation.events import emit_event
+from yaffo.lib.db.repositories import settings_repository
+from yaffo.lib.filters.layout import FILTER_LAYOUT, control_params, default_keys, merge_layout
+from yaffo.lib.filters.media_filter_params import client_filter_config, parse_filter_params
 from yaffo.web.routes.filter_panel import build_filters_context
-from yaffo.geo.reverse_geocode import ReverseGeocodeRateLimited, reverse_geocode
+from yaffo.lib.geo.reverse_geocode import ReverseGeocodeRateLimited, reverse_geocode
 
 
 _ASSIGN_LOCATION_FIELDS = {

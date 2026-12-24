@@ -4,10 +4,10 @@ import sys
 import types
 
 from yaffo.web.app import create_app
-from yaffo.db import db
-from yaffo.db.models import Automation, AUTOMATION_STATUS_READY
-from yaffo.faces import face_analysis
-from yaffo.labeling import image_classifier
+from yaffo.lib.db import db
+from yaffo.lib.db.models import Automation, AUTOMATION_STATUS_READY
+from yaffo.lib.faces import face_analysis
+from yaffo.lib.labeling import image_classifier
 
 pytestmark = pytest.mark.unit
 

@@ -20,15 +20,15 @@ from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session
 
 from yaffo.tasks.job_completion import finalize_job
-from yaffo.db.models import Job, JOB_STATUS_CANCELLED, JOB_STATUS_PENDING, JOB_STATUS_RUNNING
-from yaffo.db.repositories.job_repository import fail_run_job
-from yaffo.logging_config import get_logger
-from yaffo.task_queue import task_queue
-from yaffo.task_refs import SWEEP_ORPHANED_JOBS
+from yaffo.lib.db.models import Job, JOB_STATUS_CANCELLED, JOB_STATUS_PENDING, JOB_STATUS_RUNNING
+from yaffo.lib.db.repositories.job_repository import fail_run_job
+from yaffo.lib.logging_config import get_logger
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import SWEEP_ORPHANED_JOBS
 from yaffo.taskq import TaskContext
 from yaffo.taskq.store import Store
-from yaffo.job_codes import PROBLEM_WORKER_STOPPED
-from yaffo.clock import utcnow
+from yaffo.lib.job_codes import PROBLEM_WORKER_STOPPED
+from yaffo.lib.clock import utcnow
 
 logger = get_logger(__name__, 'background_tasks')
 

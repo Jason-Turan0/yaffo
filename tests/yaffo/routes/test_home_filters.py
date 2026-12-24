@@ -6,9 +6,9 @@ The gallery cards don't print the path (they link to /media/view/<id>), so
 assertions check which photo ids the filtered page renders."""
 import pytest
 
-from yaffo.db import db
-from yaffo.db.models import ApplicationSettings, Face, MediaItem, Person, PersonFace
-from yaffo.distance_units import DISTANCE_UNIT_SETTING
+from yaffo.lib.db import db
+from yaffo.lib.db.models import ApplicationSettings, Face, MediaItem, Person, PersonFace
+from yaffo.lib.distance_units import DISTANCE_UNIT_SETTING
 
 
 @pytest.fixture
@@ -223,7 +223,7 @@ class TestConfigurableFilterLayout:
 @pytest.fixture
 def mixed_media_ids(app):
     """One photo + one video; returns {label: id}."""
-    from yaffo.db.models import MEDIA_TYPE_VIDEO
+    from yaffo.lib.db.models import MEDIA_TYPE_VIDEO
     with app.app_context():
         rows = {
             "photo": MediaItem(full_file_path="/media/organized/2021/IMG_1.jpg"),

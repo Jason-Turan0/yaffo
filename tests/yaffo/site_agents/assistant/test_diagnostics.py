@@ -6,8 +6,8 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     ApplicationSettings,
     Automation,
     Face,
@@ -22,12 +22,12 @@ from yaffo.db.models import (
     ShareGrant,
     Tag,
 )
-from yaffo.site_agents.assistant.tool_providers.diagnostics import diagnostics as diag
-from yaffo.site_agents.assistant.tool_providers.diagnostics.diagnostics import DiagnosticsToolProvider, tool_names
-from yaffo.site_agents.assistant.tool_providers.diagnostics.fs import AssistantFS
-from yaffo.site_agents.assistant.redact import Redactor
-from yaffo import process_status
-from yaffo.process_status import read_status, write_status
+from yaffo.lib.site_agents.assistant.tool_providers.diagnostics import diagnostics as diag
+from yaffo.lib.site_agents.assistant.tool_providers.diagnostics.diagnostics import DiagnosticsToolProvider, tool_names
+from yaffo.lib.site_agents.assistant.tool_providers.diagnostics.fs import AssistantFS
+from yaffo.lib.site_agents.assistant.redact import Redactor
+from yaffo.lib import process_status
+from yaffo.lib.process_status import read_status, write_status
 from yaffo.taskq.store import Store
 
 pytestmark = pytest.mark.unit

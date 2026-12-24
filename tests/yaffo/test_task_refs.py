@@ -1,4 +1,4 @@
-"""Every task declared in yaffo.task_refs has exactly one implementation, and queueing
+"""Every task declared in yaffo.lib.task_refs has exactly one implementation, and queueing
 work loads no task code.
 
 What a process loads is checked in a fresh interpreter, because other tests in this one
@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from yaffo import task_refs
+from yaffo.lib import task_refs
 from yaffo.tasks.periodic import PERIODIC_TASKS
 from yaffo.taskq import TaskRef
 
@@ -63,7 +63,7 @@ def _problems(declared: list[TaskRef], registered: dict[str, TaskRef]) -> list[s
         elif registered[ref.name] != ref:
             problems.append(f"{ref.name}: implements a different declaration")
     names = {ref.name for ref in declared}
-    problems += [f"{name}: implemented, but not declared in yaffo.task_refs"
+    problems += [f"{name}: implemented, but not declared in yaffo.lib.task_refs"
                  for name in registered if name not in names]
     return problems
 
@@ -88,15 +88,15 @@ def test_the_check_finds_each_problem() -> None:
     assert _problems([ref, TaskRef("a", priority=1)], {"a": ref})[0] == "a: declared 2 times"
     assert _problems([ref], {}) == ["a: no implementation in a module that workers import"]
     assert _problems([ref], {"a": TaskRef("a", lock_name="x")}) == ["a: implements a different declaration"]
-    assert _problems([], {"a": ref}) == ["a: implemented, but not declared in yaffo.task_refs"]
+    assert _problems([], {"a": ref}) == ["a: implemented, but not declared in yaffo.lib.task_refs"]
 
 
 def test_the_queue_and_declarations_load_no_task_code(tmp_path: Path) -> None:
     loaded = json.loads(_run_python(
-        "import json, sys, yaffo.task_queue, yaffo.task_refs; print(json.dumps(sorted(sys.modules)))", tmp_path))
-    heavy = ("yaffo.automation", "yaffo.tasks", "yaffo.db", "yaffo.taskq.host", "yaffo.taskq.worker",
+        "import json, sys, yaffo.lib.task_queue, yaffo.lib.task_refs; print(json.dumps(sorted(sys.modules)))", tmp_path))
+    heavy = ("yaffo.lib.automation", "yaffo.tasks", "yaffo.lib.db", "yaffo.taskq.host", "yaffo.taskq.worker",
              "cv2", "onnxruntime", "sqlalchemy")
-    assert "yaffo.task_queue" in loaded
+    assert "yaffo.lib.task_queue" in loaded
     assert [name for name in loaded if name.startswith(heavy)] == []
 
 

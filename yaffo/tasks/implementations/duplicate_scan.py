@@ -8,14 +8,14 @@ the file_sync built-in: a lightweight handler enqueuing a task that does the wor
 import json
 import uuid
 
-from yaffo.automation.automation_runs import RunOutcome, record_run
-from yaffo.db.models import Automation, Job, JOB_STATUS_PENDING
-from yaffo.db.repositories import media_repository
-from yaffo.logging_config import get_logger
-from yaffo.task_queue import task_queue
-from yaffo.task_refs import DUPLICATE_SCAN, FIND_DUPLICATES
+from yaffo.lib.automation.automation_runs import RunOutcome, record_run
+from yaffo.lib.db.models import Automation, Job, JOB_STATUS_PENDING
+from yaffo.lib.db.repositories import media_repository
+from yaffo.lib.logging_config import get_logger
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import DUPLICATE_SCAN, FIND_DUPLICATES
 from yaffo.taskq import TaskContext
-from yaffo import job_codes as codes
+from yaffo.lib import job_codes as codes
 
 logger = get_logger(__name__, 'background_tasks')
 

@@ -13,27 +13,27 @@ from typing import Callable
 import numpy as np
 from sqlalchemy.orm import Session
 
-from yaffo.automation.automation_config import AUTOMATION_CONFIG, config_value
-from yaffo.automation.automation_runs import RunOutcome, record_run
-from yaffo.automation.events import emit_event, event_chain_scope
-from yaffo.automation.progress_reporter import ProgressReporter
-from yaffo.db.models import (
+from yaffo.lib.automation.automation_config import AUTOMATION_CONFIG, config_value
+from yaffo.lib.automation.automation_runs import RunOutcome, record_run
+from yaffo.lib.automation.events import emit_event, event_chain_scope
+from yaffo.lib.automation.progress_reporter import ProgressReporter
+from yaffo.lib.db.models import (
     Automation,
     AUTOMATION_HANDLER_CLASSIFY_LABELS,
     CLASSIFY_LABELS_DEFAULT_THRESHOLD,
     EVENT_MEDIA_LABELED,
     MEDIA_TYPE_VIDEO,
 )
-from yaffo.db.repositories import classification_repository, media_repository
-from yaffo.db.repositories.classification_repository import MediaLabelAssignment
-from yaffo.logging_config import get_logger
-from yaffo.media.image import image_from_path, image_to_numpy
-from yaffo.labeling.image_classifier import embed_image, embed_texts, get_clip_threshold
-from yaffo.indexing.index_video import iter_video_frame_arrays
-from yaffo.task_queue import task_queue
-from yaffo.task_refs import CLASSIFY_LABELS
+from yaffo.lib.db.repositories import classification_repository, media_repository
+from yaffo.lib.db.repositories.classification_repository import MediaLabelAssignment
+from yaffo.lib.logging_config import get_logger
+from yaffo.lib.media.image import image_from_path, image_to_numpy
+from yaffo.lib.labeling.image_classifier import embed_image, embed_texts, get_clip_threshold
+from yaffo.lib.indexing.index_video import iter_video_frame_arrays
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import CLASSIFY_LABELS
 from yaffo.taskq import TaskContext
-from yaffo import job_codes as codes
+from yaffo.lib import job_codes as codes
 
 logger = get_logger(__name__, "background_tasks")
 

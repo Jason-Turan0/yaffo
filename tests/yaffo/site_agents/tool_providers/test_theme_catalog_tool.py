@@ -6,11 +6,11 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from yaffo import themes
-from yaffo.db import db
-from yaffo.db.models import PAGE_VERSION_STATUS_ACCEPTED
-from yaffo.site_agents.theme.tool_providers import theme_catalog_tool as tct
-from yaffo.themes import CustomTheme, ThemeAssets
+from yaffo.lib import themes
+from yaffo.lib.db import db
+from yaffo.lib.db.models import PAGE_VERSION_STATUS_ACCEPTED
+from yaffo.lib.site_agents.theme.tool_providers import theme_catalog_tool as tct
+from yaffo.lib.themes import CustomTheme, ThemeAssets
 
 pytestmark = pytest.mark.unit
 

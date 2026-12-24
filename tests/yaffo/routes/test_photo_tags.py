@@ -4,8 +4,8 @@ once per save). emit_event is stubbed so tests don't enqueue a real dispatch tas
 """
 import pytest
 
-from yaffo.db import db
-from yaffo.db.models import EVENT_MEDIA_MODIFIED, MediaItem, Tag
+from yaffo.lib.db import db
+from yaffo.lib.db.models import EVENT_MEDIA_MODIFIED, MediaItem, Tag
 
 
 @pytest.fixture

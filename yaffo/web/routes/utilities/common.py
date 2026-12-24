@@ -1,15 +1,15 @@
-import yaffo.db.repositories.media_dir_repository
-from yaffo.db import db
+import yaffo.lib.db.repositories.media_dir_repository
+from yaffo.lib.db import db
 from pathlib import Path
 
 from flask_babel import gettext
 
-from yaffo.db.models import Automation, SYNC_ROLE_SOURCE, SYNC_ROLE_TARGET
-from yaffo.db.repositories import service_builder_repository as services
-from yaffo.sync.adapters import runnable_adapters
-from yaffo.sync.providers import CUSTOM_PREFIX
-from yaffo.indexing.index_photos import is_system_file  # re-exported for route modules
-from yaffo import app_settings
+from yaffo.lib.db.models import Automation, SYNC_ROLE_SOURCE, SYNC_ROLE_TARGET
+from yaffo.lib.db.repositories import service_builder_repository as services
+from yaffo.lib.sync.adapters import runnable_adapters
+from yaffo.lib.sync.providers import CUSTOM_PREFIX
+from yaffo.lib.indexing.index_photos import is_system_file  # re-exported for route modules
+from yaffo.lib import app_settings
 
 __all__ = [
     "is_system_file", "get_media_dirs", "get_thumbnail_dir", "automations_sidebar_context",
@@ -17,7 +17,7 @@ __all__ = [
 
 
 def get_media_dirs() -> list[Path]:
-    return yaffo.db.repositories.media_dir_repository.get_media_dirs(db.session)
+    return yaffo.lib.db.repositories.media_dir_repository.get_media_dirs(db.session)
 
 
 def get_thumbnail_dir() -> Path | None:

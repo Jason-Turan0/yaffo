@@ -2,9 +2,9 @@
 dynamic /themes/<slug>/*.css routes, and selectable alongside built-ins."""
 import pytest
 
-from yaffo import themes
-from yaffo.db.models import PAGE_VERSION_STATUS_ACCEPTED, PAGE_VERSION_STATUS_READY
-from yaffo.themes import CustomTheme, ThemeAssets
+from yaffo.lib import themes
+from yaffo.lib.db.models import PAGE_VERSION_STATUS_ACCEPTED, PAGE_VERSION_STATUS_READY
+from yaffo.lib.themes import CustomTheme, ThemeAssets
 
 TOKENS = '[data-theme="vaporwave"] { --color-accent: #ff71ce; --color-bg: #05ffa1; }'
 SKIN = '[data-theme="vaporwave"] .navbar-brand { letter-spacing: 0.3em; }'
@@ -258,8 +258,8 @@ def test_widget_frame_links_custom_tokens(app, client):
     """Widget iframes load the custom token block (and never the skin css)."""
     themes.save_custom_theme(_vaporwave())
     themes.set_theme("vaporwave")
-    from yaffo.db import db
-    from yaffo.db.repositories import custom_page_repository as page_repo
+    from yaffo.lib.db import db
+    from yaffo.lib.db.repositories import custom_page_repository as page_repo
 
     page_id = page_repo.create_page(db.session, title="T", subtitle="").id
     page_repo.save_page_widgets(db.session, page_id, [

@@ -5,7 +5,7 @@ import json
 import pytest
 
 from scripts.build_assistant_pages import page_rules, render
-from yaffo.site_agents.assistant.app_pages import NOT_PAGES, PAGES, PAGES_FILE, page_url, rule_arguments
+from yaffo.lib.site_agents.assistant.app_pages import NOT_PAGES, PAGES, PAGES_FILE, page_url, rule_arguments
 
 pytestmark = pytest.mark.unit
 

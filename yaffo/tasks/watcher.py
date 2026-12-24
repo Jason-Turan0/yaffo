@@ -9,16 +9,16 @@ from watchdog.events import FileSystemEvent, FileSystemEventHandler
 from watchdog.observers import Observer
 from watchdog.observers.api import BaseObserver, ObservedWatch
 
-from yaffo.automation.watcher_suppression import should_suppress, sweep_expired
-from yaffo.common import MEDIA_EXTENSIONS
-from yaffo.process_status import write_status
-from yaffo.db.repositories.media_repository import move_media_item_path
-from yaffo.logging_config import get_logger
-from yaffo.indexing.index_jobs import enqueue_index_jobs
-from yaffo.indexing.index_photos import delete_media_items_by_paths, delete_media_items_under_dir
-from yaffo.db.repositories.media_dir_repository import get_media_dirs
-from yaffo.app_settings import get_thumbnail_dir
-from yaffo.indexing.thumbnail_marker import in_marked_thumbnail_dir
+from yaffo.lib.automation.watcher_suppression import should_suppress, sweep_expired
+from yaffo.lib.common import MEDIA_EXTENSIONS
+from yaffo.lib.process_status import write_status
+from yaffo.lib.db.repositories.media_repository import move_media_item_path
+from yaffo.lib.logging_config import get_logger
+from yaffo.lib.indexing.index_jobs import enqueue_index_jobs
+from yaffo.lib.indexing.index_photos import delete_media_items_by_paths, delete_media_items_under_dir
+from yaffo.lib.db.repositories.media_dir_repository import get_media_dirs
+from yaffo.lib.app_settings import get_thumbnail_dir
+from yaffo.lib.indexing.thumbnail_marker import in_marked_thumbnail_dir
 
 from cachetools import cached, TTLCache
 

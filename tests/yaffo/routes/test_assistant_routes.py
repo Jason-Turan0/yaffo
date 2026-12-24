@@ -6,13 +6,13 @@ import json
 
 import pytest
 
-from yaffo.db import db
-from yaffo.db.models import ASSISTANT_STATUS_FAILED, ASSISTANT_STATUS_IDLE, ASSISTANT_STATUS_RUNNING, Job, MediaItem, Tag
-from yaffo.db.repositories import assistant_repository as repo
+from yaffo.lib.db import db
+from yaffo.lib.db.models import ASSISTANT_STATUS_FAILED, ASSISTANT_STATUS_IDLE, ASSISTANT_STATUS_RUNNING, Job, MediaItem, Tag
+from yaffo.lib.db.repositories import assistant_repository as repo
 from yaffo.web.routes.assistant import action_groups_layout, diagnostic_labels, switch_help
-from yaffo.site_agents import llm_config
-from yaffo.site_agents.assistant import settings as assistant_settings
-from yaffo.site_agents.assistant.tool_providers.script_tool import RUN_SCRIPT, ScriptToolProvider
+from yaffo.lib.site_agents import llm_config
+from yaffo.lib.site_agents.assistant import settings as assistant_settings
+from yaffo.lib.site_agents.assistant.tool_providers.script_tool import RUN_SCRIPT, ScriptToolProvider
 
 pytestmark = pytest.mark.unit
 
@@ -25,7 +25,7 @@ def runs(queued):
 
 @pytest.fixture
 def with_key(monkeypatch):
-    monkeypatch.setattr("yaffo.site_agents.llm_config.get_api_key", lambda *a, **k: "key")
+    monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: "key")
 
 
 def _start(client, message="How do I add folders?"):
@@ -160,7 +160,7 @@ def test_floating_button_needs_an_api_key(client, monkeypatch):
     assert 'id="assistant-open"' not in html
     assert 'id="assistant-fab"' not in html
 
-    monkeypatch.setattr("yaffo.site_agents.llm_config.get_api_key", lambda *a, **k: "key")
+    monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: "key")
     html = client.get("/settings").get_data(as_text=True)
     assert 'id="assistant-fab"' in html
     assert 'class="nav-assistant-item"' in html
@@ -243,7 +243,7 @@ def test_flash_help_escapes_context_and_requires_ready_assistant(client, with_ke
     assert 'class="message-action" data-icon="assistant"' in html
     assert 'data-error="&lt;img src=x onerror=alert(1)&gt;"' in html
     assert "metadata" not in assistant_settings.enabled_diagnostics()
-    monkeypatch.setattr("yaffo.site_agents.llm_config.get_api_key", lambda *a, **k: None)
+    monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: None)
     with client.session_transaction() as session:
         session["_flashes"] = [("error", "Failed")]
     html = client.get("/settings").get_data(as_text=True)
@@ -320,7 +320,7 @@ def test_job_help_is_shown_for_partial_errors(client, with_key):
 
 @pytest.fixture
 def no_events(monkeypatch):
-    monkeypatch.setattr("yaffo.automation.sandbox.automation_actions.emit_event",
+    monkeypatch.setattr("yaffo.lib.automation.sandbox.automation_actions.emit_event",
                         lambda *args: None)
 
 

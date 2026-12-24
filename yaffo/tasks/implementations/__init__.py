@@ -1,7 +1,7 @@
 """The code of every task. Workers import this package, which registers them all.
 
 Other processes must not import it: they queue work with the declarations in
-yaffo/task_refs.py."""
+yaffo/lib/task_refs.py."""
 from yaffo.tasks.implementations import (  # noqa: F401 - registers the tasks
     assign_faces_to_person,
     assign_location_name_automation,

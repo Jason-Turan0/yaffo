@@ -3,11 +3,11 @@ from collections.abc import Callable
 
 from sqlalchemy.orm import Session
 
-from yaffo.automation.events import emit_job_completed_event
-from yaffo.clock import utcnow
-from yaffo.db.models import Job, JOB_STATUS_CANCELLED, JOB_STATUS_COMPLETED
-from yaffo.job_codes import PROBLEM_ITEMS_UNPROCESSED, with_problem
-from yaffo.logging_config import get_logger
+from yaffo.lib.automation.events import emit_job_completed_event
+from yaffo.lib.clock import utcnow
+from yaffo.lib.db.models import Job, JOB_STATUS_CANCELLED, JOB_STATUS_COMPLETED
+from yaffo.lib.job_codes import PROBLEM_ITEMS_UNPROCESSED, with_problem
+from yaffo.lib.logging_config import get_logger
 
 logger = get_logger(__name__, 'background_tasks')
 

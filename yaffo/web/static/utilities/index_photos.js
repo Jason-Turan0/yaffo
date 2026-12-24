@@ -178,7 +178,7 @@ const initIndexPhotos = (opts, i18n, config) => {
         if (unindexed.length > MAX_DISPLAY_ROWS) files.append(truncationNote(unindexed.length));
     };
 
-    // Keep these labels in sync with ORPHAN_* in yaffo/indexing/file_sync.py.
+    // Keep these labels in sync with ORPHAN_* in yaffo/lib/indexing/file_sync.py.
     /** @type {Record<string, string>} */
     const ORPHAN_REASON_LABELS = {
         missing: 'utilities:indexPhotos.orphanReasons.missing',

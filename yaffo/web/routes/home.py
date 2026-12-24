@@ -7,21 +7,21 @@ from flask_babel import gettext
 from sqlalchemy import func
 from sqlalchemy.orm import selectinload
 
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     ApplicationSettings,
     Face,
     MediaItem,
     MediaLabel,
 )
-from yaffo.db.repositories.media_dir_repository import get_media_dirs
-from yaffo.db.repositories.media_filter_repository import apply_media_filters
-from yaffo.db.repositories import settings_repository
-from yaffo.filters.layout import FILTER_LAYOUT, default_keys, merge_layout
-from yaffo.filters.media_filter_params import LIBRARY_VIEWS
+from yaffo.lib.db.repositories.media_dir_repository import get_media_dirs
+from yaffo.lib.db.repositories.media_filter_repository import apply_media_filters
+from yaffo.lib.db.repositories import settings_repository
+from yaffo.lib.filters.layout import FILTER_LAYOUT, default_keys, merge_layout
+from yaffo.lib.filters.media_filter_params import LIBRARY_VIEWS
 from yaffo.web.routes.filter_panel import build_filters_context, to_media_filters, to_query_params
 from yaffo.web.helpers.context import context
-from yaffo.media.photo_dates import parse_date_taken
+from yaffo.lib.media.photo_dates import parse_date_taken
 
 LIBRARY_VIEW_SETTING = "library_view"
 

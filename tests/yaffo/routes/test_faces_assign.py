@@ -6,8 +6,8 @@ There is no per-request limit; these tests keep it that way.
 """
 import pytest
 
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     FACE_STATUS_ASSIGNED,
     FACE_STATUS_IGNORED,
     FACE_STATUS_PROCESSING,
@@ -15,7 +15,7 @@ from yaffo.db.models import (
     Face,
     Person,
 )
-from yaffo.task_refs import ASSIGN_FACES_TO_PERSON
+from yaffo.lib.task_refs import ASSIGN_FACES_TO_PERSON
 
 pytestmark = pytest.mark.unit
 

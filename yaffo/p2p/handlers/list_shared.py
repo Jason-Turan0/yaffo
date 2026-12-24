@@ -1,6 +1,6 @@
-from yaffo.db import db
-from yaffo.db.models import GRANT_SCOPE_ALBUM
-from yaffo.db.repositories import album_repository, media_dir_repository, p2p_repository
+from yaffo.lib.db import db
+from yaffo.lib.db.models import GRANT_SCOPE_ALBUM
+from yaffo.lib.db.repositories import album_repository, media_dir_repository, p2p_repository
 from yaffo.p2p.handlers.sharing import (
     album_scope_query,
     grant_target,

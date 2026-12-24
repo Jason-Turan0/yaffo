@@ -23,8 +23,8 @@ Idempotent: re-running replaces the two seeded automations (and their triggers).
 from __future__ import annotations
 
 from yaffo.web.app import create_app
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     Automation,
     AutomationTrigger,
     AUTOMATION_STATUS_READY,

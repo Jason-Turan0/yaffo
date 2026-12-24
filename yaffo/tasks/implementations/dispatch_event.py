@@ -1,11 +1,11 @@
-from yaffo.automation.automation_dispatch import invoke_automation
-from yaffo.automation.automation_runs import record_dispatch_failure
-from yaffo.automation.events import EventContext
+from yaffo.lib.automation.automation_dispatch import invoke_automation
+from yaffo.lib.automation.automation_runs import record_dispatch_failure
+from yaffo.lib.automation.events import EventContext
 from yaffo.tasks.event_filters import defer, settle_seconds, trigger_matches
-from yaffo.db.models import Automation, AutomationTrigger, TRIGGER_TYPE_EVENT
-from yaffo.logging_config import get_logger
-from yaffo.task_queue import task_queue
-from yaffo.task_refs import DISPATCH_EVENT
+from yaffo.lib.db.models import Automation, AutomationTrigger, TRIGGER_TYPE_EVENT
+from yaffo.lib.logging_config import get_logger
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import DISPATCH_EVENT
 from yaffo.taskq import TaskContext
 
 logger = get_logger(__name__, 'background_tasks')

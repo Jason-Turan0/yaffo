@@ -6,8 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from yaffo.site_agents.model_clients.model_client_types import ToolCallResult
-from yaffo.site_agents.model_clients.openai_client import OpenAICompatibleModelClient
+from yaffo.lib.site_agents.model_clients.model_client_types import ToolCallResult
+from yaffo.lib.site_agents.model_clients.openai_client import OpenAICompatibleModelClient
 
 pytestmark = pytest.mark.unit
 

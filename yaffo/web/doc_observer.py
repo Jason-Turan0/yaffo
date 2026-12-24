@@ -31,7 +31,7 @@ from typing import Any, Callable, Optional
 from flask import Flask, has_request_context, jsonify, request
 from jinja2 import BaseLoader
 
-from yaffo.logging_config import get_logger
+from yaffo.lib.logging_config import get_logger
 
 logger = get_logger(__name__, "webapp")
 

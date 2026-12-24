@@ -30,7 +30,7 @@ from yaffo.taskq.signatures import (
     iter_signatures, links_from_json, links_to_json,
 )
 from yaffo.taskq.store import Store, TaskRow
-from yaffo.runtime_mode import reject_in_demo
+from yaffo.lib.runtime_mode import reject_in_demo
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session

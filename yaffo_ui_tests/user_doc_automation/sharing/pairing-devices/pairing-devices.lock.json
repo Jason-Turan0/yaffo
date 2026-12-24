@@ -114,10 +114,10 @@
         "serverObserver": "recorded"
     },
     "dependencyHashes": {
-        "yaffo/db/repositories/p2p_repository.py": "f233e9b5de0b02a36ae825bc43bfc09a177d26838db529b29fbdef2b019071ed",
-        "yaffo/p2p/pairing.py": "7d40c3aebd5bd5c7220789f3fe3f1d3773bf75a2dddb0361fac1b66e6b6cf6fd",
+        "yaffo/lib/db/repositories/p2p_repository.py": "2e575dd7e7117508a7c787c5f2bedca46ed16fb3f3aafe5521358f74a2434efc",
+        "yaffo/p2p/pairing.py": "f7bf4b71bab46e2ffa362d0103c902952b82e8e21d6500bf3f3283b9c1199235",
         "yaffo/web/routes/assistant.py": "d6e2723e846b0764d1e860aa8d209e0f88e61b0c429064b65791b8763413247a",
-        "yaffo/web/routes/base.py": "65e520913960adb59e9d9c2f126a0afc09d79bf5d27d917cc0cc74a112698289",
+        "yaffo/web/routes/base.py": "484be6b70c521e62be0d90d7c60cd24f8f2e15041e3dc61fb3cde4ef50b75d3d",
         "yaffo/web/routes/sharing.py": "858975d4359659fe5d955a39d3a0bbbb734cecc384c2072afc9127ffa2d76729",
         "yaffo/web/static/action-links.css": "fb3fd8e47c18993d826f7d34f8ccb24dc1aeb18a9aacb45c3a4fc41a901a4300",
         "yaffo/web/static/app.js": "0528b79fdc7d6be60af1e15f34314204a2f553a897b33e59d99593b5d31c593b",

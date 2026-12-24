@@ -1,7 +1,7 @@
 """A sync's Account step and the option pickers that read the account.
 
 - Sign in: the browser goes to the provider's page and comes back to Yaffo's
-  loopback root (`/`, no path; see yaffo/sync/oauth.py), which `sync_oauth_return`
+  loopback root (`/`, no path; see yaffo/lib/sync/oauth.py), which `sync_oauth_return`
   answers before the normal routes when the `state` names a sign-in Yaffo started.
   When the browser can't reach Yaffo that way, the device-code fallback shows a code
   to enter on the provider's site while the page polls.
@@ -23,18 +23,18 @@ from flask import Flask, abort, jsonify, redirect, request, url_for
 from flask_babel import gettext
 from sqlalchemy.orm import Session
 
-from yaffo.db import db
-from yaffo.db.models import Automation
-from yaffo.db.repositories import automation_repository as repo
-from yaffo.db.repositories import service_builder_repository as services
-from yaffo.db.repositories import sync_repository
-from yaffo.logging_config import get_logger
-from yaffo.sync import access, connections, credentials, oauth, oauth1, setup
-from yaffo.sync.providers import InstanceUrlError, normalize_instance_url
-from yaffo.sync.adapters import LoadedAdapter
-from yaffo.sync.handlers import ChoicesUnavailable, HookContext
-from yaffo.sync.schemas import PASS_INCREMENTAL, SyncConfig
-from yaffo.sync.starlark_adapter import HookFailed, StarlarkSourceHandler, StarlarkTargetHandler
+from yaffo.lib.db import db
+from yaffo.lib.db.models import Automation
+from yaffo.lib.db.repositories import automation_repository as repo
+from yaffo.lib.db.repositories import service_builder_repository as services
+from yaffo.lib.db.repositories import sync_repository
+from yaffo.lib.logging_config import get_logger
+from yaffo.lib.sync import access, connections, credentials, oauth, oauth1, setup
+from yaffo.lib.sync.providers import InstanceUrlError, normalize_instance_url
+from yaffo.lib.sync.adapters import LoadedAdapter
+from yaffo.lib.sync.handlers import ChoicesUnavailable, HookContext
+from yaffo.lib.sync.schemas import PASS_INCREMENTAL, SyncConfig
+from yaffo.lib.sync.starlark_adapter import HookFailed, StarlarkSourceHandler, StarlarkTargetHandler
 
 logger = get_logger(__name__, 'webapp')
 

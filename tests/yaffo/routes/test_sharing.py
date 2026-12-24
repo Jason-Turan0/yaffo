@@ -9,8 +9,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     GRANT_SCOPE_ALBUM,
     GRANT_SCOPE_FOLDER,
     GRANT_SCOPE_MEDIA_DIR,
@@ -23,12 +23,12 @@ from yaffo.db.models import (
     TRUST_STATE_REVOKED,
     TRUST_STATE_TRUSTED,
 )
-from yaffo.db.repositories import album_repository, media_dir_repository, p2p_repository
+from yaffo.lib.db.repositories import album_repository, media_dir_repository, p2p_repository
 from yaffo.p2p.pairing import PairingError, new_pairing_code
 from yaffo.p2p.service import P2PServiceError
 from yaffo.p2p.signaling import CallError
-from yaffo.sync import setup as sync_setup
-from yaffo.app_settings import SHARED_DOWNLOAD_DIR_SETTING
+from yaffo.lib.sync import setup as sync_setup
+from yaffo.lib.app_settings import SHARED_DOWNLOAD_DIR_SETTING
 
 pytestmark = pytest.mark.unit
 

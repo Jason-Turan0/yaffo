@@ -20,7 +20,7 @@ from typing import Any
 from flask_babel import gettext, ngettext
 from sqlalchemy.orm import Session
 
-from yaffo.db.models import (
+from yaffo.lib.db.models import (
     Job,
     JOB_STATUS_CANCELLED,
     JOB_STATUS_COMPLETED,
@@ -29,9 +29,9 @@ from yaffo.db.models import (
     JOB_STATUS_RUNNING,
 )
 from yaffo.web.routes.utilities import sync_text
-from yaffo.indexing.thumbnail_repair import THUMBNAIL_REPAIR_JOB
-from yaffo.clock import utcnow
-from yaffo.indexing.file_sync import (
+from yaffo.lib.indexing.thumbnail_repair import THUMBNAIL_REPAIR_JOB
+from yaffo.lib.clock import utcnow
+from yaffo.lib.indexing.file_sync import (
     FILE_SYNC_JOB,
     SYNC_FAILED,
     SYNC_CANCELLED,
@@ -43,7 +43,7 @@ from yaffo.indexing.file_sync import (
     SYNC_SKIPPED,
     SYNC_STARTED,
 )
-from yaffo import job_codes as codes
+from yaffo.lib import job_codes as codes
 
 RUN_FINISHED_STATUSES = (JOB_STATUS_COMPLETED, JOB_STATUS_FAILED, JOB_STATUS_CANCELLED)
 

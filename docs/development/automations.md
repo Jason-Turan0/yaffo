@@ -45,7 +45,7 @@ the watcher self-write suppression. Both are described in *Loop guard* below. Th
 **action *types*** (system handlers, the event catalog) are code; the
 **schedule/subscription *rows*** are fully runtime-editable with no consumer restart.
 
-## Data model (`yaffo/db/models.py`)
+## Data model (`yaffo/lib/db/models.py`)
 
 ### `Automation` — the definition
 | column | meaning |
@@ -238,7 +238,7 @@ Both dispatchers funnel through `invoke_automation(automation, context) -> bool`
 
 - **sync**: `automation.sync` is set → enqueue `sync_run_task` under a lock named
   for the automation, so one sync never runs twice at once
-  (`enqueue_sync_run`; the task is `tasks/implementations/sync_run.py`, engine in `yaffo/sync/`).
+  (`enqueue_sync_run`; the task is `tasks/implementations/sync_run.py`, engine in `yaffo/lib/sync/`).
 
 - **system** — `automation.handler` is in `HANDLERS` → call the registered handler
   (which enqueues the concrete task, e.g. `file_sync_task`).
@@ -250,11 +250,11 @@ Both dispatchers funnel through `invoke_automation(automation, context) -> bool`
 ### The handler registry (`automation/registry.py`)
 `HANDLERS: dict[str, (Automation, EventContext|None) -> None]` maps each handler key to a
 function that queues the automation's task through its declaration in
-`yaffo/task_refs.py`. It imports **no task code**, so **Run now** works in the web
+`yaffo/lib/task_refs.py`. It imports **no task code**, so **Run now** works in the web
 process, which never loads any. Both dispatchers pass an `EventContext`; a schedule has
 `event_type=None` with resolved `media_item_ids` and `scope_paths`.
 
-## The sandbox (`yaffo/automation/sandbox/`)
+## The sandbox (`yaffo/lib/automation/sandbox/`)
 
 Custom automation `code` is **Starlark** (Python-like, deterministic, hermetic:
 no I/O, no imports, no `while`) run via the `starlark-pyo3` binding.
@@ -384,7 +384,7 @@ between media dirs but can't write elsewhere.
 
 Custom automations are authored by an AI chat that writes their Starlark, mirroring
 the theme builder: async via the task queue, durable on the automation, browser observes by
-polling. Reuses the shared agent/model infrastructure in `yaffo/site_agents` (the
+polling. Reuses the shared agent/model infrastructure in `yaffo/lib/site_agents` (the
 package — formerly `page_builder` — that the page and theme builders also use).
 
 - **Persistence** (`db/repositories/automation_repository.py`): `add_message`
@@ -629,7 +629,7 @@ to the `auto_assign_faces` system built-in above. The seeder still deletes the o
   dispatchers log and move on.
 - **Dispatch by declaration.** Modules that queue tasks but are imported *by* tasks
   (`events.emit_event`, `automation_dispatch.invoke_automation`,
-  `index_jobs.enqueue_index_jobs`) use the `TaskRef`s in `yaffo/task_refs.py`, so there
+  `index_jobs.enqueue_index_jobs`) use the `TaskRef`s in `yaffo/lib/task_refs.py`, so there
   is no import cycle to break.
 
 ## Loop guard
@@ -908,38 +908,38 @@ accepts optional per-item positions for restoring removed membership.
 
 | Concern | File |
 |---|---|
-| Models, event catalog, constants | `yaffo/db/models.py` |
+| Models, event catalog, constants | `yaffo/lib/db/models.py` |
 | Schema + seed | `yaffo/scripts/init_db.py` |
-| Cron math | `yaffo/automation/schedule.py` |
+| Cron math | `yaffo/lib/automation/schedule.py` |
 | Schedule dispatcher | `yaffo/tasks/implementations/dispatcher.py` |
-| Event emit + job→event map + loop-guard chain (`event_chain_scope`) | `yaffo/automation/events.py` |
+| Event emit + job→event map + loop-guard chain (`event_chain_scope`) | `yaffo/lib/automation/events.py` |
 | Event dispatcher (+ loop-guard skip) | `yaffo/tasks/implementations/dispatch_event.py` |
-| Loop guard — watcher self-write suppression | `yaffo/automation/watcher_suppression.py`, `Store.{add,consume,sweep}_suppression*` in `yaffo/taskq/store.py`, filter in `yaffo/tasks/watcher.py` |
+| Loop guard — watcher self-write suppression | `yaffo/lib/automation/watcher_suppression.py`, `Store.{add,consume,sweep}_suppression*` in `yaffo/taskq/store.py`, filter in `yaffo/tasks/watcher.py` |
 | Emission hook | `yaffo/tasks/job_completion.py` |
-| Tier routing | `yaffo/automation/automation_dispatch.py` |
-| Handler registry | `yaffo/automation/registry.py` |
-| Sandbox runner + executor | `yaffo/automation/sandbox/{starlark_runner,executor}.py` |
-| Host API (registry + docs) | `yaffo/automation/sandbox/automation_host.py` |
-| Host actions / comparisons / labels | `yaffo/automation/sandbox/{automation_actions,automation_compare,labels}.py` |
-| Media-dir guids + row enrichment | `yaffo/app_settings.py`, `yaffo/automation/sandbox/media_dirs.py`, `scripts/backfill_media_dir_ids.py` |
-| Test / preview harness | `yaffo/automation/sandbox/preview.py` (+ `routes` `test-files`, `web/helpers/file_system.py` picker) |
+| Tier routing | `yaffo/lib/automation/automation_dispatch.py` |
+| Handler registry | `yaffo/lib/automation/registry.py` |
+| Sandbox runner + executor | `yaffo/lib/automation/sandbox/{starlark_runner,executor}.py` |
+| Host API (registry + docs) | `yaffo/lib/automation/sandbox/automation_host.py` |
+| Host actions / comparisons / labels | `yaffo/lib/automation/sandbox/{automation_actions,automation_compare,labels}.py` |
+| Media-dir guids + row enrichment | `yaffo/lib/app_settings.py`, `yaffo/lib/automation/sandbox/media_dirs.py`, `scripts/backfill_media_dir_ids.py` |
+| Test / preview harness | `yaffo/lib/automation/sandbox/preview.py` (+ `routes` `test-files`, `web/helpers/file_system.py` picker) |
 | Executor task | `yaffo/tasks/implementations/run_automation.py` |
-| Run → Job recording (system `record_run` + custom `run_and_record`) | `yaffo/automation/automation_runs.py` |
-| Built-in file_sync | `yaffo/tasks/implementations/file_sync.py`, `yaffo/indexing/file_sync.py` |
+| Run → Job recording (system `record_run` + custom `run_and_record`) | `yaffo/lib/automation/automation_runs.py` |
+| Built-in file_sync | `yaffo/tasks/implementations/file_sync.py`, `yaffo/lib/indexing/file_sync.py` |
 | Built-in auto_assign_faces | `yaffo/tasks/implementations/auto_assign_faces_automation.py` |
 | Built-in duplicate_scan | `yaffo/tasks/implementations/duplicate_scan.py` |
 | Built-in export_photo_tag | `yaffo/tasks/implementations/export_photo_tag.py` (+ emit hooks in `routes/{faces,people,locations}.py`) |
 | Built-in assign_location_name | `yaffo/tasks/implementations/assign_location_name_automation.py` (+ `geo/reverse_geocode.py`, `geo/distance.py`, `media_repository.{get_coords_for_media_items,get_named_coordinates,bulk_set_location_names}`) |
 | Built-in geotag_from_neighbors | `yaffo/tasks/implementations/geotag_from_neighbors_automation.py` (+ `media_repository.{get_media_items_missing_gps,get_gps_timestamps}`) |
 | Tag inspector (debug) | `scripts/print_photo_tags.py` (`inv tags <path>`) |
-| System-automation config schema | `yaffo/automation/automation_config.py` |
+| System-automation config schema | `yaffo/lib/automation/automation_config.py` |
 | Seed examples | `yaffo/scripts/seed_automations.py` |
-| Sync automations (engine, built-in Folder source/target, setup, preview) | `yaffo/sync/`, `tasks/implementations/sync_run.py`, `routes/utilities/sync_views.py` (see [Sync Adapters](automation-sync-adapters.md)) |
+| Sync automations (engine, built-in Folder source/target, setup, preview) | `yaffo/lib/sync/`, `tasks/implementations/sync_run.py`, `routes/utilities/sync_views.py` (see [Sync Adapters](automation-sync-adapters.md)) |
 | Event trigger filters + settle window | `yaffo/tasks/event_filters.py` |
-| Builder persistence (publish/chat) | `yaffo/db/repositories/automation_repository.py` |
-| Builder tools (write-code + add-trigger) | `yaffo/site_agents/automation/tool_providers/{automation_tool,automation_trigger_tool}.py` |
-| Builder prompts | `yaffo/site_agents/automation/prompt_generator/automation_{system,user}_prompt.py` |
-| Builder agent + task | `yaffo/site_agents/agent.py`, `yaffo/tasks/implementations/generate_automation.py` |
+| Builder persistence (publish/chat) | `yaffo/lib/db/repositories/automation_repository.py` |
+| Builder tools (write-code + add-trigger) | `yaffo/lib/site_agents/automation/tool_providers/{automation_tool,automation_trigger_tool}.py` |
+| Builder prompts | `yaffo/lib/site_agents/automation/prompt_generator/automation_{system,user}_prompt.py` |
+| Builder agent + task | `yaffo/lib/site_agents/agent.py`, `yaffo/tasks/implementations/generate_automation.py` |
 | UI routes | `yaffo/web/routes/utilities/automations.py` (+ `common.automations_sidebar_context`) |
 | UI templates / static | `yaffo/web/templates/utilities/{_base,automations,automations_triggers,automations_triggers_edit}.html`, `yaffo/web/static/utilities/{_base,automations}.{js,css}` |
 | Cron editor component | `yaffo/web/static/components/cron_builder.{js,css}` |

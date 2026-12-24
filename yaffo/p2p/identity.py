@@ -39,7 +39,7 @@ def _keyring_key() -> str:
     data dir (not a fixed name) because identity is per-install: two Yaffo
     instances on one machine — e.g. a second dev instance under a different
     YAFFO_DATA_DIR — must be distinct devices that can pair with each other."""
-    from yaffo.common import ROOT_DIR
+    from yaffo.lib.common import ROOT_DIR
 
     return f"p2p_device_key:{ROOT_DIR}"
 

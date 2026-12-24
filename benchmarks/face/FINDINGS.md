@@ -97,7 +97,7 @@ app would need a schema change to `people_embeddings`.
   with CPU, so no re-index is needed. It's Apple-only; DirectML would be the Windows
   equivalent, and Linux would stay on CPU with optional CUDA or OpenVINO. **App bug:**
   `ctx_id` must be ≥ 0 for non-CPU providers, or InsightFace forces CPU
-  (`yaffo/faces/face_analysis.py`). **640 only:** the detector crashes under CoreML at 320
+  (`yaffo/lib/faces/face_analysis.py`). **640 only:** the detector crashes under CoreML at 320
   and 960, so those sizes must detect on the CPU; embedding can stay on CoreML.
 - **Dropping genderage:** no measurable time saved.
 - **Flip test-time augmentation:** +4 photo and +3 video faces found, at twice the
@@ -127,7 +127,7 @@ These predict family faces the recognizer can't place.
 - **Same person twice in one image** happened 6 times (p641, p30, p20881, p48389, p49757,
   v42505). Photo auto-assign (`auto_assign_faces_automation.py` `_assign_faces`) matches
   each face independently.
-- **Video deduplication** (`yaffo/indexing/index_video.py` `_dedup_faces`) is greedy against
+- **Video deduplication** (`yaffo/lib/indexing/index_video.py` `_dedup_faces`) is greedy against
   each cluster's current representative:
   - faces join a cluster at cosine ≥ 0.5;
   - the representative is swapped for the best-quality crop (det_score × min_side × sharpness);

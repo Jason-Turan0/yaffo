@@ -12,10 +12,10 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from yaffo.automation.progress_reporter import ProgressReporter
+from yaffo.lib.automation.progress_reporter import ProgressReporter
 from yaffo.tasks.implementations import assign_location_name_automation as mod
-from yaffo.db import db
-from yaffo.db.models import Job, JOB_STATUS_RUNNING, MediaItem
+from yaffo.lib.db import db
+from yaffo.lib.db.models import Job, JOB_STATUS_RUNNING, MediaItem
 
 pytestmark = pytest.mark.unit
 

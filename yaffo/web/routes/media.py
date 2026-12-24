@@ -5,16 +5,16 @@ from flask import Flask, Response, abort, current_app, jsonify, render_template,
 from flask_babel import gettext
 from sqlalchemy.orm import selectinload
 
-from yaffo import themes
-from yaffo.automation.events import emit_event
-from yaffo.common import is_browser_playable_video
-from yaffo.db.models import EVENT_MEDIA_MODIFIED, Face, MediaItem, Person, Tag, db
-from yaffo.db.repositories.media_dir_repository import get_media_dirs
-from yaffo.themes import get_theme
-from yaffo.media.image import upright_image_from_path
-from yaffo.indexing.index_jobs import reindex_media_items
-from yaffo.safe_paths import PathOutsideAllowedRoots, resolve_path_in_roots
-from yaffo.app_settings import get_thumbnail_dir
+from yaffo.lib import themes
+from yaffo.lib.automation.events import emit_event
+from yaffo.lib.common import is_browser_playable_video
+from yaffo.lib.db.models import EVENT_MEDIA_MODIFIED, Face, MediaItem, Person, Tag, db
+from yaffo.lib.db.repositories.media_dir_repository import get_media_dirs
+from yaffo.lib.themes import get_theme
+from yaffo.lib.media.image import upright_image_from_path
+from yaffo.lib.indexing.index_jobs import reindex_media_items
+from yaffo.lib.safe_paths import PathOutsideAllowedRoots, resolve_path_in_roots
+from yaffo.lib.app_settings import get_thumbnail_dir
 
 
 def _heic_as_jpeg(file_path: Path):

@@ -1,10 +1,10 @@
 from sqlalchemy.orm import Session
 
-from yaffo.db.models import FACE_STATUS_PROCESSING, FACE_STATUS_UNASSIGNED, Face
-from yaffo.faces.assignment import assign_faces_to_person_now
-from yaffo.logging_config import get_logger
-from yaffo.task_queue import task_queue
-from yaffo.task_refs import ASSIGN_FACES_TO_PERSON
+from yaffo.lib.db.models import FACE_STATUS_PROCESSING, FACE_STATUS_UNASSIGNED, Face
+from yaffo.lib.faces.assignment import assign_faces_to_person_now
+from yaffo.lib.logging_config import get_logger
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import ASSIGN_FACES_TO_PERSON
 from yaffo.taskq import TaskContext
 
 logger = get_logger(__name__, 'background_tasks')

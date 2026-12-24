@@ -2,8 +2,8 @@ import base64
 from pathlib import Path
 from typing import Optional
 
-from yaffo.db.models import MEDIA_TYPE_VIDEO
-from yaffo.logging_config import get_logger
+from yaffo.lib.db.models import MEDIA_TYPE_VIDEO
+from yaffo.lib.logging_config import get_logger
 from yaffo.p2p.handlers.sharing import (
     DEFAULT_PREVIEW_DIMENSION,
     MAX_PREVIEW_DIMENSION,
@@ -13,7 +13,7 @@ from yaffo.p2p.handlers.sharing import (
 )
 from yaffo.p2p.identity import DeviceIdentity
 from yaffo.p2p.messages import PeerLookup, build_signed_message, verify_signed_message
-from yaffo.media.image import preview_jpeg_bytes
+from yaffo.lib.media.image import preview_jpeg_bytes
 
 logger = get_logger(__name__, "webapp")
 

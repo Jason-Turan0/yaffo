@@ -6,16 +6,16 @@ import pytest
 from sqlalchemy.orm import sessionmaker
 
 from yaffo.tasks.implementations import sync_run
-from yaffo.db.models import (
+from yaffo.lib.db.models import (
     Job, SyncItem, EVENT_MEDIA_DELETED, JOB_STATUS_COMPLETED, JOB_STATUS_FAILED, SYNC_ITEM_REMOVING,
 )
-from yaffo.db.repositories import media_repository
-from yaffo.sync import deletes, setup
-from yaffo.sync.run_common import RunResult
-from yaffo.sync.schemas import Selection
-from yaffo.indexing.index_photos import delete_orphaned_media_items
+from yaffo.lib.db.repositories import media_repository
+from yaffo.lib.sync import deletes, setup
+from yaffo.lib.sync.run_common import RunResult
+from yaffo.lib.sync.schemas import Selection
+from yaffo.lib.indexing.index_photos import delete_orphaned_media_items
 from yaffo.taskq import TaskContext
-from yaffo import job_codes as codes
+from yaffo.lib import job_codes as codes
 
 pytestmark = pytest.mark.unit
 

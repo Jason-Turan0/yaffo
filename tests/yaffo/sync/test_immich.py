@@ -6,20 +6,20 @@ from io import BytesIO
 import pytest
 import requests
 
-from yaffo.db.models import SyncAdapter, SYNC_ITEM_IMPORTED, SYNC_ITEM_LINKED_EXISTING, SYNC_ITEM_SENT
-from yaffo.db.repositories import sync_repository
-from yaffo.sync import access, connections, credentials, setup
-from yaffo.sync.adapter_static import analyze_adapter
-from yaffo.sync.engine import run_sync
-from yaffo.sync.oauth import SignInError
-from yaffo.sync.preset_seed import ensure_presets
-from yaffo.sync.preview import RECORD_NEW, preview_sync
-from yaffo.sync.providers import IMMICH, InstanceUrlError, bind_instance, normalize_instance_url
-from yaffo.sync.schemas import CONNECTION_NEEDS_SIGN_IN, GRANT_ENDPOINT, Selection, WebGrant
-from yaffo.sync.web import CONNECTION_TOKEN, WebClient
+from yaffo.lib.db.models import SyncAdapter, SYNC_ITEM_IMPORTED, SYNC_ITEM_LINKED_EXISTING, SYNC_ITEM_SENT
+from yaffo.lib.db.repositories import sync_repository
+from yaffo.lib.sync import access, connections, credentials, setup
+from yaffo.lib.sync.adapter_static import analyze_adapter
+from yaffo.lib.sync.engine import run_sync
+from yaffo.lib.sync.oauth import SignInError
+from yaffo.lib.sync.preset_seed import ensure_presets
+from yaffo.lib.sync.preview import RECORD_NEW, preview_sync
+from yaffo.lib.sync.providers import IMMICH, InstanceUrlError, bind_instance, normalize_instance_url
+from yaffo.lib.sync.schemas import CONNECTION_NEEDS_SIGN_IN, GRANT_ENDPOINT, Selection, WebGrant
+from yaffo.lib.sync.web import CONNECTION_TOKEN, WebClient
 
 from .conftest import MEDIA_DIR_ID
-from yaffo import job_codes as codes
+from yaffo.lib import job_codes as codes
 
 pytestmark = pytest.mark.unit
 
@@ -150,8 +150,8 @@ def test_the_whole_library_can_be_imported(session, immich, immich_source, run_c
 
 def test_a_photo_the_library_has_is_linked_without_downloading(session, library, immich, immich_source,
                                                                run_context):
-    from yaffo.db.models import MediaItem, MEDIA_STATUS_INDEXED
-    from yaffo.sync.files import file_sha1
+    from yaffo.lib.db.models import MediaItem, MEDIA_STATUS_INDEXED
+    from yaffo.lib.sync.files import file_sha1
 
     known = library / "known.jpg"
     known.write_bytes(immich.state.assets["asset-00001"].content)
@@ -228,7 +228,7 @@ def test_an_album_is_kept_in_an_immich_album_of_the_same_name(session, immich, a
 
 def test_a_photo_leaving_the_album_is_taken_out_and_only_yaffos_upload_trashed(
         session, immich, add_photo, album, immich_target, run_context):
-    from yaffo.db.models import AlbumItem
+    from yaffo.lib.db.models import AlbumItem
 
     mine = add_photo("mine.jpg", color=(1, 2, 3))
     theirs = add_photo("theirs.jpg", color=(4, 5, 6))
@@ -256,7 +256,7 @@ def test_a_photo_leaving_the_album_is_taken_out_and_only_yaffos_upload_trashed(
 def test_a_photo_already_in_the_album_stays_when_it_leaves_the_selection(
         session, immich, add_photo, album, immich_target, run_context):
     """Sending into the user's own album: what was there before isn't Yaffo's to take out."""
-    from yaffo.db.models import AlbumItem
+    from yaffo.lib.db.models import AlbumItem
     from scripts.fake_immich import Asset
 
     theirs = add_photo("theirs.jpg", color=(7, 8, 9))
@@ -285,8 +285,8 @@ def test_two_way_sync_moves_no_duplicates(session, library, immich, immich_sourc
                                           immich_target, run_context):
     source = immich_source()
     run_sync(session, source.id, run_context)
-    from yaffo.db.models import MediaItem
-    from yaffo.sync.files import file_sha1
+    from yaffo.lib.db.models import MediaItem
+    from yaffo.lib.sync.files import file_sha1
     imported = session.query(MediaItem).all()
     for item in imported:
         item.sha1 = file_sha1(__import__("pathlib").Path(item.full_file_path))
@@ -350,8 +350,8 @@ def test_http_is_refused_except_to_the_signed_in_server():
 
 
 def _ctx(automation, session):
-    from yaffo.sync.handlers import HookContext
-    from yaffo.sync.schemas import PASS_INCREMENTAL
+    from yaffo.lib.sync.handlers import HookContext
+    from yaffo.lib.sync.schemas import PASS_INCREMENTAL
     column = sync_repository.load_sync(automation)
     return HookContext(options=column.config.options, state=column.runtime.state, run_id=None,
                        pass_kind=PASS_INCREMENTAL, preview=True, automation_id=automation.id)

@@ -14,17 +14,17 @@ from dataclasses import dataclass
 from flask import Flask, abort, jsonify, make_response, render_template, request
 from flask_babel import gettext
 
-from yaffo.task_queue import task_queue
-from yaffo.task_refs import ASSISTANT_RUN
-from yaffo.db import db
-from yaffo.db.models import ASSISTANT_EVENT_USER, ASSISTANT_STATUS_IDLE, ASSISTANT_STATUS_RUNNING
-from yaffo.db.repositories import assistant_repository as repo
-from yaffo.db.repositories import assistant_web_repository as web_permissions
-from yaffo.runtime_mode import demo_mode_enabled
-from yaffo.site_agents.assistant import plans
-from yaffo.site_agents.assistant import settings as assistant_settings
-from yaffo.site_agents.assistant.run_queue import run_queue_status
-from yaffo.site_agents.assistant.schemas import (
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import ASSISTANT_RUN
+from yaffo.lib.db import db
+from yaffo.lib.db.models import ASSISTANT_EVENT_USER, ASSISTANT_STATUS_IDLE, ASSISTANT_STATUS_RUNNING
+from yaffo.lib.db.repositories import assistant_repository as repo
+from yaffo.lib.db.repositories import assistant_web_repository as web_permissions
+from yaffo.lib.runtime_mode import demo_mode_enabled
+from yaffo.lib.site_agents.assistant import plans
+from yaffo.lib.site_agents.assistant import settings as assistant_settings
+from yaffo.lib.site_agents.assistant.run_queue import run_queue_status
+from yaffo.lib.site_agents.assistant.schemas import (
     AssistantError,
     ConversationList,
     ConversationStarted,

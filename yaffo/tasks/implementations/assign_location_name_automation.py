@@ -19,22 +19,22 @@ from typing import Callable, Optional
 
 from sqlalchemy.orm import Session
 
-from yaffo.automation.automation_config import AUTOMATION_CONFIG, config_value
-from yaffo.automation.automation_runs import RunOutcome, record_run
-from yaffo.automation.events import emit_event, event_chain_scope
-from yaffo.automation.progress_reporter import ProgressReporter
-from yaffo.db.models import (
+from yaffo.lib.automation.automation_config import AUTOMATION_CONFIG, config_value
+from yaffo.lib.automation.automation_runs import RunOutcome, record_run
+from yaffo.lib.automation.events import emit_event, event_chain_scope
+from yaffo.lib.automation.progress_reporter import ProgressReporter
+from yaffo.lib.db.models import (
     Automation,
     EVENT_MEDIA_MODIFIED,
     AUTOMATION_HANDLER_ASSIGN_LOCATION_NAME,
 )
-from yaffo.db.repositories import media_repository
-from yaffo.geo.distance import haversine_meters
-from yaffo.geo.reverse_geocode import ReverseGeocodeRateLimited, reverse_geocode
-from yaffo.task_queue import task_queue
-from yaffo.task_refs import ASSIGN_LOCATION_NAME
+from yaffo.lib.db.repositories import media_repository
+from yaffo.lib.geo.distance import haversine_meters
+from yaffo.lib.geo.reverse_geocode import ReverseGeocodeRateLimited, reverse_geocode
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import ASSIGN_LOCATION_NAME
 from yaffo.taskq import TaskContext
-from yaffo import job_codes as codes
+from yaffo.lib import job_codes as codes
 
 # The handler's config fields (see automation_config.AUTOMATION_CONFIG), by key.
 _FIELDS = {f.key: f for f in AUTOMATION_CONFIG[AUTOMATION_HANDLER_ASSIGN_LOCATION_NAME]}

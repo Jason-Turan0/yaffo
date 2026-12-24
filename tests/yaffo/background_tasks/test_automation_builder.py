@@ -6,17 +6,17 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     Automation,
     AUTOMATION_STATUS_ACCEPTED,
     AUTOMATION_STATUS_READY,
     MediaItem,
 )
-from yaffo.db.repositories import automation_repository as repo
-from yaffo.db.repositories.media_dir_repository import add_media_dir
-from yaffo.site_agents.automation.tool_providers.automation_tool import AutomationToolProvider
-from yaffo.site_agents.common.tool_providers.tool_provider_types import ToolResult
+from yaffo.lib.db.repositories import automation_repository as repo
+from yaffo.lib.db.repositories.media_dir_repository import add_media_dir
+from yaffo.lib.site_agents.automation.tool_providers.automation_tool import AutomationToolProvider
+from yaffo.lib.site_agents.common.tool_providers.tool_provider_types import ToolResult
 
 pytestmark = pytest.mark.unit
 

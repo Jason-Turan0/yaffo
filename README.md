@@ -114,20 +114,24 @@ before deleting Yaffo user data such as the SQLite databases and config.
 ```
 yaffo/
 ├── yaffo/                    # Main application
-│   ├── common.py            # Configuration and paths
-│   ├── db/                  # Database models and repositories
+│   ├── lib/                 # Code that loads in every process
+│   │   ├── common.py        # Configuration and paths
+│   │   ├── db/              # Database models and repositories
+│   │   ├── indexing/        # Scanning folders and indexing photos and videos
+│   │   ├── faces/           # Face detection, similarity and grouping
+│   │   ├── media/           # Reading and writing image files and metadata
+│   │   ├── labeling/        # Automatic photo labels
+│   │   ├── filters/         # Library filters
+│   │   ├── geo/             # Distances and place names
+│   │   ├── sync/            # Sync sources and targets
+│   │   ├── automation/      # Automations: events, schedules and the script sandbox
+│   │   └── site_agents/     # AI agents: model clients, tools, schemas
 │   ├── web/                 # Flask app: app factory, routes, templates, CSS, JavaScript
-│   ├── indexing/            # Scanning folders and indexing photos and videos
-│   ├── faces/               # Face detection, similarity and grouping
-│   ├── media/               # Reading and writing image files and metadata
-│   ├── labeling/            # Automatic photo labels
-│   ├── filters/             # Library filters
-│   ├── geo/                 # Distances and place names
-│   ├── automation/          # Automations: events, schedules and the script sandbox
+│   ├── p2p/                 # Sharing with other Yaffo devices
 │   ├── tasks/               # Background tasks and the file watcher
-│   ├── install/             # Installing, launching and downloading models
 │   ├── taskq/               # SQLite-backed task queue + spawn worker host
-│   ├── site_agents/         # AI page builder: agent, model clients, tools, schemas
+│   ├── entrypoints/         # Starts each process and wires it up
+│   ├── install/             # Installing, launching and downloading models
 │   └── scripts/             # CLI tools + db/ (init_db, dev migrations)
 ├── tests/                   # Python unit tests
 ├── yaffo_ui_tests/          # Playwright UI tests

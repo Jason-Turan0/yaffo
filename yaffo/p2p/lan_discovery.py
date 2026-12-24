@@ -13,7 +13,7 @@ import time
 from dataclasses import dataclass, replace
 from typing import Optional
 
-from yaffo.logging_config import get_logger
+from yaffo.lib.logging_config import get_logger
 from yaffo.p2p.identity import DeviceIdentity
 
 try:  # pragma: no cover - exercised when the optional runtime dependency exists.

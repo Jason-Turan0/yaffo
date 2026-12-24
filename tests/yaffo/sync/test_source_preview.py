@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from yaffo.sync import folder_source, preview, setup
-from yaffo.sync.preview import RECORD_NEW, preview_sync
+from yaffo.lib.sync import folder_source, preview, setup
+from yaffo.lib.sync.preview import RECORD_NEW, preview_sync
 
 from .conftest import MEDIA_DIR_ID, write_jpeg
 

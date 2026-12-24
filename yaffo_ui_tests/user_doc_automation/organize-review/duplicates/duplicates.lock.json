@@ -125,9 +125,9 @@
         "yaffo/tasks/implementations/find_duplicates.py": "06f734abce9b90db435521a6cf1a2a8674d021c1cc26925aa0decc31b24ee5f7",
         "yaffo/tasks/implementations/remove_duplicates.py": "434e85a44f3d5af31e0646d66b1aac44045bbedd17de437d56d7594f6da759e1",
         "yaffo/web/routes/assistant.py": "d6e2723e846b0764d1e860aa8d209e0f88e61b0c429064b65791b8763413247a",
-        "yaffo/web/routes/base.py": "65e520913960adb59e9d9c2f126a0afc09d79bf5d27d917cc0cc74a112698289",
-        "yaffo/web/routes/jobs.py": "d69e961d6f144e1a26bea57668a26000e9896c83a4440ebb9785e53c60925ac0",
-        "yaffo/web/routes/media.py": "0340e6d3148e670b1cc8cdc1b3422d4654838f2537d3f1e5c24c030c7cabf6e3",
+        "yaffo/web/routes/base.py": "484be6b70c521e62be0d90d7c60cd24f8f2e15041e3dc61fb3cde4ef50b75d3d",
+        "yaffo/web/routes/jobs.py": "d39901a0d7cfcfa3230c1200cf6c2648a311a4845a88c1531e168953cab4516d",
+        "yaffo/web/routes/media.py": "86badcd71e8972c0dcbcb69390a573772ec62f59f772e927e14a01378e4fb156",
         "yaffo/web/routes/utilities/remove_duplicates.py": "41d1bee9dc4151bd707f5aceab45e557398f8d1f9db1631b911854aad6e2626c",
         "yaffo/web/static/action-links.css": "fb3fd8e47c18993d826f7d34f8ccb24dc1aeb18a9aacb45c3a4fc41a901a4300",
         "yaffo/web/static/app.js": "0528b79fdc7d6be60af1e15f34314204a2f553a897b33e59d99593b5d31c593b",
@@ -221,7 +221,7 @@
         "yaffo/web/templates/utilities/remove_duplicates_results.html": "e76e7360d82427fe7f481a2118a232e3e2859c6ca28312b4afd57409a6f76c63",
         "yaffo/web/templates/utilities/remove_duplicates_results_form.html": "b8100bc0c91896fe2821234837357d8f12b2d34f347f3861a64c55e38fc0cf36",
         "yaffo/web/templates/utilities/remove_duplicates_results_form_header.html": "6a65baefb111fc29ab8812b47a9279e21f65e0581ad99f0c1cb61eba0426edef",
-        "yaffo_ui_tests/lib/services/isolated_runner.ts": "f473853585a8862d292849d21bdd7ccf071eba98c406b4641353b20bdab67462"
+        "yaffo_ui_tests/lib/services/isolated_runner.ts": "5b3432577540de174dd4ad4535a1aac3fa1226a2bb4c66f1d442305bf521ce54"
     },
     "shots": {
         "organize-review/assets/duplicates/utilities-remove-duplicates.webp": {

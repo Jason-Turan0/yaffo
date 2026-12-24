@@ -7,11 +7,11 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from yaffo.automation.progress_reporter import ProgressReporter
-from yaffo.db import db
-from yaffo.db.models import Job, JOB_STATUS_CANCELLED, JOB_STATUS_COMPLETED, JOB_STATUS_RUNNING
-from yaffo.db.repositories import job_repository
-from yaffo.db.repositories.job_repository import (
+from yaffo.lib.automation.progress_reporter import ProgressReporter
+from yaffo.lib.db import db
+from yaffo.lib.db.models import Job, JOB_STATUS_CANCELLED, JOB_STATUS_COMPLETED, JOB_STATUS_RUNNING
+from yaffo.lib.db.repositories import job_repository
+from yaffo.lib.db.repositories.job_repository import (
     earliest_started_at,
     estimate_completion,
     fail_run_job,
@@ -88,7 +88,7 @@ def test_refresh_reads_back_bulk_incremented_counts(session, monkeypatch):
 
 
 def test_progress_reporter_refreshes_the_estimate(session, monkeypatch):
-    monkeypatch.setattr("yaffo.automation.progress_reporter.utcnow", lambda: NOW)
+    monkeypatch.setattr("yaffo.lib.automation.progress_reporter.utcnow", lambda: NOW)
     _job(session, started_at=NOW - timedelta(minutes=4))
 
     ProgressReporter(session, "j").progress_update(10, 2, 0, 0)

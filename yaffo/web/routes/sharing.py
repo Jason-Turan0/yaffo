@@ -31,8 +31,8 @@ from flask import (
 )
 from flask_babel import gettext, ngettext
 
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     GRANT_SCOPE_ALBUM,
     GRANT_SCOPE_FOLDER,
     GRANT_SCOPE_MEDIA_DIR,
@@ -42,21 +42,21 @@ from yaffo.db.models import (
     SyncAdapter,
     TRUST_STATE_TRUSTED,
 )
-from yaffo.db.repositories import (
+from yaffo.lib.db.repositories import (
     album_repository, media_dir_repository, p2p_repository, settings_repository, sync_repository,
 )
 from yaffo.web.demo import DEMO_ROLE_RECEIVER, demo_unsafe_allowed
-from yaffo.filters.layout import FILTER_LAYOUT, default_keys, merge_layout
+from yaffo.lib.filters.layout import FILTER_LAYOUT, default_keys, merge_layout
 from yaffo.web.routes.filter_panel import filter_selections, remote_filters_context, to_query_params, to_wire_filters
 from yaffo.web.routes.selection import selection_from_args
-from yaffo.logging_config import get_logger
+from yaffo.lib.logging_config import get_logger
 from yaffo.p2p.pairing import PairingError
 from yaffo.p2p.service import P2PServiceError
 from yaffo.p2p.signaling import CallError
-from yaffo.sync.files import is_within
-from yaffo.sync.guards import resolve_import_root
-from yaffo.sync.schemas import SyncSchemaError
-from yaffo.app_settings import get_shared_download_dir, set_shared_download_dir
+from yaffo.lib.sync.files import is_within
+from yaffo.lib.sync.guards import resolve_import_root
+from yaffo.lib.sync.schemas import SyncSchemaError
+from yaffo.lib.app_settings import get_shared_download_dir, set_shared_download_dir
 
 
 logger = get_logger(__name__, "webapp")

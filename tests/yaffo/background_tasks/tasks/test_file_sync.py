@@ -7,9 +7,9 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from yaffo.tasks.implementations.file_sync import file_sync_task
-from yaffo.db import db
-from yaffo.db.models import ApplicationSettings, Job, JOB_STATUS_FAILED
-from yaffo.indexing.file_sync import FILE_SYNC_JOB
+from yaffo.lib.db import db
+from yaffo.lib.db.models import ApplicationSettings, Job, JOB_STATUS_FAILED
+from yaffo.lib.indexing.file_sync import FILE_SYNC_JOB
 from yaffo.taskq import TaskContext
 
 pytestmark = pytest.mark.unit

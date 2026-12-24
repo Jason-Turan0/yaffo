@@ -13,7 +13,7 @@ gap in docs/development/automations.md, so the only true hardening is a subproce
 """
 import pytest
 
-from yaffo.automation.sandbox.starlark_runner import run_starlark
+from yaffo.lib.automation.sandbox.starlark_runner import run_starlark
 
 pytestmark = pytest.mark.unit
 

@@ -10,7 +10,7 @@ locale-aware formatting, translation catalogs, and i18n tests.
 
 ## Supported locales
 
-The authoritative locale list lives in `yaffo/i18n.py`:
+The authoritative locale list lives in `yaffo/lib/i18n.py`:
 
 - `en` — English
 - `de` — Deutsch

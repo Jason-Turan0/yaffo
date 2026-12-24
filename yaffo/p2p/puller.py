@@ -25,7 +25,7 @@ import json
 from pathlib import Path
 from typing import Awaitable, Callable, Optional, Protocol
 
-from yaffo.logging_config import get_logger
+from yaffo.lib.logging_config import get_logger
 from yaffo.p2p.handlers.pull_file import build_pull_file_request
 from yaffo.p2p.handlers.sharing import DEFAULT_PULL_CHUNK_BYTES
 from yaffo.p2p.quic_transport import TransportError

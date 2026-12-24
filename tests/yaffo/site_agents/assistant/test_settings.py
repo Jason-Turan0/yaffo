@@ -1,9 +1,9 @@
 import pytest
 
-from yaffo.db import db
-from yaffo.db.models import ApplicationSettings
-from yaffo.site_agents import llm_config
-from yaffo.site_agents.assistant import settings as assistant_settings
+from yaffo.lib.db import db
+from yaffo.lib.db.models import ApplicationSettings
+from yaffo.lib.site_agents import llm_config
+from yaffo.lib.site_agents.assistant import settings as assistant_settings
 
 pytestmark = pytest.mark.unit
 

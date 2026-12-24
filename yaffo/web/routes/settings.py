@@ -7,10 +7,10 @@ from typing import Iterator
 from flask import Flask, Response, abort, jsonify, make_response, redirect, render_template, request, stream_with_context, url_for
 from flask_babel import gettext, ngettext
 
-import yaffo.db.repositories.media_dir_repository
-from yaffo.common import DB_PATH, QUEUE_DB_PATH
-from yaffo.db import db
-from yaffo.db.models import (
+import yaffo.lib.db.repositories.media_dir_repository
+from yaffo.lib.common import DB_PATH, QUEUE_DB_PATH
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     AUTOMATION_HANDLER_CLASSIFY_LABELS,
     JOB_STATUS_PENDING,
     JOB_STATUS_RUNNING,
@@ -20,20 +20,20 @@ from yaffo.db.models import (
     Job,
     MediaItem,
 )
-from yaffo.db.repositories import automation_repository, classification_repository, media_repository
-from yaffo.distance_units import get_saved_distance_unit, set_distance_unit
-from yaffo.i18n import get_saved_locale, set_locale
+from yaffo.lib.db.repositories import automation_repository, classification_repository, media_repository
+from yaffo.lib.distance_units import get_saved_distance_unit, set_distance_unit
+from yaffo.lib.i18n import get_saved_locale, set_locale
 from yaffo.web.routes.assistant import assistant_settings_context
-from yaffo.site_agents import llm_config, model_catalog
-from yaffo.site_agents.model_clients import providers as model_providers
-from yaffo.runtime_mode import demo_mode_enabled
-from yaffo.media.exiftool_path import get_exiftool_path
-from yaffo.faces.face_analysis import get_model_location as get_face_model_location
-from yaffo.media.ffmpeg_path import get_ffmpeg_path
-from yaffo.labeling.image_classifier import get_model_location as get_classification_model_location
-from yaffo.indexing.thumbnail_marker import THUMBNAIL_DIR_MARKER, ensure_thumbnail_dir
-from yaffo.task_queue import task_queue
-from yaffo.task_refs import CLASSIFY_LABELS
+from yaffo.lib.site_agents import llm_config, model_catalog
+from yaffo.lib.site_agents.model_clients import providers as model_providers
+from yaffo.lib.runtime_mode import demo_mode_enabled
+from yaffo.lib.media.exiftool_path import get_exiftool_path
+from yaffo.lib.faces.face_analysis import get_model_location as get_face_model_location
+from yaffo.lib.media.ffmpeg_path import get_ffmpeg_path
+from yaffo.lib.labeling.image_classifier import get_model_location as get_classification_model_location
+from yaffo.lib.indexing.thumbnail_marker import THUMBNAIL_DIR_MARKER, ensure_thumbnail_dir
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import CLASSIFY_LABELS
 from yaffo.version import get_build_info
 
 
@@ -137,7 +137,7 @@ def init_settings_routes(app: Flask):
 
     @app.route("/settings", methods=["GET"])
     def settings_index():
-        media_dirs = yaffo.db.repositories.media_dir_repository.list_media_dirs(db.session)
+        media_dirs = yaffo.lib.db.repositories.media_dir_repository.list_media_dirs(db.session)
         llm_status = llm_config.localized_status()
 
         # Get thumbnail directory setting
@@ -349,14 +349,14 @@ def init_settings_routes(app: Flask):
                 "code": "directory_create_failed",
             }), 400
 
-        if yaffo.db.repositories.media_dir_repository.add_media_dir(db.session, new_dir) is None:
+        if yaffo.lib.db.repositories.media_dir_repository.add_media_dir(db.session, new_dir) is None:
             return jsonify({
                 "error": gettext("Directory is already configured"),
                 "code": "directory_already_configured",
             }), 400
 
         return jsonify({
-            "media_dirs": yaffo.db.repositories.media_dir_repository.list_media_dirs(db.session)
+            "media_dirs": yaffo.lib.db.repositories.media_dir_repository.list_media_dirs(db.session)
         })
 
     @app.route("/settings/media-dirs/<int:index>", methods=["DELETE"])
@@ -365,7 +365,7 @@ def init_settings_routes(app: Flask):
         if _library_update_in_progress():
             return _library_update_blocked_response()
 
-        removed = yaffo.db.repositories.media_dir_repository.remove_media_dir(db.session, index)
+        removed = yaffo.lib.db.repositories.media_dir_repository.remove_media_dir(db.session, index)
         if removed is None:
             return jsonify({
                 "error": gettext("Media directory not found"),
@@ -373,7 +373,7 @@ def init_settings_routes(app: Flask):
             }), 404
         return jsonify({
             "removed": removed,
-            "media_dirs": yaffo.db.repositories.media_dir_repository.list_media_dirs(db.session),
+            "media_dirs": yaffo.lib.db.repositories.media_dir_repository.list_media_dirs(db.session),
         })
 
     @app.route("/settings/thumbnail-stats", methods=["GET"])

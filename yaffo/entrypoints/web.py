@@ -17,16 +17,16 @@ from flask import Flask
 from PIL import Image
 from waitress import serve
 
-from yaffo.common import DB_PATH, RESOURCES_DIR
-from yaffo.config import get as get_config
-from yaffo.config import get_int as get_config_int
+from yaffo.lib.common import DB_PATH, RESOURCES_DIR
+from yaffo.lib.config import get as get_config
+from yaffo.lib.config import get_int as get_config_int
 from yaffo.install.download_assets import (
     download_clip,
     download_exiftool,
     download_ffmpeg,
     download_insightface,
 )
-from yaffo.logging_config import get_logger
+from yaffo.lib.logging_config import get_logger
 from yaffo.p2p.service import start_p2p_service
 from yaffo.scripts.db.migrate import run_migrations
 from yaffo.web.app import create_app

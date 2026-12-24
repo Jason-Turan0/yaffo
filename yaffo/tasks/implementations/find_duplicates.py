@@ -5,18 +5,18 @@ from collections import defaultdict
 import imagehash
 from sqlalchemy.orm import Session
 
-from yaffo.common import MEDIA_TYPE_VIDEO, media_type_for_path
-from yaffo.db.models import Job, JobResult, MediaItem, JOB_STATUS_CANCELLED, JOB_STATUS_RUNNING, JOB_STATUS_PENDING, \
+from yaffo.lib.common import MEDIA_TYPE_VIDEO, media_type_for_path
+from yaffo.lib.db.models import Job, JobResult, MediaItem, JOB_STATUS_CANCELLED, JOB_STATUS_RUNNING, JOB_STATUS_PENDING, \
     EVENT_DUPLICATES_FOUND
-from yaffo.logging_config import get_logger
-from yaffo.automation.events import emit_event
+from yaffo.lib.logging_config import get_logger
+from yaffo.lib.automation.events import emit_event
 from yaffo.tasks.task_reads import get_job_status, record_job_stopped
-from yaffo.db.repositories.job_repository import earliest_started_at, finished_status, refresh_estimated_completion
-from yaffo.clock import utcnow
-from yaffo.media.image import image_from_path
-from yaffo.indexing.index_video import extract_poster
-from yaffo.task_queue import task_queue
-from yaffo.task_refs import FIND_DUPLICATES
+from yaffo.lib.db.repositories.job_repository import earliest_started_at, finished_status, refresh_estimated_completion
+from yaffo.lib.clock import utcnow
+from yaffo.lib.media.image import image_from_path
+from yaffo.lib.indexing.index_video import extract_poster
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import FIND_DUPLICATES
 from yaffo.taskq import TaskContext
 
 logger = get_logger(__name__, 'background_tasks')

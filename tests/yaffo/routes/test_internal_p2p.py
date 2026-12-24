@@ -8,13 +8,13 @@ from types import SimpleNamespace
 import pytest
 
 from yaffo.web.app import create_app
-from yaffo.db import db
-from yaffo.db.repositories import media_dir_repository, p2p_repository
+from yaffo.lib.db import db
+from yaffo.lib.db.repositories import media_dir_repository, p2p_repository
 from yaffo.p2p.errors import P2PServiceError
 from yaffo.p2p.peer_api import PeerApiError, Scope
 from yaffo.p2p.signaling import CallError
 from yaffo.web.routes import internal_p2p as internal_module
-from yaffo.sync.files import TEMP_PREFIX, TEMP_SUFFIX
+from yaffo.lib.sync.files import TEMP_PREFIX, TEMP_SUFFIX
 
 pytestmark = pytest.mark.unit
 
@@ -423,5 +423,5 @@ def test_the_heartbeat_publishes_the_served_port(client, service, monkeypatch):
 
 
 def test_internal_routes_are_kept_out_of_the_assistants_pages():
-    from yaffo.site_agents.assistant.app_pages import NOT_PAGES
+    from yaffo.lib.site_agents.assistant.app_pages import NOT_PAGES
     assert {"internal_p2p.status", "internal_p2p.devices", "internal_p2p.pull_status"} <= NOT_PAGES

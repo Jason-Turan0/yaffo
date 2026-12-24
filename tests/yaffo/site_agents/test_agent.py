@@ -1,4 +1,4 @@
-"""Unit tests for the page-builder agent loop (yaffo/site_agents/agent.py).
+"""Unit tests for the page-builder agent loop (yaffo/lib/site_agents/agent.py).
 
 The ModelClient is stubbed so it (a) records every message the agent hands it and
 (b) replays scripted responses, letting us assert exactly what the agent sends to
@@ -7,17 +7,17 @@ are stubbed too, so tool dispatch / error handling is exercised in isolation.
 """
 import pytest
 
-from yaffo.site_agents.agent import Agent
-from yaffo.site_agents.model_clients import (
+from yaffo.lib.site_agents.agent import Agent
+from yaffo.lib.site_agents.model_clients import (
     ModelClient,
     ModelResponse,
     ToolCall,
     ToolCallResult,
     Usage,
 )
-from yaffo.site_agents.common.tool_providers.tool_provider_types import RawToolDefinition
-from yaffo.site_agents.common.tool_providers.tool_provider_types import ToolProvider
-from yaffo.site_agents.common.tool_providers.tool_provider_types import ToolResult
+from yaffo.lib.site_agents.common.tool_providers.tool_provider_types import RawToolDefinition
+from yaffo.lib.site_agents.common.tool_providers.tool_provider_types import ToolProvider
+from yaffo.lib.site_agents.common.tool_providers.tool_provider_types import ToolResult
 
 pytestmark = pytest.mark.unit
 

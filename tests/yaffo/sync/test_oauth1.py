@@ -7,20 +7,20 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 import requests
 
-from yaffo.db.models import SYNC_ADAPTER_STATUS_READY, AlbumItem, SyncAdapter
-from yaffo.db.repositories import sync_repository
-from yaffo.sync import connections, oauth1, secrets_store, setup
-from yaffo.sync.adapter_static import CURRENT_CONTRACT, analyze_adapter
-from yaffo.sync.adapters import load_adapter
-from yaffo.sync.engine import run_sync
-from yaffo.sync.oauth import SignInError
-from yaffo.sync.preset_seed import grants_from_manifest
-from yaffo.sync.providers import AUTH_OAUTH1, ConnectionBlockError, provider_from_block
-from yaffo.sync.schemas import CONNECTION_NEEDS_SIGN_IN, AdapterVersion, Selection
+from yaffo.lib.db.models import SYNC_ADAPTER_STATUS_READY, AlbumItem, SyncAdapter
+from yaffo.lib.db.repositories import sync_repository
+from yaffo.lib.sync import connections, oauth1, secrets_store, setup
+from yaffo.lib.sync.adapter_static import CURRENT_CONTRACT, analyze_adapter
+from yaffo.lib.sync.adapters import load_adapter
+from yaffo.lib.sync.engine import run_sync
+from yaffo.lib.sync.oauth import SignInError
+from yaffo.lib.sync.preset_seed import grants_from_manifest
+from yaffo.lib.sync.providers import AUTH_OAUTH1, ConnectionBlockError, provider_from_block
+from yaffo.lib.sync.schemas import CONNECTION_NEEDS_SIGN_IN, AdapterVersion, Selection
 
 pytestmark = pytest.mark.unit
 
-EXAMPLE = Path(__file__).parents[3] / "yaffo" / "site_agents" / "adapter" / "examples" / "flickr_target.star"
+EXAMPLE = Path(__file__).parents[3] / "yaffo" / "lib" / "site_agents" / "adapter" / "examples" / "flickr_target.star"
 
 
 # ---- signing ------------------------------------------------------------------------------------

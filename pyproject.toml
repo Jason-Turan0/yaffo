@@ -6,13 +6,13 @@ exclude = ["yaffo_ui_tests", "yaffo_ui_tests.*"]
 yaffo = [
     "assistant_knowledge/*",
     "resources/**/*",
-    "site_agents/adapter/examples/*.star",
+    "lib/site_agents/adapter/examples/*.star",
     "web/static/**/*",
-    "sync/data/*.dat",
-    "sync/presets/*.star",
+    "lib/sync/data/*.dat",
+    "lib/sync/presets/*.star",
     "web/templates/**/*",
     "translations/**/*",
-    "labeling/clip_tokenizer/*.gz",
+    "lib/labeling/clip_tokenizer/*.gz",
 ]
 
 [tool.setuptools.dynamic]

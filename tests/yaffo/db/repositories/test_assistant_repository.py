@@ -4,14 +4,14 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     ASSISTANT_STATUS_IDLE,
     ASSISTANT_STATUS_RUNNING,
     AssistantConversation,
     AssistantEvent,
 )
-from yaffo.db.repositories import assistant_repository as repo
+from yaffo.lib.db.repositories import assistant_repository as repo
 
 pytestmark = pytest.mark.unit
 

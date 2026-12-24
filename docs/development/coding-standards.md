@@ -46,8 +46,11 @@ Common reusable component candidates:
 
 ## Reuse Guidelines
 
-- Put shared Python logic in the package it serves, such as `yaffo/faces` or
-  `yaffo/indexing`. Don't add a general `utils` package.
+- Put shared Python logic in the package it serves, such as `yaffo/lib/faces` or
+  `yaffo/lib/indexing`. Don't add a general `utils` package.
+- `yaffo/lib/` is for code that loads in every process: the web app, the workers and
+  the watcher. Code that only one of them uses goes in `yaffo/web/`, `yaffo/tasks/` or
+  `yaffo/p2p/`. `tests/yaffo/test_import_rules.py` checks the direction of imports.
 - Use custom route decorators for common route behavior when that pattern is
   already present or clearly reduces repetition.
 - Put reusable database queries in repositories or query helpers rather than
@@ -83,8 +86,7 @@ therefore works in one runtime and fails in the other.
 
 Rules:
 
-- Shared code (packages such as `faces/`, `indexing/` and `filters/`, `db/repositories/`,
-  and anything a task calls) takes what it needs as parameters: a `Session`, a settings object, or a client.
+- Shared code (everything in `yaffo/lib/`) takes what it needs as parameters: a `Session`, a settings object, or a client.
   It does not look them up.
 - Composition roots, and the edges listed above, do the wiring. Routes pass
   `db.session`; tasks and the watcher pass a session from their session factory.
@@ -95,6 +97,8 @@ Rules:
 - Do not catch the "working outside of application context" `RuntimeError` to fall
   back to a default. That turns a wiring mistake into silently wrong behavior.
 - Test shared code without an app context, so a hidden dependency on one fails.
+  `tests/yaffo/test_lib_ambient_globals.py` fails when code in `yaffo/lib/` starts using
+  `db.session` or a Flask global. Its list of exceptions only shrinks.
 
 Example: face detection used to query `db.session` for its settings and swallow the
 `RuntimeError`. Workers have no app context, so they always indexed with the defaults

@@ -4,9 +4,9 @@ stubbed so this stays a pure unit test; keys are read from env vars, which win o
 the keychain anyway."""
 import pytest
 
-from yaffo.site_agents import llm_config
-from yaffo.site_agents import model_catalog
-from yaffo.site_agents.model_clients import providers
+from yaffo.lib.site_agents import llm_config
+from yaffo.lib.site_agents import model_catalog
+from yaffo.lib.site_agents.model_clients import providers
 
 pytestmark = pytest.mark.unit
 

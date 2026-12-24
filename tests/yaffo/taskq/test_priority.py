@@ -5,7 +5,7 @@ import time
 
 import pytest
 
-from yaffo.task_refs import (
+from yaffo.lib.task_refs import (
     ASSIGN_FACES_TO_PERSON, ASSISTANT_RUN, DISPATCH_SCHEDULED_TASKS, GENERATE_ADAPTER, GENERATE_AUTOMATION,
     GENERATE_PAGE, GENERATE_THEME, INDEX_PHOTO,
 )

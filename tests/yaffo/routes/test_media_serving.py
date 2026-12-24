@@ -8,8 +8,8 @@ from pathlib import Path
 
 from PIL import Image
 
-from yaffo.db import db
-from yaffo.db.models import MediaItem
+from yaffo.lib.db import db
+from yaffo.lib.db.models import MediaItem
 
 REAL_HEIC = Path(__file__).parents[1] / "utils" / "test_data" / "heic" / "IMG_5195.HEIC"
 

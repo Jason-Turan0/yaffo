@@ -1,6 +1,6 @@
 from yaffo.tasks.job_completion import finalize_job
-from yaffo.task_queue import task_queue
-from yaffo.task_refs import COMPLETE_JOB_CALLBACK
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import COMPLETE_JOB_CALLBACK
 from yaffo.taskq import TaskContext
 
 

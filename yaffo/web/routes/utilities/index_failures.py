@@ -9,8 +9,8 @@ from pathlib import Path
 from flask_babel import gettext
 from sqlalchemy.orm import Session
 
-from yaffo.db.models import MediaItem, MEDIA_STATUS_FAILED
-from yaffo.indexing import index_errors as codes
+from yaffo.lib.db.models import MediaItem, MEDIA_STATUS_FAILED
+from yaffo.lib.indexing import index_errors as codes
 
 # Failed files listed on Index Photos before "and N more".
 FAILED_LIST_LIMIT = 50

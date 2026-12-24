@@ -4,8 +4,8 @@ from pathlib import Path
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from yaffo.common import DB_PATH
-from yaffo.db.models import MediaItem, Face, Person
+from yaffo.lib.common import DB_PATH
+from yaffo.lib.db.models import MediaItem, Face, Person
 from PIL import Image, PngImagePlugin
 import piexif
 import shutil

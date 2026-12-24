@@ -1,13 +1,13 @@
 from pathlib import Path
 
-from yaffo.common import media_type_for_path
-from yaffo.db.models import Job, MediaItem, JOB_STATUS_CANCELLED, JOB_STATUS_RUNNING, JOB_STATUS_PENDING
-from yaffo.logging_config import get_logger
+from yaffo.lib.common import media_type_for_path
+from yaffo.lib.db.models import Job, MediaItem, JOB_STATUS_CANCELLED, JOB_STATUS_RUNNING, JOB_STATUS_PENDING
+from yaffo.lib.logging_config import get_logger
 from yaffo.tasks.task_reads import get_job_status
-from yaffo.db.repositories.job_repository import earliest_started_at, refresh_estimated_completion
-from yaffo.clock import utcnow
-from yaffo.task_queue import task_queue
-from yaffo.task_refs import IMPORT_PHOTO
+from yaffo.lib.db.repositories.job_repository import earliest_started_at, refresh_estimated_completion
+from yaffo.lib.clock import utcnow
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import IMPORT_PHOTO
 from yaffo.taskq import TaskContext
 
 logger = get_logger(__name__, 'background_tasks')

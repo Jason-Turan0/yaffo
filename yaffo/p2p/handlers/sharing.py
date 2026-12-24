@@ -5,8 +5,8 @@ from typing import Optional
 
 from sqlalchemy import and_, false, func, or_, select
 
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     GRANT_SCOPE_ALBUM,
     GRANT_SCOPE_FOLDER,
     GRANT_SCOPE_MEDIA_DIR,
@@ -19,9 +19,9 @@ from yaffo.db.models import (
     PersonFace,
     Tag,
 )
-from yaffo.db.repositories import media_dir_repository, p2p_repository
-from yaffo.db.repositories.media_filter_repository import apply_media_filters
-from yaffo.filters.media_filter_params import selections_from_wire, validate_wire_filters
+from yaffo.lib.db.repositories import media_dir_repository, p2p_repository
+from yaffo.lib.db.repositories.media_filter_repository import apply_media_filters
+from yaffo.lib.filters.media_filter_params import selections_from_wire, validate_wire_filters
 from yaffo.p2p.messages import PeerRecord
 
 DEFAULT_PULL_CHUNK_BYTES = 1024 * 1024

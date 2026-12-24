@@ -12,8 +12,8 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     Job, MediaItem,
     JOB_STATUS_PENDING, JOB_STATUS_RUNNING, JOB_STATUS_CANCELLED,
 )

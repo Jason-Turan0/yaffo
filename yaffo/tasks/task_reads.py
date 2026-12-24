@@ -6,14 +6,14 @@ from pathlib import Path
 
 from sqlalchemy.orm import Session
 
-from yaffo.app_settings import get_thumbnail_dir
-from yaffo.db.models import (
+from yaffo.lib.app_settings import get_thumbnail_dir
+from yaffo.lib.db.models import (
     ApplicationSettings, AssistantConversation, Automation, Job, JOB_STATUS_CANCELLED,
     PageVersion, PAGE_VERSION_STATUS_CANCELLED,
 )
-from yaffo.db.repositories.job_repository import mark_job_stopped
-from yaffo.faces.face_analysis import DetectionSettings, load_detection_settings
-from yaffo.themes import _setting_name, _theme_from_json
+from yaffo.lib.db.repositories.job_repository import mark_job_stopped
+from yaffo.lib.faces.face_analysis import DetectionSettings, load_detection_settings
+from yaffo.lib.themes import _setting_name, _theme_from_json
 
 SessionMaker = Callable[[], Session]
 

@@ -10,7 +10,7 @@
   Folder / Immich / OneDrive service cards, same "Camera card" name, same footer).
 - Cause is in the shell, not this page: `base.html` now renders
   `#navbar-pages-bar` with `hidden` unless `show_pages_bar`, and
-  `yaffo/app_settings.py:get_show_pages_bar` returns True only when the
+  `yaffo/lib/app_settings.py:get_show_pages_bar` returns True only when the
   ApplicationSettings row exists and is "true" — i.e. the Pages strip is HIDDEN by
   default, where nav.js previously defaulted to visible from empty localStorage.
   nav.js now PUTs to `APP_CONFIG.urls.pages_bar_visibility`, so strip visibility is

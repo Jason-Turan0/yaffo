@@ -188,7 +188,7 @@ const observeCanvas = (gridEl, onBand) => {
 const POLL_INTERVAL_MS = 1500;
 const POLL_RETRY_MS = 3000;
 
-// Page-version statuses (mirror PAGE_VERSION_STATUS_* in yaffo/db/models.py).
+// Page-version statuses (mirror PAGE_VERSION_STATUS_* in yaffo/lib/db/models.py).
 const STATUS = {
     IN_PROGRESS: 'IN_PROGRESS',
     READY: 'READY',

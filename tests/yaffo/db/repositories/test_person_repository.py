@@ -7,8 +7,8 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     FACE_STATUS_ASSIGNED,
     FACE_STATUS_IGNORED,
     FACE_STATUS_PROCESSING,
@@ -19,8 +19,8 @@ from yaffo.db.models import (
     PersonEmbedding,
     PersonFace,
 )
-from yaffo.faces.similarity import serialize_embedding, load_embedding
-from yaffo.db.repositories.person_repository import (
+from yaffo.lib.faces.similarity import serialize_embedding, load_embedding
+from yaffo.lib.db.repositories.person_repository import (
     bulk_link_faces_to_people,
     update_person_embedding,
     likely_misassigned_faces,

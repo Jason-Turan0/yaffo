@@ -14,16 +14,16 @@ from datetime import timezone
 from flask import Flask, abort, jsonify, make_response, redirect, render_template, request, url_for
 from flask_babel import gettext
 
-from yaffo.automation.automation_config import config_fields_for, config_value
-from yaffo.automation.automation_dispatch import invoke_automation
-from yaffo.task_queue import task_queue
-from yaffo.task_refs import FILE_SYNC, GENERATE_AUTOMATION
-from yaffo.automation.sandbox.preview import preview_automation
-from yaffo.automation.events import EventContext, MANUAL_RUN_EVENT_TYPE
-from yaffo.automation.schedule import is_valid_cron
-from yaffo.db import db
+from yaffo.lib.automation.automation_config import config_fields_for, config_value
+from yaffo.lib.automation.automation_dispatch import invoke_automation
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import FILE_SYNC, GENERATE_AUTOMATION
+from yaffo.lib.automation.sandbox.preview import preview_automation
+from yaffo.lib.automation.events import EventContext, MANUAL_RUN_EVENT_TYPE
+from yaffo.lib.automation.schedule import is_valid_cron
+from yaffo.lib.db import db
 from yaffo.taskq.store import STATUS_READY, STATUS_RUNNING
-from yaffo.db.models import (
+from yaffo.lib.db.models import (
     AUTOMATION_HANDLER_FILE_SYNC,
     Automation,
     AutomationTrigger,
@@ -34,23 +34,23 @@ from yaffo.db.models import (
     EVENTS,
     SyncItem,
 )
-from yaffo.db.repositories import automation_repository as repo
-from yaffo.db.repositories import media_dir_repository
-from yaffo.db.repositories import media_repository
-from yaffo.distance_units import (
+from yaffo.lib.db.repositories import automation_repository as repo
+from yaffo.lib.db.repositories import media_dir_repository
+from yaffo.lib.db.repositories import media_repository
+from yaffo.lib.distance_units import (
     distance_to_kilometers,
     get_saved_distance_unit,
     kilometers_to_distance,
     normalize_distance_unit,
     supported_distance_unit_options,
 )
-from yaffo.site_agents import llm_config
+from yaffo.lib.site_agents import llm_config
 from yaffo.web.routes.utilities.common import automations_sidebar_context
 from yaffo.web.routes.utilities.run_history import RunView, run_views
-from yaffo.db.repositories import service_builder_repository as services
+from yaffo.lib.db.repositories import service_builder_repository as services
 from yaffo.web.routes.utilities import sync_views
-from yaffo.sync import connections
-from yaffo.sync.schemas import SELECTION_SCRIPT
+from yaffo.lib.sync import connections
+from yaffo.lib.sync.schemas import SELECTION_SCRIPT
 
 
 # Rows in an automation's run history.

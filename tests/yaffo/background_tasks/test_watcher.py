@@ -23,7 +23,7 @@ from watchdog.events import (
 )
 from watchdog.observers import Observer
 
-from yaffo.indexing.thumbnail_marker import THUMBNAIL_DIR_MARKER
+from yaffo.lib.indexing.thumbnail_marker import THUMBNAIL_DIR_MARKER
 from yaffo.tasks.watcher import (
     DirOp,
     Drained,
@@ -371,7 +371,7 @@ class TestMovePhotoPath:
     def session(self, tmp_path):
         from sqlalchemy import create_engine
         from sqlalchemy.orm import Session as SASession
-        from yaffo.db import db
+        from yaffo.lib.db import db
         engine = create_engine(f"sqlite:///{tmp_path / 'wt.db'}")
         db.metadata.create_all(engine)
         with SASession(engine) as sess:
@@ -379,8 +379,8 @@ class TestMovePhotoPath:
         engine.dispose()
 
     def test_updates_path_in_place_preserving_id(self, session):
-        from yaffo.db.models import MediaItem
-        from yaffo.db.repositories.media_repository import move_media_item_path
+        from yaffo.lib.db.models import MediaItem
+        from yaffo.lib.db.repositories.media_repository import move_media_item_path
         media_item = MediaItem(full_file_path="/m/old.jpg", status="INDEXED")
         session.add(media_item)
         session.commit()
@@ -391,7 +391,7 @@ class TestMovePhotoPath:
         assert moved.full_file_path == "/m/new.jpg"  # same row, new path
 
     def test_returns_false_when_no_photo_at_old_path(self, session):
-        from yaffo.db.repositories.media_repository import move_media_item_path
+        from yaffo.lib.db.repositories.media_repository import move_media_item_path
         assert move_media_item_path(session, "/m/missing.jpg", "/m/new.jpg") is False
 
 

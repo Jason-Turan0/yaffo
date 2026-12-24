@@ -38,7 +38,7 @@ from yaffo.taskq.signatures import PRIORITY_INTERACTIVE
 from yaffo.taskq.cron import CronSpec
 from yaffo.taskq.store import Store, TaskRow
 from yaffo.taskq.worker import DEFAULT_BOOTSTRAP, DEFAULT_QUEUE_REF, DONE
-from yaffo.logging_config import get_logger
+from yaffo.lib.logging_config import get_logger
 
 logger = get_logger(__name__, "background_tasks")
 

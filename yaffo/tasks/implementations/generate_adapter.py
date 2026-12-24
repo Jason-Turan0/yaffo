@@ -12,20 +12,20 @@ from typing import Callable
 
 from sqlalchemy.orm import Session
 
-from yaffo.db.models import (
+from yaffo.lib.db.models import (
     AUTOMATION_STATUS_FAILED, AUTOMATION_STATUS_IN_PROGRESS, AUTOMATION_STATUS_READY, CONVERSATION_TYPE_ASSISTANT,
     CONVERSATION_TYPE_ERROR, CONVERSATION_TYPE_STATUS, CONVERSATION_TYPE_TEST, SyncAdapter,
 )
-from yaffo.db.repositories import service_builder_repository as services
-from yaffo.i18n import DEFAULT_LOCALE, get_saved_locale
-from yaffo.logging_config import get_logger
-from yaffo.site_agents import llm_config
-from yaffo.site_agents.adapter.prompt_generator.adapter_user_prompt import build_adapter_user_message
-from yaffo.site_agents.agent import create_adapter_builder_agent
-from yaffo.site_agents.common.history import builder_history
-from yaffo.sync.adapter_static import analyze_adapter
-from yaffo.task_queue import task_queue
-from yaffo.task_refs import GENERATE_ADAPTER
+from yaffo.lib.db.repositories import service_builder_repository as services
+from yaffo.lib.i18n import DEFAULT_LOCALE, get_saved_locale
+from yaffo.lib.logging_config import get_logger
+from yaffo.lib.site_agents import llm_config
+from yaffo.lib.site_agents.adapter.prompt_generator.adapter_user_prompt import build_adapter_user_message
+from yaffo.lib.site_agents.agent import create_adapter_builder_agent
+from yaffo.lib.site_agents.common.history import builder_history
+from yaffo.lib.sync.adapter_static import analyze_adapter
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import GENERATE_ADAPTER
 from yaffo.taskq import TaskContext
 
 logger = get_logger(__name__, 'background_tasks')

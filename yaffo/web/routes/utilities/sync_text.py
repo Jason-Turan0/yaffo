@@ -8,26 +8,26 @@ from typing import Any
 
 from flask_babel import gettext, ngettext
 
-from yaffo.db.models import (
+from yaffo.lib.db.models import (
     SYNC_ITEM_CANT_REMOVE, SYNC_ITEM_DELETED_AT_SOURCE, SYNC_ITEM_FAILED, SYNC_ITEM_IMPORTED,
     SYNC_ITEM_LINKED_EXISTING, SYNC_ITEM_PENDING, SYNC_ITEM_REMOVED, SYNC_ITEM_REMOVED_REMOTELY, SYNC_ITEM_REMOVING,
     SYNC_ITEM_SENT, SYNC_ITEM_SKIPPED,
 )
-from yaffo.sync import guards
-from yaffo.sync.handlers import (
+from yaffo.lib.sync import guards
+from yaffo.lib.sync.handlers import (
     ERROR_AUTH, ERROR_CHANGED, ERROR_FATAL, ERROR_NOT_FOUND, ERROR_RATE_LIMITED, ERROR_REJECTED,
 )
-from yaffo.sync.peer_source import ITEM_FILE_REFUSED
-from yaffo.sync.schemas import (
+from yaffo.lib.sync.peer_source import ITEM_FILE_REFUSED
+from yaffo.lib.sync.schemas import (
     LAYOUT_FLAT, LAYOUT_SOURCE_FOLDERS, LAYOUT_YEAR, LAYOUT_YEAR_MONTH, PAUSE_DESTINATION_MISSING, PAUSE_DEVICE_REVOKED,
     PAUSE_OPTION_MISSING, PAUSE_SELECTION_MISSING, RUNTIME_INVALID_CONFIG,
     RUNTIME_NEEDS_CONSENT, RUNTIME_NEEDS_SIGN_IN, RUNTIME_PAUSED, RUNTIME_READY,
 )
-from yaffo.sync.source_run import ITEM_IMPORT_FAILED
-from yaffo.sync.target_run import (
+from yaffo.lib.sync.source_run import ITEM_IMPORT_FAILED
+from yaffo.lib.sync.target_run import (
     ITEM_CONVERSION_FAILED, ITEM_NOT_SENT, ITEM_SOURCE_MISSING, ITEM_UNSUPPORTED_FORMAT,
 )
-from yaffo import job_codes as codes
+from yaffo.lib import job_codes as codes
 
 # A peer source's run ends with one of these when the device can't be used right now.
 PEER_OUTCOMES = (codes.OUTCOME_SYNC_WAITING_FOR_DEVICE, codes.OUTCOME_SYNC_WAITING_FOR_DIRECT,

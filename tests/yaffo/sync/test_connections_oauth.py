@@ -6,11 +6,11 @@ import pytest
 import requests
 from sqlalchemy.orm import Session
 
-from yaffo.db.models import ApplicationSettings, SyncAdapter
-from yaffo.sync import connections, oauth, pending_sign_ins, secrets_store, setup
-from yaffo.sync.preset_seed import ensure_presets
-from yaffo.sync.providers import ONEDRIVE
-from yaffo.sync.schemas import CONNECTION_NEEDS_SIGN_IN, CONNECTION_READY
+from yaffo.lib.db.models import ApplicationSettings, SyncAdapter
+from yaffo.lib.sync import connections, oauth, pending_sign_ins, secrets_store, setup
+from yaffo.lib.sync.preset_seed import ensure_presets
+from yaffo.lib.sync.providers import ONEDRIVE
+from yaffo.lib.sync.schemas import CONNECTION_NEEDS_SIGN_IN, CONNECTION_READY
 
 
 def skip_poll_wait(session, handle: str) -> None:

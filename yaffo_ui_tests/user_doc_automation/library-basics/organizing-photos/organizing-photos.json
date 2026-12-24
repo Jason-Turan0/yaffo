@@ -11,7 +11,7 @@
             "description": "Flow-only walkthrough visiting every application surface represented by the organization hub."
         }
     ],
-    "pageContext": "This relationships-only hub owns no screenshots. Its read-only flow visits indexing, filtered and favorite galleries, a stable media detail page, people and face review, label settings, locations, duplicate review, albums, and the seeded Florida Trip custom page and widget frames. Media and custom-page IDs are resolved from stable fixture content, and yaffo/db/models.py explicitly covers the underlying entity relationships.",
+    "pageContext": "This relationships-only hub owns no screenshots. Its read-only flow visits indexing, filtered and favorite galleries, a stable media detail page, people and face review, label settings, locations, duplicate review, albums, and the seeded Florida Trip custom page and widget frames. Media and custom-page IDs are resolved from stable fixture content, and yaffo/lib/db/models.py explicitly covers the underlying entity relationships.",
     "explanation": "The duplicate utility now scans photos and videos, so the hub page's duplicate-review sentence was broadened from 'photos' to 'photos and videos'.",
     "confidence": 0.6
 }

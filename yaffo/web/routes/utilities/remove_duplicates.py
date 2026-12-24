@@ -8,23 +8,23 @@ from flask_babel import gettext, ngettext
 from sqlalchemy import and_, or_
 from sqlalchemy.orm import joinedload
 
-from yaffo.common import (
+from yaffo.lib.common import (
     MEDIA_EXTENSIONS,
     MEDIA_TYPE_VIDEO,
     is_browser_playable_video,
     media_type_for_path,
 )
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     JOB_STATUS_COMPLETED,
     JOB_STATUS_PENDING,
     JOB_STATUS_RUNNING,
     Job,
 )
 from yaffo.web.routes.utilities.common import is_system_file, get_thumbnail_dir, automations_sidebar_context
-from yaffo.indexing.thumbnail_marker import in_marked_thumbnail_dir
-from yaffo.task_queue import task_queue
-from yaffo.task_refs import FIND_DUPLICATES, REMOVE_DUPLICATES
+from yaffo.lib.indexing.thumbnail_marker import in_marked_thumbnail_dir
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import FIND_DUPLICATES, REMOVE_DUPLICATES
 
 
 def collect_media_paths(directory_paths: list[str]) -> list[str]:

@@ -7,9 +7,9 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from yaffo.db import db
-from yaffo.db.models import AlbumItem, MediaItem
-from yaffo.db.repositories import album_repository as repo
+from yaffo.lib.db import db
+from yaffo.lib.db.models import AlbumItem, MediaItem
+from yaffo.lib.db.repositories import album_repository as repo
 
 pytestmark = pytest.mark.unit
 

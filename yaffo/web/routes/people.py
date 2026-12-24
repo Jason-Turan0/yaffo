@@ -6,9 +6,9 @@ from flask_babel import gettext, ngettext
 from sqlalchemy import func
 from sqlalchemy.orm import joinedload, aliased
 
-from yaffo.db import db
-from yaffo.db.models import Person, PersonFace, Face, MediaItem, EVENT_MEDIA_MODIFIED
-from yaffo.db.repositories.person_repository import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import Person, PersonFace, Face, MediaItem, EVENT_MEDIA_MODIFIED
+from yaffo.lib.db.repositories.person_repository import (
     clear_faces,
     delete_person,
     get_media_item_ids_for_person,
@@ -16,10 +16,10 @@ from yaffo.db.repositories.person_repository import (
     unmatched_faces,
     update_person_embedding,
 )
-from yaffo.db.repositories.media_repository import get_distinct_months, get_distinct_years
-from yaffo.faces.assignment import assign_faces_to_person_now
-from yaffo.faces.similarity import ui_threshold_to_similarity, similarity_to_ui_fraction
-from yaffo.automation.events import emit_event
+from yaffo.lib.db.repositories.media_repository import get_distinct_months, get_distinct_years
+from yaffo.lib.faces.assignment import assign_faces_to_person_now
+from yaffo.lib.faces.similarity import ui_threshold_to_similarity, similarity_to_ui_fraction
+from yaffo.lib.automation.events import emit_event
 from yaffo.web.helpers.context import context
 
 DEFAULT_THRESHOLD = 0.95  # configurable similarity threshold

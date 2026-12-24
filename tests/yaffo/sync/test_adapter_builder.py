@@ -9,23 +9,23 @@ import requests
 from sqlalchemy.orm import sessionmaker
 
 from yaffo.tasks.implementations import generate_adapter as task
-from yaffo.db.models import (
+from yaffo.lib.db.models import (
     AUTOMATION_STATUS_IN_PROGRESS, AUTOMATION_STATUS_READY, CONVERSATION_TYPE_ASSISTANT, CONVERSATION_TYPE_STATUS,
     CONVERSATION_TYPE_TEST, CONVERSATION_TYPE_USER, SyncAdapter,
 )
-from yaffo.db.repositories import service_builder_repository as services
-from yaffo.site_agents.adapter.prompt_generator.adapter_system_prompt import _example
-from yaffo.site_agents.adapter.tool_providers.adapter_tool import AdapterToolProvider
-from yaffo.sync import credentials
-from yaffo.sync.adapter_static import analyze_adapter
-from yaffo.sync.adapter_test import CALL_LIVE, CALL_RECORDED, run_adapter_test
-from yaffo.sync.adapters import load_adapter, runnable_adapters
-from yaffo.sync.providers import normalize_instance_url
+from yaffo.lib.db.repositories import service_builder_repository as services
+from yaffo.lib.site_agents.adapter.prompt_generator.adapter_system_prompt import _example
+from yaffo.lib.site_agents.adapter.tool_providers.adapter_tool import AdapterToolProvider
+from yaffo.lib.sync import credentials
+from yaffo.lib.sync.adapter_static import analyze_adapter
+from yaffo.lib.sync.adapter_test import CALL_LIVE, CALL_RECORDED, run_adapter_test
+from yaffo.lib.sync.adapters import load_adapter, runnable_adapters
+from yaffo.lib.sync.providers import normalize_instance_url
 from yaffo.taskq import TaskContext
 
 pytestmark = pytest.mark.unit
 
-PRESETS = Path(__file__).parents[3] / "yaffo" / "sync" / "presets"
+PRESETS = Path(__file__).parents[3] / "yaffo" / "lib" / "sync" / "presets"
 CONNECTION = ('"provider": "custom",\n    "connection": {"auth_kind": "api_key", "instance": ["base_url"], '
               '"check": {"method": "GET", "url": "{base_url}/api/users/me", "account_label": ["email"]}, '
               '"api_key": {"in": "header", "name": "x-api-key"}},\n')
@@ -58,7 +58,7 @@ def sign_in_test_account(session, row, immich):
 
 
 def load_adapter_working(session, row):
-    from yaffo.sync.adapters import load_working
+    from yaffo.lib.sync.adapters import load_working
     return load_working(session, row.id)
 
 
@@ -206,7 +206,7 @@ class FakeAgent:
 
 
 def test_a_generation_records_its_conversation_and_draft(session, service, monkeypatch):
-    monkeypatch.setattr("yaffo.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key")
+    monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key")
     agent = FakeAgent(session, service.id)
     monkeypatch.setattr(task, "create_adapter_builder_agent", lambda *a, **k: agent)
     services.add_message(session, service.id, CONVERSATION_TYPE_USER, "Import from my Immich")
@@ -223,7 +223,7 @@ def test_a_generation_records_its_conversation_and_draft(session, service, monke
 
 
 def test_the_task_sees_a_cancel_the_web_app_commits_mid_run(session, service, monkeypatch):
-    monkeypatch.setattr("yaffo.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key")
+    monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key")
     services.set_builder_status(session, service.id, AUTOMATION_STATUS_IN_PROGRESS)
     polls = []
 
@@ -250,7 +250,7 @@ def _pending(session, row, kind):
 
 
 def test_reading_docs_from_new_domains_asks_once_for_the_batch(session, service, monkeypatch):
-    from yaffo.sync import fetch_docs as docs
+    from yaffo.lib.sync import fetch_docs as docs
     monkeypatch.setattr(docs, "_public_address", lambda host: True)
     tools = AdapterToolProvider(service.id, session)
 
@@ -265,7 +265,7 @@ def test_reading_docs_from_new_domains_asks_once_for_the_batch(session, service,
 
 
 def test_a_second_request_folds_into_the_pending_one(session, service, monkeypatch):
-    from yaffo.sync import fetch_docs as docs
+    from yaffo.lib.sync import fetch_docs as docs
     monkeypatch.setattr(docs, "_public_address", lambda host: True)
     tools = AdapterToolProvider(service.id, session)
     tools.call_tool("fetch_docs", {"urls": ["https://immich.app/docs/api"]})
@@ -278,7 +278,7 @@ def test_a_second_request_folds_into_the_pending_one(session, service, monkeypat
 
 
 def test_the_users_answer_authorizes_some_domains_and_denies_the_rest(session, service, monkeypatch):
-    from yaffo.sync import fetch_docs as docs
+    from yaffo.lib.sync import fetch_docs as docs
     monkeypatch.setattr(docs, "_public_address", lambda host: True)
     tools = AdapterToolProvider(service.id, session)
     tools.call_tool("fetch_docs", {"urls": ["https://immich.app/docs/api", "https://stackoverflow.com/q/1"]})

@@ -10,23 +10,23 @@ from io import BytesIO
 import pytest
 import requests
 
-from yaffo.sync.adapter_static import analyze_adapter
-from yaffo.sync import access, setup
-from yaffo.sync.adapters import load_adapter
-from yaffo.sync.preset_seed import ensure_presets
-from yaffo.sync.options import OptionError, validate_options
-from yaffo.sync.schemas import Selection
-from yaffo.sync.target_run import run_target
-from yaffo.db.models import AlbumItem, SyncAdapter, SYNC_ITEM_PENDING, SYNC_ITEM_SENT
-from yaffo.db.repositories import sync_repository
-from yaffo.sync.providers import ONEDRIVE
-from yaffo.sync.schemas import GRANT_ENDPOINT, GRANT_FOLLOWUP, WebGrant
-from yaffo.sync.starlark_adapter import HookCall
-from yaffo.sync.web import CONNECTION_TOKEN, WebClient
+from yaffo.lib.sync.adapter_static import analyze_adapter
+from yaffo.lib.sync import access, setup
+from yaffo.lib.sync.adapters import load_adapter
+from yaffo.lib.sync.preset_seed import ensure_presets
+from yaffo.lib.sync.options import OptionError, validate_options
+from yaffo.lib.sync.schemas import Selection
+from yaffo.lib.sync.target_run import run_target
+from yaffo.lib.db.models import AlbumItem, SyncAdapter, SYNC_ITEM_PENDING, SYNC_ITEM_SENT
+from yaffo.lib.db.repositories import sync_repository
+from yaffo.lib.sync.providers import ONEDRIVE
+from yaffo.lib.sync.schemas import GRANT_ENDPOINT, GRANT_FOLLOWUP, WebGrant
+from yaffo.lib.sync.starlark_adapter import HookCall
+from yaffo.lib.sync.web import CONNECTION_TOKEN, WebClient
 
 pytestmark = pytest.mark.unit
 
-PRESETS = Path(__file__).parents[3] / "yaffo" / "sync" / "presets"
+PRESETS = Path(__file__).parents[3] / "yaffo" / "lib" / "sync" / "presets"
 
 
 def _grant(method, pattern, kind=GRANT_ENDPOINT):
@@ -372,12 +372,12 @@ import json, os, sys
 from pathlib import Path
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
-from yaffo.db.models import Automation
-from yaffo.db.repositories import sync_repository
-from yaffo.sync import access
-from yaffo.sync.adapters import load_adapter
-from yaffo.sync.run_common import RunContext
-from yaffo.sync.target_run import run_target
+from yaffo.lib.db.models import Automation
+from yaffo.lib.db.repositories import sync_repository
+from yaffo.lib.sync import access
+from yaffo.lib.sync.adapters import load_adapter
+from yaffo.lib.sync.run_common import RunContext
+from yaffo.lib.sync.target_run import run_target
 
 remote_file = Path(sys.argv[2])
 class Remote:

@@ -1,24 +1,24 @@
 from pathlib import Path
 
-from yaffo.common import MEDIA_TYPE_VIDEO, media_type_for_path
-from yaffo.db.models import Job, MediaItem, Face, JOB_STATUS_CANCELLED, FACE_STATUS_UNASSIGNED, \
+from yaffo.lib.common import MEDIA_TYPE_VIDEO, media_type_for_path
+from yaffo.lib.db.models import Job, MediaItem, Face, JOB_STATUS_CANCELLED, FACE_STATUS_UNASSIGNED, \
     JOB_STATUS_RUNNING, JOB_STATUS_PENDING, MEDIA_STATUS_FAILED, MEDIA_STATUS_IMPORTED, MEDIA_STATUS_INDEXED
-from yaffo.indexing.index_photos import (
+from yaffo.lib.indexing.index_photos import (
     clear_faces_for_media_items, get_exif_data_batch, index_photo, unlink_face_thumbnails,
 )
-from yaffo.indexing.index_errors import IndexFailure, file_signature
-from yaffo.sync.files import file_sha1
-from yaffo.indexing.index_video import index_video
-from yaffo.media.photo_dates import parse_date_taken
-from yaffo.faces.similarity import serialize_embedding
-from yaffo.logging_config import get_logger
+from yaffo.lib.indexing.index_errors import IndexFailure, file_signature
+from yaffo.lib.sync.files import file_sha1
+from yaffo.lib.indexing.index_video import index_video
+from yaffo.lib.media.photo_dates import parse_date_taken
+from yaffo.lib.faces.similarity import serialize_embedding
+from yaffo.lib.logging_config import get_logger
 from yaffo.tasks.task_reads import (
     get_current_detection_settings, get_current_thumbnail_dir, get_job_status,
 )
-from yaffo.db.repositories.job_repository import earliest_started_at, refresh_estimated_completion
-from yaffo.clock import utcnow
-from yaffo.task_queue import task_queue
-from yaffo.task_refs import INDEX_PHOTO
+from yaffo.lib.db.repositories.job_repository import earliest_started_at, refresh_estimated_completion
+from yaffo.lib.clock import utcnow
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import INDEX_PHOTO
 from yaffo.taskq import TaskContext
 
 logger = get_logger(__name__, 'background_tasks')

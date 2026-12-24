@@ -21,9 +21,9 @@ import sqlite3
 from datetime import datetime
 from pathlib import Path
 
-from yaffo.common import DB_PATH, ROOT_DIR
-from yaffo.db.migration_files import discover_migrations, migration_number
-from yaffo.logging_config import get_logger
+from yaffo.lib.common import DB_PATH, ROOT_DIR
+from yaffo.lib.db.migration_files import discover_migrations, migration_number
+from yaffo.lib.logging_config import get_logger
 
 logger = get_logger(__name__)
 

@@ -2,7 +2,7 @@
 
 A sync is a type of automation, so it lives on the automation detail URL; this
 module supplies its view model and the routes its sections post to. Every setup
-change goes through yaffo.sync.setup, which clears the consent whenever something the
+change goes through yaffo.lib.sync.setup, which clears the consent whenever something the
 consent covers changes. See docs/development/automation-sync-adapters.md (UI).
 """
 from __future__ import annotations
@@ -17,9 +17,9 @@ from flask import Flask, abort, current_app, jsonify, redirect, render_template,
 from flask_babel import format_number, gettext, ngettext
 from sqlalchemy.orm import Session
 
-from yaffo.automation.automation_dispatch import invoke_automation
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.automation.automation_dispatch import invoke_automation
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     Album, Automation, MediaItem, SyncItem,
     EVENT_ALBUM_CHANGED, EVENT_DEVICE_ONLINE, EVENT_MEDIA_DELETED, SYNC_HANDLER_FOLDER_TARGET,
     SYNC_HANDLER_PEER_SOURCE, SYNC_ITEM_CANT_REMOVE,
@@ -28,12 +28,12 @@ from yaffo.db.models import (
     SYNC_ROLE_SOURCE,
     SYNC_ROLE_TARGET, TRIGGER_TYPE_EVENT, TRIGGER_TYPE_SCHEDULE,
 )
-from yaffo.db.repositories import album_repository, media_dir_repository, p2p_repository, sync_repository, settings_repository
-from yaffo.db.repositories import automation_repository as repo
-from yaffo.db.repositories.media_filter_repository import apply_media_filters
-from yaffo.distance_units import get_saved_distance_unit
-from yaffo.filters.media_filter_params import query_params_from_wire, selections_from_wire
-from yaffo.filters.layout import FILTER_LAYOUT, default_keys, merge_layout
+from yaffo.lib.db.repositories import album_repository, media_dir_repository, p2p_repository, sync_repository, settings_repository
+from yaffo.lib.db.repositories import automation_repository as repo
+from yaffo.lib.db.repositories.media_filter_repository import apply_media_filters
+from yaffo.lib.distance_units import get_saved_distance_unit
+from yaffo.lib.filters.media_filter_params import query_params_from_wire, selections_from_wire
+from yaffo.lib.filters.layout import FILTER_LAYOUT, default_keys, merge_layout
 from yaffo.p2p.errors import P2PServiceError
 from yaffo.p2p.peer_api import PeerApiError, parse_scope_key
 from yaffo.p2p.signaling import CallError
@@ -44,21 +44,21 @@ from yaffo.web.routes.filter_panel import (
 from yaffo.web.routes.utilities import sync_text
 from yaffo.web.routes.utilities.sync_account import AccountView, account_view, init_sync_account_routes
 from yaffo.web.routes.utilities.common import automations_sidebar_context
-from yaffo.sync import access, connections, guards, setup
-from yaffo.sync.adapters import AdapterUnavailable, LoadedAdapter, runnable_adapters
-from yaffo.sync.consent import has_consent
-from yaffo.sync.folder_target import CONVERT_FRAME, CONVERT_OFF, ON_LEAVE_KEEP
-from yaffo.sync.options import (
+from yaffo.lib.sync import access, connections, guards, setup
+from yaffo.lib.sync.adapters import AdapterUnavailable, LoadedAdapter, runnable_adapters
+from yaffo.lib.sync.consent import has_consent
+from yaffo.lib.sync.folder_target import CONVERT_FRAME, CONVERT_OFF, ON_LEAVE_KEEP
+from yaffo.lib.sync.options import (
     OPTION_BOOL, OPTION_LOCAL_FOLDER, OPTION_REMOTE_COLLECTION, OPTION_REMOTE_FOLDER, OptionError,
 )
-from yaffo.sync.preview import PREVIEW_PAGE_SIZE, PREVIEW_PAGE_SIZES, PROBLEM_SERVICE_ERROR, PROBLEM_SIGN_IN, preview_sync
-from yaffo.sync.schemas import (
+from yaffo.lib.sync.preview import PREVIEW_PAGE_SIZE, PREVIEW_PAGE_SIZES, PROBLEM_SERVICE_ERROR, PROBLEM_SIGN_IN, preview_sync
+from yaffo.lib.sync.schemas import (
     DEFAULT_IMPORT_LAYOUT, IMPORT_LAYOUTS, RUNTIME_NEEDS_CONSENT, RUNTIME_READY, SELECTION_ALBUM, SELECTION_QUERY,
     SELECTION_SCRIPT,
     Selection, SyncColumn, SyncSchemaError,
 )
-from yaffo.sync.target_run import ITEM_NOT_SENT
-from yaffo import job_codes as codes
+from yaffo.lib.sync.target_run import ITEM_NOT_SENT
+from yaffo.lib import job_codes as codes
 
 ITEMS_PAGE_SIZE = 25
 ITEMS_PAGE_SIZES = (25, 50, 100, 250)

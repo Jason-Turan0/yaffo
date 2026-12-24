@@ -9,15 +9,15 @@ import pytest
 from flask import Flask
 from flask.testing import FlaskClient
 
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     PAGE_VERSION_STATUS_IN_PROGRESS,
     PAGE_VERSION_STATUS_READY,
     ApplicationSettings,
     Widget,
 )
-from yaffo.db.repositories import custom_page_repository as page_repo
-from yaffo.app_settings import SHOW_PAGES_BAR_SETTING
+from yaffo.lib.db.repositories import custom_page_repository as page_repo
+from yaffo.lib.app_settings import SHOW_PAGES_BAR_SETTING
 
 pytestmark = pytest.mark.unit
 
@@ -348,7 +348,7 @@ class TestWidgetState:
 def with_key_and_task(monkeypatch, queued):
     """Configure an API key and record queued generations instead of handing them to the
     task queue, so the route's fork + enqueue is exercised without a worker."""
-    monkeypatch.setattr("yaffo.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key")
+    monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key")
     return queued
 
 

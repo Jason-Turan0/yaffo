@@ -6,11 +6,11 @@ from unittest.mock import patch, MagicMock
 import numpy as np
 import pytest
 
-from yaffo.db.models import MEDIA_TYPE_VIDEO
-from yaffo.indexing.index_errors import IndexFailure
-from yaffo.faces.face_analysis import detection_settings_from_config
-from yaffo.indexing.index_video import index_video, extract_poster
-from yaffo.indexing import index_video as iv
+from yaffo.lib.db.models import MEDIA_TYPE_VIDEO
+from yaffo.lib.indexing.index_errors import IndexFailure
+from yaffo.lib.faces.face_analysis import detection_settings_from_config
+from yaffo.lib.indexing.index_video import index_video, extract_poster
+from yaffo.lib.indexing import index_video as iv
 
 DETECTION = detection_settings_from_config(None)
 
@@ -20,8 +20,8 @@ pytestmark = pytest.mark.unit
 def _run(exif: dict | None) -> dict | None:
     # Poster + face extraction shell out to ffmpeg/InsightFace; stub them so these
     # stay metadata-only.
-    with patch("yaffo.indexing.index_video.extract_poster", return_value=None), \
-         patch("yaffo.indexing.index_video.detect_video_faces", return_value=[]):
+    with patch("yaffo.lib.indexing.index_video.extract_poster", return_value=None), \
+         patch("yaffo.lib.indexing.index_video.detect_video_faces", return_value=[]):
         return index_video(Path("/library/clip.mov"), Path("/thumbs"), DETECTION, exif)
 
 
@@ -56,8 +56,8 @@ def test_prefers_datetimeoriginal_over_createdate():
 
 
 def test_falls_back_to_filename_date_when_no_metadata_date():
-    with patch("yaffo.indexing.index_video.extract_poster", return_value=None), \
-         patch("yaffo.indexing.index_video.detect_video_faces", return_value=[]):
+    with patch("yaffo.lib.indexing.index_video.extract_poster", return_value=None), \
+         patch("yaffo.lib.indexing.index_video.detect_video_faces", return_value=[]):
         result = index_video(Path("/library/2019-05-04 trip.mov"), Path("/thumbs"), DETECTION, {})
     assert result["year"] == 2019 and result["month"] == 5
     assert result["duration_seconds"] is None
@@ -71,7 +71,7 @@ def test_unknown_codec_passes_through_raw():
 def test_a_video_that_cant_be_processed_is_a_permanent_video_error(tmp_path):
     clip = tmp_path / "clip.mov"
     clip.write_bytes(b"not really a video")
-    with patch("yaffo.indexing.index_video._codec", side_effect=RuntimeError("boom")):
+    with patch("yaffo.lib.indexing.index_video._codec", side_effect=RuntimeError("boom")):
         failure = index_video(clip, tmp_path, DETECTION, {})
     assert isinstance(failure, IndexFailure)
     assert (failure.code, failure.permanent) == ("video_error", True)
@@ -79,14 +79,14 @@ def test_a_video_that_cant_be_processed_is_a_permanent_video_error(tmp_path):
 
 
 def test_a_video_that_is_gone_is_retried_not_failed():
-    with patch("yaffo.indexing.index_video._codec", side_effect=RuntimeError("boom")):
+    with patch("yaffo.lib.indexing.index_video._codec", side_effect=RuntimeError("boom")):
         failure = index_video(Path("/library/clip.mov"), Path("/thumbs"), DETECTION, {})
     assert (failure.code, failure.permanent) == ("unreadable", False)
 
 
 class TestExtractPoster:
     def test_returns_none_when_ffmpeg_unavailable(self, tmp_path):
-        with patch("yaffo.indexing.index_video.get_ffmpeg_path", return_value=None):
+        with patch("yaffo.lib.indexing.index_video.get_ffmpeg_path", return_value=None):
             assert extract_poster(Path("/library/clip.mov"), tmp_path, 10.0) is None
 
     def test_seeks_to_middle_and_returns_poster(self, tmp_path):
@@ -97,8 +97,8 @@ class TestExtractPoster:
             Path(cmd[cmd.index("-y") + 1]).write_bytes(b"jpeg")  # ffmpeg writes the file
             return MagicMock(returncode=0)
 
-        with patch("yaffo.indexing.index_video.get_ffmpeg_path", return_value=Path("/bin/ffmpeg")), \
-             patch("yaffo.indexing.index_video.subprocess.run", side_effect=fake_run):
+        with patch("yaffo.lib.indexing.index_video.get_ffmpeg_path", return_value=Path("/bin/ffmpeg")), \
+             patch("yaffo.lib.indexing.index_video.subprocess.run", side_effect=fake_run):
             poster = extract_poster(Path("/library/clip.mov"), tmp_path, 42.0)
 
         assert poster is not None and poster.exists()
@@ -115,15 +115,15 @@ class TestExtractPoster:
             Path(cmd[cmd.index("-y") + 1]).write_bytes(b"jpeg")
             return MagicMock(returncode=0)
 
-        with patch("yaffo.indexing.index_video.get_ffmpeg_path", return_value=Path("/bin/ffmpeg")), \
-             patch("yaffo.indexing.index_video.subprocess.run", side_effect=fake_run):
+        with patch("yaffo.lib.indexing.index_video.get_ffmpeg_path", return_value=Path("/bin/ffmpeg")), \
+             patch("yaffo.lib.indexing.index_video.subprocess.run", side_effect=fake_run):
             extract_poster(Path("/library/clip.mov"), tmp_path, None)
 
         assert captured["cmd"][captured["cmd"].index("-ss") + 1] == "1.000"
 
     def test_returns_none_when_ffmpeg_errors(self, tmp_path):
-        with patch("yaffo.indexing.index_video.get_ffmpeg_path", return_value=Path("/bin/ffmpeg")), \
-             patch("yaffo.indexing.index_video.subprocess.run",
+        with patch("yaffo.lib.indexing.index_video.get_ffmpeg_path", return_value=Path("/bin/ffmpeg")), \
+             patch("yaffo.lib.indexing.index_video.subprocess.run",
                    return_value=MagicMock(returncode=1, stderr=b"bad")):
             assert extract_poster(Path("/library/clip.mov"), tmp_path, 10.0) is None
 
@@ -135,7 +135,7 @@ class TestExtractPoster:
 
 
 def _face(embedding, det_score=0.9, top=0, size=100):
-    from yaffo.faces.face_analysis import DetectedFace
+    from yaffo.lib.faces.face_analysis import DetectedFace
     return DetectedFace(
         location_top=top, location_right=size, location_bottom=top + size, location_left=0,
         embedding=np.asarray(embedding, dtype=np.float32),
@@ -179,7 +179,7 @@ class TestDedupFaces:
 
 class TestDetectVideoFaces:
     def test_returns_empty_without_ffmpeg(self, tmp_path):
-        with patch("yaffo.indexing.index_video.get_ffmpeg_path", return_value=None):
+        with patch("yaffo.lib.indexing.index_video.get_ffmpeg_path", return_value=None):
             assert iv.detect_video_faces(Path("/clip.mov"), tmp_path, 10.0, DETECTION) == []
 
     def test_samples_dedups_and_returns_face_data(self, tmp_path):
@@ -189,13 +189,13 @@ class TestDetectVideoFaces:
             Path(out).write_bytes(b"jpeg")
             return True
 
-        with patch("yaffo.indexing.index_video.get_ffmpeg_path", return_value=Path("/bin/ffmpeg")), \
-             patch("yaffo.indexing.index_video._grab_frame", side_effect=fake_grab), \
-             patch("yaffo.indexing.index_video.image_from_path", return_value=object()), \
-             patch("yaffo.indexing.index_video.image_to_numpy", return_value=np.zeros((4, 4, 3), dtype=np.uint8)), \
-             patch("yaffo.indexing.index_video.detect_faces", return_value=[face]), \
-             patch("yaffo.indexing.index_video.upright_image_from_path", return_value=object()), \
-             patch("yaffo.indexing.index_video.save_face_thumbnail",
+        with patch("yaffo.lib.indexing.index_video.get_ffmpeg_path", return_value=Path("/bin/ffmpeg")), \
+             patch("yaffo.lib.indexing.index_video._grab_frame", side_effect=fake_grab), \
+             patch("yaffo.lib.indexing.index_video.image_from_path", return_value=object()), \
+             patch("yaffo.lib.indexing.index_video.image_to_numpy", return_value=np.zeros((4, 4, 3), dtype=np.uint8)), \
+             patch("yaffo.lib.indexing.index_video.detect_faces", return_value=[face]), \
+             patch("yaffo.lib.indexing.index_video.upright_image_from_path", return_value=object()), \
+             patch("yaffo.lib.indexing.index_video.save_face_thumbnail",
                    side_effect=lambda image, stem, i, d, loc: tmp_path / f"thumb_{i}.jpg"):
             # duration 6 -> 2 sampled frames; same person each -> dedups to one face.
             faces = iv.detect_video_faces(Path("/clip.mov"), tmp_path, 6.0, DETECTION)
@@ -213,17 +213,17 @@ class TestDetectVideoFaces:
             Path(out).write_bytes(b"png")
             return True
 
-        with patch("yaffo.indexing.index_video.get_ffmpeg_path", return_value=Path("/bin/ffmpeg")), \
-             patch("yaffo.indexing.index_video._grab_frame", side_effect=fake_grab), \
-             patch("yaffo.indexing.index_video.image_from_path", return_value=object()), \
-             patch("yaffo.indexing.index_video.image_to_numpy", return_value=np.zeros((4, 4, 3), dtype=np.uint8)), \
-             patch("yaffo.indexing.index_video.detect_faces", return_value=[tiny]):
+        with patch("yaffo.lib.indexing.index_video.get_ffmpeg_path", return_value=Path("/bin/ffmpeg")), \
+             patch("yaffo.lib.indexing.index_video._grab_frame", side_effect=fake_grab), \
+             patch("yaffo.lib.indexing.index_video.image_from_path", return_value=object()), \
+             patch("yaffo.lib.indexing.index_video.image_to_numpy", return_value=np.zeros((4, 4, 3), dtype=np.uint8)), \
+             patch("yaffo.lib.indexing.index_video.detect_faces", return_value=[tiny]):
             assert iv.detect_video_faces(Path("/clip.mov"), tmp_path, 6.0, DETECTION) == []
 
 
 class TestCodecExtraction:
     def test_picks_container_specific_codec_field(self):
-        from yaffo.indexing.index_video import _codec
+        from yaffo.lib.indexing.index_video import _codec
         assert _codec({"Track1:CompressorID": "hvc1"}) == "hevc"   # mp4/mov
         assert _codec({"Matroska:VideoCodecID": "V_MPEG4/ISO/AVC"}) == "V_MPEG4/ISO/AVC"  # mkv (raw)
         assert _codec({"RIFF:VideoCodec": "XVID"}) == "XVID"        # avi

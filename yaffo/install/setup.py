@@ -5,9 +5,9 @@ import shutil
 from collections.abc import Callable
 from pathlib import Path
 
-from yaffo.common import DB_PATH, FFMPEG_DIR, MODEL_CACHE_DIR, QUEUE_DB_PATH, ROOT_DIR
+from yaffo.lib.common import DB_PATH, FFMPEG_DIR, MODEL_CACHE_DIR, QUEUE_DB_PATH, ROOT_DIR
 from yaffo.install.shortcuts import install_shortcut, uninstall_shortcut
-from yaffo.media.exiftool_path import EXIFTOOL_DIR_PREFIX
+from yaffo.lib.media.exiftool_path import EXIFTOOL_DIR_PREFIX
 
 CONFIG_PATH = ROOT_DIR / "config.toml"
 BACKGROUND_TASKS_LOG_FILE = ROOT_DIR / "background_tasks.log"

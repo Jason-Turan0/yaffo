@@ -3,15 +3,15 @@ ApplicationSettings, stamped on <html data-theme>), creates and deletes custom
 themes, and drives the async theme-design conversation (chat / status / cancel)."""
 import pytest
 
-from yaffo import themes
-from yaffo.db.models import (
+from yaffo.lib import themes
+from yaffo.lib.db.models import (
     CONVERSATION_TYPE_USER,
     PAGE_VERSION_STATUS_ACCEPTED,
     PAGE_VERSION_STATUS_CANCELLED,
     PAGE_VERSION_STATUS_IN_PROGRESS,
     PAGE_VERSION_STATUS_READY,
 )
-from yaffo.themes import CustomTheme, ThemeAssets
+from yaffo.lib.themes import CustomTheme, ThemeAssets
 
 
 def _save_ready_draft(slug="draft-me", working_accent="#abcdef") -> str:
@@ -167,7 +167,7 @@ def test_settings_page_no_longer_has_theme_control(client):
 def with_key_and_task(monkeypatch, queued):
     """Configure an API key and record the queued generation instead of handing it to the
     task queue, so the route's record-prompt + enqueue is exercised without a worker."""
-    monkeypatch.setattr("yaffo.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key")
+    monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key")
     return queued
 
 

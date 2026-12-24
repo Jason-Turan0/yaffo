@@ -6,8 +6,8 @@ import time
 import pytest
 
 from yaffo.web.app import create_app
-from yaffo.db import db
-from yaffo.sync.peer_client import PeerClient, PeerClientError, default_transport, http_transport, in_process_transport
+from yaffo.lib.db import db
+from yaffo.lib.sync.peer_client import PeerClient, PeerClientError, default_transport, http_transport, in_process_transport
 
 pytestmark = pytest.mark.unit
 

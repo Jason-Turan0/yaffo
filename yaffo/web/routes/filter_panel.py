@@ -12,15 +12,15 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 from werkzeug.datastructures import MultiDict
 
-from yaffo.db.models import (
+from yaffo.lib.db.models import (
     ClassificationLabel,
     MediaItem,
     Person,
     Tag,
 )
-from yaffo.db.repositories.media_repository import get_distinct_months, get_distinct_years
-from yaffo.distance_units import DISTANCE_UNIT_KILOMETERS, get_saved_distance_unit
-from yaffo.filters.media_filter_params import (
+from yaffo.lib.db.repositories.media_repository import get_distinct_months, get_distinct_years
+from yaffo.lib.distance_units import DISTANCE_UNIT_KILOMETERS, get_saved_distance_unit
+from yaffo.lib.filters.media_filter_params import (
     MEDIA_FILTER_PARAMS,
     filter_query_params,
     media_filter_selections,
