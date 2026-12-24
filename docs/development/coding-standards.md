@@ -78,8 +78,10 @@ Only the web app sets up its app database access in its root today. Workers and 
 watcher get `SessionFactory` from `yaffo/background_tasks/utils.py`, which creates the
 engine as a side effect of being imported, and the host creates its engine inside its
 failure hook. The goal is for each root to create its own engine and
-session factory and pass them on. Until then, treat each route, task function and
-watcher helper as the edge where a session is obtained, and pass it down from there.
+session factory and pass them on, as laid out in
+the [refactoring proposal](dependency-injection-refactor.md). Until then, treat each
+route, task function and watcher helper as the edge where a session is obtained, and
+pass it down from there.
 
 Shared code that reaches for `db.session`, `current_app`, or another ambient global
 therefore works in one runtime and fails in the other.

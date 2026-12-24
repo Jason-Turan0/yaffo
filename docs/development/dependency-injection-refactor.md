@@ -1,0 +1,377 @@
+# Dependency Injection and Package Layout Refactor
+
+Status: **proposal** (December 2026). Nothing here is built yet.
+
+It covers two related changes:
+
+1. Give each process one entry point that creates its dependencies and passes them in.
+2. Group the code by who uses it: shared, tasks, or web. Web-only code moves under
+   `yaffo.web`, and `utils` and `domain` are replaced by packages named for what they do.
+
+The everyday rules (pass dependencies as parameters, never look them up) are in
+[Coding Standards](coding-standards.md#dependency-injection-refactor-goal) and apply now.
+
+## Why
+
+The same code runs in processes that set up their dependencies differently. The file
+sync settings bug came from this: shared code read `db.session`, which only exists in the
+web app, so workers silently used defaults.
+
+What each process loads when its main module is imported today:
+
+| Process | `yaffo` modules | Notable |
+|---|---|---|
+| Web app | 309 | Also loads every task and the workers' global engine |
+| Task worker | 239 | Loads `yaffo.routes.filter_config` |
+| File watcher | 240 | Loads every task, OpenCV included, because it imports `SessionFactory` from the tasks package |
+| Task queue host | 35 | Loads no task modules, as intended |
+
+## Entry points
+
+```
+yaffo/
+  bootstrap.py         # shared builders: engine, session factory
+  entrypoints/
+    web.py
+    task_host.py
+    task_worker.py
+    watcher.py
+```
+
+An entry point builds its dependencies, passes them in, and runs:
+
+```python
+# yaffo/entrypoints/watcher.py
+@dataclass(frozen=True)
+class WatcherDeps:
+    session_factory: sessionmaker[Session]
+
+
+def build(db_path: Path) -> WatcherDeps:
+    engine = create_app_engine(db_path)
+    return WatcherDeps(session_factory=sessionmaker(engine))
+
+
+def main() -> None:
+    watcher.run(build(DB_PATH))
+```
+
+The Starlark sandbox (`yaffo/starlark_worker.py`) stays as it is. It imports no app code
+and has nothing to wire.
+
+### Conventions
+
+- **Importing a module creates nothing.** Engines, clients and other resources are
+  created only when `build()` is called.
+- **One small frozen dataclass per process**, listing only what that process needs. Do
+  not share one `AppDeps` between processes.
+- **The dataclass stops at the edge.** A task or watcher helper takes what it needs from
+  it and passes on a session or plain values. Passing `deps` further down is a service
+  locator by another name.
+- **Only `yaffo/__main__.py` imports `entrypoints/`**, to pick one from `YAFFO_ROLE`. The
+  host needs the worker's `main` to spawn it, so `task_host.py` passes that function to
+  the host as an argument.
+- **The host never imports task modules**, because it has to survive the crashes they
+  cause.
+- **Use a `Protocol` only when there is a second implementation.** Otherwise use the
+  concrete type or a plain function.
+- **Tests pass their own dependencies** instead of patching module globals.
+
+### Tasks and Flask
+
+Tasks are called by the queue with JSON arguments, so they can't be handed a session
+directly. Every task receives a `TaskContext` as its `task` keyword argument, and gets a
+`session_factory` from it:
+
+```python
+@task_queue.task()
+def index_photo_task(job_id: str, file_paths: list[str], *, task: TaskContext) -> None:
+    with task.session_factory() as session:
+        detection = load_detection_settings(session)
+```
+
+This is the same for every task, periodic ones included, so the `context=True` option and
+the `context` field stored with each queued task go away. Work queued before the change
+still runs, because the worker ignores the old field.
+
+Flask keeps `db.session`, which already manages one session per request. Routes pass it
+down as an argument.
+
+### Keeping the web process light
+
+The web process should import only what it needs to answer requests. It never needs the
+code of a background task, only a way to queue one. Today routes import the task
+functions themselves, which loads every task module and OpenCV with them.
+
+`taskq` itself needs no split: importing it loads the queueing side, not `host` or
+`worker`. What has to be separated is declaring a task from implementing it. The queue
+already stores only a task's name, arguments, priority and lock, so a declaration can be
+plain data:
+
+```python
+# yaffo/task_refs.py: imports only yaffo.taskq
+GENERATE_PAGE = TaskRef("generate_page_task", priority=PRIORITY_INTERACTIVE)
+
+# routes: queue the work
+queue.enqueue(GENERATE_PAGE, version.id, message)
+
+# yaffo/background_tasks/tasks/generate_page.py: loaded only by workers
+@task_queue.implements(GENERATE_PAGE)
+def generate_page_task(version_id: int, message: str, *, task: TaskContext) -> None: ...
+```
+
+- The name, priority and lock are set once, in the declaration.
+- A test checks that every `TaskRef` has exactly one implementation, because a missing one
+  would otherwise fail only when a worker picks it up.
+- Shared code that queues work, such as `index_jobs`, `thumbnail_repair` and
+  `automation_dispatch`, uses the declarations too. That also removes its imports of task
+  modules.
+- Code that routes run directly, such as `assign_faces_to_person_now`, moves out of the
+  task module into shared code.
+
+Other heavy imports in the web process are worth measuring afterwards: scikit-learn, which
+`compare_utils` and `routes/faces.py` use for cosine similarity, and the OpenAI and
+Anthropic clients, which `llm_config` loads.
+
+## Package inventory
+
+Built from the import graph, including imports inside functions, and then checked against
+what each module does. Sizes are Python files and lines. "Tasks" covers everything that
+runs only in the background processes: host, workers and watcher.
+
+### Shared
+
+| Package | Files | Lines | Notes |
+|---|---|---|---|
+| `db` | 21 | 5,506 | `repositories/p2p_repository.py` is used only by the web process |
+| `domain` | 4 | 635 | `media_filter_params` uses werkzeug's `MultiDict`. To be [replaced](#replacing-utils-and-domain) |
+| `utils` | 29 | 3,608 | Four modules are web-only (below). To be [replaced](#replacing-utils-and-domain) |
+| `sync` | 41 | 8,299 | `preview` and `setup` are used only by the web process |
+| `site_agents` | 78 | 10,366 | `widget_theme` is used only by the web process |
+| `themes`, `i18n`, `distance_units` | 3 | 616 | All three have functions with an optional `session` that defaults to `db.session`, which fails in a worker if the caller forgets it. Make it required. `themes` also reads files in `static/`. |
+| `common`, `config`, `logging_config`, `runtime_mode`, `process_status`, `version`, `_build_info` | 7 | 535 | Paths, settings and status |
+| `translations/` | – | – | Kept with `i18n`, which loads it. Only the web app translates text |
+| `assistant_knowledge/`, `resources/` | – | – | Data files |
+
+### Tasks
+
+| Package | Files | Lines | Notes |
+|---|---|---|---|
+| `taskq` | 7 | 1,379 | The queue itself. Routes and `site_agents` also use its enqueue side |
+| `background_tasks` | 57 | 7,707 | Mixed: see [below](#background_tasks-is-two-packages) |
+| `starlark_worker` | 1 | 79 | Sandbox process |
+
+### Web
+
+| Package | Files | Lines | Notes |
+|---|---|---|---|
+| `routes` | 32 | 10,184 | `filter_config` is also imported by workers |
+| `app` | 1 | 163 | `create_app()` |
+| `security`, `demo`, `doc_observer`, `template_filters` | 4 | 1,027 | Flask request handling |
+| `utils`: `request_helpers`, `open_in_os`, `context`, `file_system` | 4 | (in `utils`) | No task imports them |
+| `templates/` | 109 | – | |
+| `static/` | 183 | – | Workers read some of these files |
+| `p2p` | 25 | 5,078 | Runs only in the web process, but it is a network engine, not web UI. Keep it as its own package |
+
+### Startup and tooling
+
+| Package | Files | Lines | Notes |
+|---|---|---|---|
+| `__main__`, `launcher`, `setup`, `shortcuts`, `download_assets` | 5 | 1,014 | Launching and installing. The web process also downloads assets |
+| `scripts` | 26 | 1,383 | Runtime scripts and migrations |
+
+### `background_tasks` is two packages
+
+Much of `background_tasks` is not task code. Other packages import it, which creates
+import cycles: `sync` and `site_agents` both depend on `background_tasks`, and it depends
+on both of them.
+
+| Part | Used from outside by | Belongs in |
+|---|---|---|
+| `automation_sandbox/` (15 modules) | `site_agents`, `sync`, `routes` | Shared, as `yaffo/automation/` |
+| `events`, `schedule`, `automation_config`, `automation_dispatch`, `automation_runs` | `routes`, `sync`, `site_agents`, `p2p` | Shared, as `yaffo/automation/` |
+| `watcher_suppression` | `sync` | Shared |
+| `tasks/`, `watcher`, `utils`, `periodic`, `progress_reporter`, `registry`, `schedule_scope`, `event_filters`, `task_failures`, `config` | `routes` import task functions and the queue object to enqueue work | Tasks |
+
+`automation_dispatch` starts tasks, so moving it needs care: it must not pull the task
+modules into everything that imports it.
+
+## Moving web code to `yaffo.web`
+
+```
+yaffo/web/
+  app.py               # create_app()
+  security.py
+  demo.py
+  doc_observer.py
+  template_filters.py
+  helpers/             # request_helpers, open_in_os, context, file_system
+  routes/
+  templates/
+  static/
+```
+
+This works well with Flask: `Flask(__name__)` finds `templates/` and `static/` next to the
+module that creates it. URLs such as `/static/app.js` don't change, so pages, saved
+widgets and generated HTML keep working.
+
+### Fix first
+
+Two places would otherwise make shared code depend on `yaffo.web`:
+
+1. **`routes/filter_config.py`** mixes the filter registry and saved layout with a route.
+   `automation_sandbox/automation_host.py` and `preferences.py` import the first two. Move
+   `FILTERS`, `load_layout` and `save_layout` to `filters/`, and leave the route behind.
+2. **Files in `static/` are read by shared code:** `themes.py` (theme tokens),
+   `site_agents/widget_api.py` (`static/pages/widget_api.js`) and
+   `site_agents/theme/prompt_generator/theme_system_prompt.py`. Each builds the path from
+   its own location. Define one `STATIC_DIR` in `common.py` and use it in all three.
+
+`i18n.py` and `translations/` stay shared and stay together. Workers use `i18n` for the
+supported locales and the saved language, which tells the AI which language to answer in.
+
+`themes.py` stays shared. Workers generate, save and list custom themes, and read the
+built-in theme CSS as examples. Only applying a theme to a page is web work.
+
+Shared modules can keep `lazy_gettext` labels. It only marks the text, and the web app
+translates it when a page is rendered. Workers have no Babel setup, so they must not rely
+on translated text; they save codes, and the web app translates them.
+
+### What refers to the old paths
+
+About 150 tracked files mention the web folders or modules. Most are updated by search and
+replace:
+
+| Where | What |
+|---|---|
+| Python | `yaffo.routes` and `yaffo.app` imports in the app, `scripts/`, `deploy/demo/seed_demo.py` and tests, including string targets in `monkeypatch` and `patch` |
+| Build | `yaffo.spec` data paths, `pyproject.toml` package data, `packaging/make_icons.sh` |
+| Frontend tools | `tsconfig.json` (43 paths), `eslint.config.js`, `vitest.config.js`, `package.json`, `tests_js/` |
+| Translations | `babel.cfg`, and the static locale and vendor paths in `tasks.py` |
+| App startup | `FLASK_APP` in `tasks.py` and `yaffo_ui_tests/lib/services/isolated_runner.ts` |
+| Test baselines | `tests/yaffo/i18n_hardcoded_baseline.json` |
+| Doc screenshots | 25 `*.lock.json` files store a hash of each source file, keyed by path. Both need updating, or every guide page will look changed and be captured again (see [How to do the move](#how-to-do-the-move)) |
+| Docs | Development docs, then rebuild the assistant's bundle |
+
+Keep a one-line `yaffo/app.py` that re-exports `create_app` until nothing outside the repo
+uses `yaffo.app:create_app`.
+
+### How to do the move
+
+Use one migration script, driven by a list of old and new names, with a dry run. If
+`master` changes in the meantime, rerun the script instead of resolving conflicts.
+
+1. **[rope](https://github.com/python-rope/rope) moves the modules** and rewrites their
+   imports. Run it with `uvx --with rope`; it doesn't need to be a project dependency.
+2. **An exact replace updates module names in strings**, which rope leaves alone. They
+   are almost all `monkeypatch.setattr("yaffo.routes...")` targets in tests: about 70 of
+   the 280 or so module names in test strings.
+3. **An exact replace updates file paths** in the config files and tests listed above.
+4. **The script updates the lock files:** rename the keys, and recompute a file's hash
+   only when nothing but its imports changed. Any other difference is a real change that
+   should trigger a new capture.
+5. **Print whatever is left** that still mentions an old name, to fix by hand.
+
+A trial on a scratch clone moved `routes/` and `template_filters.py`. Rope took about 2
+seconds, left no old imports and made no unrelated edits. After step 2, the only failures
+caused by the move were 6 tests with file paths written out, which step 3 covers. The
+trial did not include `app.py`, `templates/` or `static/`.
+
+To check the result:
+
+- the import graph before and after matches, apart from the renames;
+- no old names remain, except the `yaffo/app.py` shim;
+- the test suites and the packaged app pass, as listed under [Order](#order).
+
+Moving `background_tasks` later (step 9) has two more strings to update:
+`DEFAULT_BOOTSTRAP` and `DEFAULT_QUEUE_REF` in `taskq/worker.py`, which workers import by
+name. Queued work is safe to move: the queue stores a task's function name, not its
+module.
+
+## Replacing `utils` and `domain`
+
+Neither name says what the code does, and face code is split between them. Both packages
+go away. Their files move to:
+
+| New package | Files |
+|---|---|
+| `faces` | `face_analysis`, `compare_utils` (as `similarity`), `face_clusters`, `life_stages` |
+| `indexing` | `index_photos`, `index_video`, `index_errors`, `index_jobs`, `index_jobs_dto`, `file_sync`, `thumbnail_marker`, `thumbnail_repair` |
+| `media` | `image`, `photo_dates`, `write_metadata`, `exiftool_path`, `ffmpeg_path`, `platform_checks` |
+| `labeling` | `image_classifier`, `clip_tokenizer/` with its vocabulary file |
+| `geo` | `geo` (as `distance`), `reverse_geocode` |
+| `filters` | `media_filter_params`, and the filter list and saved layout from `routes/filter_config.py` |
+| `web/helpers` | `context`, `file_system`, `open_in_os`, `request_helpers` |
+| Directly under `yaffo/` | `time` (as `clock`), `settings` (as `app_settings`), `safe_paths`, `job_codes` |
+
+`time` is renamed because it shares a name with Python's own module, and `settings` so it
+isn't confused with `config.py`.
+
+Move the files whole, using the same script as the web move. `index_photos.py` also holds
+exiftool, date and thumbnail code that belongs in `media`, but splitting it is a later
+change, so that this one stays a pure move.
+
+About 140 Python files import from these packages, and about 100 strings name their
+modules, almost all in tests. These paths outside Python also need updating, and most
+would not fail a Python test:
+
+- `yaffo.spec`: the tokenizer's vocabulary file, without which labeling fails in the
+  packaged app
+- `.github/workflows/playwright.yml` and `playwright-auto-heal.yml`: cache keys that hash
+  the indexing and face files. A missing path is ignored, so the cache would stop
+  noticing changes to them
+- `deploy/yaffo_peer/files/remote-setup.sh`: imports the tokenizer
+- `yaffo_ui_tests/user_doc_automation/spec.yaml` and 3 lock files: the source files each
+  guide page depends on
+- `THIRD_PARTY_LICENSES.txt`, and comments in `static/` and `tests_js/`
+
+Don't add a new `utils` or `domain`. A helper goes in the package it serves, or directly
+under `yaffo/` if several packages need it.
+
+## Import rules
+
+Once the code is grouped, one test can enforce the directions using the import graph:
+
+| Package | May import |
+|---|---|
+| Shared | Shared only |
+| Tasks | Shared |
+| Web, `p2p` | Shared. Work is queued through `task_refs`, never by importing a task |
+| `entrypoints/` | Anything, except that `task_host.py` must not import task modules |
+| Everything else | Not `entrypoints/`, apart from `yaffo/__main__.py` |
+
+Start the test with today's violations listed as known exceptions, so no new ones appear
+while the list shrinks. `utils/index_jobs.py` and `utils/thumbnail_repair.py` are on it:
+both are shared code but import tasks to start them.
+
+## Order
+
+Each step can ship on its own. Moves are separate from behavior changes, so each diff is
+easy to review.
+
+| Step | Change | Risk |
+|---|---|---|
+| 1 | Add the import rules test with today's exceptions | None |
+| 2 | Split `filter_config` into the new `filters` package, add `STATIC_DIR` | Low |
+| 3 | Move web code to `yaffo.web`, with no other changes | Medium: many files, and the packaged app needs a check |
+| 4 | Replace `utils` and `domain` with the named packages, with no other changes | Medium: touches imports across the app |
+| 5 | Add `bootstrap.py` and the four entry points as thin wrappers. Keep the `python -m` paths and `YAFFO_ROLE` values working | Low |
+| 6 | Convert the watcher | Low |
+| 7 | Pass a `TaskContext` with a `session_factory` to every task, then convert tasks a few at a time, starting with `index_photo_task` | Medium |
+| 8 | Add `task_refs`, and stop routes and shared code importing task modules | Medium |
+| 9 | Move the shared parts of `background_tasks` to `yaffo/automation/` | Medium |
+| 10 | Remove the global `SessionFactory` | Low once steps 6 and 7 are done |
+
+Steps 1–4 and 5–7 don't depend on each other, so either can go first. Do steps 3 and 4
+when no other large branch is open, because they will conflict with most other work.
+
+After steps 3 and 4, run the Python, Vitest and Playwright suites, build the macOS app,
+open it, and label a photo: a missed data path in `yaffo.spec` shows up only there.
+
+## Decisions
+
+- **Every task receives a `TaskContext`.** Uniform is simpler than opt-in, even though it
+  changes more signatures.
+- **`p2p` stays in the web process.** It does not get a process of its own.
+- **The web process imports the minimum it needs.** It queues tasks through declarations
+  and never loads their code.
