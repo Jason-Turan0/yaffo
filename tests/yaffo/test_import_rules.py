@@ -1,7 +1,7 @@
 """Enforces which parts of `yaffo` may import which.
 
 The rules come from "Import rules" in
-docs/development/dependency-injection-refactor.md. The import graph is read from the
+docs/development/dependency-injection.md. The import graph is read from the
 source, so nothing is imported, and imports inside functions count too. Modules
 imported by a computed name (`importlib.import_module`) are not seen; the only one
 today is the task worker loading its task modules.
@@ -254,7 +254,7 @@ def test_no_new_import_violations() -> None:
     known = set().union(*KNOWN_EXCEPTIONS.values())
     new = sorted(_violations() - known)
     assert not new, (
-        "Imports that break the rules in docs/development/dependency-injection-refactor.md:\n\n"
+        "Imports that break the rules in docs/development/dependency-injection.md:\n\n"
         + "\n\n".join(_describe_violation(*pair) for pair in new)
         + "\n\nDon't add these to KNOWN_EXCEPTIONS; that list only shrinks."
     )

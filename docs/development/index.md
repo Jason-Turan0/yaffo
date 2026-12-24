@@ -14,9 +14,8 @@ Reference material for contributors and agents working in the Yaffo codebase.
   idempotency, and tests.
 - [Testing Strategy](testing-strategy.md) - proposal: current state of the test
   suites, review findings, and levels for strengthening testing.
-- [Dependency Injection and Package Layout Refactor](dependency-injection-refactor.md) -
-  one entry point per process, an inventory of the packages, and the staged plan for moving
-  them.
+- [Dependency Injection and Package Layout](dependency-injection.md) - entry points,
+  passing dependencies, where code goes, and import rules.
 
 ## Systems
 

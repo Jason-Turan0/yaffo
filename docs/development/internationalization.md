@@ -23,7 +23,7 @@ The authoritative locale list lives in `yaffo/lib/i18n.py`:
 Locale values are normalized to the base language code. For example, `de-DE`
 and `de_AT` resolve to `de`. Unsupported locales fall back to English.
 
-Locale resolution order:
+Locale resolution order, in `yaffo/web/request_locale.py`:
 
 1. saved `ApplicationSettings` value named `locale`;
 2. best supported `Accept-Language` match;
@@ -57,7 +57,7 @@ yaffo/translations/
       messages.mo
 ```
 
-`yaffo/web/app.py` calls `init_i18n(app)` and injects:
+`yaffo/web/app.py` calls `init_i18n(app, select_locale)` and injects:
 
 - `current_locale`
 - `supported_locales`
