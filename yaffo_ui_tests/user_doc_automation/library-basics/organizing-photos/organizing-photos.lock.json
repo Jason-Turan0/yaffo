@@ -1,6 +1,6 @@
 {
     "page": "library-basics/organizing-photos",
-    "lastVerifiedSha": "2d5cc694c01cc4105a89f6987ef2e1cf6a7d7fef",
+    "lastVerifiedSha": "711969343265ff35db33b156ae3f9c2def4d7f98",
     "observed": {
         "page": "library-basics/organizing-photos",
         "urls": [
@@ -276,7 +276,7 @@
         "yaffo/web/static/index.css": "eccfe9e2a79b3724b74f1d94127504b74ca6d56fa360d91962af260193a8f2f3",
         "yaffo/web/static/locales/en.json": "b7015de5a763afa90f9ca8f8e6a995c46241b2745e06edc1fd7a90bc4e573239",
         "yaffo/web/static/locations/list.css": "f0c222ce26d0453be70af0284737acdcb68313c036caf441c82e0800c339f7a2",
-        "yaffo/web/static/locations/list.js": "4fe17b46d602f32e3fea9e0badbe4f3e3ed602d33ab3f37846d9d8454d9938c4",
+        "yaffo/web/static/locations/list.js": "1f2c9aab5075034cf500dd12f69e18b2aa2875b502a675418f1ab2fecdc8d156",
         "yaffo/web/static/match-type.css": "82b0697a2900d17826f2e1025d97a0224ae96ab9a6ae8237c699607939bbdb6e",
         "yaffo/web/static/media/face-reassign.js": "5cd44e041653793796a18d7d02286f8b5a1290b2babcb722697b63c76c1504b1",
         "yaffo/web/static/media/favorite.js": "c7e009b3c4b646a6e0d456d27b43ee1bb17c0d73f04117ae90618c70b8e8f3ce",

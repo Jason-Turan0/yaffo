@@ -1,6 +1,6 @@
 {
     "page": "organize-review/locations",
-    "lastVerifiedSha": "2d5cc694c01cc4105a89f6987ef2e1cf6a7d7fef",
+    "lastVerifiedSha": "711969343265ff35db33b156ae3f9c2def4d7f98",
     "observed": {
         "page": "organize-review/locations",
         "urls": [
@@ -173,7 +173,7 @@
         "yaffo/web/static/i18n.js": "f13b661438c202f071de4af21a849b003d4f6ee7f6934d84d9ab7da68b6a36a0",
         "yaffo/web/static/locales/en.json": "82531c1b56e08f4ee082bfd1f35dbde9e2361d8b9c7aeb8d2324e3b3d158a0dc",
         "yaffo/web/static/locations/list.css": "f0c222ce26d0453be70af0284737acdcb68313c036caf441c82e0800c339f7a2",
-        "yaffo/web/static/locations/list.js": "4fe17b46d602f32e3fea9e0badbe4f3e3ed602d33ab3f37846d9d8454d9938c4",
+        "yaffo/web/static/locations/list.js": "1f2c9aab5075034cf500dd12f69e18b2aa2875b502a675418f1ab2fecdc8d156",
         "yaffo/web/static/match-type.css": "82b0697a2900d17826f2e1025d97a0224ae96ab9a6ae8237c699607939bbdb6e",
         "yaffo/web/static/multi-select.css": "4e45ff6003872eb4e63eace583be9f497d4471eae5e5f5a4509b2bcf081af896",
         "yaffo/web/static/multi-select.js": "8713b53a7f336b827e0d91c7db73dc1a535e076bffcb45a1a2fcaa0a1323c8e6",
