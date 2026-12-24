@@ -315,7 +315,7 @@
         "create-customize/assets/custom-pages/custom-page-design.webp": {
             "width": 1392,
             "height": 1014,
-            "sha256": "31c6fd226304303d33659d687e94e26c84cf37e28fc3d3a1447a067fbfd0fab8",
+            "sha256": "d9c9029122d94d9e81451cf27d39b37459d7f6503fe44027fed2eb252dd4933e",
             "layout": [
                 "label \"Title\" 26×16",
                 "textbox \"Florida Trip\" 320×38",
@@ -348,7 +348,7 @@
         "create-customize/assets/custom-pages/new-page-empty.webp": {
             "width": 1400,
             "height": 900,
-            "sha256": "3e0055b31eaa56d0201ce211e485d932182a0138b8b2894e590784410c51bad8",
+            "sha256": "f88f3ffc01bc809e35166d8fcd4387dbb65bb7ab6706a712cc2c822c92d9e54f",
             "layout": [
                 "link \"YAFFO!\" 65×20",
                 "listitem \"Florida Trip\" 70×16",
@@ -395,7 +395,7 @@
         "create-customize/assets/custom-pages/generation-running.webp": {
             "width": 1392,
             "height": 911,
-            "sha256": "a2a10f5cfd415164432041393df07d6fb77179749a35f4df53c1d373b12436ed",
+            "sha256": "a33fc529cdfca416f8afea6bfbd3275316732a8dac8459d93be9d60aaf94e00e",
             "layout": [
                 "label \"Title\" 26×16",
                 "textbox \"Chicago 2015\" 320×38",
@@ -424,7 +424,7 @@
         "create-customize/assets/custom-pages/draft-review.webp": {
             "width": 1392,
             "height": 966,
-            "sha256": "2e1e7000a17309a5f93187457866229b40c967959bf3f1ac180eaed2cead25f5",
+            "sha256": "9b6e0dc5ab9dea897ff59447ff553fbedb5a75814e282fd310cb4ca9575599e1",
             "layout": [
                 "label \"Title\" 26×16",
                 "textbox \"Maya's Third Birthday\" 320×38",
@@ -457,7 +457,7 @@
         "create-customize/assets/custom-pages/save-page.webp": {
             "width": 392,
             "height": 966,
-            "sha256": "82b0db1e8511f9cc6ab4d10aa7ee157f2edcd3b9b6af801b319a1b489f0647e3",
+            "sha256": "2c50014069386a21c8a5c0ca6e4df499504e5228cf244154f3e181667e7d8f03",
             "layout": [
                 "label \"Title\" 26×16",
                 "textbox \"Maya's Third Birthday\" 320×38",

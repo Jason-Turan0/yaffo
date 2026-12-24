@@ -149,12 +149,13 @@ time to see which condition narrowed the results.
 
 ## Configure the Sidebar
 
-Click the filter configuration button in the sidebar header to choose which
-filter groups are visible. This is useful if you mostly use a smaller set of
-filters.
+Click the filter configuration button in the sidebar header to open **Configure
+Filters**. Drag a filter to reorder it, untick it to hide it, then click
+**Save**. **Reset to defaults** puts every filter back in its original order,
+all visible.
 
-Filter layouts are page-specific. Changing the gallery sidebar does not
-necessarily change the Locations map sidebar.
+The layout is shared by every page that shows the filter panel, so a filter
+hidden in the gallery sidebar is hidden in the Locations map sidebar too.
 
 ## Useful Searches
 
