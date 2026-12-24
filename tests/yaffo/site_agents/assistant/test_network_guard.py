@@ -21,7 +21,6 @@ from sqlalchemy.orm import Session
 
 from yaffo.lib.automation.sandbox import automation_actions, maintenance_actions
 from yaffo.lib.automation.sandbox.automation_host import host_api
-from yaffo.lib import themes
 from yaffo.lib.db import db
 from yaffo.lib.db.models import (
     FACE_STATUS_PROCESSING, FACE_STATUS_UNASSIGNED, JOB_STATUS_COMPLETED, JOB_STATUS_RUNNING, PLAN_STATUS_UNDONE,
@@ -190,7 +189,6 @@ def test_approving_and_undoing_a_plan_runs_offline(session, offline, monkeypatch
     session, _ = session
     monkeypatch.setattr(automation_actions, "emit_event", lambda *args: None)
     monkeypatch.setattr(maintenance_actions, "face_tasks_active", lambda: False)
-    monkeypatch.setattr(themes, "_cached_theme", None)
     session.add_all([Face(id=1, media_item_id=1, status=FACE_STATUS_UNASSIGNED),
                      Face(id=2, media_item_id=1, status=FACE_STATUS_PROCESSING),
                      Automation(slug="offline-test", name="Offline test", enabled=False),

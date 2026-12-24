@@ -466,6 +466,89 @@ fall back to `db.session`.
 - API keys stay in the operating system's keychain.
 - `save` commits, as today's save functions do. Changing that is a separate decision.
 
+## Follow-up: other runtime dependencies
+
+Database sessions are now passed in. This is an inventory of what the code still looks up
+for itself (December 2026), found by scanning for module-level state, import-time reads,
+and calls to outside services. "Test patches" counts the places where tests replace a
+global because there is no parameter to pass, which is a good sign of where injection
+would pay off. The counts are approximate.
+
+### A bug this found
+
+**A worker could stop finding faces until it restarted.** Fixed. On a first launch the web
+process downloads the face model while the workers are already running. A worker that got a
+photo too early remembered the failure and never looked again, until it was recycled after
+100 tasks (up to 1,000 photos). It now checks for each photo. It needed someone to start
+indexing before the first download finished.
+
+`get_theme` also kept a cached copy of the theme in the web process. Every theme change
+happens in that process today, so it caused no bug, but a change made in a worker would not
+have shown. The cache is gone.
+
+**Still open:** photos indexed while the model is downloading are saved without faces, and
+those indexed before ExifTool arrives without the metadata it reads. They count as
+indexed, so File Sync does not go back to them. Item 1 below would let the task retry.
+
+### Inject these
+
+In priority order:
+
+| # | Dependency | Today | Suggestion | Test patches |
+|---|---|---|---|---|
+| 1 | Face and label models | Module globals in `faces/face_analysis.py`, two in `labeling/image_classifier.py` | A `FaceDetector` and a `LabelModel` object that own their loaded model. The worker creates one of each, and they load on first use. A missing model is an error that the task can see and retry, not an empty result | 29 |
+| 2 | Current theme | `get_theme` reads `db.session` for itself | Take a session, through the settings repository | – |
+| 3 | Secrets | `keyring` called directly in `llm_config`, `sync/secrets_store` and `p2p/identity`, each with its own error handling | One `SecretStore` (`get`, `set`, `delete`) with keychain, file and in-memory versions. Entry points choose one, so tests can never open the real keychain | 23 |
+| 4 | ExifTool and ffmpeg | Looked up on each call. `_EXIFTOOL_PATH` (twice) and `_HAS_EXIFTOOL` are never set by the app, only by tests | Pass a `MediaTools(exiftool, ffmpeg)` value to indexing and metadata code. Build it per task, not at startup, because the downloads can finish later. Delete the three globals | 39 |
+| 5 | Demo mode | `runtime_mode` asks Flask if there is an app context, and otherwise reads an environment variable. `taskq` imports it, so the queue library depends on `lib` | Read it once in each entry point and pass the value. Give `TaskQueue` an optional check to run before queueing | 4 |
+| 6 | Connection to the P2P engine | `default_transport()` picks in-process or HTTP by checking for a Flask app | Make `transport` required. Routes pass the in-process one and tasks pass HTTP. The interface already exists | – |
+
+Items 2, 5 and 6 also clear entries from the exceptions
+in `test_lib_ambient_globals.py`.
+
+### Inject these when already changing the code
+
+| Dependency | Today | Suggestion |
+|---|---|---|
+| Database tuning | `lib/db/__init__.py` reads three `config.toml` values when it is imported, and applies them to every engine in the process | Pass them to `create_session_factory` and `create_app` |
+| AI limits | `agent.py`, `model_client.py`, `openai_client.py` and `call_log.py` read `config.toml` at import | One `AgentLimits` value, passed in where agents are created. Those functions already take the model, key and session |
+| Place names | `reverse_geocode` calls Nominatim directly, and `web/routes/api.py` has its own copy of the client for searching | One `Geocoder` with `reverse` and `search`. It would also be the place to respect Nominatim's one request per second |
+| Moving files to the trash | `send2trash` called in four places | Pass a `trash(path)` function, so a test can't move a real file |
+| Discovered AI models | `providers._discovered_models`, a global that is refreshed as a side effect of reading the catalog | Return the catalog and pass it to `get_model` |
+
+### Leave these alone
+
+| Dependency | Why |
+|---|---|
+| Clock (about 120 calls in 49 files) | Passing it everywhere costs more than it gives. Take `now` as a parameter only where the logic depends on it, such as schedules and expiry |
+| `task_queue` object | It is the same in every process and opens nothing until used, and tests have the `queued` fixture |
+| Paths in `common.py` | Fixed for the life of the process. `DB_PATH` is already read almost only by entry points. Take a path as a parameter where a function works on more than one |
+| Loggers | Looking them up by name is how Python logging is meant to work |
+| `_event_chain` in `automation/events.py` | A `ContextVar` that is set for each run on purpose |
+| `db`, `babel` | Flask extensions, bound to the app by `create_app` |
+| Subprocess and browser calls in `web/` and `install/` | Used by one process only |
+
+### How a task gets them
+
+`TaskContext` has only `id` and `session_factory`. Items 1, 3 and 4 need a way in that
+doesn't make `taskq` import Yaffo code:
+
+- The worker's `build()` creates one small frozen `WorkerServices` dataclass, for example
+  with `faces`, `labels` and `secrets`.
+- `TaskContext` carries it as `task.services`, which `taskq` passes on without knowing
+  what it is.
+- The task unpacks what it needs and passes that on. It never passes `task.services`
+  further down, as with the [other conventions](#conventions).
+
+Create services lazily. A worker that only runs syncs should not load the face model, and
+the keychain should be read only when a task needs a key.
+
+### Suggested order
+
+1. `MediaTools` and demo mode, which need only plain arguments.
+2. `task.services`, with the models as its first users, and then `SecretStore`.
+3. The peer transport.
+
 ## Decisions
 
 - **Every task receives a `TaskContext`.** Uniform is simpler than opt-in, even though it

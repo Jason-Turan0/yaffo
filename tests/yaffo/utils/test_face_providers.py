@@ -67,7 +67,8 @@ def fake(monkeypatch, tmp_path):
     monkeypatch.setattr(face_analysis, "get_model_location",
                         lambda: ModelLocation(path=tmp_path, source="downloaded"))
     for name, value in (("_app", None), ("_app_settings", None),
-                        ("_app_providers", []), ("_load_failed", False)):
+                        ("_app_providers", []), ("_load_failed", False),
+                        ("_missing_logged", False)):
         monkeypatch.setattr(face_analysis, name, value)
     monkeypatch.setattr(onnxruntime, "get_available_providers", lambda: COREML)
     return Fake
@@ -127,3 +128,29 @@ def test_cpu_inference_errors_still_propagate(fake, monkeypatch):
     with pytest.raises(RuntimeError):
         detect()
     assert face_analysis.get_app(sized(640)).get_calls == 1
+
+
+def test_faces_are_found_once_a_missing_model_arrives(fake, monkeypatch):
+    # On a first launch the workers run while the web process is still downloading the model.
+    installed = face_analysis.get_model_location
+    monkeypatch.setattr(face_analysis, "get_model_location", lambda: ModelLocation(path=None, source="pending"))
+    assert detect() == []
+
+    monkeypatch.setattr(face_analysis, "get_model_location", installed)
+
+    assert len(detect()) == 1
+
+
+def test_a_broken_model_is_not_loaded_again_for_every_photo(fake, monkeypatch):
+    loads = []
+
+    def broken(providers):
+        loads.append(providers)
+        raise RuntimeError("corrupt model")
+
+    monkeypatch.setattr(face_analysis, "_load_app", broken)
+    assert detect() == []
+    after_first = len(loads)
+
+    assert detect() == []
+    assert len(loads) == after_first

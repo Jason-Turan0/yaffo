@@ -3,7 +3,8 @@ dynamic /themes/<slug>/*.css routes, and selectable alongside built-ins."""
 import pytest
 
 from yaffo.lib import themes
-from yaffo.lib.db.models import PAGE_VERSION_STATUS_ACCEPTED, PAGE_VERSION_STATUS_READY
+from yaffo.lib.db import db
+from yaffo.lib.db.models import ApplicationSettings, PAGE_VERSION_STATUS_ACCEPTED, PAGE_VERSION_STATUS_READY
 from yaffo.lib.themes import CustomTheme, ThemeAssets
 
 TOKENS = '[data-theme="vaporwave"] { --color-accent: #ff71ce; --color-bg: #05ffa1; }'
@@ -269,3 +270,11 @@ def test_widget_frame_links_custom_tokens(app, client):
     assert response.status_code == 200
     assert b'data-theme="vaporwave"' in response.data
     assert b"/themes/vaporwave/tokens.css" in response.data
+
+def test_get_theme_reads_the_saved_theme_each_time(app):
+    assert themes.get_theme() == themes.DEFAULT_THEME
+    db.session.query(ApplicationSettings).filter_by(name=themes.THEME_SETTING_NAME).delete()
+    db.session.add(ApplicationSettings(name=themes.THEME_SETTING_NAME, type="str", value="darkroom"))
+    db.session.commit()
+
+    assert themes.get_theme() == "darkroom"

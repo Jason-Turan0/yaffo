@@ -52,6 +52,7 @@ _app = None
 _app_settings: Any = None
 _app_providers: list[str] = []
 _load_failed = False
+_missing_logged = False
 
 
 @dataclass(frozen=True)
@@ -204,12 +205,18 @@ class DetectedFace:
 def detect_faces(image_rgb: np.ndarray, settings: DetectionSettings) -> list[DetectedFace]:
     """Detect faces in an RGB image and return their boxes + ArcFace embeddings.
     Boxes are clamped to the image bounds."""
-    global _load_failed
+    global _load_failed, _missing_logged
     if _load_failed:
+        return []
+    if get_model_location().path is None:
+        # Checked for every photo: on a first launch the model is still downloading.
+        if not _missing_logged:
+            _missing_logged = True
+            logger.warning("The face model is not installed yet; indexing without faces until it is")
         return []
     try:
         app = get_app(settings)
-    except Exception as e:  # noqa: BLE001 - missing/broken model should not fail indexing
+    except Exception as e:  # noqa: BLE001 - a broken model should not fail indexing
         _load_failed = True
         logger.warning("InsightFace unavailable; skipping face detection: %s", e)
         return []

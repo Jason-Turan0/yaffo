@@ -10,7 +10,6 @@ from yaffo.lib.automation.sandbox import automation_actions as actions
 from yaffo.lib.automation.sandbox import maintenance_actions as maintenance
 from yaffo.lib.automation.sandbox.automation_host import HOST_API, host_api
 from yaffo.lib.automation.sandbox.starlark_runner import RunLimits
-from yaffo.lib import themes
 from yaffo.lib.db import db
 from yaffo.lib.db.models import (
     ASSISTANT_EVENT_PLAN,
@@ -735,7 +734,6 @@ def test_cancel_job_is_medium_risk_irreversible_and_refuses_finished_jobs(sessio
 
 
 def test_phase5_steps_record_the_facts_the_card_words(session, conversation, monkeypatch):
-    monkeypatch.setattr(themes, "_cached_theme", None)
     session.add(Person(id=1, name="Billy"))
     session.commit()
     _, plan = _record(session, conversation, """

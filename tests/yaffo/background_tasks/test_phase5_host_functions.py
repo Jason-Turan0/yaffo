@@ -30,7 +30,6 @@ def _unit(vector) -> bytes:
 @pytest.fixture
 def session(tmp_path, monkeypatch):
     monkeypatch.setattr(actions, "emit_event", lambda *args: None)
-    monkeypatch.setattr(themes, "_cached_theme", None)  # set_theme caches the process-wide theme
     engine = create_engine(f"sqlite:///{tmp_path / 'lib.db'}")
     db.metadata.create_all(engine)
     with Session(engine) as session:

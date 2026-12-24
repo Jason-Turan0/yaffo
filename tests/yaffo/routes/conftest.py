@@ -8,7 +8,6 @@ neutralise it — the chat route is deterministic unless a test opts in.
 """
 import pytest
 
-from yaffo.lib import themes
 from yaffo.web.app import create_app
 from yaffo.lib.db import db
 
@@ -37,15 +36,6 @@ def queue_store(tmp_path, monkeypatch):
 @pytest.fixture
 def client(app):
     return app.test_client()
-
-
-@pytest.fixture(autouse=True)
-def reset_theme_cache():
-    """themes caches the active slug in a module global that outlives each
-    test's throwaway database; reset it so tests stay order-independent."""
-    themes._cached_theme = None
-    yield
-    themes._cached_theme = None
 
 
 @pytest.fixture(autouse=True)

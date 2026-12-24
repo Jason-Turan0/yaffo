@@ -309,32 +309,18 @@ def delete_custom_theme(slug: str) -> None:
         set_theme(DEFAULT_THEME)
 
 
-_cached_theme: str | None = None
-
 def get_theme() -> str:
-    global _cached_theme
-    if _cached_theme is not None:
-        return _cached_theme
+    """The app's theme, for the current request."""
+    return saved_theme(db.session)
 
-    setting = (
-        db.session.query(ApplicationSettings)
-        .filter_by(name=THEME_SETTING_NAME)
-        .first()
-    )
-    if setting and theme_exists(setting.value):
-        _cached_theme = setting.value
-    else:
-        _cached_theme = DEFAULT_THEME
-    return _cached_theme
 
 def saved_theme(session: Session) -> str:
-    """The default theme as stored, without the process cache."""
+    """The app's theme as stored."""
     setting = session.query(ApplicationSettings).filter_by(name=THEME_SETTING_NAME).first()
     return setting.value if setting and theme_exists(setting.value, session) else DEFAULT_THEME
 
 
 def set_theme(theme: str, session: Optional[Session] = None) -> None:
-    global _cached_theme
     session = session or db.session
     if not theme_exists(theme, session):
         raise ValueError(f"Unknown theme: {theme!r}")
@@ -350,4 +336,3 @@ def set_theme(theme: str, session: Optional[Session] = None) -> None:
             ApplicationSettings(name=THEME_SETTING_NAME, type="str", value=theme)
         )
     session.commit()
-    _cached_theme = theme
