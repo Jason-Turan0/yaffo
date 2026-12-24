@@ -1,22 +1,18 @@
 import json
 from itertools import batched
 
-from yaffo.taskq import chord
-
 from yaffo.db.models import Job
 from yaffo.logging_config import get_logger
-from yaffo.background_tasks.config import task_queue
-from yaffo.background_tasks.utils import SessionFactory
-from yaffo.background_tasks.tasks.index_photo import index_photo_task
-from yaffo.background_tasks.tasks.complete_job import complete_job_callback
+from yaffo.indexing.index_jobs import INDEX_BATCH_SIZE
+from yaffo.task_queue import task_queue
+from yaffo.task_refs import COMPLETE_JOB_CALLBACK, INDEX_PHOTO, START_INDEX_STAGE
+from yaffo.taskq import TaskContext, chord
 
 logger = get_logger(__name__, 'background_tasks')
 
-INDEX_BATCH_SIZE = 10
 
-
-@task_queue.task()
-def start_index_stage(index_job_id: str, prev_result=None) -> None:
+@task_queue.implements(START_INDEX_STAGE)
+def start_index_stage(index_job_id: str, prev_result=None, *, task: TaskContext) -> None:
     """Dispatch the index chord once the import job has finished.
 
     Runs as the continuation of the import completion step (so the Photo rows
@@ -28,20 +24,16 @@ def start_index_stage(index_job_id: str, prev_result=None) -> None:
     stays unused. An empty index set still goes through the chord: an empty group
     is immediately done, so the callback fires once and finalizes the job.
     """
-    session = SessionFactory()
-    try:
+    with task.session_factory() as session:
         job = session.query(Job).filter_by(id=index_job_id).first()
         if not job:
             logger.error(f"Index job {index_job_id} not found in start_index_stage")
             return
         files_to_index = json.loads(job.job_data).get('files_to_index', [])
-    finally:
-        session.close()
-        SessionFactory.remove()
 
     members = [
-        index_photo_task.s(index_job_id, list(batch))
+        INDEX_PHOTO.s(index_job_id, list(batch))
         for batch in batched(files_to_index, INDEX_BATCH_SIZE)
     ]
-    task_queue.enqueue(chord(members, complete_job_callback.s(index_job_id)))
+    task_queue.enqueue(chord(members, COMPLETE_JOB_CALLBACK.s(index_job_id)))
     logger.info(f"Dispatched index chord for job {index_job_id} ({len(files_to_index)} files)")

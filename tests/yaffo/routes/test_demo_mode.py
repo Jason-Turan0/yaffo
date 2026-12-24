@@ -31,7 +31,7 @@ from yaffo.web.demo import (
 )
 from yaffo.p2p.pairing import new_pairing_code
 from yaffo.runtime_mode import DemoModeOperationBlocked
-from yaffo.taskq.core import TaskQueue
+from yaffo.taskq import TaskQueue, TaskRef
 from yaffo.web.helpers.file_system import list_directory
 
 pytestmark = pytest.mark.unit
@@ -310,6 +310,7 @@ def test_receiver_transfer_exception_reaches_route(demo_app):
 def test_demo_face_assignment_runs_in_web_process_and_protects_seeded_faces(
     demo_app,
     monkeypatch,
+    queued,
 ):
     with demo_app.app_context():
         person = Person(name="Demo Person")
@@ -332,10 +333,6 @@ def test_demo_face_assignment_runs_in_web_process_and_protects_seeded_faces(
         return len(face_ids)
 
     monkeypatch.setattr("yaffo.web.routes.api.assign_faces_to_person_now", assign_now)
-    monkeypatch.setattr(
-        "yaffo.web.routes.api.assign_faces_to_person",
-        lambda *_args, **_kwargs: pytest.fail("demo mode must not enqueue face assignment"),
-    )
 
     client = demo_app.test_client()
     token = _csrf_token(client)
@@ -347,6 +344,7 @@ def test_demo_face_assignment_runs_in_web_process_and_protects_seeded_faces(
 
     assert response.status_code == 200
     assert calls == [(person_id, [unassigned_id], False)]
+    assert queued.calls == []
 
     protected = client.patch(
         "/api/faces",
@@ -488,13 +486,8 @@ def test_service_layer_blocks_tasks_filesystem_pairing_and_paid_keys(
             new_pairing_code("device", "pubkey")
 
         queue = TaskQueue(str(tmp_path / "queue.db"), immediate=True)
-
-        @queue.task()
-        def demo_task():
-            return None
-
         with pytest.raises(DemoModeOperationBlocked):
-            demo_task()
+            queue.enqueue(TaskRef("demo_task"))
 
 
 def test_service_layer_protects_seeded_p2p_trust_and_grants(demo_app):

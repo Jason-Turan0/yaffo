@@ -173,17 +173,6 @@ which must be a required keyword-only argument:
   `task_queue.immediate_session_factory` in immediate mode. Using it when none was
   provided raises an error that says so.
 
-### The old style
-
-Tasks declared with `@task_queue.task(...)`, `@task_queue.periodic_task(...)` and
-`@task_queue.lock_task(...)` still work, and are queued by calling them. They get a
-`TaskContext` only with `context=True`. Don't add new ones: this style goes away once
-every task is converted (see
-[Dependency Injection and Package Layout Refactor](dependency-injection-refactor.md)).
-
-Whether a task gets a context depends on how it is registered, not on the `context`
-value stored with a queued row, so work queued before a task is converted still runs.
-
 ### Priority
 
 Mark a task `PRIORITY_INTERACTIVE` when a person is waiting on it (an assistant
@@ -262,7 +251,7 @@ The app does not block on queue results. User-visible progress belongs in the
 Delayed execution:
 
 ```python
-task_queue.schedule(COMPLETE_JOB, args=(job_id,), delay=3)
+task_queue.schedule(GENERATE_EXAMPLE, args=(example_id,), delay=3)
 ```
 
 Delayed tasks become claimable when their `eta` has passed.
@@ -402,7 +391,7 @@ Worker behavior:
 - an errored task is never retried. The host then calls its `on_task_failed`
   hook, which `entrypoints/task_host.py` binds to
   `background_tasks/task_failures.py`: the Job keyed
-  by that task's id (a run Job, see `job_repository.run_job_id`) is marked FAILED,
+  by that task's id (a run Job, its `task.id`) is marked FAILED,
   or just stopped if it was cancelled, so it doesn't read RUNNING forever. Chord
   batches are accounted for by their chord's callback instead (`finalize_job`).
 

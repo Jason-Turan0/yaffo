@@ -12,7 +12,6 @@ from yaffo.db.models import (
     AUTOMATION_STATUS_IN_PROGRESS, ApplicationSettings, CONVERSATION_TYPE_TEST, CONVERSATION_TYPE_USER, SyncAdapter,
 )
 from yaffo.db.repositories import service_builder_repository as services
-from yaffo.web.routes.utilities import sync_services
 from yaffo.sync import connections, secrets_store
 
 pytestmark = pytest.mark.unit
@@ -31,11 +30,8 @@ def secrets_file(tmp_path, monkeypatch) -> Path:
 
 
 @pytest.fixture
-def queued(monkeypatch):
-    calls = []
-    monkeypatch.setattr(sync_services, "generate_adapter_task", lambda adapter_id, message: calls.append(message))
+def with_key(monkeypatch):
     monkeypatch.setattr("yaffo.site_agents.llm_config.selected_key_missing", lambda *a, **k: False)
-    return calls
 
 
 @pytest.fixture
@@ -74,13 +70,14 @@ def test_add_a_new_service_opens_an_empty_builder(client, app):
     assert "Draft" in html and 'id="service-publish"' not in html
 
 
-def test_the_chat_starts_the_builder_once_at_a_time(client, app, queued):
+def test_the_chat_starts_the_builder_once_at_a_time(client, app, with_key, queued):
     row = new_service(client)
 
     first = client.post(f"/utilities/automations/services/{row.slug}/chat", json={"message": "Import from my Immich"})
     second = client.post(f"/utilities/automations/services/{row.slug}/chat", json={"message": "again"})
 
-    assert first.status_code == 202 and second.status_code == 409 and queued == ["Import from my Immich"]
+    assert first.status_code == 202 and second.status_code == 409 and queued.calls == [
+        ("generate_adapter_task", row.id, "Import from my Immich")]
     status = client.get(f"/utilities/automations/services/{row.slug}/status").get_json()
     assert status["status"] == AUTOMATION_STATUS_IN_PROGRESS
     assert [(m["type"], m["content"]) for m in status["messages"]] == [(CONVERSATION_TYPE_USER, "Import from my Immich")]
@@ -187,7 +184,7 @@ def test_publishing_without_a_passing_draft_is_refused(client, app):
         "service_error=publish_refused")
 
 
-def test_a_service_that_fails_the_current_check_offers_regenerate(client, app, queued):
+def test_a_service_that_fails_the_current_check_offers_regenerate(client, app, with_key, queued):
     row = new_service(client)
     services.save_draft(db.session, row.id, custom_immich())
     services.publish(db.session, row.id)
@@ -198,7 +195,9 @@ def test_a_service_that_fails_the_current_check_offers_regenerate(client, app, q
     assert "Needs updating" in html and "Regenerate" in html
 
     client.post(f"/utilities/automations/services/{row.slug}/regenerate")
-    assert queued and queued[0].startswith("Regenerate this service")
+    [(name, adapter_id, message)] = queued.calls
+    assert (name, adapter_id) == ("generate_adapter_task", row.id)
+    assert message.startswith("Regenerate this service")
 
 
 def test_a_service_in_use_cant_be_deleted(client, app, tmp_path):
@@ -233,7 +232,7 @@ def test_a_deleted_services_chat_goes_with_it(client, app):
     assert services.messages(db.session, fresh.id) == []
 
 
-def test_answering_a_docs_request_continues_the_builder(client, app, queued):
+def test_answering_a_docs_request_continues_the_builder(client, app, with_key, queued):
     row = new_service(client)
     services.ask_for_docs(db.session, row.id, {"immich.app": ["https://immich.app/docs"],
                                                 "example.org": ["https://example.org/x"]})
@@ -245,7 +244,8 @@ def test_answering_a_docs_request_continues_the_builder(client, app, queued):
                          json={"decision": "allow", "domains": ["immich.app"]})
 
     assert answer.get_json() == {"started": True}
-    assert queued == ["I allowed reading pages from immich.app. I didn't allow example.org. Continue."]
+    assert queued.calls == [("generate_adapter_task", row.id, "I allowed reading pages from immich.app. "
+                             "I didn't allow example.org. Continue.")]
     db.session.refresh(row)
     assert row.doc_domains == ["immich.app"]
     again = client.post(f"/utilities/automations/services/{row.slug}/permissions/{message['id']}",
@@ -253,7 +253,7 @@ def test_answering_a_docs_request_continues_the_builder(client, app, queued):
     assert again.status_code == 409
 
 
-def test_live_reads_can_be_allowed_and_revoked(client, app, queued, immich):
+def test_live_reads_can_be_allowed_and_revoked(client, app, with_key, queued, immich):
     row = new_service(client)
     services.save_draft(db.session, row.id, custom_immich())
     client.post(f"/utilities/automations/services/{row.slug}/test-account",

@@ -3,38 +3,36 @@ import json
 import tempfile
 from collections import defaultdict
 import imagehash
+from sqlalchemy.orm import Session
 
 from yaffo.common import MEDIA_TYPE_VIDEO, media_type_for_path
 from yaffo.db.models import Job, JobResult, MediaItem, JOB_STATUS_CANCELLED, JOB_STATUS_RUNNING, JOB_STATUS_PENDING, \
     EVENT_DUPLICATES_FOUND
 from yaffo.logging_config import get_logger
-from yaffo.background_tasks.config import task_queue
 from yaffo.background_tasks.events import emit_event
-from yaffo.background_tasks.utils import SessionFactory, get_job_status, record_job_stopped
+from yaffo.background_tasks.task_reads import get_job_status, record_job_stopped
 from yaffo.db.repositories.job_repository import earliest_started_at, finished_status, refresh_estimated_completion
 from yaffo.clock import utcnow
 from yaffo.media.image import image_from_path
 from yaffo.indexing.index_video import extract_poster
+from yaffo.task_queue import task_queue
+from yaffo.task_refs import FIND_DUPLICATES
+from yaffo.taskq import TaskContext
 
 logger = get_logger(__name__, 'background_tasks')
 
 
-def _get_indexed_video_posters(file_paths: list[str]) -> dict[str, str]:
+def _get_indexed_video_posters(session: Session, file_paths: list[str]) -> dict[str, str]:
     requested_paths = set(file_paths)
-    session = SessionFactory()
-    try:
-        rows = session.query(MediaItem.full_file_path, MediaItem.poster_path).filter(
-            MediaItem.media_type == MEDIA_TYPE_VIDEO,
-            MediaItem.poster_path.isnot(None),
-        ).all()
-        return {
-            file_path: poster_path
-            for file_path, poster_path in rows
-            if file_path in requested_paths
-        }
-    finally:
-        session.close()
-        SessionFactory.remove()
+    rows = session.query(MediaItem.full_file_path, MediaItem.poster_path).filter(
+        MediaItem.media_type == MEDIA_TYPE_VIDEO,
+        MediaItem.poster_path.isnot(None),
+    ).all()
+    return {
+        file_path: poster_path
+        for file_path, poster_path in rows
+        if file_path in requested_paths
+    }
 
 
 def _media_hash(file_path: str, indexed_video_posters: dict[str, str], temp_dir: Path) -> str:
@@ -73,8 +71,8 @@ def _resolve_group_media_item_ids(session, duplicate_groups: list[dict]) -> list
     return resolved
 
 
-@task_queue.task(context=True)
-def find_duplicates_task(job_id: str, file_paths: list[str], task=None):
+@task_queue.implements(FIND_DUPLICATES)
+def find_duplicates_task(job_id: str, file_paths: list[str], *, task: TaskContext) -> None:
     """Background task to find duplicate photos and videos using perceptual hashing."""
     logger.debug(f"Starting find_duplicates_task for job {job_id} with {len(file_paths)} files")
 
@@ -84,30 +82,28 @@ def find_duplicates_task(job_id: str, file_paths: list[str], task=None):
     error_count = 0
     cancel_count = 0
 
-    job_status = get_job_status(job_id)
+    job_status = get_job_status(task.session_factory, job_id)
     if job_status == JOB_STATUS_CANCELLED:
-        record_job_stopped(job_id)
+        record_job_stopped(task.session_factory, job_id)
         return
 
-    session = SessionFactory()
-    try:
-        if job_status == JOB_STATUS_PENDING:
-            session.query(Job).filter_by(id=job_id).update({
-                'status': JOB_STATUS_RUNNING, 'started_at': earliest_started_at(utcnow())})
-            session.commit()
-    except Exception as e:
-        logger.error(f"Error updating job status: {e}")
-        session.rollback()
-    finally:
-        session.close()
-        SessionFactory.remove()
+    with task.session_factory() as session:
+        try:
+            if job_status == JOB_STATUS_PENDING:
+                session.query(Job).filter_by(id=job_id).update({
+                    'status': JOB_STATUS_RUNNING, 'started_at': earliest_started_at(utcnow())})
+                session.commit()
+        except Exception as e:
+            logger.error(f"Error updating job status: {e}")
+            session.rollback()
 
-    indexed_video_posters = _get_indexed_video_posters(file_paths)
+    with task.session_factory() as session:
+        indexed_video_posters = _get_indexed_video_posters(session, file_paths)
     with tempfile.TemporaryDirectory(prefix="yaffo_duplicate_frames_") as temp_dir_name:
         temp_dir = Path(temp_dir_name)
         for index, file_path in enumerate(file_paths):
             if index > 0 and index % check_cancel_frequency == 0:
-                job_status = get_job_status(job_id)
+                job_status = get_job_status(task.session_factory, job_id)
                 if job_status == JOB_STATUS_CANCELLED:
                     logger.info(f"Job {job_id} cancelled at file {index}/{len(file_paths)}")
                     cancel_count = len(file_paths) - index
@@ -122,20 +118,17 @@ def find_duplicates_task(job_id: str, file_paths: list[str], task=None):
                 error_count += 1
 
             if (index + 1) % 50 == 0:
-                session = SessionFactory()
-                try:
-                    session.query(Job).filter_by(id=job_id).update({
-                        'completed_count': processed_count,
-                        'error_count': error_count,
-                    })
-                    refresh_estimated_completion(session, job_id)
-                    session.commit()
-                except Exception as e:
-                    logger.error(f"Error updating job progress: {e}")
-                    session.rollback()
-                finally:
-                    session.close()
-                    SessionFactory.remove()
+                with task.session_factory() as session:
+                    try:
+                        session.query(Job).filter_by(id=job_id).update({
+                            'completed_count': processed_count,
+                            'error_count': error_count,
+                        })
+                        refresh_estimated_completion(session, job_id)
+                        session.commit()
+                    except Exception as e:
+                        logger.error(f"Error updating job progress: {e}")
+                        session.rollback()
 
     duplicate_groups = []
     group_id = 0
@@ -147,39 +140,36 @@ def find_duplicates_task(job_id: str, file_paths: list[str], task=None):
             })
             group_id += 1
 
-    session = SessionFactory()
     event_groups: list[list[int]] = []
-    try:
-        if duplicate_groups:
-            job_result = JobResult(
-                job_id=job_id,
-                task_id=task.id,
-                result_data=json.dumps(duplicate_groups)
+    with task.session_factory() as session:
+        try:
+            if duplicate_groups:
+                job_result = JobResult(
+                    job_id=job_id,
+                    task_id=task.id,
+                    result_data=json.dumps(duplicate_groups)
+                )
+                session.add(job_result)
+
+            session.query(Job).filter_by(id=job_id).update({
+                'completed_count': processed_count,
+                'error_count': error_count,
+                'cancelled_count': cancel_count,
+                'status': finished_status(),
+                'completed_at': utcnow(),
+            })
+            refresh_estimated_completion(session, job_id)
+            session.commit()
+            if duplicate_groups:
+                event_groups = _resolve_group_media_item_ids(session, duplicate_groups)
+            logger.debug(
+                f"Completed job {job_id}: processed={processed_count}, errors={error_count}, "
+                f"cancelled={cancel_count}, duplicate_groups={len(duplicate_groups)}"
             )
-            session.add(job_result)
 
-        session.query(Job).filter_by(id=job_id).update({
-            'completed_count': processed_count,
-            'error_count': error_count,
-            'cancelled_count': cancel_count,
-            'status': finished_status(),
-            'completed_at': utcnow(),
-        })
-        refresh_estimated_completion(session, job_id)
-        session.commit()
-        if duplicate_groups:
-            event_groups = _resolve_group_media_item_ids(session, duplicate_groups)
-        logger.debug(
-            f"Completed job {job_id}: processed={processed_count}, errors={error_count}, "
-            f"cancelled={cancel_count}, duplicate_groups={len(duplicate_groups)}"
-        )
-
-    except Exception as e:
-        logger.error(f"Error in find_duplicates_task for job {job_id}: {e}", exc_info=True)
-        session.rollback()
-    finally:
-        session.close()
-        SessionFactory.remove()
+        except Exception as e:
+            logger.error(f"Error in find_duplicates_task for job {job_id}: {e}", exc_info=True)
+            session.rollback()
 
     # Fire the domain event so subscribed automations (e.g. move-duplicates) can act
     # on the groups. media_item_ids is the flattened set; groups keeps the per-set

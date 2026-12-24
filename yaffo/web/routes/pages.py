@@ -14,7 +14,6 @@ from flask import (
 )
 from flask_babel import gettext
 
-from yaffo.background_tasks.tasks import generate_page_task
 from yaffo.db import db
 from yaffo.db.models import (
     PAGE_VERSION_STATUS_CANCELLED,
@@ -30,6 +29,8 @@ from yaffo.site_agents import llm_config
 from yaffo.site_agents.serializers import version_status_payload
 from yaffo.site_agents.widget_api import widget_api_source
 from yaffo.site_agents.widget_theme import WIDGET_THEME_CSS
+from yaffo.task_queue import task_queue
+from yaffo.task_refs import GENERATE_PAGE
 from yaffo.web.helpers.context import context
 from yaffo.app_settings import get_show_pages_bar, set_show_pages_bar
 
@@ -287,7 +288,7 @@ def init_pages_routes(app: Flask):
         else:
             version = page_repo.fork_version(db.session, page_id, widgets=widgets)
         page_repo.add_version_message(db.session, version.id, "user", message)
-        generate_page_task(version.id, message, widget_errors)
+        task_queue.enqueue(GENERATE_PAGE, version.id, message, widget_errors)
         return jsonify(asdict(PageChatStarted(version_id=version.id))), 202
 
     def _version_on_page(page_id: int, version_id: int):

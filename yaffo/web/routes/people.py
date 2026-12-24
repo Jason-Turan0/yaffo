@@ -17,9 +17,9 @@ from yaffo.db.repositories.person_repository import (
     update_person_embedding,
 )
 from yaffo.db.repositories.media_repository import get_distinct_months, get_distinct_years
+from yaffo.faces.assignment import assign_faces_to_person_now
 from yaffo.faces.similarity import ui_threshold_to_similarity, similarity_to_ui_fraction
 from yaffo.background_tasks.events import emit_event
-from yaffo.background_tasks.tasks.assign_faces_to_person import assign_faces_to_person_now
 from yaffo.web.helpers.context import context
 
 DEFAULT_THRESHOLD = 0.95  # configurable similarity threshold

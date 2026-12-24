@@ -17,16 +17,14 @@ from sqlalchemy.orm import Session, selectinload
 
 from yaffo.background_tasks.automation_config import AUTOMATION_CONFIG, config_value
 from yaffo.background_tasks.automation_runs import RunOutcome, record_run
-from yaffo.background_tasks.config import task_queue
-from yaffo.background_tasks.events import EventContext
 from yaffo.background_tasks.progress_reporter import ProgressReporter
-from yaffo.background_tasks.registry import register_handler
-from yaffo.background_tasks.utils import SessionFactory
-from yaffo.db.repositories.job_repository import run_job_id
 from yaffo.background_tasks.watcher_suppression import record_self_write
 from yaffo.db.models import Automation, Face, MediaItem, MediaLabel, AUTOMATION_HANDLER_EXPORT_PHOTO_TAG
 from yaffo.logging_config import get_logger
 from yaffo.media.write_metadata import write_photo_metadata
+from yaffo.task_queue import task_queue
+from yaffo.task_refs import EXPORT_PHOTO_TAG
+from yaffo.taskq import TaskContext
 from yaffo import job_codes as codes
 
 logger = get_logger(__name__, 'background_tasks')
@@ -148,13 +146,12 @@ def _export_tags(
     return written
 
 
-@task_queue.task(context=True)
-def export_photo_tag_task(automation_id: int, media_item_ids: list[int], task=None):
+@task_queue.implements(EXPORT_PHOTO_TAG)
+def export_photo_tag_task(automation_id: int, media_item_ids: list[int], *, task: TaskContext):
     """Write people/location tags to the given photos' files. Enqueued by the
     export_photo_tag handler on a photo_modified event; which tags to write is read
     live from the automation's config. The run is recorded as a Job."""
-    session = SessionFactory()
-    try:
+    with task.session_factory() as session:
         automation = session.get(Automation, automation_id)
         if automation is None:
             return
@@ -179,15 +176,4 @@ def export_photo_tag_task(automation_id: int, media_item_ids: list[int], task=No
                  "custom_tags": export_custom_tags, "favorite": export_favorite},
             )
 
-        record_run(session, automation, work, media_item_ids=media_item_ids, job_id=run_job_id(task))
-    finally:
-        session.close()
-        SessionFactory.remove()
-
-
-@register_handler(AUTOMATION_HANDLER_EXPORT_PHOTO_TAG)
-def enqueue_export_photo_tag(automation: Automation, context: EventContext | None = None) -> None:
-    """Handler for the built-in export-photo-tag automation: enqueue the write for
-    the photos selected by the event or schedule."""
-    media_item_ids = context.media_item_ids if context else []
-    export_photo_tag_task(automation.id, media_item_ids)
+        record_run(session, automation, work, media_item_ids=media_item_ids, job_id=task.id)

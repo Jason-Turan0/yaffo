@@ -58,7 +58,7 @@ def _script_problem(error: str | None) -> str:
 
 def _open_run_job(session: Session, automation: Automation, job_id: str | None) -> Job | None:
     """Open (or, on a queue retry, adopt) the RUNNING Job tagged with the automation
-    id -- the run row. `job_id` is the task's queue id (job_repository.run_job_id).
+    id -- the run row. `job_id` is the task's queue id (`task.id`).
     None when that Job already ended, so the run must not happen again."""
     return open_run_job(session, job_id or str(uuid.uuid4()),
                         name=automation.slug, automation_id=automation.id, message=automation.name)
@@ -126,7 +126,7 @@ def record_run(session: Session, automation: Automation, work: Callable[[Progres
     `work` runs again on the same Job after each of LOCK_RETRY_DELAYS_S, so `work` must be safe to repeat: whatever
     an earlier attempt committed is skipped or rewritten unchanged, and anything it reports (ids to emit events
     for) must be collected across attempts. Like run_and_record these Jobs
-    never go through complete_job_task, so they emit no events (and can't feed a
+    never go through finalize_job, so they emit no events (and can't feed a
     trigger loop). `job_id` is the task's queue id, so a retried task records on
     the same Job; returns None (without running `work`) when that Job already ended."""
     job = _open_run_job(session, automation, job_id)
@@ -165,7 +165,7 @@ def run_and_record(session: Session, automation: Automation, context: EventConte
     script's own content, shown as-is) and, on failure, the English error plus a
     problem code for the UI. The sandbox returns failures as data, so a bad script
     becomes a FAILED Job, not an exception. These Jobs are never handed to
-    complete_job_task, so they emit no events (and can't feed a trigger loop).
+    finalize_job, so they emit no events (and can't feed a trigger loop).
     `job_id` works as in record_run."""
     job = _open_run_job(session, automation, job_id)
     if job is None:

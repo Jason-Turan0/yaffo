@@ -110,7 +110,7 @@ supplies the status, progress, and errors shown in the UI's run history.
   enqueue error also appears as a FAILED run instead of only a log entry.
 
 Both `record_run` and `run_and_record` share `_open_run_job` and, like the custom
-path, **never hand their Jobs to `complete_job_task`** — so an automation run emits
+path, **never hand their Jobs to `finalize_job`** — so an automation run emits
 no job-completion event (and can't feed a trigger loop). Domain events an automation
 *chooses* to emit (e.g. `assign_location_name` emitting `media_modified` so
 `export_photo_tag` writes the file) are explicit `emit_event` calls inside the work,
@@ -125,9 +125,9 @@ there).
 
 ## Schedule path (poll)
 
-`tasks/dispatcher.py::dispatch_scheduled_tasks` is the **single** registered
-periodic task — `@task_queue.periodic_task(crontab(minute='*'))`. The task-queue
-host enqueues it once per minute (`taskq/host.py` `_tick_periodic`, with a
+`tasks/dispatcher.py::dispatch_scheduled_tasks` is the **single**
+automation scheduler, run every minute from `PERIODIC_TASKS` in `periodic.py`. The
+task-queue host enqueues it once per minute (`taskq/host.py` `_tick_periodic`, with a
 single-fire-per-minute guard). Each tick it loads enabled schedule triggers on
 enabled automations and, per trigger:
 
@@ -164,7 +164,7 @@ expression exactly once per minute and so could match the wall clock statelessly
 The push twin of the schedule dispatcher.
 
 1. **Emit.** `events.emit_event(event_type, payload)` enqueues one
-   `dispatch_event_task`. Emission is wired into `tasks/complete_job.py`: after a
+   `dispatch_event_task`. Emission is wired into `job_completion.py`: after a
    job is committed `COMPLETED`, `emit_job_completed_event` maps `job.name →
    event_type` (`JOB_EVENT_MAP`) and emits with the resolved `media_item_ids`.
    **Granularity is per-job-completion** (one emission point, ~1 event per job) —
@@ -219,7 +219,7 @@ retries were exhausted, so subscribers see committed rows. Fires for both the
 labels nothing emits nothing.
 
 **`duplicates_found` is emitted directly from `find_duplicates_task`** (not via
-`JOB_EVENT_MAP`/`complete_job_task`, which a find_duplicates job never reaches): the
+`JOB_EVENT_MAP`/`finalize_job`, which a find_duplicates job never reaches): the
 task already holds the duplicate groups as file paths, so it resolves them to photo
 ids (`_resolve_group_photo_ids` — paths stay out of the sandbox) and emits both the
 flattened `media_item_ids` and the per-set `groups` with the keeper first. Fires for both
@@ -238,7 +238,7 @@ Both dispatchers funnel through `invoke_automation(automation, context) -> bool`
 
 - **sync**: `automation.sync` is set → enqueue `sync_run_task` under a lock named
   for the automation, so one sync never runs twice at once
-  (`tasks/sync_run.py`, engine in `yaffo/sync/`).
+  (`enqueue_sync_run`; the task is `tasks/sync_run.py`, engine in `yaffo/sync/`).
 
 - **system** — `automation.handler` is in `HANDLERS` → call the registered handler
   (which enqueues the concrete task, e.g. `file_sync_task`).
@@ -248,11 +248,10 @@ Both dispatchers funnel through `invoke_automation(automation, context) -> bool`
   won't stamp `last_run_at`).
 
 ### The handler registry (`background_tasks/registry.py`)
-`HANDLERS: dict[str, (Automation, EventContext|None) -> None]`, populated by
-`@register_handler(key)` at task-definition time. The registry imports **no task
-code**; handlers self-register when their task module loads, and dispatchers read
-`HANDLERS` at call time. This is what keeps the task ↔ dispatcher mapping free of
-import-order cycles. Both dispatchers pass an `EventContext`; a schedule has
+`HANDLERS: dict[str, (Automation, EventContext|None) -> None]` maps each handler key to a
+function that queues the automation's task through its declaration in
+`yaffo/task_refs.py`. It imports **no task code**, so **Run now** works in the web
+process, which never loads any. Both dispatchers pass an `EventContext`; a schedule has
 `event_type=None` with resolved `media_item_ids` and `scope_paths`.
 
 ## The sandbox (`yaffo/background_tasks/automation_sandbox/`)
@@ -472,8 +471,8 @@ the **Test** panel (above) and the published `code`.
 ### `file_sync`
 
 `tasks/file_sync.py` — a system automation (`handler='file_sync'`, seeded
-disabled, hourly). Its handler `enqueue_file_sync` enqueues `file_sync_task`
-(wrapped in `@task_queue.lock_task('file-sync')` so slow scans can't overlap), which
+disabled, hourly). Its handler enqueues `file_sync_task` (declared with
+`lock_name="file-sync"` so slow scans can't overlap), which
 runs `indexing/file_sync.run_file_sync`: the same disk↔index reconcile as the manual
 index-photos button (`scan_media_dirs` + `perform_sync` are shared with the
 route), so its import/index Jobs show up in the UI exactly like a hand-triggered
@@ -507,7 +506,7 @@ the old manual "Auto-Assign People" utility page — that page, its route, and i
 
 `tasks/duplicate_scan.py` — a system automation (`handler='duplicate_scan'`, seeded
 disabled with a **daily** `0 3 * * *` schedule trigger). Its handler
-`enqueue_duplicate_scan` enqueues `duplicate_scan_task`, which opens a
+enqueues `duplicate_scan_task`, which opens a
 `find_duplicates` Job over the trigger's selected indexed photos,
 tags it with `automation_id`, and hands it to the existing `find_duplicates_task`
 — the exact perceptual-hash scan the manual **Remove Duplicates** tool runs, so its
@@ -628,11 +627,10 @@ to the `auto_assign_faces` system built-in above. The seeder still deletes the o
   run table and gets the existing progress/UI for free.
 - **Failures are data.** The sandbox never raises on bad scripts; the executor and
   dispatchers log and move on.
-- **Cycle-break idiom.** Modules that must dispatch tasks but are imported *by*
-  tasks (`events.emit_event`, `automation_dispatch.invoke_automation`,
-  `index_jobs.enqueue_index_jobs`) import the task **in-function**, matching the
-  pre-existing `schedule_job_completion`. The `IndexJobs` DTO was split into
-  `indexing/index_jobs_dto.py` for the same reason.
+- **Dispatch by declaration.** Modules that queue tasks but are imported *by* tasks
+  (`events.emit_event`, `automation_dispatch.invoke_automation`,
+  `index_jobs.enqueue_index_jobs`) use the `TaskRef`s in `yaffo/task_refs.py`, so there
+  is no import cycle to break.
 
 ## Loop guard
 
@@ -669,7 +667,7 @@ below the script.
 2. **Filesystem-mediated loops via the watcher** — an automation (or a system task
    like `export_photo_tag`) **writes a watched file**; `watcher.py` (a *separate
    process* running watchdog) detects the OS event, debounces, and
-   `enqueue_index_jobs`; the index job completes and `complete_job_task` emits
+   `enqueue_index_jobs`; the index job completes and `finalize_job` emits
    **`media_indexed`** — which re-triggers automations. The causal chain **cannot
    cross this boundary**: the write leaves the process entirely, comes back as an OS
    event with no metadata, and the re-emit happens in a fresh worker with an empty
@@ -767,7 +765,7 @@ are complementary if we want both.
 
 1. **`background_tasks/events.py`** — `EventContext.origin_automation_ids:
    list[int] = []`; the `_event_chain` contextvar + `event_chain_scope`; `emit_event`
-   stamps the payload from the contextvar. External callers (routes, `complete_job`
+   stamps the payload from the contextvar. External callers (routes, `finalize_job`
    job-completion) are unchanged → empty c
 2. hain → genuine origins.
 2. **`tasks/dispatch_event.py`** (the guard) — read `origin_automation_ids` from the
@@ -829,7 +827,7 @@ Watcher suppression (unit, no real observer):
   `Job` whose completion emits (the watcher's index job is the one concrete instance,
   handled by Mechanism 2). No other automation enqueues an emitting job today (only
   `file_sync`, schedule-triggered). A fully general fix — chain stored *on the Job* and
-  re-established by `complete_job_task` — is noted, not built; Mechanism 2 covers the
+  re-established by `finalize_job` — is noted, not built; Mechanism 2 covers the
   case that actually loops.
 - **`find_duplicates`** emits `duplicates_found` outside the handler-context path, so
   with an empty chain. Harmless while `duplicate_scan` is schedule-triggered.
@@ -917,7 +915,7 @@ accepts optional per-item positions for restoring removed membership.
 | Event emit + job→event map + loop-guard chain (`event_chain_scope`) | `yaffo/background_tasks/events.py` |
 | Event dispatcher (+ loop-guard skip) | `yaffo/background_tasks/tasks/dispatch_event.py` |
 | Loop guard — watcher self-write suppression | `yaffo/background_tasks/watcher_suppression.py`, `Store.{add,consume,sweep}_suppression*` in `yaffo/taskq/store.py`, filter in `yaffo/background_tasks/watcher.py` |
-| Emission hook | `yaffo/background_tasks/tasks/complete_job.py` |
+| Emission hook | `yaffo/background_tasks/job_completion.py` |
 | Tier routing | `yaffo/background_tasks/automation_dispatch.py` |
 | Handler registry | `yaffo/background_tasks/registry.py` |
 | Sandbox runner + executor | `yaffo/background_tasks/automation_sandbox/{starlark_runner,executor}.py` |

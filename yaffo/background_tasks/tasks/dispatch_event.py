@@ -1,17 +1,18 @@
 from yaffo.background_tasks.automation_dispatch import invoke_automation
 from yaffo.background_tasks.automation_runs import record_dispatch_failure
-from yaffo.background_tasks.config import task_queue
 from yaffo.background_tasks.events import EventContext
 from yaffo.background_tasks.event_filters import defer, settle_seconds, trigger_matches
-from yaffo.background_tasks.utils import SessionFactory
 from yaffo.db.models import Automation, AutomationTrigger, TRIGGER_TYPE_EVENT
 from yaffo.logging_config import get_logger
+from yaffo.task_queue import task_queue
+from yaffo.task_refs import DISPATCH_EVENT
+from yaffo.taskq import TaskContext
 
 logger = get_logger(__name__, 'background_tasks')
 
 
-@task_queue.task()
-def dispatch_event_task(event_type: str, payload: dict):
+@task_queue.implements(DISPATCH_EVENT)
+def dispatch_event_task(event_type: str, payload: dict, *, task: TaskContext) -> None:
     """Fan a domain event out to every enabled automation subscribed to it.
 
     The push counterpart of the schedule dispatcher: instead of polling
@@ -29,8 +30,7 @@ def dispatch_event_task(event_type: str, payload: dict):
         sync_automation_ids=payload.get('sync_automation_ids', []),
         device_id=payload.get('device_id'),
     )
-    session = SessionFactory()
-    try:
+    with task.session_factory() as session:
         triggers = (
             session.query(AutomationTrigger)
             .join(Automation)
@@ -82,6 +82,3 @@ def dispatch_event_task(event_type: str, payload: dict):
                 except Exception:
                     session.rollback()
                     logger.exception(f"Could not record event dispatch failure for trigger {trigger_id}")
-    finally:
-        session.close()
-        SessionFactory.remove()

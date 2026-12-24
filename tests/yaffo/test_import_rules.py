@@ -86,8 +86,6 @@ CATEGORIES: dict[str, tuple[str, ...]] = {
         "yaffo.background_tasks.schedule",
         "yaffo.background_tasks.schedule_scope",
         "yaffo.background_tasks.watcher_suppression",
-        # Re-exports the queue object from yaffo.task_queue.
-        "yaffo.background_tasks.config",
         # Planned.
         "yaffo.automation",
     ),
@@ -143,24 +141,6 @@ FIX_BY_IMPORTED = {
 
 # (importer, imported), grouped by what removes them.
 KNOWN_EXCEPTIONS: dict[str, set[tuple[str, str]]] = {
-    "Stage D: queue work through yaffo.task_refs, and move code that routes run directly": {
-        ("yaffo.background_tasks.automation_dispatch", "yaffo.background_tasks.tasks.run_automation"),
-        ("yaffo.background_tasks.automation_dispatch", "yaffo.background_tasks.tasks.sync_run"),
-        ("yaffo.background_tasks.events", "yaffo.background_tasks.tasks.dispatch_event"),
-        ("yaffo.web.routes.api", "yaffo.background_tasks.tasks.assign_faces_to_person"),
-        ("yaffo.web.routes.assistant", "yaffo.background_tasks.tasks.assistant_run"),
-        ("yaffo.web.routes.pages", "yaffo.background_tasks.tasks"),
-        ("yaffo.web.routes.people", "yaffo.background_tasks.tasks.assign_faces_to_person"),
-        ("yaffo.web.routes.settings", "yaffo.background_tasks.tasks.classify_labels_automation"),
-        ("yaffo.web.routes.themes_page", "yaffo.background_tasks.tasks.generate_theme"),
-        ("yaffo.web.routes.utilities.automations", "yaffo.background_tasks.tasks.generate_automation"),
-        ("yaffo.web.routes.utilities.remove_duplicates", "yaffo.background_tasks.tasks"),
-        ("yaffo.web.routes.utilities.sync_services", "yaffo.background_tasks.tasks.generate_adapter"),
-        ("yaffo.indexing.index_jobs", "yaffo.background_tasks.tasks.complete_job"),
-        ("yaffo.indexing.index_jobs", "yaffo.background_tasks.tasks.import_photo"),
-        ("yaffo.indexing.index_jobs", "yaffo.background_tasks.tasks.index_stage"),
-        ("yaffo.indexing.thumbnail_repair", "yaffo.background_tasks.tasks.regenerate_thumbnails"),
-    },
     "Stage E: the parts of startup code that shared code needs move into shared code": {
         ("yaffo.site_agents.assistant.tool_providers.diagnostics.diagnostics", "yaffo.scripts.db.migrate"),
         ("yaffo.faces.face_analysis", "yaffo.download_assets"),

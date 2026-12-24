@@ -3,11 +3,13 @@ logic in _assign_faces and the handler's enqueue/no-op behaviour. The face-simil
 math and repositories are stubbed so the test stays fast and DB-free; what's under
 test is the threshold + ambiguity policy and the handler wiring.
 """
+from contextlib import nullcontext
 from types import SimpleNamespace
 
 import pytest
 
 from yaffo.background_tasks.tasks import auto_assign_faces_automation as mod
+from yaffo.taskq import TaskContext
 
 pytestmark = pytest.mark.unit
 
@@ -108,14 +110,9 @@ def test_task_scales_ui_threshold_to_cosine_against_the_band(monkeypatch, progre
     raw UI number to _assign_faces."""
     captured = {}
 
-    class FakeFactory:
-        def __call__(self):
-            return SimpleNamespace(get=lambda model, _id: SimpleNamespace(id=_id), close=lambda: None)
+    def session_factory():
+        return nullcontext(SimpleNamespace(get=lambda model, _id: SimpleNamespace(id=_id)))
 
-        def remove(self):
-            pass
-
-    monkeypatch.setattr(mod, "SessionFactory", FakeFactory())
     monkeypatch.setattr(
         mod,
         "config_value",
@@ -131,35 +128,11 @@ def test_task_scales_ui_threshold_to_cosine_against_the_band(monkeypatch, progre
 
     monkeypatch.setattr(mod, "_assign_faces", _capture)
 
-    # .fn is the undecorated function -- run it inline instead of enqueueing.
-    mod.auto_assign_faces_automation_task.fn(automation_id=1, media_item_ids=[1])
+    mod.auto_assign_faces_automation_task(
+        automation_id=1, media_item_ids=[1], task=TaskContext("run", session_factory))
 
     # 50 is the midpoint of the face model's fixed band: (0.10 + 0.80) / 2
     assert captured["threshold"] == pytest.approx(0.45)
     # record_run hands work the ProgressReporter, which is threaded through to _assign_faces.
     assert captured["reporter"] is progress_reporter
     assert captured["assign_multiple_matches"] is True
-
-
-def test_handler_enqueues_for_event_photos(monkeypatch):
-    calls: list[tuple[int, list[int]]] = []
-    monkeypatch.setattr(
-        mod, "auto_assign_faces_automation_task",
-        lambda automation_id, media_item_ids: calls.append((automation_id, media_item_ids)),
-    )
-    automation = SimpleNamespace(id=3)
-    context = SimpleNamespace(media_item_ids=[11, 12])
-    mod.enqueue_auto_assign_faces(automation, context)
-    assert calls == [(3, [11, 12])]
-
-
-def test_handler_enqueues_even_without_indexed_photos(monkeypatch):
-    calls: list = []
-    monkeypatch.setattr(
-        mod, "auto_assign_faces_automation_task",
-        lambda automation_id, media_item_ids: calls.append((automation_id, media_item_ids)),
-    )
-    automation = SimpleNamespace(id=3)
-    mod.enqueue_auto_assign_faces(automation, None)
-    mod.enqueue_auto_assign_faces(automation, SimpleNamespace(media_item_ids=[]))
-    assert calls == [(3, []), (3, [])]

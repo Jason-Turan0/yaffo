@@ -3,16 +3,18 @@ from pathlib import Path
 from yaffo.common import media_type_for_path
 from yaffo.db.models import Job, MediaItem, JOB_STATUS_CANCELLED, JOB_STATUS_RUNNING, JOB_STATUS_PENDING
 from yaffo.logging_config import get_logger
-from yaffo.background_tasks.config import task_queue
-from yaffo.background_tasks.utils import SessionFactory, get_job_status
+from yaffo.background_tasks.task_reads import get_job_status
 from yaffo.db.repositories.job_repository import earliest_started_at, refresh_estimated_completion
 from yaffo.clock import utcnow
+from yaffo.task_queue import task_queue
+from yaffo.task_refs import IMPORT_PHOTO
+from yaffo.taskq import TaskContext
 
 logger = get_logger(__name__, 'background_tasks')
 
 
-@task_queue.task()
-def import_photo_task(job_id: str, file_path_batch: list[str]):
+@task_queue.implements(IMPORT_PHOTO)
+def import_photo_task(job_id: str, file_path_batch: list[str], *, task: TaskContext) -> None:
     """
     Background task to import photos - create photos in database.
     Supports graceful cancellation and crash recovery.
@@ -23,13 +25,13 @@ def import_photo_task(job_id: str, file_path_batch: list[str]):
     cancel_count = 0
     check_cancel_frequency = 5
     batch_started_at = utcnow()
-    job_status = get_job_status(job_id)
+    job_status = get_job_status(task.session_factory, job_id)
     if job_status == JOB_STATUS_CANCELLED:
         return
 
     for index, file_path in enumerate(file_path_batch):
         if index % check_cancel_frequency == 0:
-            job_status = get_job_status(job_id)
+            job_status = get_job_status(task.session_factory, job_id)
             if job_status == JOB_STATUS_CANCELLED:
                 cancel_count = len(file_path_batch) - index
                 logger.info(f"Job {job_id} cancelled at photo {index}/{len(file_path_batch)}")
@@ -43,43 +45,40 @@ def import_photo_task(job_id: str, file_path_batch: list[str]):
             continue
         verified_paths.append(path)
 
-    session = SessionFactory()
-    try:
-        job = session.query(Job).filter_by(id=job_id).first()
-        if not job:
-            logger.error(f"Job {job_id} not found")
-            return
+    with task.session_factory() as session:
+        try:
+            job = session.query(Job).filter_by(id=job_id).first()
+            if not job:
+                logger.error(f"Job {job_id} not found")
+                return
 
-        for path in verified_paths:
-            media_item = MediaItem(
-                full_file_path=str(path),
-                media_type=media_type_for_path(path),
-            )
-            session.add(media_item)
-            session.flush()
-        processed_count = len(verified_paths)
-        update_job_params = {
-            'completed_count': Job.completed_count + processed_count,
-            'cancelled_count': Job.cancelled_count + cancel_count,
-            'error_count': Job.error_count + error_count,
-            'started_at': earliest_started_at(batch_started_at),
-        }
-        if job_status == JOB_STATUS_PENDING:
-            update_job_params['status'] = JOB_STATUS_RUNNING
+            for path in verified_paths:
+                media_item = MediaItem(
+                    full_file_path=str(path),
+                    media_type=media_type_for_path(path),
+                )
+                session.add(media_item)
+                session.flush()
+            processed_count = len(verified_paths)
+            update_job_params = {
+                'completed_count': Job.completed_count + processed_count,
+                'cancelled_count': Job.cancelled_count + cancel_count,
+                'error_count': Job.error_count + error_count,
+                'started_at': earliest_started_at(batch_started_at),
+            }
+            if job_status == JOB_STATUS_PENDING:
+                update_job_params['status'] = JOB_STATUS_RUNNING
 
-        session.query(Job).filter_by(id=job_id).update(update_job_params)
-        refresh_estimated_completion(session, job_id)
-        session.commit()
-        logger.debug(
-            f"Completed job {job_id} batch: processed={processed_count}, errors={error_count}, cancelled={cancel_count}")
+            session.query(Job).filter_by(id=job_id).update(update_job_params)
+            refresh_estimated_completion(session, job_id)
+            session.commit()
+            logger.debug(
+                f"Completed job {job_id} batch: processed={processed_count}, errors={error_count}, cancelled={cancel_count}")
 
-    except Exception as e:
-        logger.error(f"Error in import_photo_task for job {job_id}: {e}", exc_info=True)
-        session.rollback()
-        session.query(Job).filter_by(id=job_id).update({
-            'error_count': Job.error_count + len(file_path_batch)
-        })
-        session.commit()
-    finally:
-        session.close()
-        SessionFactory.remove()
+        except Exception as e:
+            logger.error(f"Error in import_photo_task for job {job_id}: {e}", exc_info=True)
+            session.rollback()
+            session.query(Job).filter_by(id=job_id).update({
+                'error_count': Job.error_count + len(file_path_batch)
+            })
+            session.commit()

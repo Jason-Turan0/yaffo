@@ -78,7 +78,7 @@ class DataQueryToolProvider(ToolProvider):
 
     def __init__(self, session: Session):
         # Injected so the provider works under either a request's db.session or a
-        # background worker's SessionFactory session (no global db.session).
+        # background task's own session (no global db.session).
         self.session = session
 
     def get_tools(self) -> list[RawToolDefinition]:

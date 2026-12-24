@@ -2,11 +2,12 @@
 stubbed, against a throwaway SQLite database."""
 import pytest
 from sqlalchemy import create_engine
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
 from yaffo.background_tasks.tasks import generate_automation as task
 from yaffo.db import db
 from yaffo.db.models import (
+    AUTOMATION_STATUS_ACCEPTED,
     AUTOMATION_STATUS_IN_PROGRESS,
     AUTOMATION_STATUS_READY,
     CONVERSATION_TYPE_ASSISTANT,
@@ -16,6 +17,7 @@ from yaffo.db.models import (
 )
 from yaffo.db.repositories import automation_repository as repo
 from yaffo.site_agents.agent import AgentEvent
+from yaffo.taskq import TaskContext
 
 pytestmark = pytest.mark.unit
 
@@ -69,3 +71,22 @@ def test_a_follow_up_sends_the_earlier_turns(session, automation, monkeypatch):
 
     assert seen["history"] == [("user", "tag beach photos"), ("assistant", "Done. Skipping videos.")]
     assert repo.get_by_slug(session, SLUG).status == AUTOMATION_STATUS_READY
+
+
+def test_the_task_sees_a_cancel_the_web_app_commits_mid_run(session, automation, monkeypatch):
+    polls = []
+
+    class _Agent:
+        def run_events(self, user_message, should_cancel=None):
+            polls.append(should_cancel())
+            repo.set_status(session, SLUG, AUTOMATION_STATUS_ACCEPTED)
+            polls.append(should_cancel())
+            yield AgentEvent("cancelled")
+
+    monkeypatch.setattr(task, "create_automation_builder_agent", lambda *a, **k: _Agent())
+
+    task.generate_automation_task(SLUG, "go", task=TaskContext("t1", sessionmaker(session.get_bind())))
+
+    assert polls == [False, True]
+    session.expire_all()
+    assert repo.get_by_slug(session, SLUG).status == AUTOMATION_STATUS_ACCEPTED

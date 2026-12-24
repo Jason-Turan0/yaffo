@@ -345,15 +345,11 @@ class TestWidgetState:
 # --- POST /pages/<id>/chat : enqueue async generation ----------------------
 
 @pytest.fixture
-def with_key_and_task(monkeypatch):
-    """Configure an API key and capture enqueued generation tasks instead of
-    handing them to the task queue, so the route's fork + enqueue is exercised without a
-    worker. Returns the list of (args, kwargs) the task was called with."""
+def with_key_and_task(monkeypatch, queued):
+    """Configure an API key and record queued generations instead of handing them to the
+    task queue, so the route's fork + enqueue is exercised without a worker."""
     monkeypatch.setattr("yaffo.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key")
-    calls = []
-    monkeypatch.setattr("yaffo.web.routes.pages.generate_page_task",
-                        lambda *a, **k: calls.append((a, k)))
-    return calls
+    return queued
 
 
 class TestChatGuards:
@@ -398,9 +394,7 @@ class TestChatEnqueue:
         version = page_repo.get_version(db.session, version_id)
         assert [(m.type, m.content) for m in version.messages] == [("user", "make a gallery")]
         # The background task was enqueued with (version_id, message, widget_errors).
-        (args, _kwargs) = with_key_and_task[0]
-        assert args[0] == version_id
-        assert args[1] == "make a gallery"
+        assert with_key_and_task.calls == [("generate_page_task", version_id, "make a gallery", {})]
 
     def test_seeds_working_version_from_published_widgets_when_omitted(self, client, with_key_and_task):
         pid = _make_page()

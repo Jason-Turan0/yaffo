@@ -14,15 +14,13 @@ from sqlalchemy.orm import Session
 
 from yaffo.background_tasks.automation_config import AUTOMATION_CONFIG, config_value
 from yaffo.background_tasks.automation_runs import RunOutcome, record_run
-from yaffo.background_tasks.config import task_queue
-from yaffo.background_tasks.events import EventContext
 from yaffo.background_tasks.progress_reporter import ProgressReporter
-from yaffo.background_tasks.registry import register_handler
-from yaffo.background_tasks.utils import SessionFactory
-from yaffo.db.repositories.job_repository import run_job_id
 from yaffo.db.models import Automation, AUTOMATION_HANDLER_AUTO_ASSIGN_FACES
 from yaffo.db.repositories import person_repository, media_repository
 from yaffo.faces.similarity import calculate_face_similarity, ui_threshold_to_similarity
+from yaffo.task_queue import task_queue
+from yaffo.task_refs import AUTO_ASSIGN_FACES
+from yaffo.taskq import TaskContext
 from yaffo import job_codes as codes
 
 # The handler's config fields (see automation_config.AUTOMATION_CONFIG), by key.
@@ -95,13 +93,12 @@ def _assign_faces(
     return assigned
 
 
-@task_queue.task(context=True)
-def auto_assign_faces_automation_task(automation_id: int, media_item_ids: list[int], task=None):
+@task_queue.implements(AUTO_ASSIGN_FACES)
+def auto_assign_faces_automation_task(automation_id: int, media_item_ids: list[int], *, task: TaskContext):
     """Assign the faces in `media_item_ids` to their unique strong match. Enqueued by the
     auto_assign_faces system handler when a photo_indexed event fires; the threshold
     is read live from the automation's config. The run is recorded as a Job."""
-    session = SessionFactory()
-    try:
+    with task.session_factory() as session:
         automation = session.get(Automation, automation_id)
         if automation is None:
             return
@@ -132,15 +129,4 @@ def auto_assign_faces_automation_task(automation_id: int, media_item_ids: list[i
                  "multiple_matches": assign_multiple_matches},
             )
 
-        record_run(session, automation, work, media_item_ids=media_item_ids, job_id=run_job_id(task))
-    finally:
-        session.close()
-        SessionFactory.remove()
-
-
-@register_handler(AUTOMATION_HANDLER_AUTO_ASSIGN_FACES)
-def enqueue_auto_assign_faces(automation: Automation, context: EventContext | None = None) -> None:
-    """Handler for the built-in auto-assign-faces automation: enqueue the task for
-    the photos selected by the event or schedule."""
-    media_item_ids = context.media_item_ids if context else []
-    auto_assign_faces_automation_task(automation.id, media_item_ids)
+        record_run(session, automation, work, media_item_ids=media_item_ids, job_id=task.id)

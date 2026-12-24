@@ -18,11 +18,9 @@ pytestmark = pytest.mark.unit
 
 
 @pytest.fixture
-def runs(monkeypatch):
+def runs(queued):
     """Record enqueued runs instead of running them."""
-    started = []
-    monkeypatch.setattr("yaffo.web.routes.assistant.assistant_run_task", started.append)
-    return started
+    return queued
 
 
 @pytest.fixture
@@ -41,7 +39,7 @@ def test_first_message_creates_a_titled_conversation_and_starts_a_run(client, ru
     conversation = response.get_json()["conversation"]
     assert conversation["title"] == "How do I add folders?"
     assert conversation["status"] == ASSISTANT_STATUS_RUNNING
-    assert runs == [conversation["id"]]
+    assert runs.calls == [("assistant_run_task", conversation["id"])]
 
 
 def test_poll_returns_the_chat_dialog_body(client, runs, with_key):
@@ -86,7 +84,7 @@ def test_follow_up_is_refused_while_answering_then_accepted(client, runs, with_k
 
     repo.set_status(db.session, conversation_id, ASSISTANT_STATUS_FAILED)
     assert client.post(url, json={"message": "and then?"}).status_code == 202
-    assert runs == [conversation_id, conversation_id]
+    assert runs.calls == [("assistant_run_task", conversation_id), ("assistant_run_task", conversation_id)]
     kinds = [(e.kind, e.content) for e in repo.list_events(db.session, conversation_id)]
     assert kinds[-1] == ("user", "and then?")
 
@@ -100,7 +98,7 @@ def test_invalid_messages(client, runs, with_key, payload, code):
     response = client.post("/assistant/conversations", json=payload)
     assert response.status_code == 400
     assert response.get_json()["code"] == code
-    assert runs == []
+    assert runs.calls == []
 
 
 def test_missing_api_key_is_refused_before_anything_is_saved(client, runs):

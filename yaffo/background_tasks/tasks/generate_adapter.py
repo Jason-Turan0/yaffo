@@ -8,12 +8,10 @@ Cancel is cooperative: the agent stops once the builder is no longer IN_PROGRESS
 """
 from __future__ import annotations
 
-from typing import Callable, Optional
+from typing import Callable
 
 from sqlalchemy.orm import Session
 
-from yaffo.background_tasks.config import task_queue
-from yaffo.background_tasks.utils import SessionFactory
 from yaffo.db.models import (
     AUTOMATION_STATUS_FAILED, AUTOMATION_STATUS_IN_PROGRESS, AUTOMATION_STATUS_READY, CONVERSATION_TYPE_ASSISTANT,
     CONVERSATION_TYPE_ERROR, CONVERSATION_TYPE_STATUS, CONVERSATION_TYPE_TEST, SyncAdapter,
@@ -26,7 +24,9 @@ from yaffo.site_agents.adapter.prompt_generator.adapter_user_prompt import build
 from yaffo.site_agents.agent import create_adapter_builder_agent
 from yaffo.site_agents.common.history import builder_history
 from yaffo.sync.adapter_static import analyze_adapter
-from yaffo.taskq import PRIORITY_INTERACTIVE
+from yaffo.task_queue import task_queue
+from yaffo.task_refs import GENERATE_ADAPTER
+from yaffo.taskq import TaskContext
 
 logger = get_logger(__name__, 'background_tasks')
 
@@ -37,19 +37,9 @@ _TOOL_STATUS = {
 }
 
 
-def run_adapter_generation(session: Session, adapter_id: int, message: str,
-                           should_cancel: Optional[Callable[[], bool]] = None) -> None:
+def run_adapter_generation(session: Session, adapter_id: int, message: str, *,
+                           should_cancel: Callable[[], bool]) -> None:
     """Run the agent and record its conversation. Split from the task for tests."""
-    if should_cancel is None:
-        def default_should_cancel() -> bool:
-            # Its own session, not the task's scoped one, which this mustn't close.
-            check = SessionFactory.session_factory()
-            try:
-                return services.builder_status(check, adapter_id) != AUTOMATION_STATUS_IN_PROGRESS
-            finally:
-                check.close()
-        should_cancel = default_should_cancel
-
     row = session.get(SyncAdapter, adapter_id)
     if row is None:
         logger.warning(f"generate_adapter: adapter {adapter_id} not found")
@@ -93,11 +83,11 @@ def run_adapter_generation(session: Session, adapter_id: int, message: str,
         services.set_builder_status(session, adapter_id, AUTOMATION_STATUS_FAILED)
 
 
-@task_queue.task(priority=PRIORITY_INTERACTIVE)
-def generate_adapter_task(adapter_id: int, message: str) -> None:
-    session = SessionFactory()
-    try:
-        run_adapter_generation(session, adapter_id, message)
-    finally:
-        session.close()
-        SessionFactory.remove()
+@task_queue.implements(GENERATE_ADAPTER)
+def generate_adapter_task(adapter_id: int, message: str, *, task: TaskContext) -> None:
+    def should_cancel() -> bool:
+        with task.session_factory() as check:
+            return services.builder_status(check, adapter_id) != AUTOMATION_STATUS_IN_PROGRESS
+
+    with task.session_factory() as session:
+        run_adapter_generation(session, adapter_id, message, should_cancel=should_cancel)

@@ -10,6 +10,8 @@ from yaffo.db.models import (
     EVENT_ALBUM_CHANGED, EVENT_MEDIA_IMPORTED, EVENT_MEDIA_INDEXED,
 )
 from yaffo.logging_config import get_logger
+from yaffo.task_queue import task_queue
+from yaffo.task_refs import DISPATCH_EVENT
 
 logger = get_logger(__name__, 'background_tasks')
 
@@ -83,16 +85,14 @@ JOB_EVENT_MAP: dict[str, str] = {
 
 def emit_event(event_type: str, payload: dict) -> None:
     """Fire a domain event: enqueue a single dispatch task that fans it out to
-    subscribed automations. The task import is in-function (like
-    schedule_job_completion) so this module never imports the tasks package.
+    subscribed automations.
 
     The current causal chain (event_chain_scope) is stamped onto the payload as
     `origin_automation_ids` so the loop guard in dispatch_event_task can break cycles;
     emitted outside any run (routes, job completion) the chain is empty — a genuine
     origin."""
-    from yaffo.background_tasks.tasks.dispatch_event import dispatch_event_task
     payload = {**payload, "origin_automation_ids": list(_event_chain.get())}
-    dispatch_event_task(event_type, payload)
+    task_queue.enqueue(DISPATCH_EVENT, event_type, payload)
 
 
 # An album_changed payload names at most this many photos (the data_query cap);
@@ -126,7 +126,7 @@ def _resolve_media_item_ids(session: Session, job: Job) -> list[int]:
 
 def emit_job_completed_event(session: Session, job: Job) -> None:
     """Emit the event (if any) for a job that just completed. Called from
-    complete_job_task after the COMPLETED status is committed."""
+    finalize_job after the COMPLETED status is committed."""
     event_type = JOB_EVENT_MAP.get(job.name)
     if event_type is None:
         return

@@ -8,7 +8,6 @@ from flask import Flask, Response, abort, jsonify, make_response, redirect, rend
 from flask_babel import gettext, ngettext
 
 import yaffo.db.repositories.media_dir_repository
-from yaffo.background_tasks.tasks.classify_labels_automation import classify_labels_automation_task
 from yaffo.common import DB_PATH, QUEUE_DB_PATH
 from yaffo.db import db
 from yaffo.db.models import (
@@ -33,6 +32,8 @@ from yaffo.faces.face_analysis import get_model_location as get_face_model_locat
 from yaffo.media.ffmpeg_path import get_ffmpeg_path
 from yaffo.labeling.image_classifier import get_model_location as get_classification_model_location
 from yaffo.indexing.thumbnail_marker import THUMBNAIL_DIR_MARKER, ensure_thumbnail_dir
+from yaffo.task_queue import task_queue
+from yaffo.task_refs import CLASSIFY_LABELS
 from yaffo.version import get_build_info
 
 
@@ -255,7 +256,7 @@ def init_settings_routes(app: Flask):
                 gettext("No indexed photos to classify yet."),
                 "error",
             )
-        classify_labels_automation_task(automation.id, media_item_ids)
+        task_queue.enqueue(CLASSIFY_LABELS, automation.id, media_item_ids)
         count = len(media_item_ids)
         return _notify(ngettext(
             "Re-classifying %(count)s photo in the background…",

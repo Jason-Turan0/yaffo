@@ -1,5 +1,5 @@
 """Assistant maintenance functions and the file-sync run. Queue calls
-are patched; these tests never touch the real task queue."""
+are patched or use a throwaway queue; these tests never touch the real one."""
 import json
 
 import pytest
@@ -28,6 +28,8 @@ from yaffo.db.models import (
 )
 from yaffo.indexing.index_jobs_dto import IndexJobs
 from yaffo.indexing import file_sync
+from yaffo.task_refs import ASSIGN_FACES_TO_PERSON, AUTO_ASSIGN_FACES, DISPATCH_EVENT
+from yaffo.taskq import TaskQueue
 
 pytestmark = pytest.mark.unit
 
@@ -390,3 +392,15 @@ def test_repair_leaves_processing_faces_alone_while_face_tasks_run(session, monk
     maintenance.repair_face_statuses(session)
 
     assert session.get(Face, 1).status == FACE_STATUS_PROCESSING
+
+
+@pytest.mark.parametrize("ref", [ASSIGN_FACES_TO_PERSON, AUTO_ASSIGN_FACES])
+def test_face_tasks_are_active_while_one_is_queued(ref, tmp_path, monkeypatch):
+    queue = TaskQueue(str(tmp_path / "queue.db"))
+    monkeypatch.setattr(maintenance, "task_queue", queue)
+    queue.enqueue(DISPATCH_EVENT, "media_modified", {})
+    assert not maintenance.face_tasks_active()
+
+    queue.enqueue(ref, 1, [1])
+
+    assert maintenance.face_tasks_active()

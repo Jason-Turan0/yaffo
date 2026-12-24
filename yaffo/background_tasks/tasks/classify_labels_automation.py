@@ -15,12 +15,8 @@ from sqlalchemy.orm import Session
 
 from yaffo.background_tasks.automation_config import AUTOMATION_CONFIG, config_value
 from yaffo.background_tasks.automation_runs import RunOutcome, record_run
-from yaffo.background_tasks.config import task_queue
-from yaffo.background_tasks.events import EventContext, emit_event, event_chain_scope
+from yaffo.background_tasks.events import emit_event, event_chain_scope
 from yaffo.background_tasks.progress_reporter import ProgressReporter
-from yaffo.background_tasks.registry import register_handler
-from yaffo.background_tasks.utils import SessionFactory
-from yaffo.db.repositories.job_repository import run_job_id
 from yaffo.db.models import (
     Automation,
     AUTOMATION_HANDLER_CLASSIFY_LABELS,
@@ -34,6 +30,9 @@ from yaffo.logging_config import get_logger
 from yaffo.media.image import image_from_path, image_to_numpy
 from yaffo.labeling.image_classifier import embed_image, embed_texts, get_clip_threshold
 from yaffo.indexing.index_video import iter_video_frame_arrays
+from yaffo.task_queue import task_queue
+from yaffo.task_refs import CLASSIFY_LABELS
+from yaffo.taskq import TaskContext
 from yaffo import job_codes as codes
 
 logger = get_logger(__name__, "background_tasks")
@@ -148,17 +147,16 @@ def _classify_media_items(
     )
 
 
-@task_queue.task(context=True)
+@task_queue.implements(CLASSIFY_LABELS)
 def classify_labels_automation_task(
         automation_id: int, media_item_ids: list[int], origin_automation_ids: list[int] | None = None,
-        task=None,
+        *, task: TaskContext,
 ):
     """Label `media_item_ids` against the enabled vocabulary. Enqueued by the handler on a
     photo_indexed event (the new photos) or by the Settings backfill (every indexed
     photo). The run is recorded as a Job. `origin_automation_ids` is the loop guard's
     causal chain threaded from the triggering event."""
-    session = SessionFactory()
-    try:
+    with task.session_factory() as session:
         automation = session.get(Automation, automation_id)
         if automation is None:
             return
@@ -186,18 +184,6 @@ def classify_labels_automation_task(
 
         # Scope the run so the photo_labeled it emits carries this automation (loop guard).
         with event_chain_scope(origin_automation_ids, automation_id):
-            record_run(session, automation, work, media_item_ids=media_item_ids, job_id=run_job_id(task))
+            record_run(session, automation, work, media_item_ids=media_item_ids, job_id=task.id)
             if labeled:
                 emit_event(EVENT_MEDIA_LABELED, {"media_item_ids": sorted(labeled)})
-    finally:
-        session.close()
-        SessionFactory.remove()
-
-
-@register_handler(AUTOMATION_HANDLER_CLASSIFY_LABELS)
-def enqueue_classify_labels(automation: Automation, context: EventContext | None = None) -> None:
-    """Handler for the built-in classify-labels automation: enqueue the task for the
-    photos selected by the event or schedule."""
-    media_item_ids = context.media_item_ids if context else []
-    origin = context.origin_automation_ids if context else []
-    classify_labels_automation_task(automation.id, media_item_ids, origin)

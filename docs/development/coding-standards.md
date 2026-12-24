@@ -75,10 +75,8 @@ deliberately imports no app code and receives everything over its pipe. Keep it 
 way.
 
 Each root creates its engine and session factory with `yaffo/bootstrap.py` and passes
-them on. Tasks are the exception for now: those not yet converted to `TaskRef` still use
-the global `SessionFactory` from `yaffo/background_tasks/utils.py`, which creates its
-engine as a side effect of being imported. The
-[refactoring proposal](dependency-injection-refactor.md) covers converting them.
+them on. Tasks get theirs from the worker, as `task.session_factory`. The
+[refactoring proposal](dependency-injection-refactor.md) explains the design.
 
 Shared code that reaches for `db.session`, `current_app`, or another ambient global
 therefore works in one runtime and fails in the other.
@@ -104,7 +102,7 @@ and ignored the saved settings. Now `index_photo_task` loads the settings with i
 session and passes them down as a required argument:
 
 ```python
-detection = get_current_detection_settings()
+detection = get_current_detection_settings(task.session_factory)
 index_photo(path, thumbnail_dir, detection)
 ```
 

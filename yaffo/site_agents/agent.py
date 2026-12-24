@@ -214,8 +214,7 @@ def create_page_builder_agent(
     `version_id`. `model` and `api_key` are required — the caller resolves them
     (llm_config.get_model(session) / get_api_key()), so neither this nor the client
     falls through to db.session or a global key lookup. `session` is the DB session
-    the tools read/write under (a request's db.session or a worker's SessionFactory
-    session)."""
+    the tools read/write under (a request's db.session or a task's own session)."""
     providers: list[ToolProvider] = [
         DataQueryToolProvider(session=session),
         WidgetTemplateToolProvider(),

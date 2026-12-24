@@ -5,16 +5,19 @@ import send2trash
 
 from yaffo.db.models import Job, JOB_STATUS_CANCELLED, JOB_STATUS_RUNNING, JOB_STATUS_PENDING
 from yaffo.logging_config import get_logger
-from yaffo.background_tasks.config import task_queue
-from yaffo.background_tasks.utils import SessionFactory, get_job_status, record_job_stopped
+from yaffo.background_tasks.task_reads import get_job_status, record_job_stopped
 from yaffo.db.repositories.job_repository import earliest_started_at, finished_status, refresh_estimated_completion
 from yaffo.clock import utcnow
+from yaffo.task_queue import task_queue
+from yaffo.task_refs import REMOVE_DUPLICATES
+from yaffo.taskq import TaskContext
 
 logger = get_logger(__name__, 'background_tasks')
 
 
-@task_queue.task()
-def remove_duplicates_task(job_id: str, file_paths: list[str], action_type: str, destination_folder: str = None):
+@task_queue.implements(REMOVE_DUPLICATES)
+def remove_duplicates_task(job_id: str, file_paths: list[str], action_type: str,
+                           destination_folder: str | None = None, *, task: TaskContext) -> None:
     """Background task to remove duplicate photos by trash, delete, or move."""
     logger.debug(f"Starting remove_duplicates_task for job {job_id} with {len(file_paths)} files, action={action_type}")
 
@@ -23,27 +26,24 @@ def remove_duplicates_task(job_id: str, file_paths: list[str], action_type: str,
     error_count = 0
     cancel_count = 0
 
-    job_status = get_job_status(job_id)
+    job_status = get_job_status(task.session_factory, job_id)
     if job_status == JOB_STATUS_CANCELLED:
-        record_job_stopped(job_id)
+        record_job_stopped(task.session_factory, job_id)
         return
 
-    session = SessionFactory()
-    try:
-        if job_status == JOB_STATUS_PENDING:
-            session.query(Job).filter_by(id=job_id).update({
-                'status': JOB_STATUS_RUNNING, 'started_at': earliest_started_at(utcnow())})
-            session.commit()
-    except Exception as e:
-        logger.error(f"Error updating job status: {e}")
-        session.rollback()
-    finally:
-        session.close()
-        SessionFactory.remove()
+    with task.session_factory() as session:
+        try:
+            if job_status == JOB_STATUS_PENDING:
+                session.query(Job).filter_by(id=job_id).update({
+                    'status': JOB_STATUS_RUNNING, 'started_at': earliest_started_at(utcnow())})
+                session.commit()
+        except Exception as e:
+            logger.error(f"Error updating job status: {e}")
+            session.rollback()
 
     for index, file_path in enumerate(file_paths):
         if index > 0 and index % check_cancel_frequency == 0:
-            job_status = get_job_status(job_id)
+            job_status = get_job_status(task.session_factory, job_id)
             if job_status == JOB_STATUS_CANCELLED:
                 logger.info(f"Job {job_id} cancelled at file {index}/{len(file_paths)}")
                 cancel_count = len(file_paths) - index
@@ -82,38 +82,32 @@ def remove_duplicates_task(job_id: str, file_paths: list[str], action_type: str,
             error_count += 1
 
         if (index + 1) % 50 == 0:
-            session = SessionFactory()
-            try:
-                session.query(Job).filter_by(id=job_id).update({
-                    'completed_count': processed_count,
-                    'error_count': error_count,
-                })
-                refresh_estimated_completion(session, job_id)
-                session.commit()
-            except Exception as e:
-                logger.error(f"Error updating job progress: {e}")
-                session.rollback()
-            finally:
-                session.close()
-                SessionFactory.remove()
+            with task.session_factory() as session:
+                try:
+                    session.query(Job).filter_by(id=job_id).update({
+                        'completed_count': processed_count,
+                        'error_count': error_count,
+                    })
+                    refresh_estimated_completion(session, job_id)
+                    session.commit()
+                except Exception as e:
+                    logger.error(f"Error updating job progress: {e}")
+                    session.rollback()
 
-    session = SessionFactory()
-    try:
-        session.query(Job).filter_by(id=job_id).update({
-            'completed_count': processed_count,
-            'error_count': error_count,
-            'cancelled_count': cancel_count,
-            'status': finished_status(),
-            'completed_at': utcnow(),
-        })
-        refresh_estimated_completion(session, job_id)
-        session.commit()
-        logger.debug(
-            f"Completed job {job_id}: processed={processed_count}, errors={error_count}, cancelled={cancel_count}"
-        )
-    except Exception as e:
-        logger.error(f"Error in remove_duplicates_task for job {job_id}: {e}", exc_info=True)
-        session.rollback()
-    finally:
-        session.close()
-        SessionFactory.remove()
+    with task.session_factory() as session:
+        try:
+            session.query(Job).filter_by(id=job_id).update({
+                'completed_count': processed_count,
+                'error_count': error_count,
+                'cancelled_count': cancel_count,
+                'status': finished_status(),
+                'completed_at': utcnow(),
+            })
+            refresh_estimated_completion(session, job_id)
+            session.commit()
+            logger.debug(
+                f"Completed job {job_id}: processed={processed_count}, errors={error_count}, cancelled={cancel_count}"
+            )
+        except Exception as e:
+            logger.error(f"Error in remove_duplicates_task for job {job_id}: {e}", exc_info=True)
+            session.rollback()

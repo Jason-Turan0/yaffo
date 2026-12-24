@@ -55,7 +55,7 @@ def worker_main(
         msg = inbox.get()
         if msg is None:  # graceful shutdown sentinel
             break
-        task_id, name, args, kwargs, _stored_context = msg  # see TaskQueue.run_task
+        task_id, name, args, kwargs = msg
         context = TaskContext(task_id) if session_factory is None else TaskContext(task_id, session_factory)
         try:
             result = task_queue.run_task(name, args, kwargs, context)

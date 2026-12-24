@@ -254,7 +254,7 @@ class Host:
             self.store.mark_running(row.id)
             w.busy_task = row
             w.lock_name = row.lock_name
-            w.inbox.put((row.id, row.name, row.args, row.kwargs, row.context))
+            w.inbox.put((row.id, row.name, row.args, row.kwargs))
 
     def shutdown(self) -> None:
         logger.info("draining workers")

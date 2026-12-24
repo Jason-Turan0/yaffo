@@ -17,10 +17,10 @@ from flask_babel import gettext
 from yaffo.background_tasks.automation_config import config_fields_for, config_value
 from yaffo.background_tasks.automation_dispatch import invoke_automation
 from yaffo.task_queue import task_queue
+from yaffo.task_refs import FILE_SYNC, GENERATE_AUTOMATION
 from yaffo.background_tasks.automation_sandbox.preview import preview_automation
 from yaffo.background_tasks.events import EventContext, MANUAL_RUN_EVENT_TYPE
 from yaffo.background_tasks.schedule import is_valid_cron
-from yaffo.background_tasks.tasks.generate_automation import generate_automation_task
 from yaffo.db import db
 from yaffo.taskq.store import STATUS_READY, STATUS_RUNNING
 from yaffo.db.models import (
@@ -56,9 +56,6 @@ from yaffo.sync.schemas import SELECTION_SCRIPT
 # Rows in an automation's run history.
 RUN_HISTORY_ROWS = 10
 
-# The queue task a file-sync run executes (tasks/file_sync.py).
-FILE_SYNC_TASK = "file_sync_task"
-
 
 def _queue_store():
     """The task queue's store (a function so tests can swap in a throwaway one)."""
@@ -67,7 +64,7 @@ def _queue_store():
 
 def file_sync_queued() -> bool:
     """Whether a file sync is waiting in the queue or running now."""
-    counts = _queue_store().status_counts([FILE_SYNC_TASK])
+    counts = _queue_store().status_counts([FILE_SYNC.name])
     return bool(counts.get(STATUS_READY, 0) + counts.get(STATUS_RUNNING, 0))
 
 
@@ -624,7 +621,7 @@ def init_automations_routes(app: Flask):
 
         repo.add_message(db.session, automation.id, CONVERSATION_TYPE_USER, message)
         repo.set_status(db.session, slug, AUTOMATION_STATUS_IN_PROGRESS)
-        generate_automation_task(slug, message)
+        task_queue.enqueue(GENERATE_AUTOMATION, slug, message)
         return jsonify({"slug": slug}), 202
 
     @app.route("/utilities/automations/<slug>/status", methods=["GET"])

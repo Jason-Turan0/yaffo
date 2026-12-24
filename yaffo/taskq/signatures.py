@@ -1,8 +1,7 @@
 """Composition primitives for the task queue: signatures, pipelines and chords.
 
-These mirror the small slice of Huey's API the app actually composes with
-(`task.s(...)`, `chord(members, callback)`, `.then(next, *args)`) so call sites
-change as little as possible. A `Signature` is a deferred call (task name + args +
+These mirror the small slice of Huey's API the app composes with (`REF.s(...)`,
+`chord(members, callback)`, `.then(NEXT, *args)`). A `Signature` is a deferred call (task name + args +
 the metadata the host needs to materialise a row without importing task code). A
 `Pipeline` is an ordered list of links; each link is a single signature or a chord
 (a group of member signatures plus a callback). Everything here is plain data and
@@ -24,28 +23,25 @@ PRIORITY_INTERACTIVE = 10
 
 @dataclass(frozen=True)
 class Signature:
-    """A deferred call to a registered task.
+    """A deferred call to a task.
 
-    `context`/`lock_name`/`priority` are captured from the task at `.s()` time so
-    the host can insert a row for this signature without importing the task module
-    (the host must never load dlib).
+    `lock_name` and `priority` are copied from its `TaskRef`, so the host can insert a
+    row for this signature without importing the task's code.
     """
     task_name: str
     args: tuple = ()
     kwargs: dict = field(default_factory=dict)
-    context: bool = False
     lock_name: Optional[str] = None
     priority: int = PRIORITY_NORMAL
 
-    def then(self, task, *args) -> "Pipeline":
-        return Pipeline([SingleLink(self)]).then(task, *args)
+    def then(self, ref: TaskRef, *args: Any) -> "Pipeline":
+        return Pipeline([SingleLink(self)]).then(ref, *args)
 
     def to_dict(self) -> dict:
         return {
             "name": self.task_name,
             "args": list(self.args),
             "kwargs": dict(self.kwargs),
-            "context": self.context,
             "lock_name": self.lock_name,
             "priority": self.priority,
         }
@@ -56,7 +52,6 @@ class Signature:
             task_name=d["name"],
             args=tuple(d.get("args", [])),
             kwargs=dict(d.get("kwargs", {})),
-            context=bool(d.get("context", False)),
             lock_name=d.get("lock_name"),
             # Absent in continuations persisted before priorities existed.
             priority=int(d.get("priority", PRIORITY_NORMAL)),
@@ -118,10 +113,10 @@ class Pipeline:
     step's args, matching Huey's pipeline contract."""
     links: list[Link]
 
-    def then(self, task, *args) -> "Pipeline":
+    def then(self, ref: TaskRef, *args: Any) -> "Pipeline":
         # Mutates in place and returns self, matching Huey: call sites do
         # `p = chord(...); p.then(...)` without reassigning the result.
-        self.links.append(SingleLink(task.s(*args)))
+        self.links.append(SingleLink(ref.s(*args)))
         return self
 
 

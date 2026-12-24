@@ -170,24 +170,3 @@ def test_favorite_unset_writes_no_keyword(tmp_path, monkeypatch, progress_report
     media_item = _photo(tmp_path, location=None, people=[], favorite=None)
     mod._export_tags(_FakeSession([media_item]), progress_reporter, [1], False, False, export_favorite=True)
     assert calls == [(None, None, None)]
-
-
-def test_handler_enqueues_for_event_photos(monkeypatch):
-    calls: list[tuple[int, list[int]]] = []
-    monkeypatch.setattr(
-        mod, "export_photo_tag_task",
-        lambda automation_id, media_item_ids: calls.append((automation_id, media_item_ids)),
-    )
-    mod.enqueue_export_photo_tag(SimpleNamespace(id=3), SimpleNamespace(media_item_ids=[11, 12]))
-    assert calls == [(3, [11, 12])]
-
-
-def test_handler_enqueues_even_without_indexed_photos(monkeypatch):
-    calls: list = []
-    monkeypatch.setattr(
-        mod, "export_photo_tag_task",
-        lambda automation_id, media_item_ids: calls.append((automation_id, media_item_ids)),
-    )
-    mod.enqueue_export_photo_tag(SimpleNamespace(id=3), None)
-    mod.enqueue_export_photo_tag(SimpleNamespace(id=3), SimpleNamespace(media_item_ids=[]))
-    assert calls == [(3, []), (3, [])]

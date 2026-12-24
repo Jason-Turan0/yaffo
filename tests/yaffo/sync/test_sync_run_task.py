@@ -3,6 +3,7 @@ paths that queue removals and announce them."""
 import json
 
 import pytest
+from sqlalchemy.orm import sessionmaker
 
 from yaffo.background_tasks.tasks import sync_run
 from yaffo.db.models import (
@@ -13,6 +14,7 @@ from yaffo.sync import deletes, setup
 from yaffo.sync.run_common import RunResult
 from yaffo.sync.schemas import Selection
 from yaffo.indexing.index_photos import delete_orphaned_media_items
+from yaffo.taskq import TaskContext
 from yaffo import job_codes as codes
 
 pytestmark = pytest.mark.unit
@@ -105,6 +107,25 @@ def test_a_finished_run_is_not_repeated_on_a_queue_retry(session, target):
     sync_run.run_and_record_sync(session, target, "run-1")
     assert sync_run.run_and_record_sync(session, target, "run-1") is None
     assert session.query(Job).count() == 1
+
+
+def test_the_task_runs_the_sync_and_keys_its_job_by_the_task_id(session, target):
+    sync_run.sync_run_task(target.id, task=TaskContext("task-1", sessionmaker(session.get_bind())))
+
+    job = session.get(Job, "task-1")
+    assert job.status == JOB_STATUS_COMPLETED and job.automation_id == target.id
+    assert session.query(SyncItem).count() == 1
+
+
+def test_the_task_ignores_an_automation_that_is_gone_or_not_a_sync(session, target):
+    context = TaskContext("task-1", sessionmaker(session.get_bind()))
+    target.sync = None
+    session.commit()
+
+    sync_run.sync_run_task(target.id, task=context)
+    sync_run.sync_run_task(999, task=context)
+
+    assert session.query(Job).count() == 0
 
 
 @pytest.mark.parametrize("delete", ["ui_or_automation", "file_vanished"])

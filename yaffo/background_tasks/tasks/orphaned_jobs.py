@@ -9,22 +9,23 @@ way their tasks would have. A host start is covered by its first tick.
 
 Every Job is moved along by queue tasks that carry its id: chord members and
 callbacks in their arguments, index Jobs waiting on their import chord in a
-continuation, run Jobs as the task's own id (job_repository.run_job_id). So "no
+continuation, run Jobs as the task's own id (`task.id`). So "no
 ready or running task and no waiting chord mentions it" means nothing will.
 """
 import time
+from collections.abc import Callable
 from datetime import timedelta
 
 from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session
 
-from yaffo.background_tasks.config import task_queue
-from yaffo.background_tasks.tasks.complete_job import finalize_job
-from yaffo.background_tasks.utils import SessionFactory
+from yaffo.background_tasks.job_completion import finalize_job
 from yaffo.db.models import Job, JOB_STATUS_CANCELLED, JOB_STATUS_PENDING, JOB_STATUS_RUNNING
 from yaffo.db.repositories.job_repository import fail_run_job
 from yaffo.logging_config import get_logger
-from yaffo.taskq import crontab
+from yaffo.task_queue import task_queue
+from yaffo.task_refs import SWEEP_ORPHANED_JOBS
+from yaffo.taskq import TaskContext
 from yaffo.taskq.store import Store
 from yaffo.job_codes import PROBLEM_WORKER_STOPPED
 from yaffo.clock import utcnow
@@ -60,33 +61,25 @@ def find_orphaned_jobs(session: Session, store: Store) -> list[str]:
     return sorted(orphans)
 
 
-def finish_orphaned_job(store: Store, job_id: str) -> None:
+def finish_orphaned_job(session_factory: Callable[[], Session], store: Store, job_id: str) -> None:
     """A run Job's task ended without finishing it: failed, as the host's failure
     hook does. Any other Job: finalized as its chord callback would have, its
     unreported items counted as errors."""
     if store.has_task(job_id):
-        session = SessionFactory()
-        try:
+        with session_factory() as session:
             fail_run_job(session, job_id, "The run stopped without finishing", PROBLEM_WORKER_STOPPED)
-        finally:
-            session.close()
-            SessionFactory.remove()
     else:
-        finalize_job(job_id)
+        finalize_job(session_factory, job_id)
 
 
-@task_queue.periodic_task(crontab(minute="*"))
-def sweep_orphaned_jobs() -> None:
+@task_queue.implements(SWEEP_ORPHANED_JOBS)
+def sweep_orphaned_jobs(*, task: TaskContext) -> None:
     store = task_queue.store
-    session = SessionFactory()
-    try:
+    with task.session_factory() as session:
         orphans = find_orphaned_jobs(session, store)
-    finally:
-        session.close()
-        SessionFactory.remove()
     for job_id in orphans:
         logger.warning(f"Job {job_id} has no queue work left to finish it; finishing it now")
         try:
-            finish_orphaned_job(store, job_id)
+            finish_orphaned_job(task.session_factory, store, job_id)
         except Exception:
             logger.exception(f"could not finish orphaned job {job_id}")

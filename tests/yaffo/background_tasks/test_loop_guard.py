@@ -12,10 +12,9 @@ import logging
 
 import pytest
 from sqlalchemy import create_engine
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
-from yaffo.background_tasks import events
-from yaffo.background_tasks.config import task_queue
+from yaffo.task_queue import task_queue
 from yaffo.background_tasks.events import emit_event, event_chain_scope
 from yaffo.background_tasks.registry import HANDLERS
 from yaffo.background_tasks.tasks import dispatch_event as de
@@ -28,33 +27,33 @@ from yaffo.db.models import (
     JOB_STATUS_FAILED,
     TRIGGER_TYPE_EVENT,
 )
+from yaffo.taskq import TaskContext
 
 pytestmark = pytest.mark.unit
 
 
 # ---- Mechanism 1a: emit_event stamps the causal chain ---------------------
 
-def test_emit_stamps_chain_from_scope(monkeypatch):
-    captured: list[dict] = []
-    monkeypatch.setattr(
-        "yaffo.background_tasks.tasks.dispatch_event.dispatch_event_task",
-        lambda event_type, payload: captured.append(payload),
-    )
+def test_emit_stamps_chain_from_scope(queued):
+    def last_chain() -> list[int]:
+        name, _event_type, payload = queued.calls[-1]
+        assert name == "dispatch_event_task"
+        return payload["origin_automation_ids"]
 
     emit_event("e", {"media_item_ids": [1]})  # no scope -> genuine origin
-    assert captured[-1]["origin_automation_ids"] == []
+    assert last_chain() == []
 
     with event_chain_scope([], 5):
         emit_event("e", {})
-        assert captured[-1]["origin_automation_ids"] == [5]
+        assert last_chain() == [5]
         with event_chain_scope([5], 7):  # a nested run accumulates
             emit_event("e", {})
-            assert captured[-1]["origin_automation_ids"] == [5, 7]
+            assert last_chain() == [5, 7]
         emit_event("e", {})  # inner scope reset
-        assert captured[-1]["origin_automation_ids"] == [5]
+        assert last_chain() == [5]
 
     emit_event("e", {})  # back outside any scope
-    assert captured[-1]["origin_automation_ids"] == []
+    assert last_chain() == []
 
 
 # ---- Mechanism 1b/1c: the dispatch guard ----------------------------------
@@ -67,19 +66,9 @@ def engine(tmp_path):
     eng.dispose()
 
 
-class _FakeSessionFactory:
-    """A non-scoped session factory: each call returns a fresh Session so the
-    recursive immediate-mode dispatch can't close/remove an outer session (the real
-    scoped_session is per-thread; production never recurses in one thread)."""
-
-    def __init__(self, engine):
-        self.engine = engine
-
-    def __call__(self):
-        return Session(self.engine)
-
-    def remove(self):
-        pass
+@pytest.fixture
+def context(engine) -> TaskContext:
+    return TaskContext("dispatch-1", sessionmaker(engine))
 
 
 def _seed_automation(engine, *, handler=None, enabled=True):
@@ -98,37 +87,34 @@ def _seed_automation(engine, *, handler=None, enabled=True):
         return a.id
 
 
-def test_dispatch_skips_automation_already_in_chain(engine, monkeypatch, caplog):
+def test_dispatch_skips_automation_already_in_chain(engine, context, monkeypatch, caplog):
     automation_id = _seed_automation(engine)
-    monkeypatch.setattr(de, "SessionFactory", _FakeSessionFactory(engine))
     calls: list = []
     monkeypatch.setattr(de, "invoke_automation", lambda a, c: calls.append(a.id) or True)
     monkeypatch.setattr(de.logger, "propagate", True)  # let caplog see the warning
 
     with caplog.at_level(logging.WARNING):
-        de.dispatch_event_task.fn(
-            EVENT_MEDIA_LABELED, {"origin_automation_ids": [automation_id]}
+        de.dispatch_event_task(
+            EVENT_MEDIA_LABELED, {"origin_automation_ids": [automation_id]}, task=context
         )
 
     assert calls == []  # the automation in the chain was not invoked
     assert any("loop guard" in r.message for r in caplog.records)
 
 
-def test_dispatch_runs_automation_not_in_chain(engine, monkeypatch):
+def test_dispatch_runs_automation_not_in_chain(engine, context, monkeypatch):
     automation_id = _seed_automation(engine)
-    monkeypatch.setattr(de, "SessionFactory", _FakeSessionFactory(engine))
     calls: list = []
     monkeypatch.setattr(de, "invoke_automation", lambda a, c: calls.append(a.id) or True)
 
-    de.dispatch_event_task.fn(EVENT_MEDIA_LABELED, {"origin_automation_ids": [999]})
+    de.dispatch_event_task(EVENT_MEDIA_LABELED, {"origin_automation_ids": [999]}, task=context)
 
     assert calls == [automation_id]  # a fresh subscriber still runs
 
 
 @pytest.mark.parametrize("dispatch_result", [False, RuntimeError("queue unavailable")])
-def test_event_dispatch_failure_records_job(engine, monkeypatch, dispatch_result):
+def test_event_dispatch_failure_records_job(engine, context, monkeypatch, dispatch_result):
     automation_id = _seed_automation(engine)
-    monkeypatch.setattr(de, "SessionFactory", _FakeSessionFactory(engine))
 
     def dispatch(_automation, _context):
         if isinstance(dispatch_result, Exception):
@@ -136,7 +122,7 @@ def test_event_dispatch_failure_records_job(engine, monkeypatch, dispatch_result
         return dispatch_result
 
     monkeypatch.setattr(de, "invoke_automation", dispatch)
-    de.dispatch_event_task.fn(EVENT_MEDIA_LABELED, {})
+    de.dispatch_event_task(EVENT_MEDIA_LABELED, {}, task=context)
 
     with Session(engine) as session:
         jobs = session.query(Job).filter_by(automation_id=automation_id).all()
@@ -150,8 +136,8 @@ def test_self_emitting_automation_fires_once(engine, monkeypatch, caplog):
     runs exactly once — the re-dispatch is guarded — driven synchronously in immediate
     mode."""
     automation_id = _seed_automation(engine, handler="loop_test")
-    monkeypatch.setattr(de, "SessionFactory", _FakeSessionFactory(engine))
     monkeypatch.setattr(task_queue, "immediate", True)
+    monkeypatch.setattr(task_queue, "immediate_session_factory", sessionmaker(engine))
     monkeypatch.setattr(de.logger, "propagate", True)
 
     runs: list = []

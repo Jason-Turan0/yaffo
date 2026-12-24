@@ -7,8 +7,8 @@ version, then transitions it to READY (clean finish) or FAILED (error or token c
 The version is the durable draft -- the run survives tab close / disconnect, and the
 browser observes by polling the version instead of holding an in-request stream.
 
-DB access follows the other background tasks: a `SessionFactory` session, no Flask
-app context. Cancel is cooperative -- the agent polls `get_version_status` between
+DB access follows the other background tasks: a session from the task's context, no
+Flask app context. Cancel is cooperative -- the agent polls `get_version_status` between
 iterations and stops when the version is CANCELLED (or has been deleted).
 """
 from __future__ import annotations
@@ -17,9 +17,7 @@ from typing import Callable, Optional
 
 from sqlalchemy.orm import Session
 
-from yaffo.background_tasks.config import task_queue
-from yaffo.taskq import PRIORITY_INTERACTIVE
-from yaffo.background_tasks.utils import SessionFactory, get_version_status
+from yaffo.background_tasks.task_reads import get_version_status
 from yaffo.db.models import (
     CONVERSATION_TYPE_ASSISTANT,
     CONVERSATION_TYPE_ERROR,
@@ -36,6 +34,9 @@ from yaffo.site_agents.agent import create_page_builder_agent
 from yaffo.site_agents.common.history import builder_history
 from yaffo.site_agents.page.prompt_generator import build_user_message
 from yaffo.site_agents.serializers import widget_draft
+from yaffo.task_queue import task_queue
+from yaffo.task_refs import GENERATE_PAGE
+from yaffo.taskq import TaskContext
 
 logger = get_logger(__name__, 'background_tasks')
 
@@ -56,18 +57,13 @@ def run_generation(
     version_id: int,
     message: str,
     widget_errors: Optional[dict] = None,
-    should_cancel: Optional[Callable[[], bool]] = None,
+    *,
+    should_cancel: Callable[[], bool],
 ) -> None:
     """Run the agent against a version and persist its widgets / conversation /
     status. Split out from the task wrapper so it can be driven directly from a test
-    or script. `should_cancel` defaults to polling the version's status."""
+    or script."""
     widget_errors = widget_errors or {}
-    if should_cancel is None:
-        def default_should_cancel() -> bool:
-            return get_version_status(version_id) == PAGE_VERSION_STATUS_CANCELLED
-
-        should_cancel = default_should_cancel
-
     version = page_repo.get_version(session, version_id)
     if version is None:
         logger.warning(f"generate_page: version {version_id} not found")
@@ -98,6 +94,9 @@ def run_generation(
         history = builder_history((m.type, m.content) for m in version.messages)
         agent = create_page_builder_agent(version_id, model=model, api_key=api_key, session=session,
                                           history=history)
+        # The model call takes a while, and the web app can change or delete rows meanwhile:
+        # drop what was read above, so the tools and the writes below read it again.
+        session.rollback()
         for event in agent.run_events(user_message, should_cancel=should_cancel):
             if event.type == "assistant":
                 page_repo.add_version_message(session, version_id, CONVERSATION_TYPE_ASSISTANT, event.text)
@@ -128,11 +127,10 @@ def run_generation(
         )
 
 
-@task_queue.task(priority=PRIORITY_INTERACTIVE)
-def generate_page_task(version_id: int, message: str, widget_errors: Optional[dict] = None):
-    session = SessionFactory()
-    try:
-        run_generation(session, version_id, message, widget_errors)
-    finally:
-        session.close()
-        SessionFactory.remove()
+@task_queue.implements(GENERATE_PAGE)
+def generate_page_task(version_id: int, message: str, widget_errors: Optional[dict] = None, *, task: TaskContext):
+    def should_cancel() -> bool:
+        return get_version_status(task.session_factory, version_id) == PAGE_VERSION_STATUS_CANCELLED
+
+    with task.session_factory() as session:
+        run_generation(session, version_id, message, widget_errors, should_cancel=should_cancel)

@@ -1,17 +1,16 @@
-from yaffo.taskq import crontab
-
 from yaffo.clock import utcnow
 
 from yaffo.background_tasks.automation_dispatch import invoke_automation
 from yaffo.background_tasks.automation_runs import record_dispatch_failure
-from yaffo.background_tasks.config import task_queue
 from yaffo.background_tasks.schedule import compute_next_run
 from yaffo.background_tasks.schedule_scope import selected_paths, media_item_ids
 from yaffo.background_tasks.events import EventContext
-from yaffo.background_tasks.utils import SessionFactory
 from yaffo.db.models import Automation, AutomationTrigger, TRIGGER_TYPE_EVENT, TRIGGER_TYPE_SCHEDULE
 from yaffo.db.repositories.job_repository import has_running_run
 from yaffo.logging_config import get_logger
+from yaffo.task_queue import task_queue
+from yaffo.task_refs import DISPATCH_SCHEDULED_TASKS
+from yaffo.taskq import TaskContext
 
 logger = get_logger(__name__, 'background_tasks')
 
@@ -53,8 +52,8 @@ def _dispatch_due_event_triggers(session, now) -> None:
                 session.commit()
 
 
-@task_queue.periodic_task(crontab(minute='*'))
-def dispatch_scheduled_tasks():
+@task_queue.implements(DISPATCH_SCHEDULED_TASKS)
+def dispatch_scheduled_tasks(*, task: TaskContext) -> None:
     """Fire every schedule trigger whose next_run_at has passed, then advance it.
 
     The one registered periodic task: the task-queue host enqueues it every minute,
@@ -64,65 +63,62 @@ def dispatch_scheduled_tasks():
     freshly enabled trigger (next_run_at NULL) is initialised to its next slot
     here rather than firing immediately. Event triggers are dispatched elsewhere."""
     now = utcnow()
-    session = SessionFactory()
-    try:
-        triggers = (
-            session.query(AutomationTrigger)
-            .join(Automation)
-            .filter(
-                AutomationTrigger.trigger_type == TRIGGER_TYPE_SCHEDULE,
-                AutomationTrigger.enabled.is_(True),
-                Automation.enabled.is_(True),
+    with task.session_factory() as session:
+        try:
+            triggers = (
+                session.query(AutomationTrigger)
+                .join(Automation)
+                .filter(
+                    AutomationTrigger.trigger_type == TRIGGER_TYPE_SCHEDULE,
+                    AutomationTrigger.enabled.is_(True),
+                    Automation.enabled.is_(True),
+                )
+                .all()
             )
-            .all()
-        )
-        for trigger in triggers:
-            try:
-                if trigger.next_run_at is None:
-                    trigger.next_run_at = compute_next_run(trigger.cron, now)
-                    session.commit()
-                    continue
-                if trigger.next_run_at > now:
-                    continue
-                # A sync still running keeps its due slot for the next tick: the
-                # queue lock would drop this run, and a continuation the running
-                # sync just scheduled (see sync/run_common.py) would be lost.
-                if trigger.automation.sync is not None and has_running_run(session, trigger.automation_id):
-                    continue
-
-                paths = selected_paths(session, trigger.config)
-                context = EventContext(
-                    event_type=None,
-                    media_item_ids=media_item_ids(session, paths),
-                    scope_paths=[str(path) for path in paths],
-                )
-                if not invoke_automation(trigger.automation, context):
-                    raise ValueError("Automation has no runnable handler or published code")
-                trigger.last_run_at = now
-                logger.info(f"Dispatched automation '{trigger.automation.slug}'")
-
-                trigger.next_run_at = compute_next_run(trigger.cron, now)
-                session.commit()
-            except Exception as exc:
-                logger.exception(
-                    f"Failed to dispatch trigger {trigger.id} (cron={trigger.cron!r})"
-                )
-                trigger_id = trigger.id
-                session.rollback()
+            for trigger in triggers:
                 try:
-                    trigger = session.get(AutomationTrigger, trigger_id)
-                    if trigger is not None:
-                        record_dispatch_failure(session, trigger.automation, trigger.id,
-                                                trigger.next_run_at, exc)
+                    if trigger.next_run_at is None:
                         trigger.next_run_at = compute_next_run(trigger.cron, now)
                         session.commit()
-                except Exception:
+                        continue
+                    if trigger.next_run_at > now:
+                        continue
+                    # A sync still running keeps its due slot for the next tick: the
+                    # queue lock would drop this run, and a continuation the running
+                    # sync just scheduled (see sync/run_common.py) would be lost.
+                    if trigger.automation.sync is not None and has_running_run(session, trigger.automation_id):
+                        continue
+
+                    paths = selected_paths(session, trigger.config)
+                    context = EventContext(
+                        event_type=None,
+                        media_item_ids=media_item_ids(session, paths),
+                        scope_paths=[str(path) for path in paths],
+                    )
+                    if not invoke_automation(trigger.automation, context):
+                        raise ValueError("Automation has no runnable handler or published code")
+                    trigger.last_run_at = now
+                    logger.info(f"Dispatched automation '{trigger.automation.slug}'")
+
+                    trigger.next_run_at = compute_next_run(trigger.cron, now)
+                    session.commit()
+                except Exception as exc:
+                    logger.exception(
+                        f"Failed to dispatch trigger {trigger.id} (cron={trigger.cron!r})"
+                    )
+                    trigger_id = trigger.id
                     session.rollback()
-                    logger.exception(f"Could not record dispatch failure for trigger {trigger_id}")
-        _dispatch_due_event_triggers(session, now)
-    except Exception:
-        session.rollback()
-        logger.exception("dispatch_scheduled_tasks failed")
-    finally:
-        session.close()
-        SessionFactory.remove()
+                    try:
+                        trigger = session.get(AutomationTrigger, trigger_id)
+                        if trigger is not None:
+                            record_dispatch_failure(session, trigger.automation, trigger.id,
+                                                    trigger.next_run_at, exc)
+                            trigger.next_run_at = compute_next_run(trigger.cron, now)
+                            session.commit()
+                    except Exception:
+                        session.rollback()
+                        logger.exception(f"Could not record dispatch failure for trigger {trigger_id}")
+            _dispatch_due_event_triggers(session, now)
+        except Exception:
+            session.rollback()
+            logger.exception("dispatch_scheduled_tasks failed")

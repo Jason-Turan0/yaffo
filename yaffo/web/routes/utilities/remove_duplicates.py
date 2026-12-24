@@ -8,7 +8,6 @@ from flask_babel import gettext, ngettext
 from sqlalchemy import and_, or_
 from sqlalchemy.orm import joinedload
 
-from yaffo.background_tasks.tasks import find_duplicates_task, remove_duplicates_task
 from yaffo.common import (
     MEDIA_EXTENSIONS,
     MEDIA_TYPE_VIDEO,
@@ -24,6 +23,8 @@ from yaffo.db.models import (
 )
 from yaffo.web.routes.utilities.common import is_system_file, get_thumbnail_dir, automations_sidebar_context
 from yaffo.indexing.thumbnail_marker import in_marked_thumbnail_dir
+from yaffo.task_queue import task_queue
+from yaffo.task_refs import FIND_DUPLICATES, REMOVE_DUPLICATES
 
 
 def collect_media_paths(directory_paths: list[str]) -> list[str]:
@@ -252,7 +253,7 @@ def init_remove_duplicates_routes(app: Flask):
         db.session.add(job)
         db.session.commit()
 
-        find_duplicates_task(job_id=job_id, file_paths=file_paths)
+        task_queue.enqueue(FIND_DUPLICATES, job_id=job_id, file_paths=file_paths)
 
         return jsonify(asdict(JobStarted(job_id=job_id))), 202
 
@@ -420,7 +421,8 @@ def init_remove_duplicates_routes(app: Flask):
         db.session.commit()
 
         # Start background task
-        remove_duplicates_task(
+        task_queue.enqueue(
+            REMOVE_DUPLICATES,
             job_id=execution_job_id,
             file_paths=selected_files,
             action_type=action_type,

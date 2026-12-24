@@ -52,6 +52,7 @@ from yaffo.db.models import (
 )
 from yaffo.background_tasks.automation_config import config_fields_for, config_value
 from yaffo.db.repositories import media_dir_repository
+from yaffo.faces.assignment import FACE_TASK_NAMES
 from yaffo.i18n import get_saved_locale
 from yaffo.scripts.db.migrate import bundled_migrations, migration_number
 from yaffo.site_agents.assistant.tool_providers.diagnostics import health
@@ -83,7 +84,6 @@ MAX_OUTLIERS = 50
 MAX_ERROR_GROUPS = 30
 MAX_THUMBNAIL_FILES = 20000
 QUICK_CHECK_SECONDS = 10.0
-FACE_TASK_NAMES = ["assign_faces_to_person", "auto_assign_faces_automation_task"]
 _CONFIG_SECRET = re.compile(r"(?i)key|token|secret|password")
 _LOG_LINE = re.compile(
     r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)(?:,\d+)? - (\S+) - (\S+) - (ERROR|WARNING|CRITICAL) - (.*)$"

@@ -18,7 +18,6 @@ the Job instead of leaving it RUNNING forever and opening a second one.
 cancel only flips the status, so a CANCELLED job without `completed_at` is still
 stopping: its task hasn't reached its next cancellation check yet.
 """
-import uuid
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -35,13 +34,6 @@ def is_job_cancelled(session: Session, job_id: str) -> bool:
     with Session(session.get_bind()) as fresh:
         status = fresh.scalar(select(Job.status).where(Job.id == job_id))
     return status is None or status == JOB_STATUS_CANCELLED
-
-
-def run_job_id(task: Any) -> str:
-    """The id for the Job a task records its run on: its queue task id (from
-    `context=True`), stable across the queue's crash retries. A fresh id when the
-    task is called without one (tests calling `.fn` directly)."""
-    return task.id if task is not None else str(uuid.uuid4())
 
 
 def open_run_job(session: Session, job_id: str, **fields: Any) -> Job | None:

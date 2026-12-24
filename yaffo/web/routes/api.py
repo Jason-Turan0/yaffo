@@ -16,10 +16,6 @@ from flask import Blueprint, Response, current_app, jsonify, request
 from flask_babel import gettext, ngettext
 
 from yaffo.background_tasks.events import emit_event
-from yaffo.background_tasks.tasks.assign_faces_to_person import (
-    assign_faces_to_person,
-    assign_faces_to_person_now,
-)
 from yaffo.db import db
 from yaffo.db.models import (
     EVENT_MEDIA_MODIFIED,
@@ -33,9 +29,12 @@ from yaffo.db.models import (
     Tag,
 )
 from yaffo.db.repositories.person_repository import clear_faces
+from yaffo.faces.assignment import assign_faces_to_person_now
 from yaffo.web.demo import DEMO_ROLE_RECEIVER, DEMO_ROLE_SOURCE, demo_unsafe_allowed
 from yaffo.logging_config import get_logger
 from yaffo.site_agents.assistant.file_targets import SHOW_FOLDER, FileTarget, TargetError, resolve_target
+from yaffo.task_queue import task_queue
+from yaffo.task_refs import ASSIGN_FACES_TO_PERSON
 from yaffo.web.helpers.open_in_os import open_in_os
 
 logger = get_logger(__name__, "webapp")
@@ -129,7 +128,7 @@ def _assign_faces(face_ids: list[int], raw_person_id):
             {Face.status: FACE_STATUS_PROCESSING}, synchronize_session=False
         )
         db.session.commit()
-        assign_faces_to_person(person_id, face_ids)
+        task_queue.enqueue(ASSIGN_FACES_TO_PERSON, person_id, face_ids)
         status = FACE_STATUS_PROCESSING
     message = ngettext(
         "Successfully assigned %(count)s face to %(person)s",

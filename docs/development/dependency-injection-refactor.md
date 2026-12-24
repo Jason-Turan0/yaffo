@@ -17,7 +17,7 @@ The same code runs in processes that set up their dependencies differently. The 
 sync settings bug came from this: shared code read `db.session`, which only exists in the
 web app, so workers silently used defaults.
 
-What each process loads when its main module is imported today:
+What each process loaded when its main module was imported, before stage A:
 
 | Process | `yaffo` modules | Notable |
 |---|---|---|
@@ -84,15 +84,14 @@ directly. Every task receives a `TaskContext` as its `task` keyword argument, an
 `session_factory` from it:
 
 ```python
-@task_queue.task()
+@task_queue.implements(INDEX_PHOTO)
 def index_photo_task(job_id: str, file_paths: list[str], *, task: TaskContext) -> None:
     with task.session_factory() as session:
         detection = load_detection_settings(session)
 ```
 
-This is the same for every task, periodic ones included, so the `context=True` option and
-the `context` field stored with each queued task go away. Work queued before the change
-still runs, because the worker ignores the old field.
+This is the same for every task, periodic ones included. Older versions stored a
+`context` flag with each queued task; it is ignored, so work they queued still runs.
 
 Flask keeps `db.session`, which already manages one session per request. Routes pass it
 down as an argument.
@@ -100,8 +99,8 @@ down as an argument.
 ### Keeping the web process light
 
 The web process should import only what it needs to answer requests. It never needs the
-code of a background task, only a way to queue one. Today routes import the task
-functions themselves, which loads every task module and OpenCV with them.
+code of a background task, only a way to queue one. Before stage D, routes imported the
+task functions themselves, which loaded every task module and OpenCV with them.
 
 `taskq` itself needs no split: importing it loads the queueing side, not `host` or
 `worker`. What has to be separated is declaring a task from implementing it. The queue
@@ -364,7 +363,7 @@ its own git worktree, and are combined before the commit.
 | **B. Move files** | 1. Web code to `yaffo.web`<br>2. `utils` and `domain` to the named packages | No, in this order | Medium: many files, and the packaged app needs a check |
 | **C. Foundations** | 1. `bootstrap.py` and the four entry points, then the watcher<br>2. Queue support for `TaskRef` and for passing every task a `TaskContext` with a `session_factory`, and the queue object in `yaffo/task_queue.py` | Yes, both | Medium |
 | **D. Convert tasks** | The four task groups below | Yes, all 4 | Medium |
-| **E. Finish** | 1. Shared parts of `background_tasks` to `yaffo/automation/`<br>2. Move the startup code that shared code uses<br>3. Remove the global `SessionFactory` | No, in this order | Medium |
+| **E. Finish** | 1. Shared parts of `background_tasks` to `yaffo/automation/`<br>2. Move the startup code that shared code uses | No, in this order | Medium |
 
 **Stage B** can't be split, because both moves rewrite import lines in many of the same
 files. It contains only moves and the path changes they need, with no behavior changes.
@@ -387,7 +386,8 @@ status through it, which `TaskRef` doesn't replace. `DEFAULT_QUEUE_REF` in
 Each group converts its tasks completely: it uses the `TaskContext`, adds the `TaskRef`
 declarations, and updates the routes and shared code that queue them. A few files, such as
 `task_refs.py` and `routes/utilities/automations.py`, are shared between groups and need
-small merges. The old way of declaring tasks is removed at the end of the stage.
+small merges. The old way of declaring tasks is removed at the end of the stage, along with
+the global `SessionFactory`, which nothing uses by then.
 
 **Stage E** also fixes two shared modules that import startup code: `face_analysis` uses
 `download_assets`, and the assistant's diagnostics use `scripts.db.migrate`. The parts they

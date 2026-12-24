@@ -10,38 +10,34 @@ from pathlib import Path
 
 import pytest
 from sqlalchemy import create_engine
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
 from yaffo.db import db
 from yaffo.db.models import (
     Job, MediaItem,
     JOB_STATUS_PENDING, JOB_STATUS_RUNNING, JOB_STATUS_CANCELLED,
 )
-from yaffo.background_tasks.config import task_queue
-from yaffo.background_tasks.utils import SessionFactory, engine as prod_engine
 import yaffo.background_tasks.tasks.import_photo as import_photo_mod
 from yaffo.background_tasks.tasks.import_photo import import_photo_task
+from yaffo.taskq import TaskContext
 
 pytestmark = pytest.mark.unit
 
 
 @pytest.fixture
 def db_for_import(tmp_path):
-    """A temp DB bound to the global SessionFactory, queue run inline."""
+    """A temp DB for the task's sessions."""
     engine = create_engine(
         f"sqlite:///{tmp_path / 'test.db'}",
         connect_args={'check_same_thread': False},
     )
     db.metadata.create_all(engine)
-    SessionFactory.configure(bind=engine)
-    task_queue.immediate = True  # run the queue-wrapped task inline, not enqueued
-    try:
-        yield engine
-    finally:
-        task_queue.immediate = False
-        SessionFactory.remove()
-        SessionFactory.configure(bind=prod_engine)
-        engine.dispose()
+    yield engine
+    engine.dispose()
+
+
+def _run(engine, job_id: str, files: list[str]) -> None:
+    import_photo_task(job_id, files, task=TaskContext("task-1", sessionmaker(engine)))
 
 
 def _make_files(tmp_path: Path, n: int) -> list[str]:
@@ -64,7 +60,7 @@ def test_imports_valid_files_creates_photo_rows(db_for_import, tmp_path):
     files = _make_files(tmp_path, 3)
     _make_job(engine, "job-1", status=JOB_STATUS_PENDING, task_count=3)
 
-    import_photo_task("job-1", files)
+    _run(engine, "job-1", files)
 
     with Session(engine) as s:
         media_items = s.query(MediaItem).all()
@@ -80,11 +76,11 @@ def test_batches_stamp_the_earliest_start_and_refresh_the_estimate(db_for_import
     files = _make_files(tmp_path, 4)
     _make_job(engine, "job-eta", status=JOB_STATUS_PENDING, task_count=8)
 
-    import_photo_task("job-eta", files[:2])
+    _run(engine, "job-eta", files[:2])
     with Session(engine) as s:
         first = s.query(Job).filter_by(id="job-eta").one()
         first_started, first_eta = first.started_at, first.estimated_completed_at
-    import_photo_task("job-eta", files[2:])
+    _run(engine, "job-eta", files[2:])
 
     with Session(engine) as s:
         job = s.query(Job).filter_by(id="job-eta").one()
@@ -100,7 +96,7 @@ def test_missing_files_counted_as_errors_not_imported(db_for_import, tmp_path):
     missing = [str(tmp_path / "gone_a.jpg"), str(tmp_path / "gone_b.jpg")]
     _make_job(engine, "job-1", task_count=4)
 
-    import_photo_task("job-1", present + missing)
+    _run(engine, "job-1", present + missing)
 
     with Session(engine) as s:
         media_items = s.query(MediaItem).all()
@@ -115,7 +111,7 @@ def test_cancelled_job_before_start_imports_nothing(db_for_import, tmp_path):
     files = _make_files(tmp_path, 3)
     _make_job(engine, "job-1", status=JOB_STATUS_CANCELLED, task_count=3)
 
-    import_photo_task("job-1", files)
+    _run(engine, "job-1", files)
 
     with Session(engine) as s:
         assert s.query(MediaItem).count() == 0
@@ -132,9 +128,9 @@ def test_midbatch_cancellation_records_remaining_as_cancelled(db_for_import, tmp
 
     # RUNNING for the pre-loop check and index 0; CANCELLED from the index-5 check on.
     statuses = iter([JOB_STATUS_RUNNING, JOB_STATUS_RUNNING, JOB_STATUS_CANCELLED])
-    monkeypatch.setattr(import_photo_mod, "get_job_status", lambda job_id: next(statuses))
+    monkeypatch.setattr(import_photo_mod, "get_job_status", lambda session_factory, job_id: next(statuses))
 
-    import_photo_task("job-1", files)
+    _run(engine, "job-1", files)
 
     with Session(engine) as s:
         assert s.query(MediaItem).count() == 5  # files 0..4 imported before the cancel
@@ -151,8 +147,8 @@ def test_replay_does_not_duplicate_photos(db_for_import, tmp_path):
     files = _make_files(tmp_path, 3)
     _make_job(engine, "job-1", task_count=3)
 
-    import_photo_task("job-1", files)  # first pass
-    import_photo_task("job-1", files)  # replay
+    _run(engine, "job-1", files)  # first pass
+    _run(engine, "job-1", files)  # replay
 
     with Session(engine) as s:
         media_items = s.query(MediaItem).all()
@@ -167,7 +163,7 @@ def test_missing_job_returns_without_creating_photos(db_for_import, tmp_path):
     files = _make_files(tmp_path, 2)
     # no Job row inserted
 
-    import_photo_task("does-not-exist", files)
+    _run(engine, "does-not-exist", files)
 
     with Session(engine) as s:
         assert s.query(MediaItem).count() == 0

@@ -6,12 +6,13 @@ from sqlalchemy.orm import Session
 from yaffo.db.models import Job, MediaItem, JOB_STATUS_CANCELLED, JOB_STATUS_RUNNING
 from yaffo.db.repositories.job_repository import is_job_cancelled, mark_job_stopped, refresh_estimated_completion
 from yaffo.logging_config import get_logger
-from yaffo.background_tasks.config import task_queue
-from yaffo.background_tasks.tasks.complete_job import finalize_job
-from yaffo.background_tasks.utils import SessionFactory
+from yaffo.background_tasks.job_completion import finalize_job
 from yaffo.job_codes import OUTCOME_REGENERATED, load_job_data
 from yaffo.indexing.thumbnail_repair import missing_files_per_item, repair_item_thumbnails
 from yaffo.clock import utcnow
+from yaffo.task_queue import task_queue
+from yaffo.task_refs import REGENERATE_THUMBNAILS
+from yaffo.taskq import TaskContext
 
 logger = get_logger(__name__, 'background_tasks')
 
@@ -22,14 +23,13 @@ PROGRESS_EVERY = 20
 MAX_RECORDED_FAILURES = 20
 
 
-@task_queue.task()
-def regenerate_thumbnails_task(job_id: str) -> None:
+@task_queue.implements(REGENERATE_THUMBNAILS)
+def regenerate_thumbnails_task(job_id: str, *, task: TaskContext) -> None:
     """Rebuild the missing face crops and posters of the Job's items, one item at a
     time in this one task. Progress counts files: each one written is completed,
     each one that couldn't be is an error. Replay-safe: files that exist are
     skipped, so a requeued run only finishes what's left."""
-    session = SessionFactory()
-    try:
+    with task.session_factory() as session:
         job = session.get(Job, job_id)
         if job is None:
             logger.error(f"Thumbnail repair job {job_id} not found")
@@ -84,10 +84,7 @@ def regenerate_thumbnails_task(job_id: str) -> None:
             failed += item_failed
         outcome = None if cancelled else {'outcome': OUTCOME_REGENERATED, 'written': written, 'total': written + failed}
         _write_progress(session, job_id, completed, errors, failures, outcome)
-    finally:
-        session.close()
-        SessionFactory.remove()
-    finalize_job(job_id)
+    finalize_job(task.session_factory, job_id)
 
 
 def _write_progress(session: Session, job_id: str, completed: int, errors: int, failures: list[str],

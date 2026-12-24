@@ -7,7 +7,7 @@ context, or the model. Mirrors test_generate_page.
 """
 import pytest
 from sqlalchemy import create_engine
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
 from yaffo import themes
 from yaffo.background_tasks.tasks import generate_theme as task
@@ -15,11 +15,13 @@ from yaffo.db import db
 from yaffo.db.models import (
     CONVERSATION_TYPE_ASSISTANT,
     CONVERSATION_TYPE_USER,
+    PAGE_VERSION_STATUS_CANCELLED,
     PAGE_VERSION_STATUS_FAILED,
     PAGE_VERSION_STATUS_IN_PROGRESS,
     PAGE_VERSION_STATUS_READY,
 )
 from yaffo.site_agents.agent import AgentEvent
+from yaffo.taskq import TaskContext
 from yaffo.themes import CustomTheme, ThemeAssets
 
 pytestmark = pytest.mark.unit
@@ -199,3 +201,25 @@ def test_a_follow_up_sends_the_earlier_turns(session, theme, monkeypatch):
     task.run_theme_generation(session, theme, "darker", should_cancel=_no_cancel)
 
     assert seen["history"] == [("user", "neon colors"), ("assistant", "Went with pink and cyan.")]
+
+
+def test_the_task_sees_a_cancel_the_web_app_commits_mid_run(session, theme, monkeypatch):
+    polls = []
+
+    class _Agent:
+        def run_events(self, user_message, should_cancel=None):
+            polls.append(should_cancel())
+            themes.set_theme_status(theme, PAGE_VERSION_STATUS_CANCELLED, session)
+            yield AgentEvent("assistant", text="Working on it.")
+            polls.append(should_cancel())
+            yield AgentEvent("cancelled")
+
+    monkeypatch.setattr(task, "create_theme_builder_agent", lambda *a, **k: _Agent())
+
+    task.generate_theme_task(theme, "go", task=TaskContext("t1", sessionmaker(session.get_bind())))
+
+    assert polls == [False, True]
+    session.expire_all()
+    saved = _reload(session)
+    assert saved.status == PAGE_VERSION_STATUS_CANCELLED  # adding the message kept the cancel
+    assert [m.content for m in saved.conversations] == ["Working on it."]

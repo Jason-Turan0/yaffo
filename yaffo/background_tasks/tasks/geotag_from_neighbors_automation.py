@@ -21,15 +21,13 @@ from sqlalchemy.orm import Session
 
 from yaffo.background_tasks.automation_config import AUTOMATION_CONFIG, config_value
 from yaffo.background_tasks.automation_runs import RunOutcome, record_run
-from yaffo.background_tasks.config import task_queue
-from yaffo.background_tasks.events import EventContext
 from yaffo.background_tasks.progress_reporter import ProgressReporter
-from yaffo.background_tasks.registry import register_handler
-from yaffo.background_tasks.utils import SessionFactory
-from yaffo.db.repositories.job_repository import run_job_id
 from yaffo.db.models import Automation, AUTOMATION_HANDLER_GEOTAG_FROM_NEIGHBORS, MediaItem
 from yaffo.db.repositories import media_repository
 from yaffo.media.photo_dates import parse_date_taken
+from yaffo.task_queue import task_queue
+from yaffo.task_refs import GEOTAG_FROM_NEIGHBORS
+from yaffo.taskq import TaskContext
 from yaffo import job_codes as codes
 
 # The handler's lone config field (see automation_config.AUTOMATION_CONFIG).
@@ -125,13 +123,12 @@ def _geotag_from_neighbors(
     return updated
 
 
-@task_queue.task(context=True)
-def geotag_from_neighbors_automation_task(automation_id: int, media_item_ids: list[int], task=None):
+@task_queue.implements(GEOTAG_FROM_NEIGHBORS)
+def geotag_from_neighbors_automation_task(automation_id: int, media_item_ids: list[int], *, task: TaskContext):
     """Geotag the GPS-less photos in `media_item_ids` from their temporal neighbours.
     Enqueued by the geotag_from_neighbors handler on a photo_indexed event; the time
     window is read live from the automation's config. The run is recorded as a Job."""
-    session = SessionFactory()
-    try:
+    with task.session_factory() as session:
         automation = session.get(Automation, automation_id)
         if automation is None:
             return
@@ -153,15 +150,4 @@ def geotag_from_neighbors_automation_task(automation_id: int, media_item_ids: li
                 {"max_minutes": max_minutes},
             )
 
-        record_run(session, automation, work, media_item_ids=media_item_ids, job_id=run_job_id(task))
-    finally:
-        session.close()
-        SessionFactory.remove()
-
-
-@register_handler(AUTOMATION_HANDLER_GEOTAG_FROM_NEIGHBORS)
-def enqueue_geotag_from_neighbors(automation: Automation, context: EventContext | None = None) -> None:
-    """Handler for the built-in geotag-from-neighbors automation: enqueue the geotag
-    for the photos selected by the event or schedule."""
-    media_item_ids = context.media_item_ids if context else []
-    geotag_from_neighbors_automation_task(automation.id, media_item_ids)
+        record_run(session, automation, work, media_item_ids=media_item_ids, job_id=task.id)

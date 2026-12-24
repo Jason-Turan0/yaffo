@@ -7,9 +7,13 @@ not perceptual hashing.
 from types import SimpleNamespace
 
 import pytest
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session, sessionmaker
 
 from yaffo.background_tasks.tasks import duplicate_scan as mod
-from yaffo.db.models import JOB_STATUS_PENDING, Automation
+from yaffo.db import db
+from yaffo.db.models import JOB_STATUS_PENDING, Automation, Job, MediaItem
+from yaffo.taskq import TaskContext
 
 pytestmark = pytest.mark.unit
 
@@ -53,40 +57,40 @@ def test_open_scan_job_noop_when_no_photos(monkeypatch):
     assert session.added == []
 
 
-def test_empty_automation_scan_records_run(monkeypatch):
+def test_empty_automation_scan_records_run(monkeypatch, queued):
     automation = SimpleNamespace(id=7)
     calls = []
 
-    class FakeFactory:
-        def __call__(self):
-            return SimpleNamespace(get=lambda model, key: automation if model is Automation else None,
-                                   close=lambda: None)
+    class FakeSession:
+        def __enter__(self):
+            return SimpleNamespace(get=lambda model, key: automation if model is Automation else None)
 
-        def remove(self):
+        def __exit__(self, *exc_info):
             pass
 
-    monkeypatch.setattr(mod, "SessionFactory", FakeFactory())
     monkeypatch.setattr(mod, "_open_scan_job", lambda session, automation_id, ids, job_id: None)
     monkeypatch.setattr(mod, "record_run",
                         lambda session, target, work, media_item_ids, job_id: calls.append((target, media_item_ids)))
-    monkeypatch.setattr(mod, "find_duplicates_task", lambda **kwargs: pytest.fail("empty scan enqueued hashing"))
 
-    mod.duplicate_scan_task.fn(automation_id=7, media_item_ids=[])
+    mod.duplicate_scan_task(automation_id=7, media_item_ids=[], task=TaskContext("run", FakeSession))
 
     assert calls == [(automation, [])]
+    assert queued.calls == []
 
 
-def test_handler_enqueues_with_automation_id(monkeypatch):
-    calls = []
-    monkeypatch.setattr(mod, "duplicate_scan_task", lambda automation_id: calls.append(automation_id))
-    mod.enqueue_duplicate_scan(SimpleNamespace(id=42), context=None)
-    assert calls == [42]
+def test_a_scan_commits_its_job_and_then_queues_the_hashing(tmp_path, queued):
+    """The hashing is queued, not run here, and names the Job by the scan's own task id."""
+    engine = create_engine(f"sqlite:///{tmp_path / 'test.db'}")
+    db.metadata.create_all(engine)
+    with Session(engine) as session:
+        session.add_all([MediaItem(id=1, full_file_path="/a.jpg"), MediaItem(id=2, full_file_path="/b.jpg")])
+        session.commit()
 
+    mod.duplicate_scan_task(media_item_ids=[2], task=TaskContext("scan-1", sessionmaker(engine)))
 
-def test_scheduled_duplicate_scan_uses_selected_ids(monkeypatch):
-    from yaffo.background_tasks.events import EventContext
-
-    calls = []
-    monkeypatch.setattr(mod, "duplicate_scan_task", lambda automation_id, media_item_ids: calls.append((automation_id, media_item_ids)))
-    mod.enqueue_duplicate_scan(SimpleNamespace(id=42), EventContext(event_type=None, media_item_ids=[3, 7]))
-    assert calls == [(42, [3, 7])]
+    [sig] = queued.signatures
+    assert sig.task_name == "find_duplicates_task"
+    assert (sig.args, sig.kwargs) == ((), {"job_id": "scan-1", "file_paths": ["/b.jpg"]})
+    with Session(engine) as session:
+        assert session.get(Job, "scan-1").status == JOB_STATUS_PENDING
+    engine.dispose()

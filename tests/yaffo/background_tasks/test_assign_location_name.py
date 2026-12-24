@@ -221,29 +221,3 @@ def test_naming_holds_no_write_lock_between_writes(tmp_path, monkeypatch):
 
     assert len(updated) == 300 and all(lock_free_at_each_geocode)
     assert names[1] == "Place 1" and names[300] == "Place 300"
-
-
-def test_handler_enqueues_for_event_photos(monkeypatch):
-    calls: list[tuple[int, list[int], list[int]]] = []
-    monkeypatch.setattr(
-        mod, "assign_location_name_automation_task",
-        lambda automation_id, media_item_ids, origin: calls.append((automation_id, media_item_ids, origin)),
-    )
-    mod.enqueue_assign_location_name(
-        SimpleNamespace(id=7),
-        SimpleNamespace(media_item_ids=[11, 12], origin_automation_ids=[9]),
-    )
-    assert calls == [(7, [11, 12], [9])]
-
-
-def test_handler_enqueues_even_without_indexed_photos(monkeypatch):
-    calls: list = []
-    monkeypatch.setattr(
-        mod, "assign_location_name_automation_task",
-        lambda automation_id, media_item_ids, origin: calls.append((automation_id, media_item_ids, origin)),
-    )
-    mod.enqueue_assign_location_name(SimpleNamespace(id=7), None)
-    mod.enqueue_assign_location_name(
-        SimpleNamespace(id=7), SimpleNamespace(media_item_ids=[], origin_automation_ids=[])
-    )
-    assert calls == [(7, [], []), (7, [], [])]

@@ -94,7 +94,7 @@ class WidgetToolProvider(ToolProvider):
 
     def __init__(self, version_id: int, session: Session):
         # The working version this run writes into, and the session used to persist
-        # (a request's db.session or a worker's SessionFactory session — the tool
+        # (a request's db.session or a task's own session — the tool
         # doesn't care which).
         self.version_id = version_id
         self.session = session

@@ -18,9 +18,7 @@ from typing import Callable, Optional
 
 from sqlalchemy.orm import Session
 
-from yaffo.background_tasks.config import task_queue
-from yaffo.taskq import PRIORITY_INTERACTIVE
-from yaffo.background_tasks.utils import SessionFactory, get_assistant_status
+from yaffo.background_tasks.task_reads import get_assistant_status
 from yaffo.db.models import (
     ASSISTANT_EVENT_ASSISTANT,
     ASSISTANT_EVENT_ERROR,
@@ -39,6 +37,9 @@ from yaffo.site_agents.assistant.context_prefetch import prefetch_for_context
 from yaffo.site_agents.assistant.history import ROLE_USER, transcript_turns
 from yaffo.site_agents.assistant.prompt_generator.prompt import build_assistant_user_message
 from yaffo.site_agents.assistant.redact import redactor_for
+from yaffo.task_queue import task_queue
+from yaffo.task_refs import ASSISTANT_RUN
+from yaffo.taskq import TaskContext
 
 logger = get_logger(__name__, 'background_tasks')
 
@@ -71,16 +72,11 @@ def _redacted_context(context: Optional[dict], redact: Callable[[str], str]) -> 
 def run_assistant_turn(
     session: Session,
     conversation_id: int,
-    should_cancel: Optional[Callable[[], bool]] = None,
+    *,
+    should_cancel: Callable[[], bool],
 ) -> None:
     """Answer the conversation's latest user message. Split out from the task
     wrapper so a test can drive it."""
-    if should_cancel is None:
-        def default_should_cancel() -> bool:
-            return get_assistant_status(conversation_id) != ASSISTANT_STATUS_RUNNING
-
-        should_cancel = default_should_cancel
-
     if repo.get_conversation(session, conversation_id) is None:
         logger.warning(f"assistant_run: conversation {conversation_id} not found")
         return
@@ -123,6 +119,9 @@ def run_assistant_turn(
             actions=assistant_settings.enabled_actions(session),
             web=web,
         )
+        # The model call takes a while, and the web app can change or delete rows meanwhile:
+        # drop what was read above, so the tools and the writes below read it again.
+        session.rollback()
         for event in agent.run_events(user_message, should_cancel=should_cancel):
             if event.type == "cancelled" or should_cancel():
                 logger.info(f"assistant_run: conversation {conversation_id} cancelled")
@@ -143,11 +142,10 @@ def run_assistant_turn(
         _fail(session, conversation_id, ERROR_RUN_FAILED, f"The assistant stopped with an error: {exc}")
 
 
-@task_queue.task(priority=PRIORITY_INTERACTIVE)
-def assistant_run_task(conversation_id: int) -> None:
-    session = SessionFactory()
-    try:
-        run_assistant_turn(session, conversation_id)
-    finally:
-        session.close()
-        SessionFactory.remove()
+@task_queue.implements(ASSISTANT_RUN)
+def assistant_run_task(conversation_id: int, *, task: TaskContext) -> None:
+    def should_cancel() -> bool:
+        return get_assistant_status(task.session_factory, conversation_id) != ASSISTANT_STATUS_RUNNING
+
+    with task.session_factory() as session:
+        run_assistant_turn(session, conversation_id, should_cancel=should_cancel)

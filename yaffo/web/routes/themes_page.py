@@ -14,7 +14,6 @@ from flask import Flask, abort, jsonify, make_response, redirect, render_templat
 from flask_babel import gettext
 
 from yaffo import themes
-from yaffo.background_tasks.tasks.generate_theme import generate_theme_task
 from yaffo.db.models import (
     CONVERSATION_TYPE_USER,
     PAGE_VERSION_STATUS_ACCEPTED,
@@ -23,6 +22,8 @@ from yaffo.db.models import (
     PAGE_VERSION_STATUS_READY,
 )
 from yaffo.site_agents import llm_config
+from yaffo.task_queue import task_queue
+from yaffo.task_refs import GENERATE_THEME
 from yaffo.themes import CustomTheme, ThemeAssets
 
 # save_custom_theme caps slugs at 41 chars; leave room for a "-N" uniqueness
@@ -249,7 +250,7 @@ def init_themes_page_routes(app: Flask):
 
         themes.add_theme_message(slug, CONVERSATION_TYPE_USER, message)
         themes.set_theme_status(slug, PAGE_VERSION_STATUS_IN_PROGRESS)
-        generate_theme_task(slug, message)
+        task_queue.enqueue(GENERATE_THEME, slug, message)
         return jsonify(asdict(ThemeChatStarted(slug=slug))), 202
 
     @app.route("/themes/<slug>/status", methods=["GET"])

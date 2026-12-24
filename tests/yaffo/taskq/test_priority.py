@@ -5,7 +5,11 @@ import time
 
 import pytest
 
-from yaffo.taskq import PRIORITY_INTERACTIVE, PRIORITY_NORMAL, TaskQueue, chord, crontab
+from yaffo.task_refs import (
+    ASSIGN_FACES_TO_PERSON, ASSISTANT_RUN, DISPATCH_SCHEDULED_TASKS, GENERATE_ADAPTER, GENERATE_AUTOMATION,
+    GENERATE_PAGE, GENERATE_THEME, INDEX_PHOTO,
+)
+from yaffo.taskq import PRIORITY_INTERACTIVE, PRIORITY_NORMAL, TaskQueue, TaskRef, chord, crontab
 from yaffo.taskq.host import Host
 from yaffo.taskq.worker import worker_main
 from yaffo.taskq.signatures import Signature
@@ -53,14 +57,8 @@ def test_signature_round_trips_priority_and_defaults_for_old_continuations():
 
 def test_task_priority_reaches_chord_members_and_callback_rows(tmp_path):
     queue = TaskQueue(str(tmp_path / "q.db"))
-
-    @queue.task(priority=PRIORITY_INTERACTIVE)
-    def member(x):
-        return x
-
-    @queue.task()
-    def callback(results):
-        return results
+    member = TaskRef("member", priority=PRIORITY_INTERACTIVE)
+    callback = TaskRef("callback")
 
     queue.enqueue(chord([member.s(1)], callback.s()))
     assert _priorities(queue.store) == {"member": PRIORITY_INTERACTIVE}
@@ -73,26 +71,16 @@ def test_periodic_ticks_are_interactive(tmp_path):
     assert _priorities(host.store) == {"tick": PRIORITY_INTERACTIVE}
 
 
-@pytest.mark.parametrize("module,name", [
-    ("assistant_run", "assistant_run_task"),
-    ("generate_page", "generate_page_task"),
-    ("generate_automation", "generate_automation_task"),
-    ("generate_theme", "generate_theme_task"),
-    ("assign_faces_to_person", "assign_faces_to_person"),
-    ("dispatcher", "dispatch_scheduled_tasks"),
-])
-def test_user_facing_tasks_are_interactive(module, name):
-    import importlib
-    importlib.import_module(f"yaffo.background_tasks.tasks.{module}")
-    from yaffo.background_tasks.config import task_queue
-    assert task_queue.registry[name].priority == PRIORITY_INTERACTIVE
+@pytest.mark.parametrize("ref", [
+    ASSISTANT_RUN, GENERATE_PAGE, GENERATE_AUTOMATION, GENERATE_THEME, GENERATE_ADAPTER, ASSIGN_FACES_TO_PERSON,
+    DISPATCH_SCHEDULED_TASKS,
+], ids=lambda ref: ref.name)
+def test_user_facing_tasks_are_interactive(ref):
+    assert ref.priority == PRIORITY_INTERACTIVE
 
 
 def test_bulk_tasks_stay_normal():
-    import importlib
-    importlib.import_module("yaffo.background_tasks.tasks.index_photo")
-    from yaffo.background_tasks.config import task_queue
-    assert task_queue.registry["index_photo_task"].priority == PRIORITY_NORMAL
+    assert INDEX_PHOTO.priority == PRIORITY_NORMAL
 
 
 def test_queue_wait_counts_what_goes_first(tmp_path):

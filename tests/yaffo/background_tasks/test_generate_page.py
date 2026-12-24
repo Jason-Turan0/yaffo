@@ -7,11 +7,12 @@ context, or the model.
 """
 import pytest
 from sqlalchemy import create_engine
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
 from yaffo.background_tasks.tasks import generate_page as task
 from yaffo.db import db
 from yaffo.db.models import (
+    Conversation,
     PAGE_VERSION_STATUS_FAILED,
     PAGE_VERSION_STATUS_IN_PROGRESS,
     PAGE_VERSION_STATUS_READY,
@@ -19,6 +20,7 @@ from yaffo.db.models import (
 from yaffo.db.models import ApplicationSettings
 from yaffo.db.repositories import custom_page_repository as repo
 from yaffo.site_agents.agent import AgentEvent
+from yaffo.taskq import TaskContext
 
 pytestmark = pytest.mark.unit
 
@@ -228,3 +230,40 @@ def test_a_follow_up_sends_the_earlier_turns(session, version, monkeypatch):
     task.run_generation(session, version.id, "add captions", should_cancel=_no_cancel)
 
     assert seen["history"] == [("user", "make a gallery"), ("assistant", "Here is a gallery.")]
+
+
+class TestTask:
+    """The task itself, with the web app's side played by a session of its own."""
+
+    def test_sees_a_cancel_the_web_app_commits_mid_run(self, session, version, monkeypatch):
+        polls = []
+
+        class _Agent:
+            def run_events(self, user_message, should_cancel=None):
+                polls.append(should_cancel())
+                yield AgentEvent("assistant", text="Working on it.")
+                repo.delete_version(session, version_id)
+                polls.append(should_cancel())
+                yield AgentEvent("cancelled")
+
+        version_id = version.id
+        monkeypatch.setattr(task, "create_page_builder_agent", lambda *a, **k: _Agent())
+
+        task.generate_page_task(version_id, "go", {}, task=TaskContext("t1", sessionmaker(session.get_bind())))
+
+        assert polls == [False, True]
+
+    def test_a_version_deleted_during_the_first_model_call_gets_no_messages(self, session, version, monkeypatch):
+        # SQLite reuses freed ids, so a leftover message would show up in a later version.
+        class _Agent:
+            def run_events(self, user_message, should_cancel=None):
+                repo.delete_version(session, version_id)
+                yield AgentEvent("assistant", text="Here is a gallery.")
+                yield AgentEvent("done")
+
+        version_id = version.id
+        monkeypatch.setattr(task, "create_page_builder_agent", lambda *a, **k: _Agent())
+
+        task.generate_page_task(version_id, "go", task=TaskContext("t1", sessionmaker(session.get_bind())))
+
+        assert session.query(Conversation).count() == 0

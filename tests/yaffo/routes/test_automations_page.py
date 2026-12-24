@@ -1,8 +1,6 @@
 """Route tests for the automation builder (chat / status / publish / discard).
 
-Use the shared throwaway-DB app fixture. The chat happy path (which enqueues a real
-generation) isn't exercised here; the request-side gating and the publish/status/
-discard endpoints are.
+Use the shared throwaway-DB app fixture. A chat's generation is recorded, not run.
 """
 import json
 
@@ -13,6 +11,7 @@ from yaffo.db.models import (
     Automation,
     AutomationTrigger,
     AUTOMATION_STATUS_ACCEPTED,
+    AUTOMATION_STATUS_IN_PROGRESS,
     AUTOMATION_STATUS_READY,
     TRIGGER_TYPE_EVENT,
     TRIGGER_TYPE_SCHEDULE,
@@ -105,6 +104,19 @@ def test_chat_without_api_key_rejected(app, client):
     resp = client.post("/utilities/automations/a1/chat", json={"message": "build me a thing"})
     assert resp.status_code == 400
     assert "API key" in resp.get_json()["error"]
+
+
+def test_chat_records_the_prompt_and_queues_one_generation(app, client, queued, monkeypatch):
+    monkeypatch.setattr("yaffo.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key")
+    _add(app)
+
+    assert client.post("/utilities/automations/a1/chat", json={"message": "tag lakes"}).status_code == 202
+    assert client.post("/utilities/automations/a1/chat", json={"message": "again"}).status_code == 409
+
+    assert queued.calls == [("generate_automation_task", "a1", "tag lakes")]
+    status = client.get("/utilities/automations/a1/status").get_json()
+    assert status["status"] == AUTOMATION_STATUS_IN_PROGRESS
+    assert [m["content"] for m in status["messages"]] == ["tag lakes"]
 
 
 def test_chat_missing_message_400(app, client):

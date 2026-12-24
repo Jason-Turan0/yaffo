@@ -1,5 +1,4 @@
-"""Tasks declared as a TaskRef and implemented with @queue.implements, next to tasks
-that still use the old @queue.task style."""
+"""Tasks declared as a TaskRef and implemented with @queue.implements."""
 import functools
 import json
 import sqlite3
@@ -176,23 +175,6 @@ def test_a_second_implementation_is_an_error(queue):
             pass
 
 
-def test_the_old_style_cannot_share_a_name_with_an_implementation(queue):
-    _implement_all(queue)
-    with pytest.raises(ValueError, match="already has an implementation"):
-        @queue.task()
-        def add():
-            pass
-
-    @queue.task()
-    def old():
-        pass
-
-    with pytest.raises(ValueError, match="already has an implementation"):
-        @queue.implements(TaskRef("old"))
-        def new(*, task):
-            pass
-
-
 def test_an_implementation_must_take_the_context(queue):
     def without(a):
         pass
@@ -207,14 +189,6 @@ def test_an_implementation_must_take_the_context(queue):
         with pytest.raises(TypeError, match="required keyword-only argument"):
             queue.implements(ADD)(fn)
     assert queue.registry == {}
-
-
-def test_a_lock_on_the_implementation_is_an_error(queue):
-    with pytest.raises(TypeError, match=r"lock_name='file-sync'"):
-        @queue.implements(ADD)
-        @queue.lock_task("file-sync")
-        def add(*, task):
-            pass
 
 
 def test_a_missing_implementation_says_so(immediate):
@@ -244,34 +218,6 @@ def test_using_a_missing_session_factory_says_so(immediate):
 
     with pytest.raises(RuntimeError, match="used task.session_factory, but none was provided"):
         immediate.enqueue(ADD)
-
-
-def test_old_and_new_styles_compose(immediate):
-    calls = _implement_all(immediate)
-
-    @immediate.task()
-    def old_member(x):
-        return x
-
-    @immediate.task(context=True)
-    def old_step(previous, task=None):
-        calls.append(("old_step", previous, isinstance(task, TaskContext)))
-        return 5
-
-    pipeline = chord([old_member.s(1), ADD.s(2)], COLLECT.s("sum"))
-    immediate.enqueue(pipeline.then(old_step).then(AFTER, "end"))
-    assert calls == [
-        ("add", 2, 0), ("collect", "sum", [1, 2]), ("old_step", 3, True), ("after", "end", 5),
-    ]
-
-
-def test_a_ref_can_queue_a_task_that_is_still_old_style(immediate):
-    # A producer can be converted before the task is.
-    @immediate.task(context=True)
-    def add(a, task=None):
-        return [a, isinstance(task, TaskContext)]
-
-    assert immediate.enqueue(ADD, 1)() == [1, True]
 
 
 def test_registration_accepts_wrapped_functions(immediate):

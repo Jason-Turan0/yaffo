@@ -6,7 +6,7 @@ raised an exception its own code didn't handle. Neither path runs the task's
 finalizer, and the queue never retries an errored task, so without this the run's
 Job would read RUNNING (or Stopping, if cancelled) forever.
 
-Run Jobs are keyed by their task's queue id (job_repository.run_job_id), so the
+Run Jobs are keyed by their task's queue id (`task.id`), so the
 task id finds the Job. Other tasks' ids match no Job and this is a no-op; chord
 batches are accounted for by their chord's callback instead (complete_job).
 

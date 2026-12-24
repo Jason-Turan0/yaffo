@@ -32,14 +32,12 @@ from yaffo.db.models import (
     MediaItem,
 )
 from yaffo.db.repositories import automation_repository, media_repository, person_repository
+from yaffo.faces.assignment import FACE_TASK_NAMES
 from yaffo.taskq.store import STATUS_READY, STATUS_RUNNING
 from yaffo.indexing.index_jobs import reindex_media_items
 from yaffo.app_settings import get_thumbnail_dir
 from yaffo.indexing.thumbnail_marker import ensure_thumbnail_dir
 from yaffo.indexing.thumbnail_repair import find_missing_thumbnails, start_thumbnail_repair
-
-# Queue tasks that hold faces PROCESSING while they assign them.
-FACE_TASK_NAMES = ["assign_faces_to_person", "auto_assign_faces_automation_task"]
 
 
 # ---- preconditions ---------------------------------------------------------------

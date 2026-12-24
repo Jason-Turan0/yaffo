@@ -9,28 +9,21 @@ them (job_codes.py).
 """
 from sqlalchemy.orm import Session
 
-from yaffo.background_tasks.config import task_queue
-from yaffo.background_tasks.utils import SessionFactory
 from yaffo.db.models import Automation, Job, MediaItem, JOB_STATUS_COMPLETED, JOB_STATUS_FAILED
 from yaffo.db.repositories.job_repository import (
-    is_job_cancelled, open_run_job, refresh_estimated_completion, run_job_id,
+    is_job_cancelled, open_run_job, refresh_estimated_completion,
 )
 from yaffo.logging_config import get_logger
 from yaffo.sync.engine import run_sync
 from yaffo.sync.run_common import RunContext
+from yaffo.task_queue import task_queue
+from yaffo.task_refs import SYNC_RUN
+from yaffo.taskq import TaskContext
 from yaffo.indexing.index_jobs import enqueue_index_jobs, reindex_media_items
 from yaffo.clock import utcnow
 from yaffo import job_codes as codes
 
 logger = get_logger(__name__, 'background_tasks')
-
-
-def sync_lock_name(automation_id: int) -> str:
-    return f"sync-{automation_id}"
-
-
-def enqueue_sync_run(automation_id: int) -> None:
-    sync_run_task.enqueue_locked(sync_lock_name(automation_id), automation_id)
 
 
 def _index_files(session: Session, paths: list[str], automation_id: int) -> None:
@@ -87,15 +80,11 @@ def run_and_record_sync(session: Session, automation: Automation, job_id: str) -
     return job
 
 
-@task_queue.task(context=True)
-def sync_run_task(automation_id: int, task=None):
-    session = SessionFactory()
-    try:
+@task_queue.implements(SYNC_RUN)
+def sync_run_task(automation_id: int, *, task: TaskContext) -> None:
+    with task.session_factory() as session:
         automation = session.get(Automation, automation_id)
         if automation is None or automation.sync is None:
             logger.warning(f"sync_run_task: sync automation {automation_id} not found")
             return
-        run_and_record_sync(session, automation, run_job_id(task))
-    finally:
-        session.close()
-        SessionFactory.remove()
+        run_and_record_sync(session, automation, task.id)

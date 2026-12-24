@@ -90,8 +90,8 @@ def _setting_name(slug: str) -> str:
 
 def _session(session: Optional[Session]) -> Session:
     """The session to read/write under. Routes pass nothing and use Flask-SQLAlchemy's
-    request-scoped db.session; the background worker (no app context) passes its own
-    SessionFactory session explicitly, the same way the page repository takes one."""
+    request-scoped db.session; the background worker (no app context) passes the
+    task's session explicitly, the same way the page repository takes one."""
     return session if session is not None else db.session
 
 

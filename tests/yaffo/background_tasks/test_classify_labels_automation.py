@@ -160,26 +160,3 @@ def test_unreadable_image_is_skipped(monkeypatch, progress_reporter):
     assert mod._classify_media_items(_session(), progress_reporter, media_item_ids=[2], threshold=0.5, max_labels=5) == []
     assert written == {}  # skipped entirely, not replaced
     assert progress_reporter.run_with_progress_calls == [[2]]
-
-
-def test_handler_enqueues_for_event_photos(monkeypatch):
-    calls: list[tuple[int, list[int], list[int]]] = []
-    monkeypatch.setattr(
-        mod, "classify_labels_automation_task",
-        lambda automation_id, media_item_ids, origin: calls.append((automation_id, media_item_ids, origin)),
-    )
-    mod.enqueue_classify_labels(
-        SimpleNamespace(id=3),
-        SimpleNamespace(media_item_ids=[11, 12], origin_automation_ids=[9]),
-    )
-    assert calls == [(3, [11, 12], [9])]
-
-
-def test_handler_enqueues_even_without_context(monkeypatch):
-    calls: list = []
-    monkeypatch.setattr(
-        mod, "classify_labels_automation_task",
-        lambda automation_id, media_item_ids, origin: calls.append((automation_id, media_item_ids, origin)),
-    )
-    mod.enqueue_classify_labels(SimpleNamespace(id=3), None)
-    assert calls == [(3, [], [])]

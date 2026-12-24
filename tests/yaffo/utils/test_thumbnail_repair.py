@@ -7,12 +7,10 @@ from pathlib import Path
 import pytest
 from PIL import Image
 from sqlalchemy import create_engine
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
-from yaffo.background_tasks.config import task_queue
-from yaffo.background_tasks.tasks import complete_job
+from yaffo.background_tasks import job_completion
 from yaffo.background_tasks.tasks.regenerate_thumbnails import regenerate_thumbnails_task
-from yaffo.background_tasks.utils import SessionFactory, engine as prod_engine
 from yaffo.db import db
 from yaffo.db.models import (
     FACE_STATUS_ASSIGNED,
@@ -37,6 +35,8 @@ from yaffo.indexing.thumbnail_repair import (
     thumbnail_dir_available,
 )
 from yaffo.indexing import thumbnail_repair
+from yaffo.task_queue import task_queue
+from yaffo.taskq import TaskContext
 
 pytestmark = pytest.mark.unit
 
@@ -236,15 +236,14 @@ def test_face_crop_frame_index(name, index):
 def immediate_db(tmp_path, monkeypatch):
     engine = create_engine(f"sqlite:///{tmp_path / 'jobs.db'}", connect_args={'check_same_thread': False})
     db.metadata.create_all(engine)
-    SessionFactory.configure(bind=engine)
     task_queue.immediate = True
-    monkeypatch.setattr(complete_job, "emit_job_completed_event", lambda session, job: None)
+    task_queue.immediate_session_factory = sessionmaker(engine)
+    monkeypatch.setattr(job_completion, "emit_job_completed_event", lambda session, job: None)
     try:
         yield engine
     finally:
         task_queue.immediate = False
-        SessionFactory.remove()
-        SessionFactory.configure(bind=prod_engine)
+        task_queue.immediate_session_factory = None
         engine.dispose()
 
 
@@ -310,21 +309,19 @@ def test_an_item_that_cant_be_rebuilt_counts_as_an_error_with_its_reason(immedia
         assert json.loads(job.job_data)["written"] == 1
 
 
-def test_a_job_cancelled_before_it_runs_does_no_work(immediate_db, tmp_path, thumbs, monkeypatch):
+def test_a_job_cancelled_before_it_runs_does_no_work(immediate_db, tmp_path, thumbs, queued):
     with Session(immediate_db) as session:
         item = _add_item(session, _photo(tmp_path))
         crop = thumbs / "face_photo_0_aaaa.jpg"
         _add_face(session, item, crop)
         session.commit()
         # Cancel between the Job row and the task: the task is queued, not run yet.
-        monkeypatch.setattr(task_queue, "immediate", False)
-        monkeypatch.setattr("yaffo.background_tasks.tasks.regenerate_thumbnails."
-                            "regenerate_thumbnails_task", lambda job_id: None)
         job_id = start_thumbnail_repair(session, find_missing_thumbnails(session, thumbs))
+        assert queued.calls == [("regenerate_thumbnails_task", job_id)]
         session.get(Job, job_id).status = JOB_STATUS_CANCELLED
         session.commit()
 
-    regenerate_thumbnails_task.fn(job_id)
+    regenerate_thumbnails_task(job_id, task=TaskContext("task-1", sessionmaker(immediate_db)))
 
     with Session(immediate_db) as session:
         job = session.get(Job, job_id)

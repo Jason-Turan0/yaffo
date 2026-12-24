@@ -15,7 +15,7 @@ from flask import Flask, abort, jsonify, make_response, render_template, request
 from flask_babel import gettext
 
 from yaffo.task_queue import task_queue
-from yaffo.background_tasks.tasks.assistant_run import assistant_run_task
+from yaffo.task_refs import ASSISTANT_RUN
 from yaffo.db import db
 from yaffo.db.models import ASSISTANT_EVENT_USER, ASSISTANT_STATUS_IDLE, ASSISTANT_STATUS_RUNNING
 from yaffo.db.repositories import assistant_repository as repo
@@ -364,7 +364,7 @@ def init_assistant_routes(app: Flask):
         repo.add_event(db.session, conversation.id, ASSISTANT_EVENT_USER, message,
                        _user_payload(request.get_json(silent=True) or {}))
         repo.start_run(db.session, conversation.id, assistant_settings.resolve_model())
-        assistant_run_task(conversation.id)
+        task_queue.enqueue(ASSISTANT_RUN, conversation.id)
         conversation = repo.get_conversation(db.session, conversation.id)
         return jsonify(ConversationStarted(ConversationSummary.from_model(conversation)).to_dict()), 202
 
@@ -392,7 +392,7 @@ def init_assistant_routes(app: Flask):
             return _error(gettext("The assistant is still answering."), "run_in_progress", 409)
         repo.add_event(db.session, conversation_id, ASSISTANT_EVENT_USER, message,
                        _user_payload(request.get_json(silent=True) or {}))
-        assistant_run_task(conversation_id)
+        task_queue.enqueue(ASSISTANT_RUN, conversation_id)
         conversation = repo.get_conversation(db.session, conversation_id)
         return jsonify(ConversationStarted(ConversationSummary.from_model(conversation)).to_dict()), 202
 
@@ -433,7 +433,7 @@ def init_assistant_routes(app: Flask):
                                  domains=", ".join(permission.denied)))
         sentence = " ".join([*parts, gettext("Continue with my question.")])
         repo.add_event(db.session, conversation_id, ASSISTANT_EVENT_USER, sentence)
-        assistant_run_task(conversation_id)
+        task_queue.enqueue(ASSISTANT_RUN, conversation_id)
         return jsonify(ConversationStarted(ConversationSummary.from_model(
             repo.get_conversation(db.session, conversation_id))).to_dict()), 202
 

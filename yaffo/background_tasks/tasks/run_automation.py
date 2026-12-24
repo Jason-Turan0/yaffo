@@ -1,16 +1,16 @@
 from yaffo.background_tasks.automation_runs import run_and_record
-from yaffo.background_tasks.config import task_queue
 from yaffo.background_tasks.events import EventContext
-from yaffo.background_tasks.utils import SessionFactory
-from yaffo.db.repositories.job_repository import run_job_id
 from yaffo.db.models import Automation
 from yaffo.logging_config import get_logger
+from yaffo.task_queue import task_queue
+from yaffo.task_refs import RUN_AUTOMATION_CODE
+from yaffo.taskq import TaskContext
 
 logger = get_logger(__name__, 'background_tasks')
 
 
-@task_queue.task(context=True)
-def run_automation_code_task(automation_id: int, context_payload: dict | None = None, task=None):
+@task_queue.implements(RUN_AUTOMATION_CODE)
+def run_automation_code_task(automation_id: int, context_payload: dict | None = None, *, task: TaskContext) -> None:
     """Run a custom automation's Starlark code in a worker, recording the run as a
     Job (the run history).
 
@@ -19,14 +19,10 @@ def run_automation_code_task(automation_id: int, context_payload: dict | None = 
     The sandbox returns failures as data, so a bad script
     becomes a FAILED Job, not a raised exception. The Job's id is the queue task id,
     so a crash retry records on the same Job."""
-    session = SessionFactory()
-    try:
+    with task.session_factory() as session:
         automation = session.query(Automation).filter_by(id=automation_id).first()
         if automation is None:
             logger.warning(f"run_automation_code_task: automation {automation_id} not found")
             return
         context = EventContext(**context_payload) if context_payload else None
-        run_and_record(session, automation, context, job_id=run_job_id(task))
-    finally:
-        session.close()
-        SessionFactory.remove()
+        run_and_record(session, automation, context, job_id=task.id)

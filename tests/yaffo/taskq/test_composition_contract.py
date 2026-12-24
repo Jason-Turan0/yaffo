@@ -13,9 +13,8 @@ import inspect
 
 import pytest
 
-import yaffo.background_tasks.tasks as tasks  # registers the real registry
-from yaffo.taskq import TaskQueue, chord
-from yaffo.taskq.signatures import Pipeline, SingleLink
+from yaffo.background_tasks.tasks import complete_job, index_stage
+from yaffo.taskq import TaskContext, TaskQueue, TaskRef, chord
 
 pytestmark = pytest.mark.unit
 
@@ -26,25 +25,13 @@ def queue(tmp_path):
 
 
 def test_enqueue_rejects_non_json_args(queue):
-    @queue.task()
-    def t(payload):
-        return None
-
     with pytest.raises(TypeError, match="non-JSON-serializable"):
-        queue.enqueue(Pipeline([SingleLink(t.s(object()))]))
+        queue.enqueue(TaskRef("t"), object())
 
 
 def test_enqueue_rejects_non_json_in_chord_member(queue):
-    @queue.task()
-    def member(x):
-        return None
-
-    @queue.task()
-    def cb(job, results=None):
-        return None
-
     with pytest.raises(TypeError, match="non-JSON-serializable"):
-        queue.enqueue(chord([member.s({1, 2, 3})], cb.s("job")))  # set isn't JSON
+        queue.enqueue(chord([TaskRef("member").s({1, 2, 3})], TaskRef("cb").s("job")))  # set isn't JSON
 
 
 def test_non_json_return_raises_in_immediate_mode(tmp_path):
@@ -53,12 +40,14 @@ def test_non_json_return_raises_in_immediate_mode(tmp_path):
     becomes a clean task failure)."""
     q = TaskQueue(filename=str(tmp_path / "queue.db"), immediate=True)
 
-    @q.task()
-    def bad():
+    ref = TaskRef("bad")
+
+    @q.implements(ref)
+    def bad(*, task: TaskContext):
         return {1, 2, 3}  # a set isn't JSON-serializable
 
     with pytest.raises(TypeError, match="returned a non-JSON-serializable"):
-        bad()
+        q.enqueue(ref)
 
 
 def _accepts_appended_result(fn, n_bound: int) -> bool:
@@ -68,7 +57,7 @@ def _accepts_appended_result(fn, n_bound: int) -> bool:
         return True
     positional = [
         p for p in params
-        if p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD) and p.name != "task"
+        if p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD)
     ]
     return len(positional) >= n_bound + 1
 
@@ -76,14 +65,14 @@ def _accepts_appended_result(fn, n_bound: int) -> bool:
 # (task, number of args bound at the call site) for every composition edge where a
 # result is appended. Extend this when adding a new chord callback or .then() step.
 APPENDED_RESULT_EDGES = [
-    (tasks.complete_job_callback, 1),  # chord callback: gets [member results]
-    (tasks.start_index_stage, 1),      # .then continuation: gets prev_result
+    (complete_job.complete_job_callback, 1),  # chord callback: gets [member results]
+    (index_stage.start_index_stage, 1),      # .then continuation: gets prev_result
 ]
 
 
 @pytest.mark.parametrize("fn, n_bound", APPENDED_RESULT_EDGES)
 def test_composition_targets_accept_appended_result(fn, n_bound):
-    assert _accepts_appended_result(fn.fn, n_bound), (
-        f"{fn.name} is used as a chord callback / pipeline step but cannot accept "
+    assert _accepts_appended_result(fn, n_bound), (
+        f"{fn.__name__} is used as a chord callback / pipeline step but cannot accept "
         f"the appended result as a trailing positional arg"
     )

@@ -5,14 +5,18 @@ from itertools import batched
 from sqlalchemy.orm import Session
 
 from yaffo.db.models import MediaItem, Job, JOB_STATUS_PENDING, JOB_STATUS_RUNNING, MEDIA_STATUS_INDEXED
+from yaffo.db.repositories.person_repository import update_person_embedding
 from yaffo.indexing.index_jobs_dto import IndexJobs
+from yaffo.indexing.index_photos import reset_media_items_for_reindex, unlink_face_thumbnails
 from yaffo.logging_config import get_logger
 from yaffo.task_queue import task_queue
+from yaffo.task_refs import COMPLETE_JOB_CALLBACK, IMPORT_PHOTO, START_INDEX_STAGE
 from yaffo.taskq import chord
 
 logger = get_logger(__name__, 'background_tasks')
 
 IMPORT_BATCH_SIZE = 250
+INDEX_BATCH_SIZE = 10
 
 THUMBNAIL_REPAIR_JOB = "regenerate_thumbnails"
 # The jobs that rewrite the library's items and thumbnails. Only one batch of them
@@ -46,9 +50,6 @@ def reindex_media_items(session: Session, media_items: list[MediaItem]) -> Index
     are rebuilt too (which also rescores their remaining faces; see
     person_repository.update_person_embedding).
     """
-    from yaffo.db.repositories.person_repository import update_person_embedding
-    from yaffo.indexing.index_photos import reset_media_items_for_reindex, unlink_face_thumbnails
-
     reset = reset_media_items_for_reindex(session, [item.id for item in media_items])
     session.commit()
     # After the commit: a rollback must never leave live faces pointing at files we
@@ -87,14 +88,8 @@ def enqueue_index_jobs(
     start_index_stage, which dispatches the index members as a second group whose
     completion finalizes the index job. Indexing therefore can't begin until
     every import task has finished (the index tasks read the Photo rows the
-    import tasks create). The task functions are imported in-function so this module
-    never imports the background_tasks package at load time -- which is what would
-    form a util<->tasks import cycle.
+    import tasks create).
     """
-    from yaffo.background_tasks.tasks.import_photo import import_photo_task
-    from yaffo.background_tasks.tasks.complete_job import complete_job_callback
-    from yaffo.background_tasks.tasks.index_stage import start_index_stage
-
     existing = {
         full_path: status
         for _id, full_path, status in session.query(
@@ -137,11 +132,11 @@ def enqueue_index_jobs(
     session.commit()
 
     import_members = [
-        import_photo_task.s(import_job_id, list(batch))
+        IMPORT_PHOTO.s(import_job_id, list(batch))
         for batch in batched(files_to_import, IMPORT_BATCH_SIZE)
     ]
-    pipeline = chord(import_members, complete_job_callback.s(import_job_id))
-    pipeline.then(start_index_stage, index_job_id)
+    pipeline = chord(import_members, COMPLETE_JOB_CALLBACK.s(import_job_id))
+    pipeline.then(START_INDEX_STAGE, index_job_id)
     task_queue.enqueue(pipeline)
 
     logger.info(

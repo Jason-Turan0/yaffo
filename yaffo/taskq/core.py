@@ -25,9 +25,7 @@ import uuid
 from dataclasses import dataclass, replace as dataclass_replace
 from typing import TYPE_CHECKING, Any, Callable, Optional, Union, overload
 
-from yaffo.taskq.cron import CronSpec
 from yaffo.taskq.signatures import (
-    PRIORITY_INTERACTIVE, PRIORITY_NORMAL,
     ChordLink, Link, Pipeline, Signature, SingleLink, TaskRef,
     iter_signatures, links_from_json, links_to_json,
 )
@@ -74,60 +72,13 @@ class Implementation:
     fn: Callable[..., Any]
 
 
-# Going away: the old style, where one object both declares and implements a task.
-# Use TaskRef and TaskQueue.implements instead.
-class Task:
-    def __init__(
-        self,
-        queue: "TaskQueue",
-        fn: Callable,
-        name: str,
-        *,
-        context: bool = False,
-        lock_name: Optional[str] = None,
-        priority: int = PRIORITY_NORMAL,
-    ):
-        self.queue = queue
-        self.fn = fn
-        self.name = name
-        self.context = context
-        self.lock_name = lock_name
-        self.priority = priority
-
-    def s(self, *args, **kwargs) -> Signature:
-        return Signature(
-            task_name=self.name,
-            args=tuple(args),
-            kwargs=dict(kwargs),
-            context=self.context,
-            lock_name=self.lock_name,
-            priority=self.priority,
-        )
-
-    def __call__(self, *args, **kwargs) -> Result:
-        return self.queue.enqueue(Pipeline([SingleLink(self.s(*args, **kwargs))]))
-
-    def enqueue_locked(self, lock_name: str, *args, **kwargs) -> Result:
-        """Enqueue one call under a lock named at call time (e.g. one lock per
-        automation), with `lock_task`'s semantics: if another task holds that lock
-        when this one is dispatched, this one is skipped."""
-        sig = dataclass_replace(self.s(*args, **kwargs), lock_name=lock_name)
-        return self.queue.enqueue(Pipeline([SingleLink(sig)]))
-
-    def schedule(self, args: tuple = (), delay: float = 0) -> Result:
-        return self.queue.enqueue(
-            Pipeline([SingleLink(self.s(*args))]), delay=delay
-        )
-
-
 class TaskQueue:
     def __init__(self, filename: str, immediate: bool = False):
         self.filename = filename
         self.immediate = immediate
         # What immediate mode puts in each TaskContext. Workers are passed their own.
         self.immediate_session_factory: Optional[Callable[[], Session]] = None
-        self.registry: dict[str, Union[Task, Implementation]] = {}
-        self.periodic: list[tuple[str, CronSpec]] = []
+        self.registry: dict[str, Implementation] = {}
         self._store: Optional[Store] = None
 
     @property
@@ -154,56 +105,14 @@ class TaskQueue:
                     f"{fn.__qualname__} implements task '{ref.name}', so it must take its context "
                     f"as a required keyword-only argument: (..., *, task: TaskContext)"
                 )
-            old_style_lock = getattr(fn, "_taskq_lock_name", None)
-            if old_style_lock is not None:
-                raise TypeError(
-                    f"{fn.__qualname__} implements task '{ref.name}', so its lock belongs in the "
-                    f"declaration: TaskRef(..., lock_name={old_style_lock!r})"
+            existing = self.registry.get(ref.name)
+            if existing is not None:
+                raise ValueError(
+                    f"task '{ref.name}' already has an implementation "
+                    f"({existing.fn.__module__}.{existing.fn.__qualname__}); "
+                    f"cannot also register {fn.__module__}.{fn.__qualname__}"
                 )
-            self._register(ref.name, Implementation(ref, fn))
-            return fn
-        return deco
-
-    def _register(self, name: str, entry: Union[Task, Implementation]) -> None:
-        existing = self.registry.get(name)
-        if existing is not None and (isinstance(existing, Implementation) or isinstance(entry, Implementation)):
-            raise ValueError(
-                f"task '{name}' already has an implementation "
-                f"({existing.fn.__module__}.{existing.fn.__qualname__}); "
-                f"cannot also register {entry.fn.__module__}.{entry.fn.__qualname__}"
-            )
-        self.registry[name] = entry
-
-    # Going away: `task`, `periodic_task` and `lock_task` are the old style.
-
-    def task(self, context: bool = False, priority: int = PRIORITY_NORMAL) -> Callable[[Callable], Task]:
-        """Register a task. `priority=PRIORITY_INTERACTIVE` for work a person is
-        waiting on, so it is dispatched ahead of queued bulk work."""
-        def deco(fn: Callable) -> Task:
-            t = Task(
-                self, fn, fn.__name__,
-                context=context,
-                lock_name=getattr(fn, "_taskq_lock_name", None),
-                priority=priority,
-            )
-            self._register(t.name, t)
-            return t
-        return deco
-
-    def periodic_task(self, cron: CronSpec) -> Callable[[Callable], Task]:
-        """Register a periodic task. Its ticks are interactive priority (the host
-        inserts them so, see Host._tick_periodic): they're quick, and a tick stuck
-        behind bulk work would make every schedule late."""
-        def deco(fn: Callable) -> Task:
-            t = Task(self, fn, fn.__name__, priority=PRIORITY_INTERACTIVE)
-            self._register(t.name, t)
-            self.periodic.append((t.name, cron))
-            return t
-        return deco
-
-    def lock_task(self, name: str) -> Callable[[Callable], Callable]:
-        def deco(fn: Callable) -> Callable:
-            fn._taskq_lock_name = name
+            self.registry[ref.name] = Implementation(ref, fn)
             return fn
         return deco
 
@@ -253,11 +162,7 @@ class TaskQueue:
                 f"@task_queue.implements(...), in a module that the worker's bootstrap "
                 f"module imports (or, in immediate mode, that this process has imported)"
             )
-        # The registration decides, not the row's stored `context`: rows can be older
-        # than the registration, or come from a producer that has only the TaskRef.
-        if isinstance(entry, Implementation) or entry.context:
-            kwargs = {**kwargs, "task": context}
-        result = entry.fn(*args, **kwargs)
+        result = entry.fn(*args, **kwargs, task=context)
         assert_json_result(name, result)
         return result
 
@@ -343,7 +248,7 @@ def enqueue_pipeline_rows(
             args.append(prev)
         return store.insert_task(
             sig.task_name, args, dict(sig.kwargs),
-            context=sig.context, lock_name=sig.lock_name, priority=sig.priority, eta=eta,
+            lock_name=sig.lock_name, priority=sig.priority, eta=eta,
             continuation=links_to_json(rest) if rest else None,
         )
 
@@ -359,7 +264,7 @@ def enqueue_pipeline_rows(
             cb = head.callback
             return store.insert_task(
                 cb.task_name, list(cb.args) + [[]], dict(cb.kwargs),
-                context=cb.context, lock_name=cb.lock_name, priority=cb.priority,
+                lock_name=cb.lock_name, priority=cb.priority,
                 continuation=links_to_json(rest) if rest else None,
             )
         if rest:
@@ -369,7 +274,7 @@ def enqueue_pipeline_rows(
     for m in members:
         store.insert_task(
             m.task_name, list(m.args), dict(m.kwargs),
-            context=m.context, lock_name=m.lock_name, priority=m.priority, group_id=group_id,
+            lock_name=m.lock_name, priority=m.priority, group_id=group_id,
         )
     return None
 
@@ -387,7 +292,7 @@ def on_task_finished(store: Store, row: TaskRow, result: Any) -> None:
             cb = Signature.from_dict(json.loads(group.callback_json))
             store.insert_task(
                 cb.task_name, list(cb.args) + [group.results], dict(cb.kwargs),
-                context=cb.context, lock_name=cb.lock_name, priority=cb.priority,
+                lock_name=cb.lock_name, priority=cb.priority,
                 continuation=links_to_json(continuation) if continuation else None,
             )
         elif continuation:

@@ -2,7 +2,7 @@
 
 Drives the same store + coordinator functions the host uses, but single-process and
 synchronous (no spawn workers), so chord barriers, pipeline continuations, the
-positional result-append contract, named locks, context ids, delayed eta and crash
+positional result-append contract, named locks, delayed eta and crash
 recovery are all asserted deterministically. The immediate-mode equivalent of the
 real import->index pipeline lives in tests/yaffo/utils/test_index_jobs.py.
 """
@@ -10,7 +10,7 @@ import time
 
 import pytest
 
-from yaffo.taskq import TaskQueue, chord
+from yaffo.taskq import TaskQueue, TaskRef, chord
 from yaffo.taskq.core import _NO_PREV, enqueue_pipeline_rows, on_task_finished
 from yaffo.taskq.signatures import Pipeline, Signature, SingleLink
 from yaffo.taskq.store import STATUS_SKIPPED, Store
@@ -57,22 +57,15 @@ def drain(store: Store, results: dict[str, object] | None = None) -> list[tuple]
 
 
 def test_single_task_enqueue(queue):
-    @queue.task()
-    def solo(x):
-        return None
+    solo = TaskRef("solo")
 
     queue.enqueue(Pipeline([SingleLink(solo.s(5))]))
     assert drain(queue.store) == [("solo", (5,))]
 
 
 def test_chord_callback_fires_once_after_all_members(queue):
-    @queue.task()
-    def member(i):
-        return i
-
-    @queue.task()
-    def callback(job_id, results=None):
-        return None
+    member = TaskRef("member")
+    callback = TaskRef("callback")
 
     queue.enqueue(chord([member.s(1), member.s(2), member.s(3)], callback.s("job")))
     executed = drain(queue.store, results={"member": 7})
@@ -89,9 +82,7 @@ def test_chord_callback_fires_once_after_all_members(queue):
 def test_empty_chord_fires_callback_immediately(queue):
     """An empty group is immediately done: the callback runs once with an empty
     results list, no member tasks are created."""
-    @queue.task()
-    def callback(job_id, results=None):
-        return None
+    callback = TaskRef("callback")
 
     queue.enqueue(chord([], callback.s("job")))
     executed = drain(queue.store)
@@ -102,13 +93,8 @@ def test_empty_chord_fires_callback_immediately(queue):
 def test_empty_chord_then_pipeline_runs_continuation(queue):
     """Empty group + `.then(next)`: callback fires with [], then the continuation
     runs with the callback's result appended -- the empty-import-stage shape."""
-    @queue.task()
-    def callback(job_id, results=None):
-        return "CB"
-
-    @queue.task()
-    def nxt(arg, prev=None):
-        return None
+    callback = TaskRef("callback")
+    nxt = TaskRef("nxt")
 
     queue.enqueue(chord([], callback.s("imp")).then(nxt, "idx"))
     executed = drain(queue.store, results={"callback": "CB"})
@@ -117,13 +103,8 @@ def test_empty_chord_then_pipeline_runs_continuation(queue):
 
 
 def test_pipeline_appends_prev_result(queue):
-    @queue.task()
-    def first(x):
-        return None
-
-    @queue.task()
-    def second(x, prev=None):
-        return None
+    first = TaskRef("first")
+    second = TaskRef("second")
 
     queue.enqueue(first.s("a").then(second, "b"))
     executed = drain(queue.store, results={"first": "RESULT"})
@@ -133,17 +114,9 @@ def test_pipeline_appends_prev_result(queue):
 def test_chord_then_pipeline(queue):
     """chord(members, cb).then(next, arg) -- the index-jobs shape: members, then
     the callback, then the continuation with the callback's result appended."""
-    @queue.task()
-    def member(i):
-        return None
-
-    @queue.task()
-    def callback(job_id, results=None):
-        return "CB"
-
-    @queue.task()
-    def nxt(arg, prev=None):
-        return None
+    member = TaskRef("member")
+    callback = TaskRef("callback")
+    nxt = TaskRef("nxt")
 
     queue.enqueue(chord([member.s(1), member.s(2)], callback.s("imp")).then(nxt, "idx"))
     executed = drain(queue.store, results={"callback": "CB"})
@@ -170,23 +143,10 @@ def test_lock_task_skips_when_held(queue):
     assert cur["status"] == STATUS_SKIPPED
 
 
-def test_context_flag_persisted(queue):
-    @queue.task(context=True)
-    def ctx_task(job_id, task=None):
-        return None
-
-    queue.enqueue(Pipeline([SingleLink(ctx_task.s("job"))]))
-    rows = queue.store.fetch_ready(time.time(), 10)
-    assert len(rows) == 1
-    assert rows[0].context is True
-
-
 def test_delayed_task_not_ready_until_eta(queue):
-    @queue.task()
-    def later(x):
-        return None
+    later = TaskRef("later")
 
-    later.schedule(args=("z",), delay=60)
+    queue.schedule(later, args=("z",), delay=60)
     assert queue.store.fetch_ready(time.time(), 10) == []
     assert len(queue.store.fetch_ready(time.time() + 61, 10)) == 1
 
@@ -198,9 +158,7 @@ def test_periodic_single_fire_per_minute(queue):
 
 
 def test_requeue_running_on_startup(queue):
-    @queue.task()
-    def t():
-        return None
+    t = TaskRef("t")
 
     queue.enqueue(Pipeline([SingleLink(t.s())]))
     row = queue.store.fetch_ready(time.time(), 10)[0]

@@ -164,15 +164,11 @@ def test_settings_page_no_longer_has_theme_control(client):
 # --- async theme-design conversation: chat / status / cancel -----------------
 
 @pytest.fixture
-def with_key_and_task(monkeypatch):
-    """Configure an API key and capture the enqueued generation task instead of
-    handing it to the task queue, so the route's record-prompt + enqueue is exercised without
-    a worker. Returns the list of (args, kwargs) the task was called with."""
+def with_key_and_task(monkeypatch, queued):
+    """Configure an API key and record the queued generation instead of handing it to the
+    task queue, so the route's record-prompt + enqueue is exercised without a worker."""
     monkeypatch.setattr("yaffo.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key")
-    calls = []
-    monkeypatch.setattr("yaffo.web.routes.themes_page.generate_theme_task",
-                        lambda *a, **k: calls.append((a, k)))
-    return calls
+    return queued
 
 
 def test_chat_records_prompt_sets_running_and_enqueues(client, with_key_and_task):
@@ -186,14 +182,14 @@ def test_chat_records_prompt_sets_running_and_enqueues(client, with_key_and_task
     assert [(c.type, c.content) for c in theme.conversations] == [
         (CONVERSATION_TYPE_USER, "make it neon")
     ]
-    assert with_key_and_task == [(("vapor-wave", "make it neon"), {})]
+    assert with_key_and_task.calls == [("generate_theme_task", "vapor-wave", "make it neon")]
 
 
 def test_chat_requires_message(client, with_key_and_task):
     client.post("/themes/create", data={"label": "Vapor Wave"})
     response = client.post("/themes/vapor-wave/chat", json={"message": "  "})
     assert response.status_code == 400
-    assert with_key_and_task == []
+    assert with_key_and_task.calls == []
 
 
 def test_chat_validation_uses_saved_locale_and_error_code(client, with_key_and_task):
@@ -206,7 +202,7 @@ def test_chat_validation_uses_saved_locale_and_error_code(client, with_key_and_t
         "error": "Nachricht ist erforderlich.",
         "code": "message_required",
     }
-    assert with_key_and_task == []
+    assert with_key_and_task.calls == []
 
 
 def test_chat_without_api_key_is_400(client):
@@ -222,14 +218,14 @@ def test_chat_rejects_concurrent_run(client, with_key_and_task):
     client.post("/themes/vapor-wave/chat", json={"message": "first"})
     response = client.post("/themes/vapor-wave/chat", json={"message": "second"})
     assert response.status_code == 409
-    assert len(with_key_and_task) == 1  # the second prompt was not enqueued
+    assert len(with_key_and_task.calls) == 1  # the second prompt was not enqueued
 
 
 def test_chat_on_builtin_theme_rejected(client, with_key_and_task):
     response = client.post("/themes/classic/chat", json={"message": "hi"})
     assert response.status_code == 400
     assert response.get_json()["code"] == "system_theme_locked"
-    assert with_key_and_task == []
+    assert with_key_and_task.calls == []
 
 
 def test_chat_unknown_theme_404s(client, with_key_and_task):

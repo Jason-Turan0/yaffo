@@ -5,7 +5,7 @@ Mirrors the theme builder, but an automation is a real `automations` row (not a
 JSON blob): the chat lives in `conversations` rows keyed by `automation_id`, the
 draft the agent writes is `working_code`, and publishing copies it into
 `published_code` (the only code the dispatchers run). Callers pass the session
-(a request's db.session or a worker's SessionFactory session)."""
+(a request's db.session or a task's own session)."""
 import re
 
 from sqlalchemy.orm import Session

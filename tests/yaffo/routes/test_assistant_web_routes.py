@@ -11,15 +11,13 @@ pytestmark = pytest.mark.unit
 
 
 @pytest.fixture
-def web(client, monkeypatch):
-    runs = []
-    monkeypatch.setattr("yaffo.web.routes.assistant.assistant_run_task", runs.append)
+def web(client, monkeypatch, queued):
     monkeypatch.setattr("yaffo.site_agents.llm_config.get_api_key", lambda *args, **kwargs: "key")
     settings.set_web_enabled(True)
     conversation = conversations.create_conversation(db.session, "Read these docs")
     permission = permissions.ask(db.session, conversation.id, {
         "example.org": ["https://docs.example.org/api"], "example.net": ["https://example.net/api"]})
-    return conversation.id, permission.id, runs
+    return conversation.id, permission.id, queued
 
 
 def _url(conversation_id, permission_id):
@@ -35,20 +33,20 @@ def test_approve_selected_domains_and_continue_the_conversation(client, web):
         "decision": "allow", "domains": ["example.org"]})
     assert response.status_code == 202
     assert response.get_json()["conversation"]["status"] == "RUNNING"
-    assert runs == [conversation_id]
+    assert runs.calls == [("assistant_run_task", conversation_id)]
     assert permissions.domain_access(db.session, conversation_id) == ({"example.org"}, {"example.net"})
     user = conversations.list_events(db.session, conversation_id)[-1]
     assert user.kind == "user" and "example.org" in user.content and "example.net" in user.content
     conversations.set_status(db.session, conversation_id, "IDLE")
     again = client.post(_url(conversation_id, permission_id), json={"decision": "allow"})
     assert again.status_code == 409 and again.get_json()["code"] == "permission_not_pending"
-    assert runs == [conversation_id]
+    assert runs.calls == [("assistant_run_task", conversation_id)]
 
 
 def test_deny_records_a_denial_and_continues_without_granting_access(client, web):
     conversation_id, permission_id, runs = web
     response = client.post(_url(conversation_id, permission_id), json={"decision": "deny"})
-    assert response.status_code == 202 and runs == [conversation_id]
+    assert response.status_code == 202 and runs.calls == [("assistant_run_task", conversation_id)]
     assert permissions.domain_access(db.session, conversation_id) == (set(), {"example.org", "example.net"})
 
 
@@ -59,7 +57,7 @@ def test_another_conversation_cannot_decide_the_card(client, web):
     assert response.status_code == 409
     assert permissions.domain_access(db.session, conversation_id) == (set(), set())
     assert permissions.domain_access(db.session, other.id) == (set(), set())
-    assert runs == []
+    assert runs.calls == []
 
 
 @pytest.mark.parametrize("body", [{"decision": "allow", "domains": ["evil.example"]},
@@ -71,7 +69,7 @@ def test_invalid_decisions_cannot_widen_the_requested_access(client, web, body):
     assert client.post(_url(conversation_id, permission_id), json=body).status_code == 400
     assert permissions.domain_access(db.session, conversation_id) == (set(), set())
     assert permissions.permissions(db.session, conversation_id)[0].status == "pending"
-    assert runs == []
+    assert runs.calls == []
 
 
 def test_decision_requires_web_enabled_and_a_finished_turn(client, web):
@@ -82,7 +80,7 @@ def test_decision_requires_web_enabled_and_a_finished_turn(client, web):
     settings.set_web_enabled(False)
     response = client.post(_url(conversation_id, permission_id), json={"decision": "allow"})
     assert response.status_code == 409 and response.get_json()["code"] == "web_disabled"
-    assert permissions.domain_access(db.session, conversation_id) == (set(), set()) and runs == []
+    assert permissions.domain_access(db.session, conversation_id) == (set(), set()) and runs.calls == []
 
 
 def test_web_reads_start_on_and_the_switch_controls_them(client):

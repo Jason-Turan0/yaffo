@@ -21,12 +21,8 @@ from sqlalchemy.orm import Session
 
 from yaffo.background_tasks.automation_config import AUTOMATION_CONFIG, config_value
 from yaffo.background_tasks.automation_runs import RunOutcome, record_run
-from yaffo.background_tasks.config import task_queue
-from yaffo.background_tasks.events import EventContext, emit_event, event_chain_scope
+from yaffo.background_tasks.events import emit_event, event_chain_scope
 from yaffo.background_tasks.progress_reporter import ProgressReporter
-from yaffo.background_tasks.registry import register_handler
-from yaffo.background_tasks.utils import SessionFactory
-from yaffo.db.repositories.job_repository import run_job_id
 from yaffo.db.models import (
     Automation,
     EVENT_MEDIA_MODIFIED,
@@ -35,6 +31,9 @@ from yaffo.db.models import (
 from yaffo.db.repositories import media_repository
 from yaffo.geo.distance import haversine_meters
 from yaffo.geo.reverse_geocode import ReverseGeocodeRateLimited, reverse_geocode
+from yaffo.task_queue import task_queue
+from yaffo.task_refs import ASSIGN_LOCATION_NAME
+from yaffo.taskq import TaskContext
 from yaffo import job_codes as codes
 
 # The handler's config fields (see automation_config.AUTOMATION_CONFIG), by key.
@@ -136,17 +135,16 @@ def _throttled_geocoder() -> Callable[[float, float], Optional[str]]:
     return geocode
 
 
-@task_queue.task(context=True)
+@task_queue.implements(ASSIGN_LOCATION_NAME)
 def assign_location_name_automation_task(
     automation_id: int, media_item_ids: list[int], origin_automation_ids: list[int] | None = None,
-    task=None,
+    *, task: TaskContext,
 ):
     """Assign location names to the given photos. Enqueued by the
     assign_location_name handler on a photo_indexed event; config is read live. The
     run is recorded as a Job. `origin_automation_ids` is the loop guard's causal chain
     threaded from the triggering event."""
-    session = SessionFactory()
-    try:
+    with task.session_factory() as session:
         automation = session.get(Automation, automation_id)
         if automation is None:
             return
@@ -177,18 +175,6 @@ def assign_location_name_automation_task(
 
         # Scope the run so the photo_modified it emits carries this automation (loop guard).
         with event_chain_scope(origin_automation_ids, automation_id):
-            record_run(session, automation, work, media_item_ids=media_item_ids, job_id=run_job_id(task))
+            record_run(session, automation, work, media_item_ids=media_item_ids, job_id=task.id)
             if total_updated_media_ids:
                 emit_event(EVENT_MEDIA_MODIFIED, {"media_item_ids": sorted(total_updated_media_ids)})
-    finally:
-        session.close()
-        SessionFactory.remove()
-
-
-@register_handler(AUTOMATION_HANDLER_ASSIGN_LOCATION_NAME)
-def enqueue_assign_location_name(automation: Automation, context: EventContext | None = None) -> None:
-    """Handler for the built-in assign-location-name automation: enqueue the naming
-    for the photos selected by the event or schedule."""
-    media_item_ids = context.media_item_ids if context else []
-    origin = context.origin_automation_ids if context else []
-    assign_location_name_automation_task(automation.id, media_item_ids, origin)

@@ -18,7 +18,6 @@ from yaffo.db.repositories.job_repository import (
     is_job_cancelled,
     open_run_job,
     refresh_estimated_completion,
-    run_job_id,
 )
 
 pytestmark = pytest.mark.unit
@@ -139,12 +138,6 @@ def test_a_retry_of_a_finished_run_does_not_run(session):
 
     assert open_run_job(session, "task-1", name="x") is None
     assert session.get(Job, "task-1").completed_count == 5
-
-
-def test_run_job_id_is_the_queue_task_id():
-    from types import SimpleNamespace
-    assert run_job_id(SimpleNamespace(id="task-9")) == "task-9"
-    assert run_job_id(None) != run_job_id(None)  # called without a task: a fresh id each time
 
 
 def test_a_start_in_the_future_estimates_now_not_the_past():

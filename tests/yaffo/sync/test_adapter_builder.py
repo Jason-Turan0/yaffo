@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 import requests
+from sqlalchemy.orm import sessionmaker
 
 from yaffo.background_tasks.tasks import generate_adapter as task
 from yaffo.db.models import (
@@ -20,6 +21,7 @@ from yaffo.sync.adapter_static import analyze_adapter
 from yaffo.sync.adapter_test import CALL_LIVE, CALL_RECORDED, run_adapter_test
 from yaffo.sync.adapters import load_adapter, runnable_adapters
 from yaffo.sync.providers import normalize_instance_url
+from yaffo.taskq import TaskContext
 
 pytestmark = pytest.mark.unit
 
@@ -218,6 +220,25 @@ def test_a_generation_records_its_conversation_and_draft(session, service, monke
     assert kinds[-1] == (CONVERSATION_TYPE_ASSISTANT, "Drafted. Sign in a test account and press Test.")
     assert session.get(SyncAdapter, service.id).builder_status == AUTOMATION_STATUS_READY
     assert service.working and "<user_test>" in agent.prompts[0] and "<request>" in agent.prompts[0]
+
+
+def test_the_task_sees_a_cancel_the_web_app_commits_mid_run(session, service, monkeypatch):
+    monkeypatch.setattr("yaffo.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key")
+    services.set_builder_status(session, service.id, AUTOMATION_STATUS_IN_PROGRESS)
+    polls = []
+
+    class Agent:
+        def run_events(self, _message, should_cancel=None):
+            polls.append(should_cancel())
+            services.set_builder_status(session, service.id, AUTOMATION_STATUS_READY)
+            polls.append(should_cancel())
+            yield SimpleNamespace(type="cancelled")
+
+    monkeypatch.setattr(task, "create_adapter_builder_agent", lambda *a, **k: Agent())
+
+    task.generate_adapter_task(service.id, "go", task=TaskContext("t1", sessionmaker(session.get_bind())))
+
+    assert polls == [False, True]
 
 
 # ---- the builder's permissions --------------------------------------------------------------

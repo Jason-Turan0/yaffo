@@ -14,9 +14,9 @@ from typing import Optional
 from flask_babel import format_timedelta, gettext, ngettext
 
 from yaffo.site_agents.assistant.tool_providers.diagnostics.health import HEARTBEAT_STALE_SECONDS
+from yaffo.task_refs import ASSISTANT_RUN, EXPORT_PHOTO_TAG, FIND_DUPLICATES, IMPORT_PHOTO, INDEX_PHOTO
 from yaffo.taskq.store import Store
 
-RUN_TASK_NAME = "assistant_run_task"
 QUEUE_WAITING = "waiting"
 QUEUE_HOST_STOPPED = "host_stopped"
 # Run times are averaged over this window for the estimate.
@@ -38,10 +38,10 @@ class RunQueueStatus:
 
 def _busy_sentence(task_name: Optional[str]) -> str:
     return {
-        "index_photo_task": gettext("Waiting for a background worker; they're busy indexing photos."),
-        "import_photo_task": gettext("Waiting for a background worker; they're busy importing photos."),
-        "find_duplicates_task": gettext("Waiting for a background worker; they're busy looking for duplicates."),
-        "export_photo_tag_task": gettext("Waiting for a background worker; they're busy writing tags to photo files."),
+        INDEX_PHOTO.name: gettext("Waiting for a background worker; they're busy indexing photos."),
+        IMPORT_PHOTO.name: gettext("Waiting for a background worker; they're busy importing photos."),
+        FIND_DUPLICATES.name: gettext("Waiting for a background worker; they're busy looking for duplicates."),
+        EXPORT_PHOTO_TAG.name: gettext("Waiting for a background worker; they're busy writing tags to photo files."),
     }.get(task_name or "", gettext("Waiting for a free background worker."))
 
 
@@ -64,7 +64,7 @@ def run_queue_status(store: Store, conversation_id: int, now: Optional[float] = 
     in the queue (already running, finished, or about to be picked up by a free
     worker)."""
     now = time.time() if now is None else now
-    wait = store.queue_wait(RUN_TASK_NAME, [conversation_id])
+    wait = store.queue_wait(ASSISTANT_RUN.name, [conversation_id])
     if wait is None:
         return None
     heartbeat = store.read_heartbeat()

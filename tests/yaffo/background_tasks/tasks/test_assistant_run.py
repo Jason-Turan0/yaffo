@@ -5,7 +5,7 @@ import json
 
 import pytest
 from sqlalchemy import create_engine
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
 from yaffo.background_tasks.tasks import assistant_run as run_module
 from yaffo.db import db
@@ -16,6 +16,7 @@ from yaffo.db.models import (
 from yaffo.db.repositories import assistant_repository as repo
 from yaffo.site_agents.agent import AgentEvent
 from yaffo.site_agents.assistant.tool_providers.diagnostics.diagnostics import DiagnosticsToolProvider
+from yaffo.taskq import TaskContext
 from yaffo.taskq.store import Store
 
 pytestmark = pytest.mark.unit
@@ -265,3 +266,22 @@ def test_no_lookup_when_jobs_are_switched_off_or_the_job_is_gone(session, agent_
     run_module.run_assistant_turn(session, conversation_id, should_cancel=lambda: False)
     assert "<prefetched>" not in agent.messages[0]
     assert [kind for kind, _, _ in _events(session, conversation_id)] == ["user"]
+
+
+def test_the_task_drops_an_answer_the_user_cancelled(session, agent_factory):
+    """The web app commits the cancel in its own session while the model is answering."""
+    class Cancelled:
+        def run_events(self, _message, should_cancel=None):
+            assert not should_cancel()
+            yield AgentEvent("assistant", text="partial")
+            repo.set_status(session, conversation_id, ASSISTANT_STATUS_IDLE)
+            yield AgentEvent("assistant", text="more")
+
+    agent_factory([])
+    run_module.create_assistant_agent = lambda **_kwargs: Cancelled()
+    conversation_id = _conversation(session, ("user", "hi"))
+
+    run_module.assistant_run_task(conversation_id, task=TaskContext("t1", sessionmaker(session.get_bind())))
+
+    assert [(kind, text) for kind, text, _ in _events(session, conversation_id)] == [
+        ("user", "hi"), ("assistant", "partial")]

@@ -24,7 +24,6 @@ from flask import Flask, abort, jsonify, redirect, render_template, request, url
 from flask_babel import gettext
 from sqlalchemy.orm import Session
 
-from yaffo.background_tasks.tasks.generate_adapter import generate_adapter_task
 from yaffo.db import db
 from yaffo.db.models import (
     AUTOMATION_STATUS_IN_PROGRESS, AUTOMATION_STATUS_READY, CONVERSATION_TYPE_PERMISSION, CONVERSATION_TYPE_TEST,
@@ -44,6 +43,8 @@ from yaffo.sync.adapter_test import run_adapter_test
 from yaffo.sync.adapters import AdapterUnavailable, LoadedAdapter, load_adapter, load_working
 from yaffo.sync.options import OPTION_REMOTE_COLLECTION, OPTION_REMOTE_FOLDER
 from yaffo.sync.providers import AUTH_OAUTH1, AUTH_OAUTH2, InstanceUrlError, normalize_instance_url
+from yaffo.task_queue import task_queue
+from yaffo.task_refs import GENERATE_ADAPTER
 
 logger = get_logger(__name__, 'webapp')
 
@@ -214,7 +215,7 @@ def _back(row: SyncAdapter, tab: str | None = None, **params: str):
 def _start(row: SyncAdapter, message: str) -> None:
     services.add_message(db.session, row.id, CONVERSATION_TYPE_USER, message)
     services.set_builder_status(db.session, row.id, AUTOMATION_STATUS_IN_PROGRESS)
-    generate_adapter_task(row.id, message)
+    task_queue.enqueue(GENERATE_ADAPTER, row.id, message)
 
 
 def _test_options(page: ServicePage, form: Any) -> dict[str, Any]:

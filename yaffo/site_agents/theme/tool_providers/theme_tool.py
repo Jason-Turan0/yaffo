@@ -56,7 +56,7 @@ class ThemeToolProvider(ToolProvider):
 
     def __init__(self, slug: str, session: Session):
         # The theme this run designs, and the session used to persist (a request's
-        # db.session or a worker's SessionFactory session — the tool doesn't care).
+        # db.session or a task's own session — the tool doesn't care).
         self.slug = slug
         self.session = session
 

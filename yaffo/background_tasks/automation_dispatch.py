@@ -2,8 +2,19 @@ from yaffo.background_tasks.events import EventContext
 from yaffo.background_tasks.registry import HANDLERS
 from yaffo.db.models import Automation
 from yaffo.logging_config import get_logger
+from yaffo.task_queue import task_queue
+from yaffo.task_refs import RUN_AUTOMATION_CODE, SYNC_RUN
 
 logger = get_logger(__name__, 'background_tasks')
+
+
+def sync_lock_name(automation_id: int) -> str:
+    return f"sync-{automation_id}"
+
+
+def enqueue_sync_run(automation_id: int) -> None:
+    """Queue a sync run, skipped if this sync is already running."""
+    task_queue.enqueue_locked(SYNC_RUN, sync_lock_name(automation_id), automation_id)
 
 
 def invoke_automation(automation: Automation, context: EventContext | None) -> bool:
@@ -12,11 +23,8 @@ def invoke_automation(automation: Automation, context: EventContext | None) -> b
     HANDLERS entry; a custom (code-backed) one is enqueued on the Starlark executor. Returns whether it fired (False for a misconfigured row,
     so the schedule dispatcher won't stamp last_run_at).
 
-    Shared by the schedule and event dispatchers. The task imports are in-function
-    so this module never imports the tasks package at load time (see the
-    cycle-break idiom in docs/development/automations.md)."""
+    Shared by the schedule and event dispatchers and the "Run now" button."""
     if automation.sync is not None:
-        from yaffo.background_tasks.tasks.sync_run import enqueue_sync_run
         enqueue_sync_run(automation.id)
         return True
 
@@ -26,7 +34,6 @@ def invoke_automation(automation: Automation, context: EventContext | None) -> b
         return True
 
     if automation.published_code:
-        from yaffo.background_tasks.tasks.run_automation import run_automation_code_task
         payload = None if context is None else {
             "event_type": context.event_type,
             "job_id": context.job_id,
@@ -39,7 +46,7 @@ def invoke_automation(automation: Automation, context: EventContext | None) -> b
             "sync_automation_ids": context.sync_automation_ids,
             "device_id": context.device_id,
         }
-        run_automation_code_task(automation.id, payload)
+        task_queue.enqueue(RUN_AUTOMATION_CODE, automation.id, payload)
         return True
 
     logger.warning(

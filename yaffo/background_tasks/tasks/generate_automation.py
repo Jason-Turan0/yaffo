@@ -14,13 +14,11 @@ between iterations and stops when the automation is no longer IN_PROGRESS.
 """
 from __future__ import annotations
 
-from typing import Callable, Optional
+from typing import Callable
 
 from sqlalchemy.orm import Session
 
-from yaffo.background_tasks.config import task_queue
-from yaffo.taskq import PRIORITY_INTERACTIVE
-from yaffo.background_tasks.utils import SessionFactory, get_automation_status
+from yaffo.background_tasks.task_reads import get_automation_status
 from yaffo.db.models import (
     AUTOMATION_STATUS_FAILED,
     AUTOMATION_STATUS_IN_PROGRESS,
@@ -38,6 +36,9 @@ from yaffo.site_agents import llm_config
 from yaffo.site_agents.agent import create_automation_builder_agent
 from yaffo.site_agents.common.history import builder_history
 from yaffo.site_agents.automation.prompt_generator.automation_user_prompt import build_automation_user_message
+from yaffo.task_queue import task_queue
+from yaffo.task_refs import GENERATE_AUTOMATION
+from yaffo.taskq import TaskContext
 
 logger = get_logger(__name__, 'background_tasks')
 
@@ -58,16 +59,11 @@ def run_automation_generation(
     session: Session,
     slug: str,
     message: str,
-    should_cancel: Optional[Callable[[], bool]] = None,
+    *,
+    should_cancel: Callable[[], bool],
 ) -> None:
     """Run the agent against a custom automation and persist its conversation /
     status. Split out from the task wrapper so it can be driven from a test."""
-    if should_cancel is None:
-        def default_should_cancel() -> bool:
-            return get_automation_status(slug) != AUTOMATION_STATUS_IN_PROGRESS
-
-        should_cancel = default_should_cancel
-
     automation = repo.get_by_slug(session, slug)
     if automation is None:
         logger.warning(f"generate_automation: automation {slug!r} not found")
@@ -98,6 +94,9 @@ def run_automation_generation(
         history = builder_history((m.type, m.content) for m in automation.messages)
         agent = create_automation_builder_agent(slug, model=model, api_key=api_key, session=session,
                                                 selector_mode=selector_mode, history=history)
+        # The model call takes a while, and the web app can change or delete rows meanwhile:
+        # drop what was read above, so the tools and the writes below read it again.
+        session.rollback()
         for event in agent.run_events(user_message, should_cancel=should_cancel):
             if event.type == "assistant":
                 repo.add_message(session, automation_id, CONVERSATION_TYPE_ASSISTANT, event.text)
@@ -121,11 +120,10 @@ def run_automation_generation(
         repo.set_status(session, slug, AUTOMATION_STATUS_FAILED)
 
 
-@task_queue.task(priority=PRIORITY_INTERACTIVE)
-def generate_automation_task(slug: str, message: str) -> None:
-    session = SessionFactory()
-    try:
-        run_automation_generation(session, slug, message)
-    finally:
-        session.close()
-        SessionFactory.remove()
+@task_queue.implements(GENERATE_AUTOMATION)
+def generate_automation_task(slug: str, message: str, *, task: TaskContext) -> None:
+    def should_cancel() -> bool:
+        return get_automation_status(task.session_factory, slug) != AUTOMATION_STATUS_IN_PROGRESS
+
+    with task.session_factory() as session:
+        run_automation_generation(session, slug, message, should_cancel=should_cancel)

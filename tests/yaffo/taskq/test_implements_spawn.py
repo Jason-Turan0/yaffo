@@ -59,14 +59,6 @@ def read_db(*, task):
     with task.session_factory() as session:
         return session.execute(text("SELECT 42")).scalar_one()
 
-@tq.task()
-def old_plain(x):
-    record("old_plain", x)
-
-@tq.task(context=True)
-def old_context(x, task=None):
-    record("old_context", x, task.id)
-
 def child(inbox, outbox):
     """What a worker's entry point does: build the factory in the child."""
     factory = sessionmaker(create_engine("sqlite://"))
@@ -121,14 +113,10 @@ def _run_until_finished(tmp_path: Path, probe, periodic=()) -> None:
         host.shutdown()
 
 
-def test_refs_run_next_to_old_style_tasks(probe, tmp_path):
+def test_a_queued_call_runs_with_its_row_id(probe, tmp_path):
     added = probe.tq.enqueue(probe.ADD, 1, b=2)
-    probe.old_plain("x")
-    old = probe.old_context("y")
-
     _run_until_finished(tmp_path, probe)
-
-    assert _recorded(tmp_path) == [["add", 3, added.id], ["old_plain", "x"], ["old_context", "y", old.id]]
+    assert _recorded(tmp_path) == [["add", 3, added.id]]
 
 
 def test_chord_and_pipeline(probe, tmp_path):
@@ -148,19 +136,19 @@ def test_a_periodic_task_gets_a_context(probe, tmp_path):
 
 
 @pytest.mark.parametrize("stored_context", [True, False])
-def test_rows_queued_before_a_task_was_converted_still_run(probe, tmp_path, stored_context):
+def test_rows_queued_by_an_older_version_still_run(probe, tmp_path, stored_context):
+    """Older versions stored whether to pass the context, on the row and in its
+    continuation."""
     store = probe.tq.store
-    new = store.insert_task("add", [1, 2], {}, context=stored_context)
-    store.insert_task("old_plain", ["x"], {}, context=False)
-    old = store.insert_task("old_context", ["y"], {}, context=True)
-    # A continuation as it was stored then.
-    store.insert_task("add", [3, 4], {}, context=stored_context, continuation=[
+    first = store.insert_task("add", [1, 2], {})
+    store.insert_task("add", [3, 4], {}, continuation=[
         {"single": {"name": "after", "args": ["end"], "kwargs": {}, "context": stored_context}}])
+    store._conn().execute("UPDATE task SET context = ?", (stored_context,))
 
     _run_until_finished(tmp_path, probe)
 
     recorded = _recorded(tmp_path)
-    assert recorded[:3] == [["add", 3, new], ["old_plain", "x"], ["old_context", "y", old]]
+    assert recorded[0] == ["add", 3, first]
     assert recorded[-1] == ["after", "end", 7]
 
 
@@ -187,7 +175,7 @@ def test_a_worker_passes_on_its_session_factory(probe, with_factory):
                            args=(inbox, outbox, 0, 1, "implements_probe", "implements_probe:tq"))
     proc.start()
     try:
-        inbox.put(("task-id", "read_db", [], {}, False))
+        inbox.put(("task-id", "read_db", [], {}))
         _worker_id, task_id, status, payload = outbox.get(timeout=30)
         proc.join(10)
     finally:

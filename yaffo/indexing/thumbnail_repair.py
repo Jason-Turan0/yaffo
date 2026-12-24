@@ -21,6 +21,8 @@ from yaffo.media.image import upright_image_from_path
 from yaffo.indexing.index_photos import write_face_crop
 from yaffo.indexing.index_video import face_crop_frame_index, write_poster, write_sampled_frame
 from yaffo.indexing.thumbnail_marker import THUMBNAIL_DIR_MARKER
+from yaffo.task_queue import task_queue
+from yaffo.task_refs import REGENERATE_THUMBNAILS
 
 logger = get_logger(__name__, 'background_tasks')
 
@@ -160,10 +162,7 @@ def repair_item_thumbnails(session: Session, media_item: MediaItem) -> ItemRepai
 
 def start_thumbnail_repair(session: Session, missing: MissingThumbnails) -> str:
     """Create the repair Job for these missing thumbnails and queue the one task
-    that runs it. Returns the Job id. The task is imported in-function, as index_jobs does: the
-    tasks package imports the automation sandbox, which imports this module."""
-    from yaffo.background_tasks.tasks.regenerate_thumbnails import regenerate_thumbnails_task
-
+    that runs it. Returns the Job id."""
     job_id = str(uuid.uuid4())
     session.add(Job(
         id=job_id,
@@ -177,5 +176,5 @@ def start_thumbnail_repair(session: Session, missing: MissingThumbnails) -> str:
         job_data=json.dumps({'media_item_ids': list(missing.media_item_ids)}),
     ))
     session.commit()
-    regenerate_thumbnails_task(job_id)
+    task_queue.enqueue(REGENERATE_THUMBNAILS, job_id)
     return job_id
