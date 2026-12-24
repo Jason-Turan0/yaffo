@@ -21,7 +21,7 @@ from typing import Optional
 class Provider:
     id: str
     label: str
-    env_var: str       # env var that overrides the keychain (and primes spawn workers)
+    env_var: str       # env var that overrides the keychain
     keychain_key: str   # keyring entry name under the "yaffo" service
     base_url: Optional[str]  # None => the provider's native SDK (Anthropic); else OpenAI-compat
 

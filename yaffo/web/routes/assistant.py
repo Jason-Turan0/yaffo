@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from flask import Flask, abort, jsonify, make_response, render_template, request
 from flask_babel import gettext
 
-from yaffo.background_tasks.config import task_queue
+from yaffo.task_queue import task_queue
 from yaffo.background_tasks.tasks.assistant_run import assistant_run_task
 from yaffo.db import db
 from yaffo.db.models import ASSISTANT_EVENT_USER, ASSISTANT_STATUS_IDLE, ASSISTANT_STATUS_RUNNING

@@ -3,7 +3,8 @@ import os
 
 import pytest
 
-from yaffo.taskq import host
+from yaffo.entrypoints import task_host
+from yaffo.taskq.host import default_workers
 
 pytestmark = pytest.mark.unit
 
@@ -11,7 +12,7 @@ pytestmark = pytest.mark.unit
 @pytest.mark.parametrize("cores, expected", [(1, 1), (2, 2), (4, 4), (10, 4), (None, 4)])
 def test_default_is_one_per_core_up_to_four(monkeypatch, cores, expected):
     monkeypatch.setattr(os, "cpu_count", lambda: cores)
-    assert host.default_workers() == expected
+    assert default_workers() == expected
 
 
 @pytest.mark.parametrize("configured, argv, expected", [
@@ -28,11 +29,11 @@ def test_config_and_cli_can_go_above_the_default(monkeypatch, configured, argv, 
             pass
 
     monkeypatch.setattr(os, "cpu_count", lambda: 10)
-    monkeypatch.setattr(host, "Host", FakeHost)
-    monkeypatch.setattr("yaffo.config.get_int", lambda section, key, default, **_: (
+    monkeypatch.setattr(task_host, "Host", FakeHost)
+    monkeypatch.setattr(task_host, "get_config_int", lambda section, key, default, **_: (
         configured if key == "workers" and configured is not None else default))
     monkeypatch.setattr("sys.argv", ["host", *argv])
 
-    host.main()
+    task_host.main()
 
     assert started["num_workers"] == expected

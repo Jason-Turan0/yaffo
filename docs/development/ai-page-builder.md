@@ -424,11 +424,15 @@ A single resolver (`llm_config.get_api_key()`) is the only thing that reads the 
 
 1. **`ANTHROPIC_API_KEY` environment variable** — wins. The path for headless
    deploys (Secret Manager → container env), CI, and power users. A headless
-   container has no keychain backend, which is why env var stays. (This is also how
-   spawned task workers inherit the key — `prime_subprocess_env` — so a background
-   worker never pops a keychain prompt.)
+   container has no keychain backend, which is why env var stays.
 2. **OS keychain via `keyring`** — the local desktop path; set/cleared from the
    Settings UI.
+
+Each process reads the keychain itself, and only when it needs a key. The task host
+never does. A task worker does when it runs an AI task (page, theme, automation or
+service generation, or an assistant turn), so that is when the OS may ask the user for
+permission. The value is cached in memory for 5 minutes per provider and process, and
+workers are separate processes that restart regularly, so more than one can ask.
 
 If neither is set, generation is disabled with a clear message (the `/chat` route
 returns `400`).

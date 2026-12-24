@@ -124,8 +124,9 @@ branch = true
 omit = [
     # Operational scripts run by hand (CLI tools, DB migrations, seed data).
     "yaffo/scripts/*",
-    # Process entry point: YAFFO_ROLE dispatch + pystray launch glue.
+    # Process entry points: YAFFO_ROLE dispatch, and server + pystray launch glue.
     "yaffo/__main__.py",
+    "yaffo/entrypoints/web.py",
 ]
 
 [tool.coverage.report]

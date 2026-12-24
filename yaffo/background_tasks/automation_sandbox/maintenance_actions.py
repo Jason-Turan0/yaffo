@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from yaffo.background_tasks.automation_dispatch import invoke_automation
 from yaffo.background_tasks.automation_sandbox.automation_actions import _emit_media_modified
 from yaffo.background_tasks.automation_sandbox.host_types import HostCall
-from yaffo.background_tasks.config import task_queue
+from yaffo.task_queue import task_queue
 from yaffo.background_tasks.events import EventContext
 from yaffo.background_tasks.schedule_scope import media_item_ids, selected_paths
 from yaffo.db.models import (

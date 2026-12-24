@@ -10,21 +10,27 @@ recycles it, capping native memory growth.
 `bootstrap` is the module the child imports to register every task (the app's is
 `yaffo.background_tasks.tasks`); `queue_ref` (``module:attr``) locates the shared
 TaskQueue object. Both are parameters so the pool can be exercised in tests with a
-throwaway registry.
+throwaway registry. `session_factory` opens the app's database sessions; the child's
+entry point builds it, and every task gets it in its `TaskContext`.
 """
 from __future__ import annotations
 
 import importlib
 import multiprocessing as _mp
 import traceback
-from typing import Any
+from typing import TYPE_CHECKING, Callable
+
+from yaffo.taskq.core import TaskContext
+
+if TYPE_CHECKING:
+    from sqlalchemy.orm import Session
 
 # Outbox message kinds (worker -> host)
 DONE = "done"
 ERROR = "error"
 
 DEFAULT_BOOTSTRAP = "yaffo.background_tasks.tasks"
-DEFAULT_QUEUE_REF = "yaffo.background_tasks.config:task_queue"
+DEFAULT_QUEUE_REF = "yaffo.task_queue:task_queue"
 
 
 def worker_main(
@@ -34,11 +40,11 @@ def worker_main(
     max_tasks: int,
     bootstrap: str = DEFAULT_BOOTSTRAP,
     queue_ref: str = DEFAULT_QUEUE_REF,
+    session_factory: Callable[[], Session] | None = None,
 ) -> None:
-    importlib.import_module(bootstrap)  # side effect: registers every @task
+    importlib.import_module(bootstrap)  # side effect: registers every task
     module_name, attr = queue_ref.split(":")
     task_queue = getattr(importlib.import_module(module_name), attr)
-    from yaffo.taskq.core import TaskContext, assert_json_result
     from yaffo.logging_config import get_logger
 
     logger = get_logger(__name__, "background_tasks")
@@ -49,14 +55,10 @@ def worker_main(
         msg = inbox.get()
         if msg is None:  # graceful shutdown sentinel
             break
-        task_id, name, args, kwargs, context = msg
+        task_id, name, args, kwargs, _stored_context = msg  # see TaskQueue.run_task
+        context = TaskContext(task_id) if session_factory is None else TaskContext(task_id, session_factory)
         try:
-            task = task_queue.registry[name]
-            call_kwargs = dict(kwargs)
-            if context:
-                call_kwargs["task"] = TaskContext(id=task_id)
-            result: Any = task.fn(*args, **call_kwargs)
-            assert_json_result(name, result)  # bad return -> reported as a failure below
+            result = task_queue.run_task(name, args, kwargs, context)
             outbox.put((worker_id, task_id, DONE, result))
         except Exception:
             outbox.put((worker_id, task_id, ERROR, traceback.format_exc()))

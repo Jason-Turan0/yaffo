@@ -63,6 +63,30 @@ class Signature:
         )
 
 
+@dataclass(frozen=True)
+class TaskRef:
+    """Declares a task without its code, so a process can queue work it never loads.
+
+    Queue it with `queue.enqueue(REF, *args)`; the code is registered separately with
+    `@queue.implements(REF)`. `name` is what queue rows store, so renaming it strands
+    work that is already queued. While a task holding `lock_name` runs, the host skips
+    any other task that needs the same lock.
+    """
+    name: str
+    priority: int = PRIORITY_NORMAL
+    lock_name: Optional[str] = None
+
+    def s(self, *args: Any, **kwargs: Any) -> Signature:
+        """A deferred call, to use in a `chord` or before `.then(...)`."""
+        return Signature(
+            task_name=self.name,
+            args=args,
+            kwargs=kwargs,
+            lock_name=self.lock_name,
+            priority=self.priority,
+        )
+
+
 @dataclass
 class SingleLink:
     sig: Signature

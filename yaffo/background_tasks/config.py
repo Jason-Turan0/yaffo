@@ -1,10 +1,4 @@
-from yaffo.common import QUEUE_DB_PATH
-from yaffo.taskq import TaskQueue
+"""The old home of the queue object. Import it from yaffo.task_queue instead."""
+from yaffo.task_queue import task_queue
 
-# The process-wide queue every task module decorates against. Producers (Flask,
-# the watcher, worker children) share the same SQLite file; the host supervises
-# the spawn worker pool that actually runs the tasks. See yaffo/taskq.
-task_queue = TaskQueue(
-    filename=str(QUEUE_DB_PATH),
-    immediate=False,
-)
+__all__ = ["task_queue"]

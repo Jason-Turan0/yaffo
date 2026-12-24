@@ -16,7 +16,7 @@ from flask_babel import gettext
 
 from yaffo.background_tasks.automation_config import config_fields_for, config_value
 from yaffo.background_tasks.automation_dispatch import invoke_automation
-from yaffo.background_tasks.config import task_queue
+from yaffo.task_queue import task_queue
 from yaffo.background_tasks.automation_sandbox.preview import preview_automation
 from yaffo.background_tasks.events import EventContext, MANUAL_RUN_EVENT_TYPE
 from yaffo.background_tasks.schedule import is_valid_cron

@@ -1,6 +1,6 @@
 """Finishing the run Job of a task that failed without finishing it.
 
-The task-queue host calls `on_task_failed` whenever it records a task as errored:
+The task-queue host calls `record_task_failure` whenever it records a task as errored:
 its worker crashed (a native crash in the ML code kills only the child), or it
 raised an exception its own code didn't handle. Neither path runs the task's
 finalizer, and the queue never retries an errored task, so without this the run's
@@ -14,11 +14,10 @@ Runs in the host process, which must never import task modules (it has to surviv
 the crashes they cause), so this module stays on the db layer.
 """
 
-from sqlalchemy import create_engine
-from sqlalchemy.engine import Engine
+from collections.abc import Callable
+
 from sqlalchemy.orm import Session
 
-from yaffo.common import DB_PATH
 from yaffo.db.repositories.job_repository import fail_run_job
 from yaffo.job_codes import PROBLEM_TASK_ERROR, PROBLEM_WORKER_STOPPED
 from yaffo.logging_config import get_logger
@@ -39,21 +38,12 @@ def _problem(error: str) -> str:
     return PROBLEM_WORKER_STOPPED if (error or "").startswith("worker crashed") else PROBLEM_TASK_ERROR
 
 
-def record_task_failure(engine: Engine, task_id: str, name: str, error: str) -> None:
-    """Fail the Job of task `task_id` (if it has one) on `engine`'s database."""
-    with Session(engine) as session:
+def record_task_failure(
+    session_factory: Callable[[], Session], task_id: str, name: str, error: str,
+) -> None:
+    """Fail the Job of task `task_id`, if it has one."""
+    with session_factory() as session:
         if fail_run_job(session, task_id, _summary(error), _problem(error)):
             logger.warning(f"task {name}[{task_id}] failed without finishing its Job; marked it ended")
-
-
-_engine: Engine | None = None
-
-
-def on_task_failed(task_id: str, name: str, error: str) -> None:
-    """The host's hook, bound to the app database."""
-    global _engine
-    if _engine is None:
-        _engine = create_engine(f"sqlite:///{DB_PATH}")
-    record_task_failure(_engine, task_id, name, error)
 
 

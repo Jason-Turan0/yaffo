@@ -3,7 +3,7 @@ errored without finishing its run Job gets that Job ended, with the useful line 
 the error kept."""
 import pytest
 from sqlalchemy import create_engine
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
 from yaffo.background_tasks.task_failures import MAX_ERROR_CHARS, _summary, record_task_failure
 from yaffo.db import db
@@ -26,7 +26,7 @@ def test_a_failed_tasks_run_job_is_failed_with_the_last_traceback_line(engine):
         s.commit()
     traceback = 'Traceback (most recent call last):\n  File "x.py", line 1\nsqlite3.OperationalError: database is locked\n'
 
-    record_task_failure(engine, "task-1", "classify_labels_automation_task", traceback)
+    record_task_failure(sessionmaker(engine), "task-1", "classify_labels_automation_task", traceback)
 
     with Session(engine) as s:
         job = s.get(Job, "task-1")
@@ -39,14 +39,14 @@ def test_a_worker_crash_records_the_worker_stopped_problem(engine):
         s.add(Job(id="task-1", name="classify_labels", status="RUNNING"))
         s.commit()
 
-    record_task_failure(engine, "task-1", "classify_labels_automation_task", "worker crashed (exitcode=139)")
+    record_task_failure(sessionmaker(engine), "task-1", "classify_labels_automation_task", "worker crashed (exitcode=139)")
 
     with Session(engine) as s:
         assert s.get(Job, "task-1").job_data == '{"problem": "worker_stopped"}'
 
 
 def test_a_task_without_a_run_job_changes_nothing(engine):
-    record_task_failure(engine, "batch-task", "index_photo_task", "worker crashed (exitcode=139)")
+    record_task_failure(sessionmaker(engine), "batch-task", "index_photo_task", "worker crashed (exitcode=139)")
 
     with Session(engine) as s:
         assert s.query(Job).count() == 0

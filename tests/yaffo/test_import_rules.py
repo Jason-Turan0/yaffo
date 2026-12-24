@@ -6,6 +6,11 @@ source, so nothing is imported, and imports inside functions count too. Modules
 imported by a computed name (`importlib.import_module`) are not seen; the only one
 today is the task worker loading its task modules.
 
+Only `yaffo/__main__.py` may import `yaffo.entrypoints`, with one exception: the modules in
+`MAIN_BLOCK_ENTRYPOINTS` import theirs inside `if __name__ == "__main__":`, so that
+`python -m <module>` still starts the process. Importing such a module doesn't run that
+block, and the same import anywhere else in it is a violation.
+
 Every module belongs to one category (`CATEGORIES`), and each category may import only
 the categories in `ALLOWED`. Imports that break a rule today are in `KNOWN_EXCEPTIONS`.
 That list only shrinks: a new violation fails, and so does an entry that is no longer
@@ -44,6 +49,7 @@ CATEGORIES: dict[str, tuple[str, ...]] = {
         "yaffo",  # Only yaffo/__init__.py: a new top-level module needs its own entry.
         "yaffo._build_info",
         "yaffo.app_settings",
+        "yaffo.bootstrap",
         "yaffo.clock",
         "yaffo.common",
         "yaffo.config",
@@ -63,6 +69,8 @@ CATEGORIES: dict[str, tuple[str, ...]] = {
         "yaffo.safe_paths",
         "yaffo.site_agents",
         "yaffo.sync",
+        "yaffo.task_queue",
+        "yaffo.task_refs",
         "yaffo.themes",
         "yaffo.version",
         # Shared code may queue work, so only the queue's host and worker are tasks code.
@@ -78,13 +86,10 @@ CATEGORIES: dict[str, tuple[str, ...]] = {
         "yaffo.background_tasks.schedule",
         "yaffo.background_tasks.schedule_scope",
         "yaffo.background_tasks.watcher_suppression",
-        # Creates the queue object. Moves to yaffo.task_queue in stage C.
+        # Re-exports the queue object from yaffo.task_queue.
         "yaffo.background_tasks.config",
         # Planned.
         "yaffo.automation",
-        "yaffo.bootstrap",
-        "yaffo.task_queue",
-        "yaffo.task_refs",
     ),
     TASKS: (
         "yaffo.background_tasks",
@@ -125,7 +130,7 @@ ALLOWED: dict[str, set[str]] = {
 FIX_BY_IMPORTED = {
     SHARED: "Pass the value in over the sandbox's pipe instead.",
     TASKS: (
-        "To queue work, use its declaration in yaffo.task_refs once that exists (stage C). "
+        "To queue work, use its declaration in yaffo.task_refs. "
         "To run the code directly, move it into a shared package."
     ),
     WEB: "Move the part you need into a shared package, or pass its result in as an argument.",
@@ -163,26 +168,44 @@ KNOWN_EXCEPTIONS: dict[str, set[tuple[str, str]]] = {
 }
 
 
+# `python -m <module>` commands that start a process, and the entry point each one runs.
+MAIN_BLOCK_ENTRYPOINTS = {
+    ("yaffo.taskq.host", "yaffo.entrypoints.task_host"),
+    ("yaffo.background_tasks.watcher", "yaffo.entrypoints.watcher"),
+}
+# What the queue host is given instead of importing it.
+NOT_IMPORTED_BY_HOST = ("yaffo.background_tasks", "yaffo.site_agents")
+
+
 class Import(NamedTuple):
     module: str
-    at_import_time: bool  # False inside a function or `if TYPE_CHECKING:`
+    # False inside a function, `if TYPE_CHECKING:` or `if __name__ == "__main__":`
+    at_import_time: bool
+    in_main_block: bool = False
 
 
 Graph = dict[str, set[Import]]
 
 
-def _import_nodes(node: ast.AST, at_import_time: bool = True) -> Iterator[tuple[ast.stmt, bool]]:
+MAIN_BLOCK_TEST = ast.unparse(ast.parse('__name__ == "__main__"'))
+
+
+def _import_nodes(
+    node: ast.AST, at_import_time: bool = True, in_main_block: bool = False,
+) -> Iterator[tuple[ast.stmt, bool, bool]]:
     if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
         at_import_time = False
     for child in ast.iter_child_nodes(node):
         if isinstance(child, (ast.Import, ast.ImportFrom)):
-            yield child, at_import_time
-        elif isinstance(child, ast.If) and ast.unparse(child.test) in ("TYPE_CHECKING", "typing.TYPE_CHECKING"):
-            for stmt in child.body:
-                yield from _import_nodes(ast.Module([stmt], []), False)
-            yield from _import_nodes(ast.Module(child.orelse, []), at_import_time)
+            yield child, at_import_time, in_main_block
+        elif isinstance(child, ast.If) and ast.unparse(child.test) in (
+            "TYPE_CHECKING", "typing.TYPE_CHECKING", MAIN_BLOCK_TEST,
+        ):
+            is_main = ast.unparse(child.test) == MAIN_BLOCK_TEST
+            yield from _import_nodes(ast.Module(child.body, []), False, in_main_block or is_main)
+            yield from _import_nodes(ast.Module(child.orelse, []), at_import_time, in_main_block)
         elif not isinstance(child, ast.expr):
-            yield from _import_nodes(child, at_import_time)
+            yield from _import_nodes(child, at_import_time, in_main_block)
 
 
 def _imported_names(node: ast.stmt, package: str, known: set[str]) -> Iterator[str]:
@@ -211,8 +234,8 @@ def _build_graph(package_dir: Path) -> Graph:
     for module, path in files.items():
         package = module if path.name == "__init__.py" else module.rpartition(".")[0]
         graph[module] = {
-            Import(name, at_import_time)
-            for node, at_import_time in _import_nodes(ast.parse(path.read_text(encoding="utf-8")))
+            Import(name, at_import_time, in_main_block)
+            for node, at_import_time, in_main_block in _import_nodes(ast.parse(path.read_text(encoding="utf-8")))
             for name in _imported_names(node, package, known)
             if _is_under(name, root)
         }
@@ -248,6 +271,7 @@ def _violations() -> set[tuple[str, str]]:
         for imported in imports
         if (source := categories[importer]) and (target := _category(imported.module))
         and target not in ALLOWED[source]
+        and not (imported.in_main_block and (importer, imported.module) in MAIN_BLOCK_ENTRYPOINTS)
     }
 
 
@@ -334,6 +358,27 @@ def test_host_never_loads_task_modules() -> None:
     )
 
 
+def test_host_is_given_what_it_needs() -> None:
+    imported = sorted(
+        item.module for item in _graph()["yaffo.taskq.host"]
+        if any(_is_under(item.module, package) for package in NOT_IMPORTED_BY_HOST)
+    )
+    assert not imported, (
+        f"yaffo.taskq.host imports {', '.join(imported)}. Pass what it needs to Host in "
+        "yaffo/entrypoints/task_host.py instead."
+    )
+
+
+def test_main_block_entrypoints_still_exist() -> None:
+    found = {
+        (module, item.module)
+        for module, imports in _graph().items()
+        for item in imports
+        if item.in_main_block and _category(item.module) == ENTRYPOINTS
+    }
+    assert found == MAIN_BLOCK_ENTRYPOINTS, "Update MAIN_BLOCK_ENTRYPOINTS to match the code."
+
+
 def test_starlark_sandbox_imports_no_app_code() -> None:
     loaded = set(_loaded_with(SANDBOX_MODULE, _graph())) - {"yaffo", SANDBOX_MODULE}
     loaded |= {item.module for item in _graph()[SANDBOX_MODULE]}
@@ -356,6 +401,7 @@ def test_import_graph_resolves_each_kind_of_import(tmp_path: Path) -> None:
             "try:\n    import app.sub\nexcept ImportError:\n    pass\n"
             "class C:\n    def f(self):\n        from app.sub import sibling\n"
         ),
+        "script.py": "if __name__ == '__main__':\n    import app.lazy\nelse:\n    import app.other\n",
     }
     for name, source in sources.items():
         path = tmp_path / "app" / name
@@ -374,5 +420,6 @@ def test_import_graph_resolves_each_kind_of_import(tmp_path: Path) -> None:
             Import("app.sub", True),
             Import("app.sub.sibling", False),
         },
+        "app.script": {Import("app.lazy", False, in_main_block=True), Import("app.other", True)},
     }
     assert set(_loaded_with("app.sub.sibling", graph)) == {"app", "app.sub", "app.sub.sibling", "app.other"}

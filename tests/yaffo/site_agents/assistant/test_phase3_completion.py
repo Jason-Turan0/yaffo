@@ -6,10 +6,12 @@ from datetime import datetime
 from types import SimpleNamespace
 
 import pytest
+from sqlalchemy.orm import sessionmaker
 
 from yaffo import process_status
 from yaffo.web.app import create_app
 from yaffo.background_tasks import watcher
+from yaffo.db import db
 from yaffo.db.models import AssistantEvent
 from yaffo.site_agents.assistant import call_logs, settings
 from yaffo.site_agents.assistant.history import transcript_turns
@@ -154,7 +156,7 @@ def test_web_status_starts_once_when_serving_not_when_building_catalog(tmp_path,
     assert started == [True]
 
 
-def test_watcher_marks_status_unhealthy_on_shutdown(monkeypatch):
+def test_watcher_marks_status_unhealthy_on_shutdown(app, monkeypatch):
     records = []
     class Observer:
         emitters = []
@@ -167,10 +169,9 @@ def test_watcher_marks_status_unhealthy_on_shutdown(monkeypatch):
         def is_alive(self):
             return True
     monkeypatch.setattr(watcher, "Observer", Observer)
-    monkeypatch.setattr(watcher, "_desired_media_dirs", lambda: set())
     monkeypatch.setattr(watcher, "write_status", lambda role, started_at, **kw: records.append((role, kw)))
     def stop(_seconds):
         raise KeyboardInterrupt
     monkeypatch.setattr(watcher.time, "sleep", stop)
-    watcher.main()
+    watcher.run(sessionmaker(db.engine))
     assert records == [("watcher", {}), ("watcher", {"healthy": False})]

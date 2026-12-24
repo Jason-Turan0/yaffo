@@ -66,6 +66,7 @@ from yaffo.site_agents.common.tool_providers.tool_provider_types import (
     ToolResult,
 )
 from yaffo.site_agents.common.tool_providers.utils import truncate_tool_result
+from yaffo.task_queue import task_queue
 from yaffo.taskq.store import STATUS_READY, STATUS_RUNNING, Store
 from yaffo.media.exiftool_path import is_exiftool_available
 from yaffo.media.ffmpeg_path import is_ffmpeg_available
@@ -349,7 +350,6 @@ class DiagnosticsToolProvider(ToolProvider):
     @property
     def store(self) -> Store:
         if self._store is None:
-            from yaffo.background_tasks.config import task_queue
             self._store = task_queue.store
         return self._store
 

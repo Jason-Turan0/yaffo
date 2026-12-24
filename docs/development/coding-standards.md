@@ -63,25 +63,22 @@ The same Python code runs in several processes. Each has its own composition roo
 one place that creates the process's dependencies and hands them to the rest of the
 code. There are four:
 
-| Process | Composition root | Database session today |
+| Process | Composition root | Database sessions |
 |---|---|---|
-| Web app | `create_app()` in `yaffo/web/app.py`, called by `_run_web()` in `yaffo/__main__.py` | Flask-SQLAlchemy `db.session`; needs an app context |
-| Task queue host | `main()` in `yaffo/taskq/host.py` | Queue store, plus its own lazily created engine in `yaffo/background_tasks/task_failures.py`; must never import task modules |
-| Task worker (several, started by the host) | `worker_main()` in `yaffo/taskq/worker.py` | `SessionFactory`; no app context |
-| File watcher | `main()` in `yaffo/background_tasks/watcher.py` | `SessionFactory`; no app context |
+| Web app | `yaffo/entrypoints/web.py`, which calls `create_app()` in `yaffo/web/app.py` | Flask-SQLAlchemy `db.session`; needs an app context |
+| Task queue host | `yaffo/entrypoints/task_host.py` | Its own session factory, used only when a task fails; must never import task modules |
+| Task worker (several, started by the host) | `yaffo/entrypoints/task_worker.py` | Its own session factory, given to tasks as `task.session_factory`; no app context |
+| File watcher | `yaffo/entrypoints/watcher.py` | Its own session factory; no app context |
 
 The Starlark sandbox (`yaffo/starlark_worker.py`) is a fifth process, but it
 deliberately imports no app code and receives everything over its pipe. Keep it that
 way.
 
-Only the web app sets up its app database access in its root today. Workers and the
-watcher get `SessionFactory` from `yaffo/background_tasks/utils.py`, which creates the
-engine as a side effect of being imported, and the host creates its engine inside its
-failure hook. The goal is for each root to create its own engine and
-session factory and pass them on, as laid out in
-the [refactoring proposal](dependency-injection-refactor.md). Until then, treat each
-route, task function and watcher helper as the edge where a session is obtained, and
-pass it down from there.
+Each root creates its engine and session factory with `yaffo/bootstrap.py` and passes
+them on. Tasks are the exception for now: those not yet converted to `TaskRef` still use
+the global `SessionFactory` from `yaffo/background_tasks/utils.py`, which creates its
+engine as a side effect of being imported. The
+[refactoring proposal](dependency-injection-refactor.md) covers converting them.
 
 Shared code that reaches for `db.session`, `current_app`, or another ambient global
 therefore works in one runtime and fails in the other.
@@ -92,7 +89,7 @@ Rules:
   and anything a task calls) takes what it needs as parameters: a `Session`, a settings object, or a client.
   It does not look them up.
 - Composition roots, and the edges listed above, do the wiring. Routes pass
-  `db.session`; tasks and the watcher pass a `SessionFactory` session.
+  `db.session`; tasks and the watcher pass a session from their session factory.
 - Prefer passing plain values over a session. A function that needs two settings
   takes those settings, not the means to query them.
 - Use plain function and constructor parameters. Do not add a DI framework or a

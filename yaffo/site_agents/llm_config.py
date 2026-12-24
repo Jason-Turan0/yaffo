@@ -50,8 +50,9 @@ def _read_keychain_key(keychain_key: str) -> Optional[str]:
 
 
 def get_api_key(provider_id: str) -> Optional[str]:
-    """The key for one provider. Env var wins (also how spawned workers inherit it —
-    see prime_subprocess_env); then the cached keychain value."""
+    """The key for one provider. Env var wins; then the cached keychain value. Call it
+    only where the key is needed: the keychain read can prompt the user, and task
+    workers make it themselves, when an AI task runs."""
     if demo_mode_enabled():
         return None
     provider = providers.get_provider(provider_id)
@@ -86,18 +87,6 @@ def clear_api_key(provider_id: str) -> None:
     _key_cache.clear()
     llm_model_repository.invalidate(db.session, provider_id)
     db.session.commit()
-
-
-def prime_subprocess_env() -> None:
-    """Publish every configured provider key into this process's environment so
-    spawn-started children inherit them via the providers' env vars and never touch
-    the keychain themselves. Called by the task host before spawning workers — keychain
-    prompts then happen only in the interactive web process and (once) the host."""
-    reject_in_demo("LLM subprocess credentials")
-    for provider in providers.PROVIDERS:
-        key = get_api_key(provider.id)
-        if key:
-            os.environ[provider.env_var] = key
 
 
 def _api_key_status(provider) -> dict:

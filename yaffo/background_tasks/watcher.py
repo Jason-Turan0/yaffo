@@ -1,13 +1,14 @@
 import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple
 
+from sqlalchemy.orm import Session
 from watchdog.events import FileSystemEvent, FileSystemEventHandler
 from watchdog.observers import Observer
 from watchdog.observers.api import BaseObserver, ObservedWatch
 
-from yaffo.background_tasks.tasks import SessionFactory
 from yaffo.background_tasks.watcher_suppression import should_suppress, sweep_expired
 from yaffo.common import MEDIA_EXTENSIONS
 from yaffo.process_status import write_status
@@ -57,7 +58,7 @@ def _is_indexable(
     if any(ignored in path.parents for ignored in ignored_dirs):
         return False
     # Read live (no cache across events): the settings move writes the marker into
-    # the new dir before moving files in, while _get_thumbnail_dir is still stale.
+    # the new dir before moving files in, while run()'s cached thumbnail dir is still stale.
     return not in_marked_thumbnail_dir(path, marked_dirs)
 
 
@@ -164,13 +165,8 @@ class _DebouncedHandler(FileSystemEventHandler):
         return Drained(adds=adds, deletes=deletes, dir_ops=dir_ops, file_moves=file_moves)
 
 
-def _enqueue(paths: list[Path]) -> None:
-    session = SessionFactory()
-    try:
-        enqueue_index_jobs(session, [str(p) for p in paths])
-    finally:
-        session.close()
-        SessionFactory.remove()
+def _enqueue(session: Session, paths: list[Path]) -> None:
+    enqueue_index_jobs(session, [str(p) for p in paths])
 
 
 def _filter_self_writes(adds: list[Path]) -> list[Path]:
@@ -181,26 +177,16 @@ def _filter_self_writes(adds: list[Path]) -> list[Path]:
     return [p for p in adds if not should_suppress(p)]
 
 
-def _remove(paths: list[Path]) -> None:
-    session = SessionFactory()
-    try:
-        count = delete_media_items_by_paths(session, [str(p) for p in paths])
-        if count:
-            logger.info(f"Removed {count} deleted photo(s) from the index")
-    finally:
-        session.close()
-        SessionFactory.remove()
+def _remove(session: Session, paths: list[Path]) -> None:
+    count = delete_media_items_by_paths(session, [str(p) for p in paths])
+    if count:
+        logger.info(f"Removed {count} deleted photo(s) from the index")
 
 
-def _remove_dir(directory: Path) -> None:
-    session = SessionFactory()
-    try:
-        count = delete_media_items_under_dir(session, str(directory))
-        if count:
-            logger.info(f"Removed {count} photo(s) under moved/deleted directory {directory}")
-    finally:
-        session.close()
-        SessionFactory.remove()
+def _remove_dir(session: Session, directory: Path) -> None:
+    count = delete_media_items_under_dir(session, str(directory))
+    if count:
+        logger.info(f"Removed {count} photo(s) under moved/deleted directory {directory}")
 
 
 def _under_watched(path: Path, watched: set[Path]) -> bool:
@@ -235,6 +221,7 @@ def _resolve_dir_ops(
 
 
 def _move_in_index(
+    session: Session,
     file_moves: list[FileMove],
     watched: set[Path],
     ignored_dirs: list[Path] | None = None,
@@ -250,33 +237,21 @@ def _move_in_index(
     """
     paths_to_index: list[Path] = []
     paths_to_remove: list[Path] = []
-    session = SessionFactory()
-    try:
-        for move in file_moves:
-            if _is_indexable(move.dest, ignored_dirs) and move.dest.exists() and _under_watched(move.dest, watched):
-                if move_media_item_path(session, str(move.src), str(move.dest)):
-                    logger.debug(f"Moved photo in index: {move.src} -> {move.dest}")
-                else:
-                    paths_to_index.append(move.dest)  # not previously indexed; index fresh
+    for move in file_moves:
+        if _is_indexable(move.dest, ignored_dirs) and move.dest.exists() and _under_watched(move.dest, watched):
+            if move_media_item_path(session, str(move.src), str(move.dest)):
+                logger.debug(f"Moved photo in index: {move.src} -> {move.dest}")
             else:
-                paths_to_remove.append(move.src)  # left the library
-    finally:
-        session.close()
-        SessionFactory.remove()
+                paths_to_index.append(move.dest)  # not previously indexed; index fresh
+        else:
+            paths_to_remove.append(move.src)  # left the library
     return paths_to_index, paths_to_remove
 
-@cached(cache=TTLCache(maxsize=1, ttl=300))
-def _desired_media_dirs() -> set[Path]:
-    """Currently-configured media dirs that exist on disk."""
-    session = SessionFactory()
-    try:
-        configured = get_media_dirs(session)
-    finally:
-        session.close()
-        SessionFactory.remove()
 
+def _desired_media_dirs(session: Session) -> set[Path]:
+    """Currently-configured media dirs that exist on disk."""
     desired = set()
-    for media_dir in configured:
+    for media_dir in get_media_dirs(session):
         if media_dir.exists():
             desired.add(media_dir)
         else:
@@ -284,17 +259,9 @@ def _desired_media_dirs() -> set[Path]:
     return desired
 
 
-# maxsize=1 because we only ever cache one directory path. ttl=300 is 5 minutes.
-@cached(cache=TTLCache(maxsize=1, ttl=300))
-def _get_thumbnail_dir() -> Path | None:
+def _existing_thumbnail_dir(session: Session) -> Path | None:
     """Currently-configured thumbnail that exist on disk."""
-    session = SessionFactory()
-    try:
-        thumbnail_dir = get_thumbnail_dir(session)
-    finally:
-        session.close()
-        SessionFactory.remove()
-
+    thumbnail_dir = get_thumbnail_dir(session)
     if thumbnail_dir is None:
         return None
 
@@ -320,12 +287,24 @@ def _reconcile_watches(
         logger.info(f"Watching {path}")
 
 
-def main() -> None:
+def run(session_factory: Callable[[], Session]) -> None:
+    """Watch the configured media dirs until interrupted."""
+    # The saved folders are read again only every 5 minutes, not on every poll.
+    @cached(cache=TTLCache(maxsize=1, ttl=300))
+    def desired_media_dirs() -> set[Path]:
+        with session_factory() as session:
+            return _desired_media_dirs(session)
+
+    @cached(cache=TTLCache(maxsize=1, ttl=300))
+    def existing_thumbnail_dir() -> Path | None:
+        with session_factory() as session:
+            return _existing_thumbnail_dir(session)
+
     handler = _DebouncedHandler()
     observer = Observer()
     watches: dict[Path, ObservedWatch] = {}
 
-    desired = _desired_media_dirs()
+    desired = desired_media_dirs()
     if not desired:
         logger.info("No media directories configured yet; waiting for configuration.")
     _reconcile_watches(observer, handler, watches, desired)
@@ -338,33 +317,38 @@ def main() -> None:
             # A transient failure in one poll — e.g. a SQLite "disk I/O error" when the
             # disk briefly stalls (system sleep during a long idle wait) — must not kill
             # the watcher process, because the supervisor treats a child exit as a
-            # signal to shut the whole app down. Sessions are per-call (closed in their
-            # own finally), so the next tick recovers with a fresh session.
+            # signal to shut the whole app down. Each step below has its own
+            # session, so the next tick recovers with a fresh session.
             try:
                 write_status("watcher", started_at, healthy=observer.is_alive() and
                              all(emitter.is_alive() for emitter in observer.emitters))
                 sweep_expired()  # drop stale self-write suppressions (loop guard, Mechanism 2)
 
-                desired = _desired_media_dirs()
+                desired = desired_media_dirs()
                 if desired != set(watches):
                     _reconcile_watches(observer, handler, watches, desired)
 
-                thumbnail_dir = _get_thumbnail_dir()
+                thumbnail_dir = existing_thumbnail_dir()
                 ignored_dirs = [thumbnail_dir] if thumbnail_dir else []
                 handler.ignored_dirs = ignored_dirs
 
                 result = handler.drain_settled()
                 to_index, dirs_to_remove = _resolve_dir_ops(result.dir_ops, set(watches), ignored_dirs)
-                move_adds, move_removes = _move_in_index(result.file_moves, set(watches), ignored_dirs)
+                with session_factory() as session:
+                    move_adds, move_removes = _move_in_index(
+                        session, result.file_moves, set(watches), ignored_dirs)
 
                 adds = _filter_self_writes(list(dict.fromkeys(result.adds + to_index + move_adds)))
                 if adds:
-                    _enqueue(adds)
+                    with session_factory() as session:
+                        _enqueue(session, adds)
                 deletes = list(dict.fromkeys(result.deletes + move_removes))
                 if deletes:
-                    _remove(deletes)
+                    with session_factory() as session:
+                        _remove(session, deletes)
                 for directory in dirs_to_remove:
-                    _remove_dir(directory)
+                    with session_factory() as session:
+                        _remove_dir(session, directory)
             except Exception:
                 logger.error("watcher poll failed; retrying next tick", exc_info=True)
     except KeyboardInterrupt:
@@ -376,4 +360,8 @@ def main() -> None:
 
 
 if __name__ == '__main__':
+    # Keeps `python -m yaffo.background_tasks.watcher` working. Only this block may name
+    # the entry point: run() is given what it needs.
+    from yaffo.entrypoints.watcher import main
+
     main()

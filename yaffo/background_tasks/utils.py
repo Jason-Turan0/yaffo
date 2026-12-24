@@ -1,6 +1,5 @@
 from pathlib import Path
 
-from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, scoped_session
 
 from yaffo.db.models import (
@@ -8,23 +7,17 @@ from yaffo.db.models import (
     PageVersion, PAGE_VERSION_STATUS_CANCELLED, ApplicationSettings, Automation,
     AssistantConversation,
 )
+from yaffo.bootstrap import create_app_engine
 from yaffo.common import DB_PATH
-from yaffo.db import log_slow_queries
 from yaffo.db.repositories.job_repository import mark_job_stopped
 from yaffo.logging_config import get_logger
 from yaffo.themes import _setting_name, _theme_from_json
 from yaffo.faces.face_analysis import DetectionSettings, load_detection_settings
 from yaffo.app_settings import get_thumbnail_dir
 
-engine = create_engine(
-    f"sqlite:///{DB_PATH}",
-    connect_args={'check_same_thread': False},
-    pool_pre_ping=True
-)
-
-SessionFactory = scoped_session(sessionmaker(bind=engine))
 logger = get_logger(__name__, 'background_tasks')
-log_slow_queries(engine, logger)
+engine = create_app_engine(DB_PATH, logger)
+SessionFactory = scoped_session(sessionmaker(bind=engine))
 
 
 def get_job_status(job_id: str) -> str:

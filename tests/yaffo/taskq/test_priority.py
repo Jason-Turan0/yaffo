@@ -7,6 +7,7 @@ import pytest
 
 from yaffo.taskq import PRIORITY_INTERACTIVE, PRIORITY_NORMAL, TaskQueue, chord, crontab
 from yaffo.taskq.host import Host
+from yaffo.taskq.worker import worker_main
 from yaffo.taskq.signatures import Signature
 from yaffo.taskq.store import STATUS_DONE, Store
 
@@ -67,7 +68,7 @@ def test_task_priority_reaches_chord_members_and_callback_rows(tmp_path):
 
 def test_periodic_ticks_are_interactive(tmp_path):
     host = Host(str(tmp_path / "q.db"), periodic=[("tick", crontab(minute="*"))],
-                num_workers=0, max_tasks_per_worker=1)
+                num_workers=0, max_tasks_per_worker=1, worker_entry=worker_main)
     host._tick_periodic()
     assert _priorities(host.store) == {"tick": PRIORITY_INTERACTIVE}
 

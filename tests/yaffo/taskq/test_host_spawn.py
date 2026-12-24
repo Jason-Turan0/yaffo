@@ -12,6 +12,7 @@ import time
 import pytest
 
 from yaffo.taskq.host import Host
+from yaffo.taskq.worker import worker_main
 
 pytestmark = [pytest.mark.integration, pytest.mark.slow]
 
@@ -71,11 +72,6 @@ def crash_mid_run(task=None):
 
 @pytest.fixture
 def probe(tmp_path, monkeypatch):
-    # The host primes the API key into env before each spawn, which otherwise
-    # reads the OS keychain and pops a password prompt. Stub it out: this test is
-    # about worker supervision, not key plumbing.
-    monkeypatch.setattr("yaffo.taskq.host.llm_config.prime_subprocess_env", lambda: None)
-
     db = tmp_path / "queue.db"
     out = tmp_path / "out.db"
     import sqlite3
@@ -136,6 +132,7 @@ def _host(db, on_task_failed=None):
         max_tasks_per_worker=100,
         bootstrap="taskq_probe",
         queue_ref="taskq_probe:tq",
+        worker_entry=worker_main,
     )
 
 
@@ -184,7 +181,7 @@ def test_a_recycling_worker_is_not_handed_work_it_will_never_run(probe):
     results = [mod.marker(name) for name in names]
 
     host = Host(filename=str(db), periodic=[], num_workers=1, max_tasks_per_worker=1,
-                bootstrap="taskq_probe", queue_ref="taskq_probe:tq")
+                bootstrap="taskq_probe", queue_ref="taskq_probe:tq", worker_entry=worker_main)
     assert _run_until(host, lambda: all(_task_status(db, r.id) in ("done", "error") for r in results)), \
         [_task_status(db, r.id) for r in results]
 
@@ -250,8 +247,9 @@ def _app_db_hook(tmp_path):
     """yaffo's failure hook, bound to the probe's app db instead of the real one."""
     from functools import partial
     from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
     from yaffo.background_tasks.task_failures import record_task_failure
-    return partial(record_task_failure, create_engine(f"sqlite:///{tmp_path / 'app.db'}"))
+    return partial(record_task_failure, sessionmaker(create_engine(f"sqlite:///{tmp_path / 'app.db'}")))
 
 
 def _job(tmp_path, job_id):

@@ -302,26 +302,15 @@ class TestHelpers:
         assert _is_indexable(tmp_path / "photos" / "a.jpg")
 
 
-class _DummySessionFactory:
-    """Stands in for the scoped SessionFactory: callable -> dummy session, + remove()."""
-    def __call__(self):
-        from types import SimpleNamespace
-        return SimpleNamespace(close=lambda: None)
-
-    def remove(self):
-        pass
-
-
 class TestMoveInIndex:
     """_move_in_index turns settled file moves into in-place index updates, with
-    fresh-index / remove fallbacks. move_media_item_path + SessionFactory are stubbed."""
+    fresh-index / remove fallbacks. move_media_item_path is stubbed, so no session is used."""
 
     def _run(self, monkeypatch, moves, watched, *, moved=True):
         calls = []
         monkeypatch.setattr(watcher, "move_media_item_path",
                             lambda s, old, new: calls.append((old, new)) or moved)
-        monkeypatch.setattr(watcher, "SessionFactory", _DummySessionFactory())
-        adds, removes = watcher._move_in_index(moves, watched)
+        adds, removes = watcher._move_in_index(None, moves, watched)
         return adds, removes, calls
 
     def test_in_place_update_when_dest_in_watched(self, tmp_path, monkeypatch):

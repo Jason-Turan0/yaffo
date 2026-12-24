@@ -30,17 +30,21 @@ spawn worker children
 
 Key modules:
 
-- `yaffo/taskq/core.py` — `TaskQueue`, task decorators, immediate mode, and graph
-  coordination.
-- `yaffo/taskq/signatures.py` — `task.s(...)`, `chord(...)`, and `.then(...)`
-  composition primitives.
+- `yaffo/taskq/core.py` — `TaskQueue`, registering and queueing tasks, immediate
+  mode, and graph coordination.
+- `yaffo/taskq/signatures.py` — `TaskRef`, and the `REF.s(...)`, `chord(...)` and
+  `.then(...)` composition primitives.
 - `yaffo/taskq/store.py` — SQLite queue schema and persistence operations.
 - `yaffo/taskq/host.py` — host process, scheduler, dispatcher, supervisor, and
   worker recycling.
-- `yaffo/taskq/worker.py` — spawned child worker entry point.
+- `yaffo/taskq/worker.py` — the loop a spawned worker child runs.
+- `yaffo/entrypoints/task_host.py` and `task_worker.py` — start the host and each
+  worker. They create the process's database access and pass it in; the host is also
+  given the function its workers run and its failure hook.
 - `yaffo/taskq/cron.py` — minute-granularity cron spec used by periodic tasks.
-- `yaffo/background_tasks/config.py` — process-wide `task_queue` object.
-- `yaffo/background_tasks/tasks/` — task definitions.
+- `yaffo/task_queue.py` — process-wide `task_queue` object.
+- `yaffo/task_refs.py` — task declarations.
+- `yaffo/background_tasks/tasks/` — task implementations.
 - `yaffo/background_tasks/periodic.py` — declarative periodic task list the host
   reads without importing task modules.
 
@@ -92,7 +96,7 @@ The durable queue file is `QUEUE_DB_PATH` from `yaffo.common`, normally
 
 - `task` — queued/running/completed task rows.
 - `task_group` — chord barrier state and member results.
-- `task_lock` — named locks for `@task_queue.lock_task(...)`.
+- `task_lock` — named locks (see *Locks*).
 - `periodic_state` — single-fire minute tracking for periodic tasks.
 - `watcher_suppression` — file watcher self-write loop guard.
 
@@ -127,31 +131,58 @@ gain the `priority` column when a `Store` first opens them.
 
 ## Defining Tasks
 
-Define tasks in `yaffo/background_tasks/tasks/` and decorate them with the
-shared queue:
+A task has two parts, so that queueing work never loads the code that does it.
+
+**Declare it** in `yaffo/task_refs.py`, which imports only `yaffo.taskq`:
 
 ```python
-from yaffo.background_tasks.config import task_queue
+from yaffo.taskq import TaskRef
 
-
-@task_queue.task()
-def generate_example_task(example_id: int) -> None:
-    ...
+GENERATE_EXAMPLE = TaskRef("generate_example_task")
 ```
 
-For tasks that need the queue row id, use `context=True`:
+**Implement it** in a module under `yaffo/background_tasks/tasks/`:
 
 ```python
-from yaffo.taskq.core import TaskContext
+from yaffo.task_queue import task_queue
+from yaffo.task_refs import GENERATE_EXAMPLE
+from yaffo.taskq import TaskContext
 
 
-@task_queue.task(context=True)
-def find_duplicates_task(job_id: int, *, task: TaskContext) -> None:
-    ...
+@task_queue.implements(GENERATE_EXAMPLE)
+def generate_example_task(example_id: int, *, task: TaskContext) -> None:
+    with task.session_factory() as session:
+        ...
 ```
 
-`TaskContext.id` is the queue row id and is the value stored in `JobResult.task_id`
-when a durable link between app job data and queue task data is needed.
+- The declaration holds everything a producer needs: the name, `priority` and
+  `lock_name`.
+- The name is what queued rows store. Changing it strands work that is already queued.
+- Each declaration has exactly one implementation. A second one is an error when it
+  is registered; `tests/yaffo/test_task_refs.py` finds a missing one.
+- `implements` returns the function unchanged. Calling it runs it in the current
+  process and queues nothing, which is what tests want.
+
+Every implementation, periodic ones included, receives a `TaskContext` as `task`,
+which must be a required keyword-only argument:
+
+- `task.id` is the queue row id, and the value stored in `JobResult.task_id` when a
+  durable link between app job data and queue task data is needed.
+- `task.session_factory` opens a database session. The process that runs the task
+  provides it: `worker_main(..., session_factory=...)`, or
+  `task_queue.immediate_session_factory` in immediate mode. Using it when none was
+  provided raises an error that says so.
+
+### The old style
+
+Tasks declared with `@task_queue.task(...)`, `@task_queue.periodic_task(...)` and
+`@task_queue.lock_task(...)` still work, and are queued by calling them. They get a
+`TaskContext` only with `context=True`. Don't add new ones: this style goes away once
+every task is converted (see
+[Dependency Injection and Package Layout Refactor](dependency-injection-refactor.md)).
+
+Whether a task gets a context depends on how it is registered, not on the `context`
+value stored with a queued row, so work queued before a task is converted still runs.
 
 ### Priority
 
@@ -159,12 +190,9 @@ Mark a task `PRIORITY_INTERACTIVE` when a person is waiting on it (an assistant
 reply, a page/automation/theme generation, face assignment):
 
 ```python
-from yaffo.taskq import PRIORITY_INTERACTIVE
+from yaffo.taskq import PRIORITY_INTERACTIVE, TaskRef
 
-
-@task_queue.task(priority=PRIORITY_INTERACTIVE)
-def assistant_run_task(conversation_id: int) -> None:
-    ...
+ASSISTANT_RUN = TaskRef("assistant_run_task", priority=PRIORITY_INTERACTIVE)
 ```
 
 Bulk work (index, import, duplicates, tag export, automation runs) stays at the
@@ -190,7 +218,8 @@ Rules for task definitions:
   strings, numbers, booleans, `None`, lists, and dictionaries.
 - Pass database ids and file paths as strings/numbers. Do not pass ORM objects,
   sessions, `Path` objects, datetimes, functions, classes, or open handles.
-- Open database sessions inside the task and close them normally.
+- Open database sessions inside the task, from `task.session_factory`, and close them
+  normally.
 - A task must not depend on Flask request context.
 - A task may enqueue more tasks, but it must preserve the same JSON-safe payload
   contract.
@@ -209,17 +238,21 @@ at startup for registration side effects.
 The host uses `yaffo/background_tasks/periodic.py` for periodic scheduling and
 must not import the task registry. When adding a periodic task, add both:
 
-1. the decorated task function in a task module;
-2. the `(task_name, cron_spec)` entry in `PERIODIC_TASKS`.
+1. the declaration and implementation, like any other task;
+2. the `(REF.name, cron_spec)` entry in `PERIODIC_TASKS`.
 
-`task_name` is the Python function name captured by the decorator.
+The host inserts periodic rows by name, always at `PRIORITY_INTERACTIVE` and without
+a lock, whatever the declaration says.
 
 ## Enqueueing Tasks
 
-Calling a decorated task enqueues it and returns a lightweight `Result` handle:
+Queue one call with its declaration. This returns a lightweight `Result` handle:
 
 ```python
-result = generate_example_task(example_id)
+from yaffo.task_queue import task_queue
+from yaffo.task_refs import GENERATE_EXAMPLE
+
+result = task_queue.enqueue(GENERATE_EXAMPLE, example_id)
 task_id = result.id
 ```
 
@@ -229,24 +262,31 @@ The app does not block on queue results. User-visible progress belongs in the
 Delayed execution:
 
 ```python
-complete_job_task.schedule(args=(job_id,), delay=3)
+task_queue.schedule(COMPLETE_JOB, args=(job_id,), delay=3)
 ```
 
 Delayed tasks become claimable when their `eta` has passed.
+
+| Old style | With a `TaskRef` |
+|---|---|
+| `some_task(a, b=1)` | `task_queue.enqueue(SOME_TASK, a, b=1)` |
+| `some_task.schedule(args=(a,), delay=3)` | `task_queue.schedule(SOME_TASK, args=(a,), delay=3)` |
+| `some_task.enqueue_locked("lock", a)` | `task_queue.enqueue_locked(SOME_TASK, "lock", a)` |
+| `some_task.s(a)`, `.then(other_task, b)` | `SOME_TASK.s(a)`, `.then(OTHER_TASK, b)` |
 
 ## Composition
 
 Use signatures for deferred calls:
 
 ```python
-import_sig = import_photo_task.s(path, job_id)
-index_sig = index_photo_task.s(path, job_id)
+import_sig = IMPORT_PHOTO.s(job_id, paths)
+index_sig = INDEX_PHOTO.s(job_id, paths)
 ```
 
 Use `.then(...)` for pipelines:
 
 ```python
-pipeline = import_photo_task.s(path, job_id).then(index_photo_task, path, job_id)
+pipeline = IMPORT_PHOTO.s(job_id, paths).then(START_INDEX_STAGE, index_job_id)
 task_queue.enqueue(pipeline)
 ```
 
@@ -262,8 +302,8 @@ Use `chord(members, callback)` for a group plus barrier callback:
 ```python
 from yaffo.taskq import chord
 
-members = [index_photo_task.s(path, job_id) for path in paths]
-pipeline = chord(members, complete_job_callback.s(job_id))
+members = [INDEX_PHOTO.s(job_id, batch) for batch in batches]
+pipeline = chord(members, COMPLETE_JOB_CALLBACK.s(job_id))
 task_queue.enqueue(pipeline)
 ```
 
@@ -282,15 +322,15 @@ can follow a failed task.
 
 ## Locks
 
-Use `@task_queue.lock_task(name)` together with `@task_queue.task()` when only one
-task with a given logical lock may run at a time:
+Set `lock_name` in the declaration when only one task with a given logical lock may
+run at a time:
 
 ```python
-@task_queue.task()
-@task_queue.lock_task("file-sync")
-def file_sync_task() -> None:
-    ...
+FILE_SYNC = TaskRef("file_sync_task", lock_name="file-sync")
 ```
+
+When the lock depends on the arguments, such as one per automation, name it as you
+queue the call: `task_queue.enqueue_locked(SYNC_RUN, f"sync-{automation_id}", automation_id)`.
 
 If the lock is already held, the host marks the later task `skipped`. It does not
 wait, retry, or queue behind the lock holder. Use this only for work where
@@ -360,7 +400,8 @@ Worker behavior:
 - non-JSON return values become task failures;
 - native crashes kill only the child process.
 - an errored task is never retried. The host then calls its `on_task_failed`
-  hook, which yaffo binds to `background_tasks/task_failures.py`: the Job keyed
+  hook, which `entrypoints/task_host.py` binds to
+  `background_tasks/task_failures.py`: the Job keyed
   by that task's id (a run Job, see `job_repository.run_job_id`) is marked FAILED,
   or just stopped if it was cancelled, so it doesn't read RUNNING forever. Chord
   batches are accounted for by their chord's callback instead (`finalize_job`).
@@ -438,10 +479,13 @@ execution of real task graphs. Immediate mode:
 - does not use `queue.db`;
 - runs task functions in the current process;
 - preserves pipeline/chord result passing;
-- creates synthetic context ids for `context=True` tasks;
+- creates synthetic context ids;
+- gives each `TaskContext` the queue's `immediate_session_factory`, if a test sets one;
+- needs the task's implementation imported, since importing `task_refs` doesn't do that;
 - still validates JSON-safe return values.
 
-Always restore `task_queue.immediate` after the test.
+Always restore `task_queue.immediate` and `immediate_session_factory` after the test
+(`monkeypatch.setattr` does).
 
 Use immediate mode for composition-level tests and route tests where the work
 must complete before assertions. Use persistent queue/host tests for store,
@@ -455,6 +499,7 @@ Use these existing test areas as anchors:
 
 - `tests/yaffo/taskq/test_coordinator.py` — persistent store coordination.
 - `tests/yaffo/taskq/test_host_spawn.py` — spawn pool and crash isolation.
+- `tests/yaffo/taskq/test_implements.py` — declaring, implementing and queueing tasks.
 - `tests/yaffo/utils/test_index_jobs.py` — immediate-mode import/index graph.
 - feature route/task tests near the feature being changed.
 

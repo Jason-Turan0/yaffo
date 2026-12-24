@@ -7,6 +7,8 @@ from sqlalchemy.orm import Session
 from yaffo.db.models import MediaItem, Job, JOB_STATUS_PENDING, JOB_STATUS_RUNNING, MEDIA_STATUS_INDEXED
 from yaffo.indexing.index_jobs_dto import IndexJobs
 from yaffo.logging_config import get_logger
+from yaffo.task_queue import task_queue
+from yaffo.taskq import chord
 
 logger = get_logger(__name__, 'background_tasks')
 
@@ -85,12 +87,10 @@ def enqueue_index_jobs(
     start_index_stage, which dispatches the index members as a second group whose
     completion finalizes the index job. Indexing therefore can't begin until
     every import task has finished (the index tasks read the Photo rows the
-    import tasks create). The task queue, chord primitive and task functions
-    are imported in-function so this module never imports the background_tasks
-    package at load time -- which is what would form a util<->tasks import cycle.
+    import tasks create). The task functions are imported in-function so this module
+    never imports the background_tasks package at load time -- which is what would
+    form a util<->tasks import cycle.
     """
-    from yaffo.taskq import chord
-    from yaffo.background_tasks.config import task_queue
     from yaffo.background_tasks.tasks.import_photo import import_photo_task
     from yaffo.background_tasks.tasks.complete_job import complete_job_callback
     from yaffo.background_tasks.tasks.index_stage import start_index_stage

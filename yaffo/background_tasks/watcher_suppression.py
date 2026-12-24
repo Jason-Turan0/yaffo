@@ -19,7 +19,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from yaffo.background_tasks.config import task_queue
+from yaffo.task_queue import task_queue
 from yaffo.logging_config import get_logger
 
 logger = get_logger(__name__, 'background_tasks')

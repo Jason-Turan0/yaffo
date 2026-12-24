@@ -94,7 +94,7 @@ def _make_instance(tmp_path, name, hub_url, lan_discovery=None):
         lan_discovery_factory=lambda _identity, _port, _bind_host: lan_discovery,
     )
     service.start()
-    app.extensions["p2p_service"] = service  # what _run_web does in production
+    app.extensions["p2p_service"] = service  # what entrypoints/web.py does in production
     return app, service
 
 
