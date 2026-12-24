@@ -26,6 +26,7 @@ from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.orm import Session
 
 from yaffo.lib.db.models import ApplicationSettings, SyncAdapter
+from yaffo.lib.db.repositories import sync_repository
 from yaffo.lib.logging_config import get_logger
 from yaffo.lib.sync import secrets_store
 from yaffo.lib.sync.schemas import (
@@ -197,8 +198,6 @@ def wait_for_lease(bind: Engine | Connection, key: str, timeout: float = LEASE_W
 
 def references(session: Session, key: str) -> list[int]:
     """Ids of the sync automations using this connection."""
-    from yaffo.lib.db.repositories import sync_repository
-
     found = []
     for automation in sync_repository.sync_automations(session):
         try:

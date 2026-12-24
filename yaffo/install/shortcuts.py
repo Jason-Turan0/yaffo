@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import plistlib
+import shlex
 import shutil
 import stat
 import subprocess
@@ -187,6 +188,4 @@ def _ps_literal(value: str) -> str:
 
 
 def shlex_join(command: list[str]) -> str:
-    import shlex
-
     return " ".join(shlex.quote(part) for part in command)

@@ -4,7 +4,7 @@ from typing import Optional
 from yaffo.lib.db import db
 from yaffo.lib.db.repositories import p2p_repository
 from yaffo.p2p.identity import DeviceIdentity, device_id_from_pubkey_b64
-from yaffo.p2p.messages import PROTOCOL_VERSION, PeerLookup, build_signed_message, verify_signed_message
+from yaffo.p2p.messages import PROTOCOL_VERSION, PeerLookup, PeerRecord, build_signed_message, verify_signed_message
 from yaffo.p2p.pairing import PairingCode, PairingError, new_pairing_code, sign_nonce, verify_nonce_signature
 from yaffo.p2p.errors import P2PServiceError
 from yaffo.p2p.rate_limits import PAIRING_KEY
@@ -133,8 +133,6 @@ def peer_lookup():
         row = p2p_repository.get_known_device(db.session, device_id)
         if row is None:
             return None
-        from yaffo.p2p.messages import PeerRecord
-
         return PeerRecord(pubkey=row.pubkey, trust_state=row.trust_state)
 
     return lookup

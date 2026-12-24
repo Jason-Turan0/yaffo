@@ -83,7 +83,7 @@ def select_providers() -> list[str]:
     """ONNX Runtime providers in preference order: CoreML where this build of
     onnxruntime has it (macOS), and always the CPU last."""
     # Imported here on purpose, like InsightFace in FaceDetector._open.
-    import onnxruntime
+    import onnxruntime  # noqa: PLC0415
 
     if COREML_PROVIDER in onnxruntime.get_available_providers():
         return [COREML_PROVIDER, CPU_PROVIDER]
@@ -191,7 +191,7 @@ class FaceDetector:
     def _open(self, providers: list[str]) -> Any:
         # Imported here on purpose: the web app imports this module only to ask if the model
         # is installed. It shouldn't load InsightFace, or fail to start if that is broken.
-        from insightface.app import FaceAnalysis
+        from insightface.app import FaceAnalysis  # noqa: PLC0415
 
         logger.info("loading InsightFace model '%s' (%s)", MODEL_NAME, providers[0])
         return FaceAnalysis(

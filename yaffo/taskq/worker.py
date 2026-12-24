@@ -21,6 +21,7 @@ import multiprocessing as _mp
 import traceback
 from typing import TYPE_CHECKING, Any, Callable
 
+from yaffo.lib.logging_config import get_logger
 from yaffo.taskq.core import NO_SERVICES, TaskContext
 
 if TYPE_CHECKING:
@@ -47,7 +48,6 @@ def worker_main(
     importlib.import_module(bootstrap)  # side effect: registers every task
     module_name, attr = queue_ref.split(":")
     task_queue = getattr(importlib.import_module(module_name), attr)
-    from yaffo.lib.logging_config import get_logger
 
     logger = get_logger(__name__, "background_tasks")
     logger.debug(f"worker {worker_id} started (max_tasks={max_tasks})")

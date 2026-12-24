@@ -24,6 +24,8 @@ from urllib.parse import quote
 
 import requests
 
+from flask import current_app, has_app_context
+
 from yaffo.lib.process_status import read_status
 
 INTERNAL_HEADER = {"X-Yaffo-Internal": "1"}
@@ -89,7 +91,6 @@ def in_process_transport(app) -> Transport:
 def default_transport() -> Transport:
     """In-process when this process owns the P2P engine, otherwise HTTP."""
     try:
-        from flask import current_app, has_app_context
         if has_app_context() and current_app.extensions.get("p2p_service") is not None:
             return in_process_transport(current_app._get_current_object())
     except RuntimeError:

@@ -25,6 +25,8 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
 from keyring.errors import KeyringError
 
+from yaffo.lib.common import ROOT_DIR
+
 # ECDSA P-256, not Ed25519: Chrome/BoringSSL rejects Ed25519 as a certificate
 # signature algorithm (the POC captured the ClientHello — see the design doc's
 # "What the POC proved"). P-256 is accepted by every mainstream TLS stack and
@@ -39,8 +41,6 @@ def _keyring_key() -> str:
     data dir (not a fixed name) because identity is per-install: two Yaffo
     instances on one machine — e.g. a second dev instance under a different
     YAFFO_DATA_DIR — must be distinct devices that can pair with each other."""
-    from yaffo.lib.common import ROOT_DIR
-
     return f"p2p_device_key:{ROOT_DIR}"
 
 

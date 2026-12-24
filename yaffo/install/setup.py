@@ -6,8 +6,15 @@ from collections.abc import Callable
 from pathlib import Path
 
 from yaffo.lib.common import DB_PATH, FFMPEG_DIR, MODEL_CACHE_DIR, QUEUE_DB_PATH, ROOT_DIR
+from yaffo.install.download_assets import (
+    download_clip,
+    download_exiftool,
+    download_ffmpeg,
+    download_insightface,
+)
 from yaffo.install.shortcuts import install_shortcut, uninstall_shortcut
 from yaffo.lib.media.exiftool_path import EXIFTOOL_DIR_PREFIX
+from yaffo.scripts.db.migrate import run_migrations
 
 CONFIG_PATH = ROOT_DIR / "config.toml"
 BACKGROUND_TASKS_LOG_FILE = ROOT_DIR / "background_tasks.log"
@@ -72,13 +79,6 @@ def run_uninstall(
 
 
 def _download_assets(print_fn: PrintFn) -> None:
-    from yaffo.install.download_assets import (
-        download_clip,
-        download_exiftool,
-        download_ffmpeg,
-        download_insightface,
-    )
-
     for name, fn in (
         ("ExifTool", download_exiftool),
         ("InsightFace", download_insightface),
@@ -90,8 +90,6 @@ def _download_assets(print_fn: PrintFn) -> None:
 
 
 def _run_migrations() -> None:
-    from yaffo.scripts.db.migrate import run_migrations
-
     run_migrations()
 
 

@@ -16,9 +16,11 @@ from yaffo.web.doc_observer import init_doc_observer
 from yaffo.lib.i18n import init_i18n, select_locale, supported_locale_options, text_direction
 from yaffo.lib.logging_config import get_logger
 from yaffo.lib.process_status import start_web_status
+from yaffo.p2p.service import start_p2p_service
 from yaffo.web.security import init_request_security
 from yaffo.web.services import WebServices, build_web_services, init_web_services
 from yaffo.web.template_filters import init_template_filters
+from yaffo.web.routes.base import render_critical_error
 from yaffo.web.routes.init_routes import init_routes
 
 logger = get_logger(__name__, 'webapp')
@@ -119,8 +121,6 @@ def create_app(db_path: Path = DB_PATH, config: Optional[dict] = None,
     init_doc_observer(app)
 
     if startup_error is not None:
-        from yaffo.web.routes.base import render_critical_error
-
         @app.before_request
         def serve_startup_error():
             # Static files still serve: the error screen needs its stylesheet.
@@ -142,8 +142,6 @@ def create_app(db_path: Path = DB_PATH, config: Optional[dict] = None,
         os.environ.get("FLASK_DEBUG") == "1" and os.environ.get("WERKZEUG_RUN_MAIN") != "true"
     )
     if os.environ.get("YAFFO_P2P_ENABLED") == "1" and not app.config.get("TESTING") and not reloader_parent:
-        from yaffo.p2p.service import start_p2p_service
-
         start_p2p_service(app)
 
     if not app.config.get("TESTING") and not reloader_parent:

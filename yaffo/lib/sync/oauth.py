@@ -195,8 +195,8 @@ def _store_sign_in(session: Session, http: requests.Session, provider: ProviderP
 
 
 def resolve_provider(session: Session, key: str) -> ProviderPreset | None:
-    # Imported here: adapters loads the Starlark handlers, which use this module.
-    from yaffo.lib.sync.adapters import provider_for_key
+    # Imported here on purpose: adapters loads the Starlark handlers, which use this module.
+    from yaffo.lib.sync.adapters import provider_for_key  # noqa: PLC0415
 
     return provider_for_key(session, key)
 

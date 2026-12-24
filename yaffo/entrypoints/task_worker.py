@@ -31,11 +31,11 @@ class TaskWorkerDeps:
 
 
 def build(db_path: Path, models_dir: Path) -> TaskWorkerDeps:
-    # Imported here because the host imports this module too, and has no use for the
+    # Imported here on purpose: the host imports this module too, and has no use for the
     # model code.
-    from yaffo.lib.faces.face_analysis import FaceDetector
-    from yaffo.lib.labeling.image_classifier import LabelModel
-    from yaffo.tasks.services import WorkerServices
+    from yaffo.lib.faces.face_analysis import FaceDetector  # noqa: PLC0415
+    from yaffo.lib.labeling.image_classifier import LabelModel  # noqa: PLC0415
+    from yaffo.tasks.services import WorkerServices  # noqa: PLC0415
 
     return TaskWorkerDeps(
         session_factory=create_session_factory(db_path, logger),

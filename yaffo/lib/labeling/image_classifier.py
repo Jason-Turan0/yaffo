@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+from PIL import Image
 
 from yaffo.lib.logging_config import get_logger
 from yaffo.lib.labeling.clip_tokenizer import tokenize
@@ -58,8 +59,6 @@ def _normalize(vectors: np.ndarray) -> np.ndarray:
 def _preprocess(image_rgb: np.ndarray) -> np.ndarray:
     """Resize (shortest side -> 224, bicubic), center-crop, normalize to a
     (1,3,224,224) float32 tensor — the OpenAI CLIP image pipeline."""
-    from PIL import Image
-
     img = Image.fromarray(np.ascontiguousarray(image_rgb)).convert("RGB")
     w, h = img.size
     scale = _IMAGE_SIZE / min(w, h)
@@ -117,7 +116,7 @@ class LabelModel:
             # Imported here on purpose: the web app imports this module only to ask if the
             # model is installed. It shouldn't load ONNX Runtime, or fail to start if that
             # is broken.
-            import onnxruntime as ort
+            import onnxruntime as ort  # noqa: PLC0415
 
             logger.info(f"loading CLIP {kind} encoder '{MODEL_NAME}' (CPU)")
             try:

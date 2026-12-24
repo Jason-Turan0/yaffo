@@ -24,14 +24,15 @@ import os
 
 def main() -> None:
     role = os.environ.get("YAFFO_ROLE", "web")
+    # Imported here on purpose: each process loads only its own code.
     if role == "starlark":
-        from yaffo.starlark_worker import main as run
+        from yaffo.starlark_worker import main as run  # noqa: PLC0415
     elif role == "host":
-        from yaffo.entrypoints.task_host import main as run
+        from yaffo.entrypoints.task_host import main as run  # noqa: PLC0415
     elif role == "watcher":
-        from yaffo.entrypoints.watcher import main as run
+        from yaffo.entrypoints.watcher import main as run  # noqa: PLC0415
     else:
-        from yaffo.entrypoints.web import main as run
+        from yaffo.entrypoints.web import main as run  # noqa: PLC0415
     run()
 
 

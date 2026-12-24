@@ -131,9 +131,9 @@ def _stop_background(procs: list[subprocess.Popen]) -> None:
 def _create_tray_icon(procs: list[subprocess.Popen], url: str):
     """Create a cross-platform system tray icon. The icon run loop is started later,
     after the web server is listening in a background thread."""
-    # Imported here because it fails where there is no display; the caller then serves
+    # Imported here on purpose: it fails where there is no display; the caller then serves
     # without a tray icon.
-    import pystray
+    import pystray  # noqa: PLC0415
 
     icon_path = RESOURCES_DIR / "branding" / "menubar.png"
     image = (

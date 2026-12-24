@@ -22,6 +22,7 @@ from yaffo.lib.sync import folder_source, folder_target, peer_source
 from yaffo.lib.sync.adapter_static import CURRENT_CONTRACT
 from yaffo.lib.sync.handlers import SourceHandler, TargetHandler
 from yaffo.lib.sync import secrets_store
+from yaffo.lib.sync.preset_seed import ensure_presets
 from yaffo.lib.sync.providers import CUSTOM_PREFIX, ConnectionBlockError, ProviderPreset, get_provider, provider_from_block
 from yaffo.lib.sync.schemas import AdapterVersion, SyncSchemaError, WebGrant
 from yaffo.lib.sync.starlark_adapter import StarlarkSourceHandler, StarlarkTargetHandler
@@ -203,8 +204,6 @@ def load_adapter(session: Session, adapter_id: int) -> LoadedAdapter:
     if row is None:
         raise AdapterUnavailable(f"adapter {adapter_id} doesn't exist")
     if row.is_preset and not row.handler:
-        from yaffo.lib.sync.preset_seed import ensure_presets
-
         ensure_presets(session)
         session.refresh(row)
     return _from_row(row)
@@ -213,8 +212,6 @@ def load_adapter(session: Session, adapter_id: int) -> LoadedAdapter:
 def runnable_adapters(session: Session, role: str) -> list[LoadedAdapter]:
     """Adapters a new sync of this role can use: built-ins first, then presets,
     then by name."""
-    from yaffo.lib.sync.preset_seed import ensure_presets
-
     ensure_presets(session)
     rows = (session.query(SyncAdapter)
             .filter(SyncAdapter.role == role)

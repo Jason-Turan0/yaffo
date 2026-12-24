@@ -15,7 +15,8 @@ interaction patterns in Yaffo.
   application.
 - Place imports at the top of the file. Do not use local imports inside
   functions or methods unless there is a compelling circular-import or startup
-  boundary reason already established in nearby code.
+  boundary reason. Ruff enforces this (`PLC0415`): an intentional one needs
+  `# noqa: PLC0415` and a comment above it that says why.
 
 ## DRY and Template Organization
 
