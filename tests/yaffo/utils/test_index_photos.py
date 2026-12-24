@@ -23,7 +23,9 @@ from yaffo.utils.index_photos import (
     delete_media_items_by_paths,
     delete_media_items_under_dir,
 )
-from yaffo.utils.face_analysis import DetectedFace
+from yaffo.utils.face_analysis import DetectedFace, detection_settings_from_config
+
+DETECTION = detection_settings_from_config(None)
 
 
 class TestDeviceFromExif:
@@ -66,10 +68,10 @@ def test_index_photo_continues_when_face_detection_fails(monkeypatch, tmp_path):
     )
     monkeypatch.setattr(
         "yaffo.utils.index_photos.detect_faces",
-        lambda image: (_ for _ in ()).throw(RuntimeError("model missing")),
+        lambda image, detection: (_ for _ in ()).throw(RuntimeError("model missing")),
     )
 
-    result = index_photo(photo_path, tmp_path / "thumbs")
+    result = index_photo(photo_path, tmp_path / "thumbs", DETECTION)
 
     assert result is not None
     assert result["faces_data"] == []
@@ -95,13 +97,13 @@ def test_index_photo_detects_on_the_upright_image_and_records_the_orientation(mo
     )
     seen = {}
 
-    def record_shape(image):
+    def record_shape(image, detection):
         seen["shape"] = image.shape
         return []
 
     monkeypatch.setattr("yaffo.utils.index_photos.detect_faces", record_shape)
 
-    result = index_photo(photo_path, tmp_path / "thumbs")
+    result = index_photo(photo_path, tmp_path / "thumbs", DETECTION)
 
     assert result["orientation"] == 6
     # (height, width, channels) — upright, so the raw 40x20 arrives as 20 wide x 40 tall.
@@ -425,7 +427,7 @@ class TestIndexPhoto:
         # No faces detected
         mock_detect.return_value = []
 
-        result = index_photo(test_image_with_exif, temp_dir)
+        result = index_photo(test_image_with_exif, temp_dir, DETECTION)
 
         assert result is not None
         assert 'latitude' in result
@@ -444,7 +446,7 @@ class TestIndexPhoto:
         )]
         mock_save_thumb.return_value = temp_dir / "face_thumb.jpg"
 
-        result = index_photo(test_image_with_exif, temp_dir)
+        result = index_photo(test_image_with_exif, temp_dir, DETECTION)
 
         assert result is not None
         assert len(result['faces_data']) == 1
@@ -462,7 +464,7 @@ class TestIndexPhoto:
         with patch('yaffo.utils.index_photos.detect_faces') as mock_detect:
             mock_detect.return_value = []
 
-            result = index_photo(test_image_with_exif, temp_dir)
+            result = index_photo(test_image_with_exif, temp_dir, DETECTION)
 
             assert result is not None
             assert result['latitude'] is not None
@@ -493,7 +495,7 @@ class TestRealFileHemispheres:
     ):
         mock_detect.return_value = []
 
-        result = index_photo(gps_dir / filename, temp_dir)
+        result = index_photo(gps_dir / filename, temp_dir, DETECTION)
 
         assert result is not None
         assert abs(result['latitude'] - expected_lat) < 0.0001
@@ -722,7 +724,7 @@ class TestDSCN0010RealFile:
         """index_photo should extract date, GPS, and the capture device from DSCN0010.jpg."""
         mock_detect.return_value = []
 
-        result = index_photo(dscn0010_path, temp_dir)
+        result = index_photo(dscn0010_path, temp_dir, DETECTION)
 
         assert result is not None
         assert result['latitude'] is not None

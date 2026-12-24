@@ -18,8 +18,10 @@ from pathlib import Path
 from typing import Any, Optional
 
 import numpy as np
+from sqlalchemy.orm import Session
 
 from yaffo.common import MODEL_CACHE_DIR
+from yaffo.db.models import AUTOMATION_HANDLER_FILE_SYNC, Automation
 from yaffo.logging_config import get_logger
 
 logger = get_logger(__name__, "background_tasks")
@@ -87,38 +89,25 @@ def _preset(value, default: str, supported: dict) -> str:
     return value if isinstance(value, str) and value in supported else default
 
 
-def get_detection_settings() -> DetectionSettings:
-    """Read File Sync face-detection presets, falling back to today's defaults."""
-    threshold_preset = DEFAULT_DETECTION_THRESHOLD
-    size_preset = DEFAULT_DETECTION_SIZE
-    try:
-        from yaffo.db import db
-        from yaffo.db.models import Automation, AUTOMATION_HANDLER_FILE_SYNC
+def detection_settings_from_config(config: Any) -> DetectionSettings:
+    """The detection settings a File Sync config asks for. Missing or unknown presets
+    use the defaults."""
+    values = config if isinstance(config, dict) else {}
+    threshold = _preset(values.get("face_detection_threshold"),
+                        DEFAULT_DETECTION_THRESHOLD, DETECTION_THRESHOLDS)
+    size = _preset(values.get("face_detection_size"),
+                   DEFAULT_DETECTION_SIZE, DETECTION_SIZES)
+    return DetectionSettings(threshold=DETECTION_THRESHOLDS[threshold], size=DETECTION_SIZES[size])
 
-        automation = (
-            db.session.query(Automation)
-            .filter(Automation.handler == AUTOMATION_HANDLER_FILE_SYNC)
-            .first()
-        )
-        config = automation.config if automation is not None else None
-        if isinstance(config, dict):
-            threshold_preset = _preset(
-                config.get("face_detection_threshold"),
-                DEFAULT_DETECTION_THRESHOLD,
-                DETECTION_THRESHOLDS,
-            )
-            size_preset = _preset(
-                config.get("face_detection_size"),
-                DEFAULT_DETECTION_SIZE,
-                DETECTION_SIZES,
-            )
-    except RuntimeError:
-        pass
 
-    return DetectionSettings(
-        threshold=DETECTION_THRESHOLDS[threshold_preset],
-        size=DETECTION_SIZES[size_preset],
+def load_detection_settings(session: Session) -> DetectionSettings:
+    """Read the saved File Sync face-detection presets."""
+    automation = (
+        session.query(Automation)
+        .filter(Automation.handler == AUTOMATION_HANDLER_FILE_SYNC)
+        .first()
     )
+    return detection_settings_from_config(automation.config if automation is not None else None)
 
 
 def select_providers() -> list[str]:
@@ -176,11 +165,10 @@ def _infer(app: Any, bgr: np.ndarray) -> list[Any]:
         return app.get(bgr)
 
 
-def get_app():
+def get_app(settings: DetectionSettings) -> Any:
     global _app, _app_settings, _app_providers
     if get_model_location().path is None:
         raise FileNotFoundError(f"InsightFace model package is not installed: {MODEL_NAME}")
-    settings = get_detection_settings()
     if _app is None:
         _app_providers = select_providers()
         try:
@@ -219,14 +207,14 @@ class DetectedFace:
     det_score: Optional[float] = None
 
 
-def detect_faces(image_rgb: np.ndarray) -> list[DetectedFace]:
+def detect_faces(image_rgb: np.ndarray, settings: DetectionSettings) -> list[DetectedFace]:
     """Detect faces in an RGB image and return their boxes + ArcFace embeddings.
     Boxes are clamped to the image bounds."""
     global _load_failed
     if _load_failed:
         return []
     try:
-        app = get_app()
+        app = get_app(settings)
     except Exception as e:  # noqa: BLE001 - missing/broken model should not fail indexing
         _load_failed = True
         logger.warning("InsightFace unavailable; skipping face detection: %s", e)

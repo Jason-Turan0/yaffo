@@ -4,8 +4,7 @@ import uuid
 import subprocess
 import json
 from pathlib import Path
-from typing import List, Optional, Callable, Tuple, Dict
-from concurrent.futures import ProcessPoolExecutor, as_completed
+from typing import List, Optional, Tuple, Dict
 
 from PIL.Image import Image as PIL_Image
 from PIL import ImageOps
@@ -17,7 +16,7 @@ from sqlalchemy.orm import Session
 from yaffo.logging_config import get_logger
 from yaffo.db.models import (
     MediaItem, MediaLabel, Face, PersonFace, Tag,
-    FACE_STATUS_UNASSIGNED, MEDIA_STATUS_IMPORTED,
+    MEDIA_STATUS_IMPORTED,
 )
 from yaffo.common import PHOTO_EXTENSIONS
 from yaffo.utils.photo_dates import get_photo_date_info
@@ -27,7 +26,7 @@ from yaffo.utils.image import (
     image_to_numpy,
     upright_image_from_path,
 )
-from yaffo.utils.face_analysis import detect_faces
+from yaffo.utils.face_analysis import DetectionSettings, detect_faces
 from yaffo.utils.index_errors import IndexFailure, classify_index_error
 from yaffo.utils.exiftool_path import get_exiftool_path
 from yaffo.utils.settings import get_thumbnail_dir
@@ -319,7 +318,9 @@ def get_exif_tags(img: PIL_Image) -> List[Dict[str, str]]:
         logger.warning("Failed to extract tag value from image")
         return []
 
-def index_photo(photo_path: Path, thumbnail_dir: Path) -> dict | IndexFailure:
+def index_photo(
+    photo_path: Path, thumbnail_dir: Path, detection: DetectionSettings,
+) -> dict | IndexFailure:
     """Index one photo: metadata, dates, dimensions and faces. Returns the result
     dict, or an IndexFailure saying why it couldn't be indexed (utils/index_errors.py)."""
     try:
@@ -361,7 +362,7 @@ def index_photo(photo_path: Path, thumbnail_dir: Path) -> dict | IndexFailure:
         width, height = upright.size
         image_numpy = image_to_numpy(upright)
         try:
-            detected_faces = detect_faces(image_numpy)
+            detected_faces = detect_faces(image_numpy, detection)
         except Exception as e:  # noqa: BLE001 - index metadata even if face detection fails
             logger.warning("Face detection failed for %s; indexing without faces: %s", photo_path, e)
             detected_faces = []
@@ -408,96 +409,6 @@ def index_photo(photo_path: Path, thumbnail_dir: Path) -> dict | IndexFailure:
     except Exception as e:
         logger.error(f"Error processing photo {photo_path}: {e}")
         return classify_index_error(photo_path, e)
-
-
-def index_photos_batch(
-    session: Session,
-    photo_paths: List[str],
-    max_workers: int = 8,
-    progress_callback: Optional[Callable[[int, int], None]] = None,
-    should_cancel: Optional[Callable[[], bool]] = None
-) -> tuple[bool, int, int]:
-    """
-    Index photos in batch with optional cancellation support.
-
-    Returns:
-        tuple: (completed, indexed_count, error_count)
-            - completed: True if fully completed, False if cancelled
-            - indexed_count: Number of photos successfully indexed
-            - error_count: Number of photos that failed to index
-    """
-    indexed_count = 0
-    error_count = 0
-    cancelled = False
-    thumbnail_dir = get_thumbnail_dir(session)
-    if thumbnail_dir is None:
-        raise RuntimeError("Thumbnail directory is not configured")
-
-    with ProcessPoolExecutor(max_workers=max_workers) as executor:
-        futures = {executor.submit(index_photo, Path(p), thumbnail_dir): p for p in photo_paths}
-
-        for i, future in enumerate(as_completed(futures)):
-            if should_cancel and should_cancel():
-                print("Cancellation requested, stopping processing...")
-                cancelled = True
-                for f in futures:
-                    if not f.done():
-                        f.cancel()
-                break
-
-            try:
-                result = future.result()
-                if result:
-                    media_item = MediaItem(
-                        full_file_path=result["full_file_path"],
-                        date_taken=result["date_taken"],
-                        year=result.get("year"),
-                        month=result.get("month"),
-                        latitude=result.get("latitude"),
-                        longitude=result.get("longitude"),
-                        location_name=result.get("location_name")
-                    )
-                    session.add(media_item)
-                    session.flush()
-
-                    for face_data in result["faces"]:
-                        face = Face(
-                            embedding=face_data['embedding'].tobytes(),
-                            full_file_path=face_data['full_file_path'],
-                            relative_file_path=face_data['relative_file_path'],
-                            status=FACE_STATUS_UNASSIGNED,
-                            media_item_id=media_item.id,
-                            location_top=face_data['location_top'],
-                            location_right=face_data['location_right'],
-                            location_bottom=face_data['location_bottom'],
-                            location_left=face_data['location_left']
-                        )
-                        session.add(face)
-
-                    for tag_data in result.get("tags", []):
-                        tag = Tag(
-                            media_item_id=media_item.id,
-                            tag_name=tag_data['tag_name'],
-                            tag_value=tag_data['tag_value']
-                        )
-                        session.add(tag)
-
-                    indexed_count += 1
-
-                    if indexed_count % 10 == 0:
-                        session.commit()
-                else:
-                    error_count += 1
-
-                if progress_callback:
-                    progress_callback(i + 1, len(futures))
-            except Exception as e:
-                print(f"Error indexing photo: {e}")
-                error_count += 1
-
-        session.commit()
-
-    return not cancelled, indexed_count, error_count
 
 
 def unlink_face_thumbnails(thumbnail_paths: List[str]) -> None:

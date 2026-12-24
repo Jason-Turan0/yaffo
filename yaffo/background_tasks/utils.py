@@ -13,6 +13,7 @@ from yaffo.db import log_slow_queries
 from yaffo.db.repositories.job_repository import mark_job_stopped
 from yaffo.logging_config import get_logger
 from yaffo.themes import _setting_name, _theme_from_json
+from yaffo.utils.face_analysis import DetectionSettings, load_detection_settings
 from yaffo.utils.settings import get_thumbnail_dir
 
 engine = create_engine(
@@ -43,6 +44,16 @@ def record_job_stopped(job_id: str) -> None:
     try:
         mark_job_stopped(session, job_id)
         session.commit()
+    finally:
+        session.close()
+        SessionFactory.remove()
+
+
+def get_current_detection_settings() -> DetectionSettings:
+    """The saved face-detection settings, for a task to pass to the indexers."""
+    session = SessionFactory()
+    try:
+        return load_detection_settings(session)
     finally:
         session.close()
         SessionFactory.remove()

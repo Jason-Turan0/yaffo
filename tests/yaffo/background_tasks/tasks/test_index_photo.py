@@ -13,15 +13,21 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from flask import has_app_context
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from yaffo.db import db
-from yaffo.db.models import Job, MediaItem, Face, JOB_STATUS_RUNNING, MEDIA_STATUS_INDEXED
+from yaffo.db.models import (
+    AUTOMATION_HANDLER_FILE_SYNC, AUTOMATION_STATUS_READY, Automation, Face, Job, MediaItem,
+    JOB_STATUS_RUNNING, MEDIA_STATUS_INDEXED,
+)
 from yaffo.background_tasks.config import task_queue
 from yaffo.background_tasks.utils import SessionFactory, engine as prod_engine
 import yaffo.background_tasks.tasks.index_photo as index_photo_mod
 from yaffo.background_tasks.tasks.index_photo import index_photo_task
+from yaffo.utils.face_analysis import DetectionSettings
+from yaffo.utils.index_errors import IndexFailure
 
 pytestmark = pytest.mark.unit
 
@@ -30,7 +36,7 @@ def _fake_index_photo_factory(thumbnail_dir: Path):
     """Stand in for the real (dlib-backed) index_photo: write a real crop file under
     a fresh uuid name each call -- exactly the non-deterministic path that defeats
     the unique constraint -- and return one face pointing at it."""
-    def fake_index_photo(path: Path, thumb_dir: Path) -> dict:
+    def fake_index_photo(path: Path, thumb_dir: Path, detection) -> dict:
         thumb = thumbnail_dir / f"face_{path.stem}_{uuid.uuid4().hex[:8]}.jpg"
         thumb.write_bytes(b"\xff\xd8\xff")
         return {
@@ -163,7 +169,7 @@ def test_a_permanent_failure_marks_the_item_failed_and_a_success_clears_it(db_fo
     engine, thumbnail_dir = db_for_index
     files = _batch(engine, tmp_path, 1)
     real_index_photo = index_photo_mod.index_photo
-    monkeypatch.setattr(index_photo_mod, "index_photo", lambda path, thumbs: IndexFailure(
+    monkeypatch.setattr(index_photo_mod, "index_photo", lambda path, thumbs, detection: IndexFailure(
         "decode_error", "OSError: image file is truncated", permanent=True))
 
     index_photo_task("job-1", files)
@@ -189,7 +195,7 @@ def test_a_file_that_couldnt_be_reached_stays_imported_for_the_next_sync(db_for_
     from yaffo.utils.index_errors import IndexFailure
     engine, _ = db_for_index
     files = _batch(engine, tmp_path, 1)
-    monkeypatch.setattr(index_photo_mod, "index_photo", lambda path, thumbs: IndexFailure(
+    monkeypatch.setattr(index_photo_mod, "index_photo", lambda path, thumbs, detection: IndexFailure(
         "unreadable", "OSError: [Errno 5] Input/output error", permanent=False))
 
     index_photo_task("job-1", files)
@@ -208,3 +214,30 @@ def test_indexing_records_the_files_sha1(db_for_index, tmp_path):
 
     with Session(engine) as s:
         assert s.query(MediaItem).one().sha1 == hashlib.sha1(Path(files[0]).read_bytes()).hexdigest()
+
+
+@pytest.mark.parametrize("indexer, filename", [("index_photo", "a.jpg"), ("index_video", "a.mov")])
+def test_saved_detection_settings_reach_the_indexer(db_for_index, tmp_path, monkeypatch, indexer, filename):
+    """Workers have no Flask app context: the settings must come from the task's own
+    session, not fall back to the defaults."""
+    engine, _ = db_for_index
+    with Session(engine) as s:
+        s.add(Automation(
+            slug="file_sync", name="File sync", is_system=True,
+            handler=AUTOMATION_HANDLER_FILE_SYNC, status=AUTOMATION_STATUS_READY,
+            config={"face_detection_threshold": "low", "face_detection_size": "large"},
+        ))
+        s.add(Job(id="job-1", name="index_photos", status=JOB_STATUS_RUNNING, task_count=1))
+        s.commit()
+    seen = []
+
+    def record(path, thumbs, detection):
+        seen.append(detection)
+        return IndexFailure("unreadable", "stubbed", permanent=False)
+
+    monkeypatch.setattr(index_photo_mod, indexer, record)
+
+    index_photo_task("job-1", [str(tmp_path / filename)])
+
+    assert not has_app_context()
+    assert seen == [DetectionSettings(threshold=0.35, size=(960, 960))]

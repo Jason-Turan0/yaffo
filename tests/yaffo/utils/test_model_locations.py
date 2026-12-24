@@ -65,7 +65,8 @@ def test_detect_faces_returns_empty_when_model_missing(monkeypatch, tmp_path):
     monkeypatch.setattr(face_analysis, "_app_settings", None)
     monkeypatch.setattr(face_analysis, "_load_failed", False)
 
-    faces = face_analysis.detect_faces(np.zeros((10, 10, 3), dtype=np.uint8))
+    faces = face_analysis.detect_faces(
+        np.zeros((10, 10, 3), dtype=np.uint8), face_analysis.detection_settings_from_config(None))
 
     assert faces == []
 
@@ -110,7 +111,7 @@ def test_face_app_uses_file_sync_detection_config(app, monkeypatch, tmp_path):
         ))
         db.session.commit()
 
-        face_analysis.get_app()
+        face_analysis.get_app(face_analysis.load_detection_settings(db.session))
 
     assert prepared == [{
         "ctx_id": -1,
@@ -160,13 +161,13 @@ def test_face_app_reprepares_when_detection_config_changes(app, monkeypatch, tmp
         db.session.add(automation)
         db.session.commit()
 
-        face_analysis.get_app()
+        face_analysis.get_app(face_analysis.load_detection_settings(db.session))
         automation.config = {
             "face_detection_threshold": "high",
             "face_detection_size": "small",
         }
         db.session.commit()
-        face_analysis.get_app()
+        face_analysis.get_app(face_analysis.load_detection_settings(db.session))
 
     assert prepared == [
         {"ctx_id": -1, "det_thresh": 0.5, "det_size": (640, 640)},

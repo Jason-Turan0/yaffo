@@ -63,7 +63,7 @@ def immediate_db(tmp_path, monkeypatch):
 
     monkeypatch.setattr(
         "yaffo.background_tasks.tasks.index_photo.index_photo",
-        lambda path, thumb_dir: dict(_EMPTY_INDEX_RESULT),
+        lambda path, thumb_dir, detection: dict(_EMPTY_INDEX_RESULT),
     )
     completed_events: list[str] = []
     monkeypatch.setattr(

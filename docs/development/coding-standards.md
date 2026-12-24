@@ -54,6 +54,61 @@ Common reusable component candidates:
   scattering ad hoc route queries.
 - Use JavaScript modules and avoid inline scripts for repeated client behavior.
 
+## Dependency Injection (Refactor Goal)
+
+This is a direction, not a description of the code today. Follow it in new code, and
+move existing code toward it when you are already changing it.
+
+The same Python code runs in several processes. Each has its own composition root: the
+one place that creates the process's dependencies and hands them to the rest of the
+code. There are four:
+
+| Process | Composition root | Database session today |
+|---|---|---|
+| Web app | `create_app()` in `yaffo/app.py`, called by `_run_web()` in `yaffo/__main__.py` | Flask-SQLAlchemy `db.session`; needs an app context |
+| Task queue host | `main()` in `yaffo/taskq/host.py` | Queue store, plus its own lazily created engine in `yaffo/background_tasks/task_failures.py`; must never import task modules |
+| Task worker (several, started by the host) | `worker_main()` in `yaffo/taskq/worker.py` | `SessionFactory`; no app context |
+| File watcher | `main()` in `yaffo/background_tasks/watcher.py` | `SessionFactory`; no app context |
+
+The Starlark sandbox (`yaffo/starlark_worker.py`) is a fifth process, but it
+deliberately imports no app code and receives everything over its pipe. Keep it that
+way.
+
+Only the web app sets up its app database access in its root today. Workers and the
+watcher get `SessionFactory` from `yaffo/background_tasks/utils.py`, which creates the
+engine as a side effect of being imported, and the host creates its engine inside its
+failure hook. The goal is for each root to create its own engine and
+session factory and pass them on. Until then, treat each route, task function and
+watcher helper as the edge where a session is obtained, and pass it down from there.
+
+Shared code that reaches for `db.session`, `current_app`, or another ambient global
+therefore works in one runtime and fails in the other.
+
+Rules:
+
+- Shared code (`utils/`, `domain/`, `db/repositories/`, and anything a task calls)
+  takes what it needs as parameters: a `Session`, a settings object, or a client.
+  It does not look them up.
+- Composition roots, and the edges listed above, do the wiring. Routes pass
+  `db.session`; tasks and the watcher pass a `SessionFactory` session.
+- Prefer passing plain values over a session. A function that needs two settings
+  takes those settings, not the means to query them.
+- Use plain function and constructor parameters. Do not add a DI framework or a
+  global service locator.
+- Do not catch the "working outside of application context" `RuntimeError` to fall
+  back to a default. That turns a wiring mistake into silently wrong behavior.
+- Test shared code without an app context, so a hidden dependency on one fails.
+
+Example: face detection used to query `db.session` for its settings and swallow the
+`RuntimeError`. Workers have no app context, so they always indexed with the defaults
+and ignored the saved settings. Now `index_photo_task` loads the settings with its own
+session and passes them down as a required argument:
+
+```python
+detection = get_current_detection_settings()
+index_photo(path, thumbnail_dir, detection)
+```
+
 ## DTOs and Wire Contracts
 
 Anything a route returns or streams that the client parses structurally is a wire

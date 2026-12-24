@@ -11,7 +11,7 @@ import numpy as np
 
 from yaffo.db.models import MEDIA_TYPE_VIDEO
 from yaffo.logging_config import get_logger
-from yaffo.utils.face_analysis import DetectedFace, detect_faces
+from yaffo.utils.face_analysis import DetectedFace, DetectionSettings, detect_faces
 from yaffo.utils.ffmpeg_path import get_ffmpeg_path
 from yaffo.utils.image import image_from_path, image_to_numpy
 from yaffo.utils.index_photos import (
@@ -216,7 +216,10 @@ def iter_video_frame_arrays(video_path: Path, duration_seconds: Optional[float])
             yield image_to_numpy(image_from_path(frame_path))
 
 
-def detect_video_faces(video_path: Path, thumbnail_dir: Path, duration_seconds: Optional[float]) -> list[dict]:
+def detect_video_faces(
+    video_path: Path, thumbnail_dir: Path, duration_seconds: Optional[float],
+    detection: DetectionSettings,
+) -> list[dict]:
     """Sample frames across the clip, run InsightFace on each, dedup the same person
     across frames, and return faces_data in the same shape index_photo produces (so
     the DB-write half of index_photo_task is shared). Empty list if ffmpeg is
@@ -230,7 +233,7 @@ def detect_video_faces(video_path: Path, thumbnail_dir: Path, duration_seconds: 
         for frame_path in extract_sample_frames(video_path, Path(tmp), duration_seconds):
             image_numpy = image_to_numpy(image_from_path(frame_path))
             try:
-                detected_faces = detect_faces(image_numpy)
+                detected_faces = detect_faces(image_numpy, detection)
             except Exception as e:  # noqa: BLE001 - index the video even if face detection fails
                 logger.warning("video face detection failed for %s; skipping faces: %s", video_path, e)
                 return []
@@ -330,7 +333,9 @@ def _to_float(value: Optional[str]) -> Optional[float]:
         return None
 
 
-def index_video(video_path: Path, thumbnail_dir: Path) -> dict | IndexFailure:
+def index_video(
+    video_path: Path, thumbnail_dir: Path, detection: DetectionSettings,
+) -> dict | IndexFailure:
     """Index a video the same shape index_photo returns, so the DB-write half of
     index_photo_task is shared: exiftool metadata, an ffmpeg-extracted poster frame,
     and faces detected on sampled frames (deduped per clip). Returns an IndexFailure
@@ -352,7 +357,7 @@ def index_video(video_path: Path, thumbnail_dir: Path) -> dict | IndexFailure:
         duration = _to_float(_exif_field(exif_data, "Duration"))
 
         poster = extract_poster(video_path, thumbnail_dir, duration)
-        faces_data = detect_video_faces(video_path, thumbnail_dir, duration)
+        faces_data = detect_video_faces(video_path, thumbnail_dir, duration, detection)
 
         return {
             "media_type": MEDIA_TYPE_VIDEO,

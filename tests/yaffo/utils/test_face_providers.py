@@ -70,21 +70,19 @@ def fake(monkeypatch, tmp_path):
                         ("_app_providers", []), ("_load_failed", False)):
         monkeypatch.setattr(face_analysis, name, value)
     monkeypatch.setattr(onnxruntime, "get_available_providers", lambda: COREML)
-    use_size(monkeypatch, 640)
     return Fake
 
 
-def use_size(monkeypatch, size):
-    monkeypatch.setattr(face_analysis, "get_detection_settings",
-                        lambda: DetectionSettings(threshold=0.5, size=(size, size)))
+def sized(size):
+    return DetectionSettings(threshold=0.5, size=(size, size))
 
 
 def providers_of(app):
     return {name: model.session.providers for name, model in app.models.items()}
 
 
-def detect():
-    return face_analysis.detect_faces(np.zeros((10, 10, 3), dtype=np.uint8))
+def detect(size=640):
+    return face_analysis.detect_faces(np.zeros((10, 10, 3), dtype=np.uint8), sized(size))
 
 
 @pytest.mark.parametrize("available, expected", [
@@ -98,30 +96,28 @@ def test_select_providers(monkeypatch, available, expected):
 
 
 def test_coreml_stays_enabled_after_prepare(fake):
-    assert providers_of(face_analysis.get_app()) == {"detection": COREML, "recognition": COREML}
+    assert providers_of(face_analysis.get_app(sized(640))) == {"detection": COREML, "recognition": COREML}
 
 
-def test_detector_follows_the_configured_size(fake, monkeypatch):
+def test_detector_follows_the_configured_size(fake):
     for size, detector in ((320, CPU), (640, COREML), (960, CPU)):
-        use_size(monkeypatch, size)
-        assert providers_of(face_analysis.get_app()) == {
+        assert providers_of(face_analysis.get_app(sized(size))) == {
             "detection": detector, "recognition": COREML}
 
 
 def test_falls_back_to_cpu_when_coreml_cannot_load(fake):
     fake.fail_load_on_coreml = True
     assert len(detect()) == 1
-    assert providers_of(face_analysis.get_app()) == {"detection": CPU, "recognition": CPU}
+    assert providers_of(face_analysis.get_app(sized(640))) == {"detection": CPU, "recognition": CPU}
 
 
-def test_failed_coreml_inference_retries_on_cpu_and_stays_there(fake, monkeypatch):
+def test_failed_coreml_inference_retries_on_cpu_and_stays_there(fake):
     fake.fail_get_on_coreml = True
     assert len(detect()) == 1
-    use_size(monkeypatch, 320)
-    use_size(monkeypatch, 640)
-    assert len(detect()) == 1
-    app = face_analysis.get_app()
-    assert app.get_calls == 3  # the failure, its retry, then straight to the CPU
+    assert len(detect(320)) == 1
+    assert len(detect(640)) == 1
+    app = face_analysis.get_app(sized(640))
+    assert app.get_calls == 4  # the failure, its retry, then straight to the CPU
     assert providers_of(app) == {"detection": CPU, "recognition": CPU}
 
 
@@ -130,4 +126,4 @@ def test_cpu_inference_errors_still_propagate(fake, monkeypatch):
     fake.fail_always = True
     with pytest.raises(RuntimeError):
         detect()
-    assert face_analysis.get_app().get_calls == 1
+    assert face_analysis.get_app(sized(640)).get_calls == 1

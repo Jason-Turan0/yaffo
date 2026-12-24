@@ -11,7 +11,9 @@ from yaffo.utils.photo_dates import parse_date_taken
 from yaffo.domain.compare_utils import serialize_embedding
 from yaffo.logging_config import get_logger
 from yaffo.background_tasks.config import task_queue
-from yaffo.background_tasks.utils import SessionFactory, get_job_status, get_current_thumbnail_dir
+from yaffo.background_tasks.utils import (
+    SessionFactory, get_current_detection_settings, get_current_thumbnail_dir, get_job_status,
+)
 from yaffo.db.repositories.job_repository import earliest_started_at, refresh_estimated_completion
 from yaffo.utils.time import utcnow
 
@@ -32,6 +34,7 @@ def index_photo_task(job_id: str, file_path_batch: list[str]):
     if job_status == JOB_STATUS_CANCELLED:
         return
     thumbnail_dir = get_current_thumbnail_dir()
+    detection = get_current_detection_settings()
 
     for index, file_path in enumerate(file_path_batch):
         if index > 0 and index % check_cancel_frequency == 0:
@@ -44,9 +47,9 @@ def index_photo_task(job_id: str, file_path_batch: list[str]):
         logger.debug(f"Processing media {file_path}")
         path = Path(file_path)
         if media_type_for_path(path) == MEDIA_TYPE_VIDEO:
-            index_results = index_video(path, thumbnail_dir)
+            index_results = index_video(path, thumbnail_dir, detection)
         else:
-            index_results = index_photo(path, thumbnail_dir)
+            index_results = index_photo(path, thumbnail_dir, detection)
         if isinstance(index_results, IndexFailure):
             logger.warning(f"Could not index {file_path} ({index_results.code}, "
                            f"{'permanent' if index_results.permanent else 'will retry'})")
