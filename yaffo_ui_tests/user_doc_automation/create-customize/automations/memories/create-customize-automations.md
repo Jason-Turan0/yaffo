@@ -12,6 +12,16 @@
   pixels, bbox over the entire page) even when nothing moves — treat plain
   glyph-edge magenta with no position/wording change as renderer noise, not a
   state change.
+- 2026-10 recapture (promoted as an intended change): the sidebar now also shows
+  a **Services** group listing "Flickr exports" (no Draft chip), which pushes
+  the "New automation" button down. The cause is the shared docs fixture, not
+  the app: it now seeds one published photo service, `custom.flickr-exports`,
+  for the create-customize/photo-services shots. utilities/_base.html renders
+  the Services group only when `custom_services` is non-empty
+  (routes/utilities/common.py -> services.list_services; a Draft chip appears
+  only for unpublished ones). Stable, not run-to-run variation. Do NOT delete
+  the service from this walkthrough: the photo-services shots read it.
+  The page's alt text and Automation List annotation were updated to mention it.
 
 ## UI names checked against the templates (2026-09)
 - Detail header for a custom automation: Enable/Disable, Run…, Edit,
