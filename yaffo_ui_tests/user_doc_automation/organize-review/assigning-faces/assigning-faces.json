@@ -11,7 +11,7 @@
             "description": "Deterministic walkthrough capturing the Bennett face-assignment workflow and exercising all write paths through browser-local responses."
         }
     ],
-    "pageContext": "The documentation fixture starts with 54 unassigned faces and four Bennett people. All screenshots pin the 50% threshold. The refine shot changes selection only in browser state, and every assignment or ignore request is intercepted and fulfilled in Playwright so the shared fixture remains unchanged. People-mode suggestions provide the stable one-click Elena Bennett example.",
+    "pageContext": "The documentation fixture starts with 54 unassigned faces and four Bennett people. The Similarity screenshots pin an 80% threshold, where the first cluster is Maya Bennett alone; the People one uses 50%. The refine shot changes selection only in browser state, and every assignment or ignore request is intercepted and fulfilled in Playwright so the shared fixture remains unchanged. People-mode suggestions provide the stable one-click Elena Bennett example.",
     "explanation": "Document the new \"Include ignored faces\" filter shown in the updated Faces overview screenshot; the rest of the page still matches the capture.",
     "confidence": 0.8
 }

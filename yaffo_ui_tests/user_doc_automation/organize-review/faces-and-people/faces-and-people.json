@@ -11,7 +11,7 @@
             "description": "Add the `include-ignored-faces` annotation selector for the new Filters checkbox and a read-only flow visit with `include_ignored=1`."
         }
     ],
-    "pageContext": "The Bennett fixture provides stable face clusters and four named people. Screenshots use the default 50% similarity threshold; the flow resolves Maya Bennett by name so reseeded database IDs cannot affect it. All write-capable interactions stop at a modal or confirmation, and the built-in automation route observes its current trigger and configuration UI.",
+    "pageContext": "The Bennett fixture provides stable face clusters and four named people. The Faces screenshot uses an 80% similarity threshold, where the first cluster is Maya Bennett alone; the flow resolves Maya Bennett by name so reseeded database IDs cannot affect it. All write-capable interactions stop at a modal or confirmation, and the built-in automation route observes its current trigger and configuration UI.",
     "explanation": "Document the Faces page's new Include ignored faces filter and note that the People filter only applies in Group by People.",
     "confidence": 0.85
 }

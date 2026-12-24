@@ -24,7 +24,8 @@ export default defineWalkthrough({
                 "cluster": "#clusters .suggestion-group:visible >> nth=0",
             },
             viewport: {width: 1400, height: 1600},
-            goto: "/faces?group_by=similarity&threshold=50",
+            // At 80% the fixture's first cluster is one person (Maya), not a family mix.
+            goto: "/faces?group_by=similarity&threshold=80",
             clip: ".main-container-layout",
             setup: async (page) => {
                 await page.locator(".suggestion-group:visible .face").first().waitFor();

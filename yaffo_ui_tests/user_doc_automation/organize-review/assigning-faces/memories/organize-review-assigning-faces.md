@@ -60,3 +60,9 @@
 - If the 7 px growth recurs every run, the sidebar height is not reproducible
   (100vh / sticky rounding) and the crop strategy needs a fixed height instead.
 - Page prose unaffected; no sentences needed edits.
+
+## Threshold: 80% since 2026-12-24
+- The Similarity shots here and faces-review.webp use 80%, chosen so the first
+  cluster is Maya alone (7 faces, "Cluster 3"). 78-80% gives the same 7, 77% and
+  below mixes in Theo or splits differently, 50% mixes three people (29 faces).
+  Notes above about a 14- or 29-face "Cluster 0" describe older captures.

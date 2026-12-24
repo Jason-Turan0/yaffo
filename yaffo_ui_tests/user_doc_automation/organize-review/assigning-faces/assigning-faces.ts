@@ -7,7 +7,9 @@
 import type {Page} from "@playwright/test";
 import {defineWalkthrough} from "../../_support";
 
-const FACES_URL = "/faces?group_by=similarity&threshold=50";
+// At 80% the fixture's first cluster is Maya alone. At the default 50% it mixes in
+// her brother and mother, which is no example of assigning a cluster to one person.
+const FACES_URL = "/faces?group_by=similarity&threshold=80";
 const PERSON_NAME = "Maya Bennett";
 
 const waitForCluster = async (page: Page): Promise<void> => {

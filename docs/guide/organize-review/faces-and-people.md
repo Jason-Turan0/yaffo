@@ -61,7 +61,7 @@ them back into the groups, marked **Ignored**.
 
 </div>
 
-<div class="screenshot-annotation" data-x="95.9" data-y="12.9" data-region="24.1 10.4 73.3 48.8" markdown="1">
+<div class="screenshot-annotation" data-x="95.9" data-y="12.9" data-region="24.1 10.4 73.3 24.6" markdown="1">
 
 ### Cluster
 
