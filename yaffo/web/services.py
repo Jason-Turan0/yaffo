@@ -15,6 +15,7 @@ from yaffo.lib.media.ffmpeg import Ffmpeg
 from yaffo.lib.run_mode import RunMode
 from yaffo.lib.secrets import NoSecrets, SecretStore, secret_store
 from yaffo.lib.site_agents.api_keys import ApiKeys
+from yaffo.lib.sync.peer_client import Transport, in_process_transport
 
 _EXTENSION = "yaffo_services"
 
@@ -52,3 +53,9 @@ def init_web_services(app: Flask, services: WebServices) -> None:
 
 def web_services() -> WebServices:
     return current_app.extensions[_EXTENSION]
+
+
+def peer_transport() -> Transport:
+    """The way to the P2P engine from a route. The engine, if it's on, runs in this process,
+    so this calls the internal API without a socket."""
+    return in_process_transport(current_app._get_current_object())

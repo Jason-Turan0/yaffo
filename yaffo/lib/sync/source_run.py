@@ -211,6 +211,7 @@ class SourceRun:
         self.runtime = column.runtime
         self.adapter = adapter
         self.handler: SourceHandler = source_handler(adapter)
+        self.handler.connect(run.peer_transport)
         self.run = run
         self.options = self.config.options
         self.counters = Counters()

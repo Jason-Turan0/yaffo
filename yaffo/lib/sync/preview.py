@@ -27,6 +27,7 @@ from yaffo.lib.sync.convert import UnsupportedFormat, needs_conversion
 from yaffo.lib.sync.files import file_sha1
 from yaffo.lib.sync.folder_target import FolderTarget, LAYOUT_PER_TARGET
 from yaffo.lib.sync.handlers import ERROR_AUTH, ERROR_NOT_FOUND, HookContext
+from yaffo.lib.sync.peer_client import Transport
 from yaffo.lib.sync.schemas import (
     PASS_INCREMENTAL, PAUSE_OPTION_MISSING, PAUSE_SELECTION_MISSING, SyncColumn, SyncSchemaError,
 )
@@ -220,12 +221,13 @@ def _classify(session: Session, automation: Automation, records: list[dict],
     return previews
 
 
-def _source(session: Session, store: SecretStore, automation: Automation, column: SyncColumn, adapter: LoadedAdapter,
+def _source(session: Session, store: SecretStore, transport: Transport, automation: Automation, column: SyncColumn, adapter: LoadedAdapter,
             page_number: int, page_size: int) -> SyncTestResult:
     """Every page the source lists within SOURCE_LIST_BUDGET_SECONDS, live. A web
     source reads through the sync's account with read grants only; nothing is
     downloaded."""
     handler = source_handler(adapter)
+    handler.connect(transport)
     options = column.config.options
     result = SyncTestResult(role=column.config.role)
     result.problem = handler.source_problem(options)
@@ -273,7 +275,7 @@ def _source(session: Session, store: SecretStore, automation: Automation, column
     return result
 
 
-def preview_sync(session: Session, store: SecretStore, automation: Automation, page: int = 0,
+def preview_sync(session: Session, store: SecretStore, transport: Transport, automation: Automation, page: int = 0,
                  page_size: int = PREVIEW_PAGE_SIZE) -> SyncTestResult:
     page = max(0, page)
     if page_size not in PREVIEW_PAGE_SIZES:
@@ -289,7 +291,7 @@ def preview_sync(session: Session, store: SecretStore, automation: Automation, p
     if any(code.startswith("option:") for code in missing):
         return SyncTestResult(role=column.config.role, problem="setup_incomplete")
     if column.config.role == SYNC_ROLE_SOURCE:
-        return _source(session, store, automation, column, adapter, page, page_size)
+        return _source(session, store, transport, automation, column, adapter, page, page_size)
     if column.config.selection is None:
         return SyncTestResult(role=column.config.role, problem="setup_incomplete")
     return _target(session, automation, column, adapter, page, page_size)

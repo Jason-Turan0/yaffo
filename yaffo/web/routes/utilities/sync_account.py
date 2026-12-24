@@ -35,7 +35,7 @@ from yaffo.lib.sync.adapters import LoadedAdapter
 from yaffo.lib.sync.handlers import ChoicesUnavailable, HookContext
 from yaffo.lib.sync.schemas import PASS_INCREMENTAL, SyncConfig
 from yaffo.lib.sync.starlark_adapter import HookFailed, StarlarkSourceHandler, StarlarkTargetHandler
-from yaffo.web.services import web_services
+from yaffo.web.services import peer_transport, web_services
 
 logger = get_logger(__name__)
 
@@ -162,6 +162,7 @@ def _builtin_choices(adapter: LoadedAdapter, option: str, config: SyncConfig):
     """A built-in adapter's picker (the peer source's devices and shared scopes),
     listed by its Python handler. Nothing to sign in to; a reason it can't list is
     shown in the picker."""
+    adapter.handler.connect(peer_transport())
     try:
         envelope = adapter.handler.choices(option, request.args.get("parent") or None,
                                            request.args.get("cursor") or None, config.options)

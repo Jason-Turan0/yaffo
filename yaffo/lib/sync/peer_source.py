@@ -25,7 +25,7 @@ web process's internal API (yaffo/lib/sync/peer_client.py).
 from __future__ import annotations
 
 from pathlib import Path, PurePosixPath
-from typing import Any, Callable
+from typing import Any
 
 from flask_babel import gettext
 
@@ -33,7 +33,7 @@ from yaffo.lib.sync.handlers import (
     ERROR_FATAL, ChoicesUnavailable, HookContext, SourceHandler, SourceItemSkipped, SourceStop, STOP_OUT_OF_TIME,
 )
 from yaffo.lib.sync.options import OPTION_REMOTE_COLLECTION
-from yaffo.lib.sync.peer_client import PeerClient, PeerClientError
+from yaffo.lib.sync.peer_client import PeerClient, PeerClientError, Transport
 from yaffo.lib.sync.schemas import PAUSE_DEVICE_REVOKED, PAUSE_OPTION_MISSING
 from yaffo.lib import job_codes as codes
 
@@ -123,8 +123,7 @@ def scope_label(scope: dict) -> str:
 class PeerSource(SourceHandler):
     resumable_fetch = True
 
-    def __init__(self, client_factory: Callable[[], PeerClient] = PeerClient) -> None:
-        self._client_factory = client_factory
+    def __init__(self) -> None:
         self._client: PeerClient | None = None
         self._devices: list[dict] | None = None
         self._session: dict | None = None
@@ -133,10 +132,13 @@ class PeerSource(SourceHandler):
         self._pulls: dict[str, tuple[str, str]] = {}
         self._plan: list[tuple[dict, Path]] = []
 
+    def connect(self, transport: Transport) -> None:
+        self._client = PeerClient(transport)
+
     @property
     def client(self) -> PeerClient:
         if self._client is None:
-            self._client = self._client_factory()
+            raise RuntimeError("connect() must be called before the peer source is used")
         return self._client
 
     # ---- description and pickers ----------------------------------------------------

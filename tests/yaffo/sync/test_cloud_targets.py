@@ -414,7 +414,8 @@ with Session(engine) as session:
         return remote
     access.attach = attach
     run_target(session, automation, column, adapter,
-               RunContext(exiftool=ExifTool(ASSET_DIR), secrets=InMemorySecrets(), scratch_dir=Path(sys.argv[2]).parent))
+               RunContext(exiftool=ExifTool(ASSET_DIR), secrets=InMemorySecrets(),
+                          peer_transport=None, scratch_dir=Path(sys.argv[2]).parent))
 """
     env = {**os.environ, "YAFFO_DATA_DIR": str(tmp_path), "PYTHONPATH": str(PRESETS.parents[2])}
     child = subprocess.run([sys.executable, "-c", child_code, str(session.bind.url.database),

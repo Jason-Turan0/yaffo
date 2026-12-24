@@ -6,8 +6,9 @@ import time
 import pytest
 
 from yaffo.web.app import create_app
+from yaffo.web.services import peer_transport
 from yaffo.lib.db import db
-from yaffo.lib.sync.peer_client import PeerClient, PeerClientError, default_transport, http_transport, in_process_transport
+from yaffo.lib.sync.peer_client import PeerClient, PeerClientError, http_transport, in_process_transport
 
 pytestmark = pytest.mark.unit
 
@@ -55,10 +56,7 @@ def test_in_process_calls_go_through_the_real_routes(app):
     assert caught.value.code == "engine_unavailable"
 
 
-def test_the_web_process_uses_itself_and_workers_use_http(app):
-    from types import SimpleNamespace
-
-    assert default_transport().__qualname__.startswith("http_transport")
-    app.extensions["p2p_service"] = SimpleNamespace(identity=None)
+def test_a_route_reaches_the_engine_in_its_own_process(app):
     with app.app_context():
-        assert default_transport().__qualname__.startswith("in_process_transport")
+        client = PeerClient(peer_transport())
+    assert client.status()["available"] is False  # no heartbeat, so HTTP would say peer_offline

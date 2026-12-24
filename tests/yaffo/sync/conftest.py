@@ -9,6 +9,7 @@ from PIL import Image
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
+from tests.yaffo.fakes import no_peer_transport
 from yaffo.lib.common import ASSET_DIR
 from yaffo.lib.db import db
 from yaffo.lib.db.models import (
@@ -126,7 +127,7 @@ def run_context(tmp_path, secrets):
     indexed: list[list[str]] = []
     reindexed: list[list[int]] = []
     context = RunContext(
-        exiftool=ExifTool(ASSET_DIR), secrets=secrets,
+        exiftool=ExifTool(ASSET_DIR), secrets=secrets, peer_transport=no_peer_transport,
         job_id=None,
         index_files=lambda session, paths, automation_id: indexed.append(list(paths)),
         reindex_items=lambda session, ids: reindexed.append(list(ids)),

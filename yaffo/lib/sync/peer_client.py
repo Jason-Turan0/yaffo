@@ -2,7 +2,7 @@
 docs/development/automation-sync-adapters.md).
 
 Sync workers can't run the P2P engine, so the peer source asks the web process,
-which owns it. Two transports, one interface:
+which owns it. Two transports, one interface; each process hands `PeerClient` its own:
 
 - **HTTP** (sync workers): the web process's port comes from its heartbeat
   (`web_status.json` → `extra.internal_api`), and every call carries
@@ -19,12 +19,11 @@ from __future__ import annotations
 
 import json
 import time
+from pathlib import Path
 from typing import Any, Callable, Optional
 from urllib.parse import quote
 
 import requests
-
-from flask import current_app, has_app_context
 
 from yaffo.lib.process_status import read_status
 
@@ -53,7 +52,7 @@ class PeerClientError(Exception):
 Transport = Callable[[str, str, Optional[dict], Optional[dict], float], tuple[int, Any]]
 
 
-def http_transport(data_dir=None) -> Transport:
+def http_transport(data_dir: Path) -> Transport:
     def send(method: str, path: str, params: Optional[dict], body: Optional[dict], timeout: float):
         port = _web_port(data_dir)
         try:
@@ -70,8 +69,8 @@ def http_transport(data_dir=None) -> Transport:
     return send
 
 
-def _web_port(data_dir=None) -> int:
-    status = read_status("web", **({"data_dir": data_dir} if data_dir is not None else {}))
+def _web_port(data_dir: Path) -> int:
+    status = read_status("web", data_dir=data_dir)
     api = ((status or {}).get("extra") or {}).get("internal_api") or {}
     if not status or time.time() - status["beat_at"] > HEARTBEAT_STALE_SECONDS or not api.get("port"):
         raise PeerClientError(PEER_OFFLINE, "Yaffo isn't running")
@@ -88,19 +87,9 @@ def in_process_transport(app) -> Transport:
     return send
 
 
-def default_transport() -> Transport:
-    """In-process when this process owns the P2P engine, otherwise HTTP."""
-    try:
-        if has_app_context() and current_app.extensions.get("p2p_service") is not None:
-            return in_process_transport(current_app._get_current_object())
-    except RuntimeError:
-        pass
-    return http_transport()
-
-
 class PeerClient:
-    def __init__(self, transport: Optional[Transport] = None) -> None:
-        self._transport = transport or default_transport()
+    def __init__(self, transport: Transport) -> None:
+        self._transport = transport
 
     def _call(self, method: str, path: str, params: Optional[dict] = None, body: Optional[dict] = None,
               timeout: float = DEFAULT_TIMEOUT_SECONDS) -> Any:

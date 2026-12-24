@@ -18,7 +18,7 @@ from yaffo.lib.db.models import (
 from yaffo.lib.db.repositories import sync_repository
 from yaffo.web.routes.utilities.sync_views import build_page
 from yaffo.lib.sync import setup as sync_setup
-from tests.yaffo.fakes import FakeExifTool
+from tests.yaffo.fakes import FakeExifTool, no_peer_transport
 
 pytestmark = pytest.mark.unit
 
@@ -476,7 +476,7 @@ def test_test_pages_the_full_send_preview(client, mom, outbox, library):
 
 def test_items_and_run_history_after_a_run(client, mom, outbox, secrets):
     automation = _ready_target(client, mom, outbox)
-    sync_run.run_and_record_sync(db.session, automation, "run-1", FakeExifTool(), secrets)
+    sync_run.run_and_record_sync(db.session, automation, "run-1", FakeExifTool(), secrets, no_peer_transport)
 
     items = client.get(f"/utilities/automations/{automation.slug}/sync/items").get_data(as_text=True)
     page = client.get(f"/utilities/automations/{automation.slug}").get_data(as_text=True)
@@ -491,7 +491,7 @@ def test_items_and_run_history_after_a_run(client, mom, outbox, secrets):
 
 def test_sync_run_history_hides_import_and_index_batches(client, mom, outbox, secrets):
     automation = _ready_target(client, mom, outbox)
-    sync_run.run_and_record_sync(db.session, automation, "run-1", FakeExifTool(), secrets)
+    sync_run.run_and_record_sync(db.session, automation, "run-1", FakeExifTool(), secrets, no_peer_transport)
     db.session.add_all([
         Job(id="import-batch", name="import_photos", status="COMPLETED", automation_id=automation.id),
         Job(id="index-batch", name="index_photos", status="RUNNING", automation_id=automation.id,
@@ -547,7 +547,7 @@ def test_an_unfiltered_selection_is_refused(client, mom, outbox):
 
 def test_deleting_a_sync_removes_its_ledger_but_not_the_copies(client, mom, outbox, secrets):
     automation = _ready_target(client, mom, outbox)
-    sync_run.run_and_record_sync(db.session, automation, "run-1", FakeExifTool(), secrets)
+    sync_run.run_and_record_sync(db.session, automation, "run-1", FakeExifTool(), secrets, no_peer_transport)
 
     client.post(f"/utilities/automations/{automation.slug}/delete")
 

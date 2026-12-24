@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy.orm import Session
 
+from tests.yaffo.fakes import no_peer_transport
 from yaffo.lib.db.models import (
     AutomationTrigger, SyncAdapter, SyncItem,
     EVENT_DEVICE_ONLINE, SYNC_HANDLER_PEER_SOURCE, SYNC_ITEM_IMPORTED, SYNC_ITEM_LINKED_EXISTING, SYNC_ITEM_SKIPPED,
@@ -133,6 +134,15 @@ class FakeClientAdapter:
         return getattr(self._peer, "files_page" if name == "files" else name)
 
 
+class FakePeerSource(peer_source.PeerSource):
+    def __init__(self, peer: FakePeer):
+        super().__init__()
+        self._peer = peer
+
+    def connect(self, transport):
+        self._client = FakeClientAdapter(self._peer)
+
+
 @pytest.fixture
 def peer(tmp_path, session, monkeypatch):
     fake = FakePeer(tmp_path)
@@ -143,7 +153,7 @@ def peer(tmp_path, session, monkeypatch):
     builtin = adapters.BUILTINS[SYNC_HANDLER_PEER_SOURCE]
     monkeypatch.setitem(adapters.BUILTINS, SYNC_HANDLER_PEER_SOURCE, adapters.BuiltinAdapter(
         builtin.role, builtin.options,
-        lambda: peer_source.PeerSource(client_factory=lambda: FakeClientAdapter(fake))))
+        lambda: FakePeerSource(fake)))
     return fake
 
 
@@ -459,7 +469,7 @@ def test_test_shows_only_the_matching_files(session, library, peer, make_sync, s
     sync = make_sync()
     setup.set_import_filters(session, sync, {"path": "beach"})
 
-    result = preview_sync(session, secrets, sync)
+    result = preview_sync(session, secrets, no_peer_transport, sync)
 
     assert [r.filename for r in result.records] == ["a.jpg"]
 

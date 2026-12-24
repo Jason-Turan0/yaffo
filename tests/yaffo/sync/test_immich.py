@@ -6,6 +6,7 @@ from io import BytesIO
 import pytest
 import requests
 
+from tests.yaffo.fakes import no_peer_transport
 from yaffo.lib.db.models import SyncAdapter, SYNC_ITEM_IMPORTED, SYNC_ITEM_LINKED_EXISTING, SYNC_ITEM_SENT
 from yaffo.lib.db.repositories import sync_repository
 from yaffo.lib.sync import access, connections, credentials, setup
@@ -170,7 +171,7 @@ def test_a_photo_the_library_has_is_linked_without_downloading(session, library,
 def test_test_lists_the_album_with_read_only_access(session, immich, immich_source, secrets):
     sync = immich_source()
 
-    result = preview_sync(session, secrets, sync)
+    result = preview_sync(session, secrets, no_peer_transport, sync)
 
     assert result.problem is None and result.state_counts == {RECORD_NEW: 5}
 

@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from yaffo.lib.sync.convert import Accepts
+from yaffo.lib.sync.peer_client import Transport
 
 # Hook error codes (the adapter contract's error table).
 ERROR_RATE_LIMITED = "rate_limited"
@@ -147,6 +148,11 @@ class SourceHandler:
     # then names each record's temporary file after the record instead of randomly,
     # so the next run writes to (and resumes) the same file.
     resumable_fetch: bool = False
+
+    def connect(self, transport: Transport) -> None:
+        """Take the connection to this device's P2P engine, before a run, a preview or a
+        picker. Describing a source doesn't need it. Only the peer source uses it."""
+        return None
 
     def source_problem(self, options: dict[str, Any]) -> str | None:
         """An outcome code when the source can't be read right now (a card that

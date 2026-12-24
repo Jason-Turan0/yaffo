@@ -14,6 +14,7 @@ from yaffo.lib.media.ffmpeg import Ffmpeg
 from yaffo.lib.secrets import SecretStore
 from yaffo.lib.site_agents.api_keys import ApiKeys
 from yaffo.lib.site_agents.model_clients import ModelClients
+from yaffo.lib.sync.peer_client import Transport
 
 
 @dataclass(frozen=True)
@@ -25,3 +26,5 @@ class WorkerServices:
     model_clients: ModelClients
     api_keys: ApiKeys
     secrets: SecretStore
+    # How a sync reaches the P2P engine, which runs in the web process.
+    peer_transport: Transport

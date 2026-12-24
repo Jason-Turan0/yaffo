@@ -172,3 +172,8 @@ def api_keys_with(key: str | None) -> ApiKeys:
 
 
 NORMAL_MODE = RunMode(demo=False)
+
+
+def no_peer_transport(method, path, params, body, timeout):
+    """The connection to the P2P engine, for a test that shouldn't use it."""
+    raise AssertionError(f"this test has no P2P engine, but {method} {path} was called")

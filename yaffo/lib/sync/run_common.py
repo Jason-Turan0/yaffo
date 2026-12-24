@@ -17,6 +17,7 @@ from yaffo.lib.logging_config import get_logger
 from yaffo.lib.media.exiftool import ExifTool
 from yaffo.lib.secrets import SecretStore
 from yaffo.lib.sync.handlers import ERROR_CODES, ERROR_CHANGED
+from yaffo.lib.sync.peer_client import Transport
 from yaffo.lib.sync.schemas import RUNTIME_PAUSED, STATE_MAX_BYTES, SyncRuntime
 from yaffo.lib.clock import utcnow
 from yaffo.lib import job_codes as codes
@@ -42,6 +43,7 @@ class RunContext:
     without the task queue, the indexer, or the clock."""
     exiftool: ExifTool
     secrets: SecretStore
+    peer_transport: Transport
     job_id: str | None = None
     time_budget_seconds: float = DEFAULT_TIME_BUDGET_SECONDS
     index_files: Callable[[Session, list[str], int], None] | None = None
