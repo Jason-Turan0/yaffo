@@ -5,7 +5,7 @@ import sys
 from dataclasses import replace
 from datetime import datetime, timezone
 
-from yaffo.app import create_app
+from yaffo.web.app import create_app
 from yaffo.db import db
 from yaffo.db.models import Album
 from yaffo.db.repositories import automation_repository, sync_repository

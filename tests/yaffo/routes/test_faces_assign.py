@@ -35,7 +35,7 @@ def _add_unassigned_faces(count: int) -> list[int]:
 def test_assigns_every_selected_face_with_no_per_request_limit(app, client, monkeypatch):
     queued = []
     monkeypatch.setattr(
-        "yaffo.routes.api.assign_faces_to_person",
+        "yaffo.web.routes.api.assign_faces_to_person",
         lambda person_id, face_ids: queued.append((person_id, face_ids)),
     )
     with app.app_context():
@@ -102,7 +102,7 @@ def test_ignored_faces_can_be_assigned(app, client, monkeypatch):
     unassigned ones, so a mixed selection must assign rather than conflict."""
     queued = []
     monkeypatch.setattr(
-        "yaffo.routes.api.assign_faces_to_person",
+        "yaffo.web.routes.api.assign_faces_to_person",
         lambda person_id, face_ids: queued.append((person_id, face_ids)),
     )
     with app.app_context():

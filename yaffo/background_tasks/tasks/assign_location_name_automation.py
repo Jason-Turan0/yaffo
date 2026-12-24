@@ -21,7 +21,6 @@ from sqlalchemy.orm import Session
 
 from yaffo.background_tasks.automation_config import AUTOMATION_CONFIG, config_value
 from yaffo.background_tasks.automation_runs import RunOutcome, record_run
-from yaffo.utils import job_codes as codes
 from yaffo.background_tasks.config import task_queue
 from yaffo.background_tasks.events import EventContext, emit_event, event_chain_scope
 from yaffo.background_tasks.progress_reporter import ProgressReporter
@@ -34,8 +33,9 @@ from yaffo.db.models import (
     AUTOMATION_HANDLER_ASSIGN_LOCATION_NAME,
 )
 from yaffo.db.repositories import media_repository
-from yaffo.utils.geo import haversine_meters
-from yaffo.utils.reverse_geocode import ReverseGeocodeRateLimited, reverse_geocode
+from yaffo.geo.distance import haversine_meters
+from yaffo.geo.reverse_geocode import ReverseGeocodeRateLimited, reverse_geocode
+from yaffo import job_codes as codes
 
 # The handler's config fields (see automation_config.AUTOMATION_CONFIG), by key.
 _FIELDS = {f.key: f for f in AUTOMATION_CONFIG[AUTOMATION_HANDLER_ASSIGN_LOCATION_NAME]}

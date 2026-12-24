@@ -17,7 +17,7 @@ from yaffo.db.repositories import sync_repository
 from yaffo.db.repositories.media_dir_repository import get_media_dir_entries, media_dir_by_id
 from yaffo.sync.files import is_within
 from yaffo.sync.schemas import SyncSchemaError
-from yaffo.utils.settings import get_thumbnail_dir
+from yaffo.app_settings import get_thumbnail_dir
 
 PROBLEM_INSIDE_LIBRARY = "inside_library"
 PROBLEM_CONTAINS_LIBRARY = "contains_library"

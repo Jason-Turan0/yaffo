@@ -24,7 +24,7 @@ from watchdog.events import (
 from watchdog.observers import Observer
 
 from yaffo.background_tasks import watcher
-from yaffo.utils.thumbnail_marker import THUMBNAIL_DIR_MARKER
+from yaffo.indexing.thumbnail_marker import THUMBNAIL_DIR_MARKER
 from yaffo.background_tasks.watcher import (
     DirOp,
     Drained,

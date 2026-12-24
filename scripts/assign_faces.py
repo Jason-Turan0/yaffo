@@ -7,9 +7,9 @@ from yaffo.common import DB_PATH
 from yaffo.db.models import Face, Person, PersonFace, FACE_STATUS_UNASSIGNED, FACE_STATUS_IGNORED, \
     FACE_STATUS_ASSIGNED
 from yaffo.db.repositories.person_repository import update_person_embedding
-from yaffo.domain.compare_utils import calculate_face_similarity, load_embedding, serialize_embedding
-from yaffo.utils.image import image_from_path, image_to_numpy
-from yaffo.utils.face_analysis import detect_faces
+from yaffo.faces.similarity import calculate_face_similarity, load_embedding, serialize_embedding
+from yaffo.media.image import image_from_path, image_to_numpy
+from yaffo.faces.face_analysis import detect_faces, load_detection_settings
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
 engine = create_engine(f"sqlite:///{DB_PATH}")
@@ -95,7 +95,7 @@ def recalculate_face_embedding():
         except:
             print("Fixing face due to error:", face.id)
             image = image_to_numpy(image_from_path(Path(face.full_file_path)))
-            detected = detect_faces(image)
+            detected = detect_faces(image, load_detection_settings(session))
 
             if len(detected) == 1:
                 face.embedding = serialize_embedding(detected[0].embedding)

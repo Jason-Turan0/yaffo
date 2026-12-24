@@ -12,7 +12,7 @@ from yaffo.db.models import (
     AUTOMATION_STATUS_IN_PROGRESS, ApplicationSettings, CONVERSATION_TYPE_TEST, CONVERSATION_TYPE_USER, SyncAdapter,
 )
 from yaffo.db.repositories import service_builder_repository as services
-from yaffo.routes.utilities import sync_services
+from yaffo.web.routes.utilities import sync_services
 from yaffo.sync import connections, secrets_store
 
 pytestmark = pytest.mark.unit

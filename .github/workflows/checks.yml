@@ -39,7 +39,7 @@ jobs:
       - name: Lint JavaScript
         run: npm run lint:js
 
-      # JSDoc + checkJs type-check of yaffo/static (tsc --noEmit; no build step).
+      # JSDoc + checkJs type-check of yaffo/web/static (tsc --noEmit; no build step).
       - name: Type-check JavaScript
         run: npm run typecheck:js
 

@@ -8,7 +8,7 @@ import pytest
 import requests
 
 from yaffo.db import db
-from yaffo.app import create_app
+from yaffo.web.app import create_app
 from yaffo.db.repositories import llm_model_repository as repository
 from yaffo.site_agents import llm_config, model_catalog as catalog
 from yaffo.site_agents.model_clients import providers

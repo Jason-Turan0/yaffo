@@ -46,8 +46,8 @@ Common reusable component candidates:
 
 ## Reuse Guidelines
 
-- Extract repeated Python business logic into utility functions or owning domain
-  modules.
+- Put shared Python logic in the package it serves, such as `yaffo/faces` or
+  `yaffo/indexing`. Don't add a general `utils` package.
 - Use custom route decorators for common route behavior when that pattern is
   already present or clearly reduces repetition.
 - Put reusable database queries in repositories or query helpers rather than
@@ -65,7 +65,7 @@ code. There are four:
 
 | Process | Composition root | Database session today |
 |---|---|---|
-| Web app | `create_app()` in `yaffo/app.py`, called by `_run_web()` in `yaffo/__main__.py` | Flask-SQLAlchemy `db.session`; needs an app context |
+| Web app | `create_app()` in `yaffo/web/app.py`, called by `_run_web()` in `yaffo/__main__.py` | Flask-SQLAlchemy `db.session`; needs an app context |
 | Task queue host | `main()` in `yaffo/taskq/host.py` | Queue store, plus its own lazily created engine in `yaffo/background_tasks/task_failures.py`; must never import task modules |
 | Task worker (several, started by the host) | `worker_main()` in `yaffo/taskq/worker.py` | `SessionFactory`; no app context |
 | File watcher | `main()` in `yaffo/background_tasks/watcher.py` | `SessionFactory`; no app context |
@@ -88,8 +88,8 @@ therefore works in one runtime and fails in the other.
 
 Rules:
 
-- Shared code (`utils/`, `domain/`, `filters/`, `db/repositories/`, and anything a task calls)
-  takes what it needs as parameters: a `Session`, a settings object, or a client.
+- Shared code (packages such as `faces/`, `indexing/` and `filters/`, `db/repositories/`,
+  and anything a task calls) takes what it needs as parameters: a `Session`, a settings object, or a client.
   It does not look them up.
 - Composition roots, and the edges listed above, do the wiring. Routes pass
   `db.session`; tasks and the watcher pass a `SessionFactory` session.
@@ -246,7 +246,7 @@ in JavaScript. Blueprint endpoints appear with the dot replaced by an underscore
 
 ## Web Routes and the API
 
-Every request passes an app-wide check (`yaffo/security.py`): the `Host` must be a
+Every request passes an app-wide check (`yaffo/web/security.py`): the `Host` must be a
 loopback name or one listed in `web.allowed_hosts` / `YAFFO_WEB_ALLOWED_HOSTS`, and
 a POST, PUT, PATCH, or DELETE sent by another site's page (`Sec-Fetch-Site:
 cross-site`/`same-site`, or a mismatched `Origin`) is refused. Routes don't need
@@ -259,7 +259,7 @@ on the server, as `POST /api/openings` does.
 
 ### What goes in `/api/`
 
-The `api` blueprint (`yaffo/routes/api.py`) holds a resource only if both are true:
+The `api` blueprint (`yaffo/web/routes/api.py`) holds a resource only if both are true:
 
 - **More than one page uses it.** A JavaScript module counts once for each page
   that loads it.
@@ -317,7 +317,7 @@ JavaScript module.
 
 ### Self-Polling Fragment Pattern
 
-`yaffo/templates/fragments/job_status_fragment.html` is the reference shape. A
+`yaffo/web/templates/fragments/job_status_fragment.html` is the reference shape. A
 self-polling fragment renders its own polling attributes only while it is not
 finished:
 

@@ -19,9 +19,9 @@ from yaffo.sync.files import TEMP_PREFIX, TEMP_SUFFIX, file_sha1
 from yaffo.sync.peer_client import PeerClientError
 from yaffo.sync.preview import preview_sync
 from yaffo.sync.schemas import CURSOR_LIST, PAUSE_DEVICE_REVOKED, PAUSE_OPTION_MISSING, RUNTIME_PAUSED
-from yaffo.utils import job_codes as codes
 
 from .conftest import MEDIA_DIR_ID, write_jpeg
+from yaffo import job_codes as codes
 
 pytestmark = pytest.mark.unit
 

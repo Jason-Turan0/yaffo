@@ -6,7 +6,7 @@ from datetime import datetime
 
 import pytest
 
-import yaffo.routes.albums as albums_routes
+import yaffo.web.routes.albums as albums_routes
 from yaffo.db import db
 from yaffo.db.models import (
     GRANT_SCOPE_ALBUM,

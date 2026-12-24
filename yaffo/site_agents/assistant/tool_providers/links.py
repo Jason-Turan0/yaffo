@@ -2,7 +2,7 @@
 
 - link_to_photos: the gallery with filters applied (people, year, location, …),
   built from the same filter table the filter panel uses
-  (domain/media_filter_params.py), so every filter the panel has, the assistant
+  (filters/media_filter_params.py), so every filter the panel has, the assistant
   has, with the same names and validation. It can also name exact items
   (media_item_ids, a URL-only filter), e.g. the ones a script found. The same
   filters open on the locations map with page="map" (it applies them on load).
@@ -28,7 +28,7 @@ from sqlalchemy.orm import Session
 from yaffo.db.models import Album, ClassificationLabel, CustomPage, MediaItem, Person
 from yaffo.db.repositories.media_filter_repository import apply_media_filters
 from yaffo.distance_units import get_saved_distance_unit
-from yaffo.domain.media_filter_params import (
+from yaffo.filters.media_filter_params import (
     LIBRARY_VIEWS,
     MEDIA_FILTER_PARAMS,
     filter_query_params,

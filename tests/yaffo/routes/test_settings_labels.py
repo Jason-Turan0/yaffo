@@ -95,7 +95,7 @@ def test_reclassify_without_photos_errors(app, client):
 def test_reclassify_enqueues_over_indexed_photos(app, client, monkeypatch):
     calls = []
     monkeypatch.setattr(
-        "yaffo.routes.settings.classify_labels_automation_task",
+        "yaffo.web.routes.settings.classify_labels_automation_task",
         lambda automation_id, media_item_ids: calls.append((automation_id, media_item_ids)),
     )
     with app.app_context():
@@ -117,7 +117,7 @@ def test_reclassify_notification_uses_saved_locale_and_plural(
     monkeypatch,
 ):
     monkeypatch.setattr(
-        "yaffo.routes.settings.classify_labels_automation_task",
+        "yaffo.web.routes.settings.classify_labels_automation_task",
         lambda automation_id, media_item_ids: None,
     )
     with app.app_context():

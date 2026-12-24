@@ -4,7 +4,7 @@ import zipfile
 import pytest
 
 from yaffo import download_assets
-from yaffo.utils import exiftool_path
+from yaffo.media import exiftool_path
 
 pytestmark = pytest.mark.unit
 

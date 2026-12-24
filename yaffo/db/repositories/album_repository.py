@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from yaffo.db.models import Album, AlbumItem, MediaItem
 from yaffo.db.repositories.media_filter_repository import apply_media_filters
-from yaffo.utils.time import utcnow
+from yaffo.clock import utcnow
 
 
 def list_albums(session: Session) -> list[Album]:

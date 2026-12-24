@@ -22,7 +22,7 @@ def media_item_id(app):
 def captured_events(monkeypatch):
     """Capture (and neutralise) emitted events so no real dispatch task is enqueued."""
     events: list[tuple] = []
-    for module in ("yaffo.routes.media", "yaffo.routes.api"):
+    for module in ("yaffo.web.routes.media", "yaffo.web.routes.api"):
         monkeypatch.setattr(f"{module}.emit_event",
                             lambda event_type, payload: events.append((event_type, payload)))
     return events

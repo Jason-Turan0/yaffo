@@ -5,7 +5,7 @@ Shot asset: docs/guide/create-customize/assets/custom-pages/custom-page-design.w
 ## 2026-09 recapture (accepted as intended change, promoted)
 - Diff was canvas-only: the left editor panel was pixel-identical, everything on
   the right (both widget headers + both widget bodies) differed.
-- Cause: the responsive overhaul. `yaffo/static/responsive.css` is NEW (it is absent
+- Cause: the responsive overhaul. `yaffo/web/static/responsive.css` is NEW (it is absent
   from custom-pages.lock.json's observed static list), and `_widget.html` gained the
   `.widget-order-controls` span (up / down / shorter / taller). Those buttons are
   opacity:0 (still in layout, min-height 32px), so the widget header grew without

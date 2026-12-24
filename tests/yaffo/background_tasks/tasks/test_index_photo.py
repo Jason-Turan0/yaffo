@@ -26,8 +26,8 @@ from yaffo.background_tasks.config import task_queue
 from yaffo.background_tasks.utils import SessionFactory, engine as prod_engine
 import yaffo.background_tasks.tasks.index_photo as index_photo_mod
 from yaffo.background_tasks.tasks.index_photo import index_photo_task
-from yaffo.utils.face_analysis import DetectionSettings
-from yaffo.utils.index_errors import IndexFailure
+from yaffo.faces.face_analysis import DetectionSettings
+from yaffo.indexing.index_errors import IndexFailure
 
 pytestmark = pytest.mark.unit
 
@@ -166,7 +166,7 @@ def test_an_index_batch_stamps_its_start_and_refreshes_the_estimate(db_for_index
 
 def test_a_permanent_failure_marks_the_item_failed_and_a_success_clears_it(db_for_index, tmp_path, monkeypatch):
     from yaffo.db.models import MEDIA_STATUS_FAILED
-    from yaffo.utils.index_errors import IndexFailure, file_signature
+    from yaffo.indexing.index_errors import IndexFailure, file_signature
     engine, thumbnail_dir = db_for_index
     files = _batch(engine, tmp_path, 1)
     real_index_photo = index_photo_mod.index_photo
@@ -193,7 +193,7 @@ def test_a_permanent_failure_marks_the_item_failed_and_a_success_clears_it(db_fo
 
 
 def test_a_file_that_couldnt_be_reached_stays_imported_for_the_next_sync(db_for_index, tmp_path, monkeypatch):
-    from yaffo.utils.index_errors import IndexFailure
+    from yaffo.indexing.index_errors import IndexFailure
     engine, _ = db_for_index
     files = _batch(engine, tmp_path, 1)
     monkeypatch.setattr(index_photo_mod, "index_photo", lambda path, thumbs, detection, exif: IndexFailure(

@@ -7,12 +7,12 @@ yaffo = [
     "assistant_knowledge/*",
     "resources/**/*",
     "site_agents/adapter/examples/*.star",
-    "static/**/*",
+    "web/static/**/*",
     "sync/data/*.dat",
     "sync/presets/*.star",
-    "templates/**/*",
+    "web/templates/**/*",
     "translations/**/*",
-    "utils/clip_tokenizer/*.gz",
+    "labeling/clip_tokenizer/*.gz",
 ]
 
 [tool.setuptools.dynamic]

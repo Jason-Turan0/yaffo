@@ -684,10 +684,10 @@ describe("heal CLI", () => {
 
     it("starts a fix turn when only a dependency fingerprint changed", async () => {
         write(join(CONTENT_DIR, "area", "page", "page.lock.json"),
-            JSON.stringify({dependencyHashes: {"yaffo/templates/base.html": "old"}}));
+            JSON.stringify({dependencyHashes: {"yaffo/web/templates/base.html": "old"}}));
         writeReport([]);
         changedDependencies.mockReturnValue([{
-            path: "yaffo/templates/base.html", before: "old", after: "new",
+            path: "yaffo/web/templates/base.html", before: "old", after: "new",
         }]);
 
         await expect(main(["--apply"])).resolves.toBe(0);
@@ -695,7 +695,7 @@ describe("heal CLI", () => {
         expect(openSession).toHaveBeenCalledWith(expect.objectContaining({
             page: "area/page",
             diffSummary: expect.stringContaining("dependency fingerprints changed"),
-            codeDiff: expect.stringContaining("yaffo/templates/base.html"),
+            codeDiff: expect.stringContaining("yaffo/web/templates/base.html"),
             stringChanges: [],
         }), expect.objectContaining({toolProviders: [filesystem, browser, memory]}));
         expect(applyFix).toHaveBeenCalled();

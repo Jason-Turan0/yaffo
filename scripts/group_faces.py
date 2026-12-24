@@ -7,7 +7,7 @@ import pickle
 from yaffo.common import DB_PATH
 from yaffo.db import db
 from yaffo.db.models import Face, Person, PersonFace  # adjust imports to your project
-from yaffo.domain.compare_utils import load_embedding
+from yaffo.faces.similarity import load_embedding
 
 # --- CONFIG ---
 # ArcFace embeddings are L2-normalized, so we cluster by cosine distance (1 - cos).

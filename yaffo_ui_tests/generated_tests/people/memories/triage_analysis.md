@@ -31,7 +31,7 @@ The `deletePersonViaApi` helper uses `fetch()` which follows redirects silently.
 The page.evaluate() form described above masked a real bug: people/list.js
 `confirmDelete()` submitted a form with no `csrf_token`, so clicking Delete →
 Confirm in the real UI landed on "Request not verified". The app now adds the
-token (yaffo/static/people/list.js, covered by tests_js/people/list.test.js), and
+token (yaffo/web/static/people/list.js, covered by tests_js/people/list.test.js), and
 `people_can_delete_person` confirms through `#confirm-dialog-confirm` again.
 
 Do not reintroduce a hand-built form here. If a test can only pass by doing the

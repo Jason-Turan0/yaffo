@@ -8,7 +8,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from yaffo.app import create_app
+from yaffo.web.app import create_app
 from yaffo.db import db
 from yaffo.db.repositories import service_builder_repository as services
 

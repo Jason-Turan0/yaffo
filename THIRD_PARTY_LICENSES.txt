@@ -54,7 +54,7 @@ Bundled: yes (resources/models/clip/ViT-B-32__openai)
 
 The underlying CLIP weights are released by OpenAI under the MIT license. The
 bundled files are an ONNX re-export of those weights published by the immich
-project; the tokenizer is vendored separately (yaffo/utils/clip_tokenizer).
+project; the tokenizer is vendored separately (yaffo/labeling/clip_tokenizer).
 
 ---
 

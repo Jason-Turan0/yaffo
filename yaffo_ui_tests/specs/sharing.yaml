@@ -13,49 +13,49 @@ preconditions:
 
 context:
   - tag: sharing-settings-template
-    path: templates/sharing/settings.html
+    path: web/templates/sharing/settings.html
     description: Sharing settings — the device status strip (device ID, hub connection), pairing, and the download directory
   - tag: sharing-devices-section-template
-    path: templates/sharing/_devices_section.html
+    path: web/templates/sharing/_devices_section.html
     description: The status strip and the two pairing forms (show a code / enter a code)
   - tag: sharing-sidebar-template
-    path: templates/sharing/_sidebar.html
+    path: web/templates/sharing/_sidebar.html
     description: Sharing sidebar — paired devices with presence chips, "Shared With Others" (revocable), "Shared With Me"
   - tag: sharing-device-template
-    path: templates/sharing/_device_panel.html
+    path: web/templates/sharing/_device_panel.html
     description: One paired device — rename, and the "Add Shared" form (media directory / folder / album)
   - tag: sharing-files-template
-    path: templates/sharing/files.html
+    path: web/templates/sharing/files.html
     description: The remote gallery — a peer's shared files, selectable, pulled as a background transfer
   - tag: sharing-transfers-template
-    path: templates/sharing/_transfers_panel.html
+    path: web/templates/sharing/_transfers_panel.html
     description: The transfers panel — batch progress, cancel, continue, delete
   - tag: sharing-routes
-    path: routes/sharing.py
+    path: web/routes/sharing.py
     description: Routes for pairing, devices, grants, the remote gallery, previews, and transfers
   - tag: sync-detail-template
-    path: templates/utilities/sync_detail.html
+    path: web/templates/utilities/sync_detail.html
     description: Sync setup, peer-device source options, Test, run history, and imported Items
   - tag: sync-peer-filter-template
-    path: templates/utilities/sync_peer_filter.html
+    path: web/templates/utilities/sync_peer_filter.html
     description: Filter screen for selecting a subset of a paired device's shared files
   - tag: sync-routes
-    path: routes/utilities/sync_views.py
+    path: web/routes/utilities/sync_views.py
     description: Sync setup and peer-filter routes
   - tag: albums-album-template
-    path: templates/albums/album.html
+    path: web/templates/albums/album.html
     description: One album — its Share modal (checkbox per trusted device) and the Shared chips
   - tag: albums-routes
-    path: routes/albums.py
+    path: web/routes/albums.py
     description: albums_share reconciles the checked devices with the album grants (check = grant, uncheck = revoke)
   - tag: responsive-nav-js
-    path: static/nav.js
+    path: web/static/nav.js
     description: Narrow-screen Menu and the peer page-panel contract (moves/restores live panel DOM)
   - tag: responsive-nav-panel-template
-    path: templates/components/nav_panel.html
+    path: web/templates/components/nav_panel.html
     description: Declares a page panel and its peer navbar button; the registration contract
   - tag: responsive-shell
-    path: static/responsive.css
+    path: web/static/responsive.css
     description: Shared adaptive layout; owns the narrow-screen rules every page inherits
 
 data:

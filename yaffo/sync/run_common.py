@@ -16,8 +16,8 @@ from yaffo.db.repositories import sync_repository
 from yaffo.logging_config import get_logger
 from yaffo.sync.handlers import ERROR_CODES, ERROR_CHANGED
 from yaffo.sync.schemas import RUNTIME_PAUSED, STATE_MAX_BYTES, SyncRuntime
-from yaffo.utils import job_codes as codes
-from yaffo.utils.time import utcnow
+from yaffo.clock import utcnow
+from yaffo import job_codes as codes
 
 logger = get_logger(__name__, 'background_tasks')
 

@@ -13,11 +13,11 @@ from yaffo.common import MEDIA_EXTENSIONS
 from yaffo.process_status import write_status
 from yaffo.db.repositories.media_repository import move_media_item_path
 from yaffo.logging_config import get_logger
-from yaffo.utils.index_jobs import enqueue_index_jobs
-from yaffo.utils.index_photos import delete_media_items_by_paths, delete_media_items_under_dir
+from yaffo.indexing.index_jobs import enqueue_index_jobs
+from yaffo.indexing.index_photos import delete_media_items_by_paths, delete_media_items_under_dir
 from yaffo.db.repositories.media_dir_repository import get_media_dirs
-from yaffo.utils.settings import get_thumbnail_dir
-from yaffo.utils.thumbnail_marker import in_marked_thumbnail_dir
+from yaffo.app_settings import get_thumbnail_dir
+from yaffo.indexing.thumbnail_marker import in_marked_thumbnail_dir
 
 from cachetools import cached, TTLCache
 

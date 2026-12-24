@@ -1,4 +1,4 @@
-"""Route tests for the AI page builder (yaffo/routes/pages.py).
+"""Route tests for the AI page builder (yaffo/web/routes/pages.py).
 
 These exercise the HTTP surface end to end against the wired repository: status
 codes, redirects, 404s, and the database side-effects each route commits. Stubbed
@@ -17,7 +17,7 @@ from yaffo.db.models import (
     Widget,
 )
 from yaffo.db.repositories import custom_page_repository as page_repo
-from yaffo.utils.settings import SHOW_PAGES_BAR_SETTING
+from yaffo.app_settings import SHOW_PAGES_BAR_SETTING
 
 pytestmark = pytest.mark.unit
 
@@ -351,7 +351,7 @@ def with_key_and_task(monkeypatch):
     worker. Returns the list of (args, kwargs) the task was called with."""
     monkeypatch.setattr("yaffo.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key")
     calls = []
-    monkeypatch.setattr("yaffo.routes.pages.generate_page_task",
+    monkeypatch.setattr("yaffo.web.routes.pages.generate_page_task",
                         lambda *a, **k: calls.append((a, k)))
     return calls
 

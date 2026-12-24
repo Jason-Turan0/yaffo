@@ -1,6 +1,6 @@
 import numpy as np
 
-from yaffo.routes.faces import _centroid_similarities
+from yaffo.web.routes.faces import _centroid_similarities
 
 
 def _unit(vector: list[float]) -> np.ndarray:

@@ -42,7 +42,7 @@ def test_asset_directory_can_be_separate_from_mutable_data(tmp_path):
 
 
 def test_static_directory_is_the_one_in_the_package():
-    assert STATIC_DIR == Path(yaffo.__file__).resolve().parent / "static"
+    assert STATIC_DIR == Path(yaffo.__file__).resolve().parent / "web" / "static"
     assert (STATIC_DIR / "tokens.css").is_file()
 
 
@@ -61,4 +61,4 @@ def test_static_directory_in_the_packaged_app_is_where_the_spec_puts_it(tmp_path
         text=True,
     ).strip()
 
-    assert output == str(tmp_path / "bundle" / "yaffo" / "static")
+    assert output == str(tmp_path / "bundle" / "yaffo" / "web" / "static")

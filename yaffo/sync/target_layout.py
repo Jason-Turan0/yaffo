@@ -12,7 +12,7 @@ from yaffo.db.models import MediaItem
 from yaffo.sync.folder_target import LAYOUT_BY_DATE, LAYOUT_FLAT, LAYOUT_PER_TARGET, UNDATED_FOLDER
 from yaffo.sync.schemas import SELECTION_SCRIPT, Selection
 from yaffo.sync.selection import Desired
-from yaffo.utils.photo_dates import parse_date_taken
+from yaffo.media.photo_dates import parse_date_taken
 
 
 def one_drive_targets(session: Session, desired: list[Desired], selection: Selection,

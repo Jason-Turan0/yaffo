@@ -7,7 +7,7 @@
 - The POST to `/api/people/create` is returning a non-2xx status code
 
 ## API Endpoint Analysis
-From `/Users/jason.turan/projects/yaffo/yaffo/routes/people.py`:
+From `/Users/jason.turan/projects/yaffo/yaffo/web/routes/people.py`:
 
 ```python
 @app.route("/api/people/create", methods=["POST"])

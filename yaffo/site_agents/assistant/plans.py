@@ -62,7 +62,7 @@ from yaffo.i18n import SUPPORTED_LOCALES, normalize_locale
 from yaffo.logging_config import get_logger
 from yaffo.site_agents.assistant import settings as assistant_settings
 from yaffo.site_agents.assistant.app_pages import page_url
-from yaffo.utils.time import utcnow
+from yaffo.clock import utcnow
 
 logger = get_logger(__name__, "background_tasks")
 

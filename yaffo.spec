@@ -40,10 +40,10 @@ hiddenimports += ["starlark", "keyring.backends.macOS", "waitress",
 # dirs: collect_data_files() silently drops these because yaffo is our own source
 # package (on pathex, not pip-installed), so PyInstaller treats its files as source.
 datas += [
-    ("yaffo/templates", "yaffo/templates"),
-    ("yaffo/static", "yaffo/static"),
+    ("yaffo/web/templates", "yaffo/web/templates"),
+    ("yaffo/web/static", "yaffo/web/static"),
     ("yaffo/translations", "yaffo/translations"),
-    ("yaffo/utils/clip_tokenizer", "yaffo/utils/clip_tokenizer"),  # vendored CLIP vocab .gz
+    ("yaffo/labeling/clip_tokenizer", "yaffo/labeling/clip_tokenizer"),  # vendored CLIP vocab .gz
     ("yaffo/scripts/db/migrations", "yaffo/scripts/db/migrations"),  # loaded by file path
     ("yaffo/sync/presets", "yaffo/sync/presets"),  # preset adapters, read as text
     ("yaffo/sync/data", "yaffo/sync/data"),  # the Public Suffix List snapshot (service builder)

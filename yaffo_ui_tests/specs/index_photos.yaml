@@ -10,25 +10,25 @@ preconditions:
 
 context:
   - tag: index-photos-template
-    path: templates/utilities/index_photos.html
+    path: web/templates/utilities/index_photos.html
     description: Library Health page — live stats and the Library status cards (one per problem, each with its fix)
   - tag: index-photos-routes
-    path: routes/utilities/index_photos.py
+    path: web/routes/utilities/index_photos.py
     description: Routes for the streaming filesystem scan and the database sync
   - tag: index-photos-js
-    path: static/utilities/index_photos.js
+    path: web/static/utilities/index_photos.js
     description: Client wiring — NDJSON scan streaming, the status cards, and their fixes
   - tag: issue-card-component
-    path: templates/components/issue_card.html
+    path: web/templates/components/issue_card.html
     description: One Library status card — title with count, what it means, its fix button, files under Show files
   - tag: responsive-nav-js
-    path: static/nav.js
+    path: web/static/nav.js
     description: Narrow-screen Menu and the peer page-panel contract (moves/restores live panel DOM)
   - tag: responsive-nav-panel-template
-    path: templates/components/nav_panel.html
+    path: web/templates/components/nav_panel.html
     description: Declares a page panel and its peer navbar button; the registration contract
   - tag: responsive-shell
-    path: static/responsive.css
+    path: web/static/responsive.css
     description: Shared adaptive layout; owns the narrow-screen rules every page inherits
 
 data:

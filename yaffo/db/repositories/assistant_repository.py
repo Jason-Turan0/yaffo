@@ -19,7 +19,7 @@ from yaffo.db.models import (
     AssistantConversation,
     AssistantEvent,
 )
-from yaffo.utils.time import utcnow
+from yaffo.clock import utcnow
 from yaffo.site_agents.assistant.call_logs import delete_logs, delete_all_logs
 
 # Titles come from the first message; long ones are cut at a word boundary.

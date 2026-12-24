@@ -8,9 +8,9 @@ index media.
 
 The app package is `yaffo/`
 
-- Flask web app: `yaffo/app.py`
+- Flask web app: `yaffo/web/app.py`
 - Database: SQLAlchemy with SQLite in `yaffo/db/`
-- Routes: REST and HTMX endpoints in `yaffo/routes/`
+- Routes: REST and HTMX endpoints in `yaffo/web/routes/`
 - Background tasks: task definitions in `yaffo/background_tasks/tasks/`, run on
   the `yaffo/taskq` SQLite queue and spawn worker host. See
   [Task Queue Standards](task-queue.md).

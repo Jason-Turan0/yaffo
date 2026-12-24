@@ -16,7 +16,7 @@ from yaffo.sync.schemas import (
     PAUSE_DESTINATION_MISSING, PAUSE_SELECTION_MISSING, RUNTIME_NEEDS_CONSENT, RUNTIME_PAUSED, RUNTIME_READY,
     Selection,
 )
-from yaffo.utils import job_codes as codes
+from yaffo import job_codes as codes
 
 pytestmark = pytest.mark.unit
 

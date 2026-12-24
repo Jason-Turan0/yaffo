@@ -4,8 +4,8 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy import create_engine
 
 from yaffo.common import DB_PATH
-from yaffo.routes.utilities.common import get_media_dirs
-from yaffo.utils.index_photos import get_photo_files, index_photos_batch
+from yaffo.web.routes.utilities.common import get_media_dirs
+from yaffo.indexing.index_photos import get_photo_files, index_photos_batch
 from yaffo.db.models import MediaItem
 
 

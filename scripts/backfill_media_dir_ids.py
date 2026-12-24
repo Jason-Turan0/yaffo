@@ -10,7 +10,7 @@ Run:  python -m scripts.backfill_media_dir_ids
 import json
 import uuid
 
-from yaffo.app import create_app
+from yaffo.web.app import create_app
 from yaffo.db import db
 from yaffo.db.models import ApplicationSettings
 

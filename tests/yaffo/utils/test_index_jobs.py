@@ -1,4 +1,4 @@
-"""Integration tests for the index-jobs chord pipeline (utils/index_jobs).
+"""Integration tests for the index-jobs chord pipeline (indexing/index_jobs).
 
 enqueue_index_jobs dispatches a chord pipeline: import members run as a
 group, their completion finalizes the import job and triggers start_index_stage,
@@ -26,7 +26,7 @@ from yaffo.db.models import (
 from yaffo.background_tasks.config import task_queue
 from yaffo.background_tasks.utils import SessionFactory, engine as prod_engine
 import yaffo.background_tasks.tasks.complete_job as complete_job
-from yaffo.utils.index_jobs import enqueue_index_jobs
+from yaffo.indexing.index_jobs import enqueue_index_jobs
 
 pytestmark = pytest.mark.unit
 
@@ -193,8 +193,8 @@ def test_reindex_resets_the_rows_and_deletes_faces_thumbnails_and_assignments(im
     assignments, thumbnail file gone), the affected person's gallery is rebuilt from
     what's left, and the index job re-runs on a file Sync would have skipped."""
     from yaffo.db.models import Face, Person, PersonFace, PersonEmbedding, MEDIA_STATUS_INDEXED
-    from yaffo.domain.compare_utils import serialize_embedding
-    from yaffo.utils.index_jobs import reindex_media_items
+    from yaffo.faces.similarity import serialize_embedding
+    from yaffo.indexing.index_jobs import reindex_media_items
 
     engine, _ = immediate_db
     photo = _make_files(tmp_path, 1)[0]
@@ -243,7 +243,7 @@ def test_a_pipeline_cancelled_before_it_runs_ends_cancelled_not_stopping(immedia
     so their rows read Cancelled, not Stopping."""
     import yaffo.background_tasks.tasks.import_photo as import_photo_mod
     from yaffo.db.models import JOB_STATUS_CANCELLED
-    from yaffo.routes.utilities.run_history import run_view
+    from yaffo.web.routes.utilities.run_history import run_view
     engine, _ = immediate_db
     files = _make_files(tmp_path, 3)
     real_status = import_photo_mod.get_job_status

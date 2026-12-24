@@ -44,7 +44,7 @@ SPOT_CHECK = 50
 SPOT_SEED = 20261111
 RENDER_MAX_SIDE = 1600
 
-# Mirrors yaffo/utils/index_video.py frame sampling.
+# Mirrors yaffo/indexing/index_video.py frame sampling.
 FACE_SAMPLE_INTERVAL = 3.0
 FACE_SAMPLE_MAX_FRAMES = 20
 POSTER_FALLBACK_OFFSET = 1.0

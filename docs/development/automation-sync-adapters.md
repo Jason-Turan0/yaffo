@@ -74,7 +74,7 @@ and custom code.
 | Run task, event filters, settle window | `yaffo/background_tasks/tasks/sync_run.py`, `event_filters.py` |
 | Builder agent and adapter generation task | `yaffo/site_agents/adapter/`, `background_tasks/tasks/generate_adapter.py` |
 | Peer sync (web process side) | `yaffo/p2p/peer_api.py`, `puller.py`, `presence.py`, `rate_limits.py`, `routes/internal_p2p.py`; client `yaffo/sync/peer_client.py` |
-| Pages and code-to-text | `yaffo/routes/utilities/sync_views.py`, `sync_account.py`, `sync_services.py`, `sync_text.py` |
+| Pages and code-to-text | `yaffo/web/routes/utilities/sync_views.py`, `sync_account.py`, `sync_services.py`, `sync_text.py` |
 | Ledger and adapter repositories | `yaffo/db/repositories/sync_repository.py`, `service_builder_repository.py` |
 | Migrations | `016`–`021` under `yaffo/scripts/db/migrations/` |
 | Fake providers for tests and the UI sandbox | `scripts/fake_onedrive.py`, `fake_immich.py`, `fake_flickr.py` |
@@ -763,7 +763,7 @@ only on one network; and multi-socket devices would need a hub protocol change.
 
 ### Internal P2P API
 
-`/internal/p2p/v1/…` (`yaffo/routes/internal_p2p.py`), JSON in and out, kept out
+`/internal/p2p/v1/…` (`yaffo/web/routes/internal_p2p.py`), JSON in and out, kept out
 of `/api/`, navigation, and the assistant's pages. It moves no file bytes to the
 caller; the web process writes downloads itself.
 

@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from yaffo.db.models import MediaItem
 from yaffo.db.repositories.media_dir_repository import get_media_dir_entries
 from yaffo.site_agents.assistant.tool_providers.diagnostics.fs import FsError, run_with_timeout
-from yaffo.utils.safe_paths import PathOutsideAllowedRoots, resolve_path_in_roots
+from yaffo.safe_paths import PathOutsideAllowedRoots, resolve_path_in_roots
 
 SHOW_FILE = "file"      # open it with its default app (a folder opens in the file manager)
 SHOW_FOLDER = "folder"  # show it in its folder (a folder opens itself)

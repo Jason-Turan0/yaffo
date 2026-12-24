@@ -5,7 +5,7 @@ ApplicationSettings (name=filter_layout) as a JSON list of {key, visible}.
 
 FILTERS is the source of truth for the available filter *controls* (key -> label +
 template + the parameters it sets, which are declared in
-domain/media_filter_params.py; every parameter belongs to exactly one control).
+filters/media_filter_params.py; every parameter belongs to exactly one control).
 The saved layout is *merged* onto it on read: known keys keep their saved order and
 visibility, unknown saved keys are dropped, and any registry filter missing from the
 saved layout is appended (visible) — so adding a filter here makes it show up without
@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from werkzeug.datastructures import MultiDict
 
 from yaffo.db.repositories.settings_repository import Setting
-from yaffo.domain.media_filter_params import applied_keys, parse_filter_params
+from yaffo.filters.media_filter_params import applied_keys, parse_filter_params
 
 
 @dataclass(frozen=True)

@@ -26,7 +26,7 @@ from yaffo.sync.schemas import (
 )
 from yaffo.sync.source_run import run_source
 from yaffo.sync.target_run import run_target
-from yaffo.utils import job_codes as codes
+from yaffo import job_codes as codes
 
 logger = get_logger(__name__, 'background_tasks')
 

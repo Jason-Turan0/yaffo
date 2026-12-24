@@ -35,7 +35,7 @@ from yaffo.sync.handlers import (
 from yaffo.sync.options import OPTION_REMOTE_COLLECTION
 from yaffo.sync.peer_client import PeerClient, PeerClientError
 from yaffo.sync.schemas import PAUSE_DEVICE_REVOKED, PAUSE_OPTION_MISSING
-from yaffo.utils import job_codes as codes
+from yaffo import job_codes as codes
 
 PAGE_SIZE = 200
 # Downloads started ahead of the one the engine is waiting for (TransferManager

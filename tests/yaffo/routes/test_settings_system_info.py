@@ -11,14 +11,14 @@ def test_settings_system_info_shows_exiftool_and_model_paths(client, monkeypatch
     classification_model = tmp_path / "cache" / "models" / "clip" / "ViT-B-32__openai"
     face_model = tmp_path / "home" / ".insightface" / "models" / "buffalo_l"
 
-    monkeypatch.setattr("yaffo.routes.settings.get_exiftool_path", lambda: exiftool)
-    monkeypatch.setattr("yaffo.routes.settings.get_ffmpeg_path", lambda: ffmpeg)
+    monkeypatch.setattr("yaffo.web.routes.settings.get_exiftool_path", lambda: exiftool)
+    monkeypatch.setattr("yaffo.web.routes.settings.get_ffmpeg_path", lambda: ffmpeg)
     monkeypatch.setattr(
-        "yaffo.routes.settings.get_classification_model_location",
+        "yaffo.web.routes.settings.get_classification_model_location",
         lambda: SimpleNamespace(path=classification_model, source="downloaded"),
     )
     monkeypatch.setattr(
-        "yaffo.routes.settings.get_face_model_location",
+        "yaffo.web.routes.settings.get_face_model_location",
         lambda: SimpleNamespace(path=face_model, source="downloaded"),
     )
 
@@ -38,8 +38,8 @@ def test_settings_system_info_shows_exiftool_and_model_paths(client, monkeypatch
 
 
 def test_settings_system_info_shows_exiftool_missing(client, monkeypatch):
-    monkeypatch.setattr("yaffo.routes.settings.get_exiftool_path", lambda: None)
-    monkeypatch.setattr("yaffo.routes.settings.get_ffmpeg_path", lambda: None)
+    monkeypatch.setattr("yaffo.web.routes.settings.get_exiftool_path", lambda: None)
+    monkeypatch.setattr("yaffo.web.routes.settings.get_ffmpeg_path", lambda: None)
 
     body = client.get("/settings").get_data(as_text=True)
 
@@ -53,11 +53,11 @@ def test_settings_system_info_shows_exiftool_missing(client, monkeypatch):
 
 def test_settings_system_info_shows_pending_model_downloads(client, monkeypatch):
     monkeypatch.setattr(
-        "yaffo.routes.settings.get_classification_model_location",
+        "yaffo.web.routes.settings.get_classification_model_location",
         lambda: SimpleNamespace(path=None, source="pending"),
     )
     monkeypatch.setattr(
-        "yaffo.routes.settings.get_face_model_location",
+        "yaffo.web.routes.settings.get_face_model_location",
         lambda: SimpleNamespace(path=None, source="pending"),
     )
 

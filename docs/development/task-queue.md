@@ -382,8 +382,8 @@ state, not the primary UI progress model.
 A Job never stores text a user reads. It stores codes, and the run history and
 job cards translate them at render time (`routes/utilities/run_history.py`), so
 every run reads in the viewer's language. The codes live in
-`yaffo/utils/job_codes.py`; file sync's outcomes live with it
-(`utils/file_sync.py`, `SYNC_*`).
+`yaffo/job_codes.py`; file sync's outcomes live with it
+(`indexing/file_sync.py`, `SYNC_*`).
 
 | Field | Holds |
 |---|---|

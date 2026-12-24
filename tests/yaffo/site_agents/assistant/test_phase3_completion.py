@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from yaffo import process_status
-from yaffo.app import create_app
+from yaffo.web.app import create_app
 from yaffo.background_tasks import watcher
 from yaffo.db.models import AssistantEvent
 from yaffo.site_agents.assistant import call_logs, settings
@@ -142,7 +142,7 @@ def test_log_summary_skips_malformed_and_symlinked_files(tmp_path):
 
 def test_web_status_starts_once_when_serving_not_when_building_catalog(tmp_path, monkeypatch):
     started = []
-    monkeypatch.setattr("yaffo.app.start_web_status", lambda: started.append(True))
+    monkeypatch.setattr("yaffo.web.app.start_web_status", lambda: started.append(True))
     monkeypatch.delenv("FLASK_DEBUG", raising=False)
     monkeypatch.delenv("YAFFO_P2P_ENABLED", raising=False)
     app = create_app(db_path=tmp_path / "web.db")

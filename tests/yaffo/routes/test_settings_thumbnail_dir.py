@@ -2,7 +2,7 @@ import pytest
 
 from yaffo.db import db
 from yaffo.db.models import ApplicationSettings, Face, Job, MediaItem, JOB_STATUS_PENDING
-from yaffo.utils.thumbnail_marker import THUMBNAIL_DIR_MARKER
+from yaffo.indexing.thumbnail_marker import THUMBNAIL_DIR_MARKER
 
 pytestmark = pytest.mark.unit
 

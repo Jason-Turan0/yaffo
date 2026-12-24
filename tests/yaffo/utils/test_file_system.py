@@ -1,7 +1,7 @@
 """Directory-listing service behind the in-app folder/file picker."""
 import pytest
 
-from yaffo.utils.file_system import DirListing, list_directory, listing_to_dict
+from yaffo.web.helpers.file_system import DirListing, list_directory, listing_to_dict
 
 pytestmark = pytest.mark.unit
 

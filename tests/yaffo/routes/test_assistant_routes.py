@@ -9,7 +9,7 @@ import pytest
 from yaffo.db import db
 from yaffo.db.models import ASSISTANT_STATUS_FAILED, ASSISTANT_STATUS_IDLE, ASSISTANT_STATUS_RUNNING, Job, MediaItem, Tag
 from yaffo.db.repositories import assistant_repository as repo
-from yaffo.routes.assistant import action_groups_layout, diagnostic_labels, switch_help
+from yaffo.web.routes.assistant import action_groups_layout, diagnostic_labels, switch_help
 from yaffo.site_agents import llm_config
 from yaffo.site_agents.assistant import settings as assistant_settings
 from yaffo.site_agents.assistant.tool_providers.script_tool import RUN_SCRIPT, ScriptToolProvider
@@ -21,7 +21,7 @@ pytestmark = pytest.mark.unit
 def runs(monkeypatch):
     """Record enqueued runs instead of running them."""
     started = []
-    monkeypatch.setattr("yaffo.routes.assistant.assistant_run_task", started.append)
+    monkeypatch.setattr("yaffo.web.routes.assistant.assistant_run_task", started.append)
     return started
 
 

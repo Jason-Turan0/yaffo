@@ -1,5 +1,5 @@
 /* Palette matches the Yaffo app's classic theme tokens
-   (yaffo/static/tokens.css) so the walkthrough looks like the product it's
+   (yaffo/web/static/tokens.css) so the walkthrough looks like the product it's
    introducing, not a separate marketing site. */
 :root {
     color-scheme: light;

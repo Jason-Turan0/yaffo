@@ -1,6 +1,6 @@
 import pytest
 
-from yaffo.utils.thumbnail_marker import (
+from yaffo.indexing.thumbnail_marker import (
     THUMBNAIL_DIR_MARKER,
     ensure_thumbnail_dir,
     in_marked_thumbnail_dir,

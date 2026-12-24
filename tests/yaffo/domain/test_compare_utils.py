@@ -2,7 +2,7 @@
 calibrated cosine band [floor, ceil]."""
 import pytest
 
-from yaffo.domain.compare_utils import (
+from yaffo.faces.similarity import (
     ui_threshold_to_similarity,
     similarity_to_ui_fraction,
     similarity_to_ui_percent,
@@ -12,6 +12,14 @@ from yaffo.domain.compare_utils import (
     SIMILARITY_FLOOR,
     SIMILARITY_CEIL,
 )
+
+from datetime import date
+from types import SimpleNamespace
+
+import numpy as np
+
+from yaffo.faces.similarity import calculate_similarity, serialize_embedding
+
 
 pytestmark = pytest.mark.unit
 
@@ -77,13 +85,6 @@ def test_higher_slider_demands_more_similarity():
 # rule the assignment screen's suggestions and the auto-assign automation both use, and
 # person_repository.recompute_person_similarities mirrors it for the stored cache — the
 # three have to agree or the review screen sorts by one meaning and displays another.
-
-from datetime import date
-from types import SimpleNamespace
-
-import numpy as np
-
-from yaffo.domain.compare_utils import calculate_similarity, serialize_embedding
 
 
 def _vec(*values) -> np.ndarray:
@@ -151,7 +152,7 @@ def test_a_person_with_no_gallery_scores_nothing():
 def test_the_band_is_fixed_per_face_model():
     """Measured per model (benchmarks/face), not derived from the library: a band read
     from people_face scores fed back into itself and drifted saved thresholds."""
-    from yaffo.utils.face_analysis import MODEL_NAME
+    from yaffo.faces.face_analysis import MODEL_NAME
 
     assert SIMILARITY_BANDS[MODEL_NAME] == (SIMILARITY_FLOOR, SIMILARITY_CEIL) == (0.10, 0.80)
     assert ui_threshold_to_similarity(55) == pytest.approx(0.485)
@@ -160,7 +161,7 @@ def test_the_band_is_fixed_per_face_model():
 def test_a_plausible_match_sits_well_above_the_displayed_zero():
     """The 0% floor is low so weak faces still read as a gradient; deciding whether a
     score means anything uses its own, stricter cut."""
-    from yaffo.utils.face_analysis import MODEL_NAME
+    from yaffo.faces.face_analysis import MODEL_NAME
 
     assert PLAUSIBLE_MATCH_SIMILARITIES[MODEL_NAME] == PLAUSIBLE_MATCH_SIMILARITY == 0.35
     assert PLAUSIBLE_MATCH_SIMILARITY > SIMILARITY_FLOOR

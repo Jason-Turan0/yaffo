@@ -1,6 +1,6 @@
 from yaffo.taskq import crontab
 
-from yaffo.utils.time import utcnow
+from yaffo.clock import utcnow
 
 from yaffo.background_tasks.automation_dispatch import invoke_automation
 from yaffo.background_tasks.automation_runs import record_dispatch_failure

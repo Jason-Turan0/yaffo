@@ -16,7 +16,7 @@ from yaffo.db.models import (
     EVENT_ALBUM_CHANGED, MEDIA_STATUS_INDEXED, SYNC_HANDLER_PEER_SOURCE,
 )
 from yaffo.db.repositories import sync_repository
-from yaffo.routes.utilities.sync_views import build_page
+from yaffo.web.routes.utilities.sync_views import build_page
 from yaffo.sync import setup as sync_setup
 
 pytestmark = pytest.mark.unit
@@ -555,7 +555,7 @@ def test_deleting_a_sync_removes_its_ledger_but_not_the_copies(client, mom, outb
 
 
 def test_items_search_status_and_paging(client, library, monkeypatch):
-    from yaffo.routes.utilities import sync_views
+    from yaffo.web.routes.utilities import sync_views
 
     monkeypatch.setattr(sync_views, "ITEMS_PAGE_SIZE", 2)
     monkeypatch.setattr(sync_views, "ITEMS_PAGE_SIZES", (2, 25))

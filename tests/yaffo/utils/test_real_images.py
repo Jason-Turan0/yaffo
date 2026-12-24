@@ -7,15 +7,15 @@ from PIL import Image
 import subprocess
 import json
 
-from yaffo.utils.index_photos import (
+from yaffo.indexing.index_photos import (
     get_gps_coordinates,
     get_exif_tags,
     get_exif_data_with_exiftool,
     index_photo
 )
-from yaffo.utils.write_metadata import write_photo_metadata
-from yaffo.utils.exiftool_path import get_exiftool_path
-from yaffo.utils.face_analysis import detection_settings_from_config
+from yaffo.media.write_metadata import write_photo_metadata
+from yaffo.media.exiftool_path import get_exiftool_path
+from yaffo.faces.face_analysis import detection_settings_from_config
 
 DETECTION = detection_settings_from_config(None)
 
@@ -48,7 +48,7 @@ class TestGPSExtraction:
         """Test that index_photo correctly extracts GPS data."""
         test_file = Path(__file__).parent / "test_data" / "jpg" / "gps" / "DSCN0010.jpg"
 
-        with patch("yaffo.utils.index_photos.detect_faces") as mock_detect:
+        with patch("yaffo.indexing.index_photos.detect_faces") as mock_detect:
             mock_detect.return_value = []
 
             result = index_photo(
@@ -79,7 +79,7 @@ class TestInvalidImages:
 
         # Should not raise an exception, should return None or handle gracefully
         try:
-            with patch("yaffo.utils.index_photos.detect_faces") as mock_detect:
+            with patch("yaffo.indexing.index_photos.detect_faces") as mock_detect:
                 mock_detect.return_value = []
 
                 result = index_photo(
@@ -284,7 +284,7 @@ class TestCanon40D:
         if not test_file.exists():
             pytest.skip("Canon_40D.jpg not found")
 
-        with patch("yaffo.utils.index_photos.detect_faces") as mock_detect:
+        with patch("yaffo.indexing.index_photos.detect_faces") as mock_detect:
             mock_detect.return_value = []
 
             result = index_photo(

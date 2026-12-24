@@ -21,7 +21,7 @@ from yaffo.db.models import (
 )
 from yaffo.db.repositories import media_dir_repository, p2p_repository
 from yaffo.db.repositories.media_filter_repository import apply_media_filters
-from yaffo.domain.media_filter_params import selections_from_wire, validate_wire_filters
+from yaffo.filters.media_filter_params import selections_from_wire, validate_wire_filters
 from yaffo.p2p.messages import PeerRecord
 
 DEFAULT_PULL_CHUNK_BYTES = 1024 * 1024
@@ -68,7 +68,7 @@ def resolve_scoped_request(body: dict):
 
 def validate_list_filters(filters: dict) -> Optional[dict]:
     """An error response for unacceptable filters, or None. The accepted names
-    and values come from domain/media_filter_params.py."""
+    and values come from filters/media_filter_params.py."""
     detail = validate_wire_filters(filters)
     return {"status": "error", "detail": detail} if detail is not None else None
 

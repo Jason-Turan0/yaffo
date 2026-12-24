@@ -170,7 +170,7 @@ def with_key_and_task(monkeypatch):
     a worker. Returns the list of (args, kwargs) the task was called with."""
     monkeypatch.setattr("yaffo.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key")
     calls = []
-    monkeypatch.setattr("yaffo.routes.themes_page.generate_theme_task",
+    monkeypatch.setattr("yaffo.web.routes.themes_page.generate_theme_task",
                         lambda *a, **k: calls.append((a, k)))
     return calls
 

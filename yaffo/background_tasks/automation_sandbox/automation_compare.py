@@ -1,5 +1,5 @@
 """Read-only face-similarity host capabilities for automations, wrapping the
-embedding math in domain/compare_utils so a sandboxed script can reason about who
+embedding math in faces/similarity so a sandboxed script can reason about who
 is in a photo (e.g. assign a person only when a face is similar enough).
 
 These take script-friendly args (media_item_id / person_id), load the ORM entities via
@@ -14,13 +14,13 @@ from sqlalchemy.orm import Session
 
 from yaffo.background_tasks.automation_sandbox.labels import person_label, media_item_label
 from yaffo.db.repositories import person_repository, media_repository
-from yaffo.domain.compare_utils import (
+from yaffo.faces.similarity import (
     calculate_face_similarity,
     calculate_similarity,
     load_embedding,
     ui_threshold_to_similarity,
 )
-from yaffo.domain.face_clusters import cluster_faces
+from yaffo.faces.face_clusters import cluster_faces
 
 # Unassigned faces read per call: the Faces page's batch size.
 MAX_UNASSIGNED_FACES = 2000

@@ -17,9 +17,9 @@ from yaffo.sync.preview import RECORD_NEW, preview_sync
 from yaffo.sync.providers import IMMICH, InstanceUrlError, bind_instance, normalize_instance_url
 from yaffo.sync.schemas import CONNECTION_NEEDS_SIGN_IN, GRANT_ENDPOINT, Selection, WebGrant
 from yaffo.sync.web import CONNECTION_TOKEN, WebClient
-from yaffo.utils import job_codes as codes
 
 from .conftest import MEDIA_DIR_ID
+from yaffo import job_codes as codes
 
 pytestmark = pytest.mark.unit
 

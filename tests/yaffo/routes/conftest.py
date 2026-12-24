@@ -9,7 +9,7 @@ neutralise it — the chat route is deterministic unless a test opts in.
 import pytest
 
 from yaffo import themes
-from yaffo.app import create_app
+from yaffo.web.app import create_app
 from yaffo.db import db
 
 
@@ -29,8 +29,8 @@ def queue_store(tmp_path, monkeypatch):
     file-sync check), so tests never open the real per-user queue.db."""
     from yaffo.taskq.store import Store
     store = Store(str(tmp_path / "queue.db"))
-    monkeypatch.setattr("yaffo.routes.assistant._queue_store", lambda: store)
-    monkeypatch.setattr("yaffo.routes.utilities.automations._queue_store", lambda: store)
+    monkeypatch.setattr("yaffo.web.routes.assistant._queue_store", lambda: store)
+    monkeypatch.setattr("yaffo.web.routes.utilities.automations._queue_store", lambda: store)
     return store
 
 

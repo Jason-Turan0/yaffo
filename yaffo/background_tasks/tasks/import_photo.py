@@ -6,7 +6,7 @@ from yaffo.logging_config import get_logger
 from yaffo.background_tasks.config import task_queue
 from yaffo.background_tasks.utils import SessionFactory, get_job_status
 from yaffo.db.repositories.job_repository import earliest_started_at, refresh_estimated_completion
-from yaffo.utils.time import utcnow
+from yaffo.clock import utcnow
 
 logger = get_logger(__name__, 'background_tasks')
 

@@ -1,6 +1,6 @@
 """System automation `classify_labels`: on a photo_indexed event, label each photo
 with the entries from the user's vocabulary it matches, using offline zero-shot
-CLIP (utils.image_classifier). Enqueued per newly-indexed photo by the handler, and
+CLIP (labeling.image_classifier). Enqueued per newly-indexed photo by the handler, and
 over the whole library by the Settings "re-classify all" backfill. The CLIP cosine
 threshold and per-photo label cap are read live from the automation's config.
 
@@ -15,7 +15,6 @@ from sqlalchemy.orm import Session
 
 from yaffo.background_tasks.automation_config import AUTOMATION_CONFIG, config_value
 from yaffo.background_tasks.automation_runs import RunOutcome, record_run
-from yaffo.utils import job_codes as codes
 from yaffo.background_tasks.config import task_queue
 from yaffo.background_tasks.events import EventContext, emit_event, event_chain_scope
 from yaffo.background_tasks.progress_reporter import ProgressReporter
@@ -32,9 +31,10 @@ from yaffo.db.models import (
 from yaffo.db.repositories import classification_repository, media_repository
 from yaffo.db.repositories.classification_repository import MediaLabelAssignment
 from yaffo.logging_config import get_logger
-from yaffo.utils.image import image_from_path, image_to_numpy
-from yaffo.utils.image_classifier import embed_image, embed_texts, get_clip_threshold
-from yaffo.utils.index_video import iter_video_frame_arrays
+from yaffo.media.image import image_from_path, image_to_numpy
+from yaffo.labeling.image_classifier import embed_image, embed_texts, get_clip_threshold
+from yaffo.indexing.index_video import iter_video_frame_arrays
+from yaffo import job_codes as codes
 
 logger = get_logger(__name__, "background_tasks")
 

@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from yaffo.common import DB_PATH
 from yaffo.db.repositories.job_repository import fail_run_job
-from yaffo.utils.job_codes import PROBLEM_TASK_ERROR, PROBLEM_WORKER_STOPPED
+from yaffo.job_codes import PROBLEM_TASK_ERROR, PROBLEM_WORKER_STOPPED
 from yaffo.logging_config import get_logger
 
 logger = get_logger(__name__, "background_tasks")

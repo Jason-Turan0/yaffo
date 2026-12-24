@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Print the metadata tags of a photo or video file using the bundled exiftool.
 
-By default shows the tags export_photo_tag writes (see utils/write_metadata.py)
+By default shows the tags export_photo_tag writes (see media/write_metadata.py)
 plus the capture date and GPS lat/lon. The default set is chosen from the path:
 photos show XMP:PersonInImage + XMP:Subject keywords; videos show XMP:Subject
 keywords only (people aren't written to video containers). Pass --all to dump
@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 from yaffo.common import media_type_for_path, MEDIA_TYPE_VIDEO
-from yaffo.utils.exiftool_path import get_exiftool_path
+from yaffo.media.exiftool_path import get_exiftool_path
 
 # Tags written to both photos and videos (keywords = labels + custom tags + the
 # favorite marker), plus capture date and GPS.

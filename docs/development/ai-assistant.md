@@ -16,12 +16,12 @@ is enabled and the selected provider has a key.
 
 | Part | Responsibility |
 |---|---|
-| `yaffo/routes/assistant.py` | Conversation, cancellation, plan, and settings endpoints |
+| `yaffo/web/routes/assistant.py` | Conversation, cancellation, plan, and settings endpoints |
 | `yaffo/background_tasks/tasks/assistant_run.py` | Background conversation turns |
 | `yaffo/site_agents/assistant/` | Prompt, history, settings, tools, redaction, and plans |
 | `yaffo/background_tasks/automation_sandbox/` | Starlark execution and the shared host function registry |
 | `yaffo/db/repositories/assistant_repository.py` | Conversations, events, and change plans |
-| `yaffo/static/assistant/` and `yaffo/templates/assistant/` | Panel, full page, activity lines, and plan cards |
+| `yaffo/web/static/assistant/` and `yaffo/web/templates/assistant/` | Panel, full page, activity lines, and plan cards |
 
 The browser posts a message, then polls the conversation while an
 `assistant_run` task executes at interactive queue priority. Events are stored

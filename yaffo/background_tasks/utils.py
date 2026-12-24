@@ -13,8 +13,8 @@ from yaffo.db import log_slow_queries
 from yaffo.db.repositories.job_repository import mark_job_stopped
 from yaffo.logging_config import get_logger
 from yaffo.themes import _setting_name, _theme_from_json
-from yaffo.utils.face_analysis import DetectionSettings, load_detection_settings
-from yaffo.utils.settings import get_thumbnail_dir
+from yaffo.faces.face_analysis import DetectionSettings, load_detection_settings
+from yaffo.app_settings import get_thumbnail_dir
 
 engine = create_engine(
     f"sqlite:///{DB_PATH}",

@@ -293,7 +293,7 @@ automation_sandbox/
   |---|---|---|
   | `data_query(query)` | read | `data_query_repository.resolve_query`; `media_items` rows are enriched with `media_dir_id` + `relative_path` (see *Media dirs*). Sources are every exposed table — incl. `classification_labels` + `media_labels` (the auto-classifier's labels, read-only; stitch to media items client-side on `media_labels.media_item_id` / `.label_id`) |
   | `report_progress(completed, total)` | run control | update this run's Job `task_count`/`completed_count` → live percent + "N of TOTAL processed" in the run history |
-  | `face_similarity(media_item_id, person_id)` | read | per-face similarity to a person (`domain/compare_utils`) |
+  | `face_similarity(media_item_id, person_id)` | read | per-face similarity to a person (`faces/similarity`) |
   | `match_people(media_item_id)` | read | per-face similarity to all known people |
   | `tag_media_items(tags)` | mutating (batch) | add `Tag`s in one write — `[{media_item_id, name, value?}]` |
   | `assign_faces(assignments)` | mutating (batch) | link faces to people in one write — `[{face_id, person_id}]` (skips unknown people / already-assigned) |
@@ -348,7 +348,7 @@ scripts may use top-level `for`/`if`/f-strings/lambda while staying hermetic
 
 A **dry run** that shows what a script *would* do without doing it. `Test`
 re-runs the last-selected file/folder; `Test on a folder…` / `Test on a file…`
-open the native picker (`select_folder?mode=folder|file`, see `utils/file_system.py`)
+open the native picker (`select_folder?mode=folder|file`, see `web/helpers/file_system.py`)
 and run against the indexed photos at/under that path
 (`media_repository.get_media_item_ids_under_path`). The route is `POST
 .../<slug>/test-files` → `preview_automation(session, automation, media_item_ids)`.
@@ -370,7 +370,7 @@ and run against the indexed photos at/under that path
 
 Scripts never see absolute paths. Each configured media dir has a stable **uuid4**
 guid, stored in the `media_dirs` setting as `[{id, path}]` (helpers in
-`utils/settings.py`: `get_media_dir_entries`, `media_dir_by_id`, `add_media_dir`,
+`app_settings.py`: `get_media_dir_entries`, `media_dir_by_id`, `add_media_dir`,
 `remove_media_dir`; the add-media-dir route assigns the guid; legacy string entries
 are migrated by `scripts/backfill_media_dir_ids.py`). The automation `data_query`
 wrapper enriches photo rows with `media_dir_id` + `relative_path`
@@ -474,7 +474,7 @@ the **Test** panel (above) and the published `code`.
 `tasks/file_sync.py` — a system automation (`handler='file_sync'`, seeded
 disabled, hourly). Its handler `enqueue_file_sync` enqueues `file_sync_task`
 (wrapped in `@task_queue.lock_task('file-sync')` so slow scans can't overlap), which
-runs `utils/file_sync.run_file_sync`: the same disk↔index reconcile as the manual
+runs `indexing/file_sync.run_file_sync`: the same disk↔index reconcile as the manual
 index-photos button (`scan_media_dirs` + `perform_sync` are shared with the
 route), so its import/index Jobs show up in the UI exactly like a hand-triggered
 sync — tagged with `automation_id` as the run history.
@@ -522,7 +522,7 @@ results show up there identically. Same shape as `file_sync`: a lightweight hand
 seeded disabled with a `media_modified` **event** trigger). When a photo's people
 or location change in the UI, its handler `enqueue_export_photo_tag` enqueues
 `export_photo_tag_task(automation_id, media_item_ids)`, which writes the photo's tags
-back into the **file's** metadata via `utils.write_metadata.write_photo_metadata`
+back into the **file's** metadata via `media.write_metadata.write_photo_metadata`
 (the same writer the old manual "Sync Metadata" utility used). Two independent
 **config** toggles decide what's written: `export_location_tag_enabled` (the
 photo's `location_name`) and `export_people_tag_enabled` (names of people linked to
@@ -551,8 +551,8 @@ trigger). On each indexed batch its handler `enqueue_assign_location_name` enque
 GPS-tagged photo a `location_name` via two strategies tried cheapest-first per
 photo: **(1) reuse** the name of the closest already-named photo within
 `nearby_radius_meters` (`media_repository.get_named_coordinates` +
-`utils/geo.haversine_meters`), then **(2) reverse-geocode** the coordinates via
-`utils/reverse_geocode.reverse_geocode` (the same Nominatim helper the Locations
+`geo/distance.haversine_meters`), then **(2) reverse-geocode** the coordinates via
+`geo/reverse_geocode.reverse_geocode` (the same Nominatim helper the Locations
 screen uses — extracted from `routes/locations.py` so both share one
 implementation), throttled to ~1 req/sec. A photo named in step 2 joins the reuse
 candidates for the rest of the batch, so a cluster of fresh photos costs one online
@@ -632,7 +632,7 @@ to the `auto_assign_faces` system built-in above. The seeder still deletes the o
   tasks (`events.emit_event`, `automation_dispatch.invoke_automation`,
   `index_jobs.enqueue_index_jobs`) import the task **in-function**, matching the
   pre-existing `schedule_job_completion`. The `IndexJobs` DTO was split into
-  `utils/index_jobs_dto.py` for the same reason.
+  `indexing/index_jobs_dto.py` for the same reason.
 
 ## Loop guard
 
@@ -903,7 +903,7 @@ accepts optional per-item positions for restoring removed membership.
 - **~~GPS Parsing from file is probably incorrect~~ (fixed)** The "located to China"
   symptom was a longitude sign bug — exiftool's `-n` reports `EXIF:GPSLongitude` as
   an unsigned magnitude (hemisphere in the `…Ref` tag), so `90° W` was stored as
-  `+90` (→ China). Fixed in `utils/index_photos.get_signed_gps_from_exiftool`
+  `+90` (→ China). Fixed in `indexing/index_photos.get_signed_gps_from_exiftool`
   (prefers the signed `Composite:GPS*`, else applies the Ref); existing rows were
   corrected by re-reading the files.
 ## File map
@@ -923,15 +923,15 @@ accepts optional per-item positions for restoring removed membership.
 | Sandbox runner + executor | `yaffo/background_tasks/automation_sandbox/{starlark_runner,executor}.py` |
 | Host API (registry + docs) | `yaffo/background_tasks/automation_sandbox/automation_host.py` |
 | Host actions / comparisons / labels | `yaffo/background_tasks/automation_sandbox/{automation_actions,automation_compare,labels}.py` |
-| Media-dir guids + row enrichment | `yaffo/utils/settings.py`, `yaffo/background_tasks/automation_sandbox/media_dirs.py`, `scripts/backfill_media_dir_ids.py` |
-| Test / preview harness | `yaffo/background_tasks/automation_sandbox/preview.py` (+ `routes` `test-files`, `utils/file_system.py` picker) |
+| Media-dir guids + row enrichment | `yaffo/app_settings.py`, `yaffo/background_tasks/automation_sandbox/media_dirs.py`, `scripts/backfill_media_dir_ids.py` |
+| Test / preview harness | `yaffo/background_tasks/automation_sandbox/preview.py` (+ `routes` `test-files`, `web/helpers/file_system.py` picker) |
 | Executor task | `yaffo/background_tasks/tasks/run_automation.py` |
 | Run → Job recording (system `record_run` + custom `run_and_record`) | `yaffo/background_tasks/automation_runs.py` |
-| Built-in file_sync | `yaffo/background_tasks/tasks/file_sync.py`, `yaffo/utils/file_sync.py` |
+| Built-in file_sync | `yaffo/background_tasks/tasks/file_sync.py`, `yaffo/indexing/file_sync.py` |
 | Built-in auto_assign_faces | `yaffo/background_tasks/tasks/auto_assign_faces_automation.py` |
 | Built-in duplicate_scan | `yaffo/background_tasks/tasks/duplicate_scan.py` |
 | Built-in export_photo_tag | `yaffo/background_tasks/tasks/export_photo_tag.py` (+ emit hooks in `routes/{faces,people,locations}.py`) |
-| Built-in assign_location_name | `yaffo/background_tasks/tasks/assign_location_name_automation.py` (+ `utils/reverse_geocode.py`, `utils/geo.py`, `media_repository.{get_coords_for_media_items,get_named_coordinates,bulk_set_location_names}`) |
+| Built-in assign_location_name | `yaffo/background_tasks/tasks/assign_location_name_automation.py` (+ `geo/reverse_geocode.py`, `geo/distance.py`, `media_repository.{get_coords_for_media_items,get_named_coordinates,bulk_set_location_names}`) |
 | Built-in geotag_from_neighbors | `yaffo/background_tasks/tasks/geotag_from_neighbors_automation.py` (+ `media_repository.{get_media_items_missing_gps,get_gps_timestamps}`) |
 | Tag inspector (debug) | `scripts/print_photo_tags.py` (`inv tags <path>`) |
 | System-automation config schema | `yaffo/background_tasks/automation_config.py` |
@@ -942,7 +942,7 @@ accepts optional per-item positions for restoring removed membership.
 | Builder tools (write-code + add-trigger) | `yaffo/site_agents/automation/tool_providers/{automation_tool,automation_trigger_tool}.py` |
 | Builder prompts | `yaffo/site_agents/automation/prompt_generator/automation_{system,user}_prompt.py` |
 | Builder agent + task | `yaffo/site_agents/agent.py`, `yaffo/background_tasks/tasks/generate_automation.py` |
-| UI routes | `yaffo/routes/utilities/automations.py` (+ `common.automations_sidebar_context`) |
-| UI templates / static | `yaffo/templates/utilities/{_base,automations,automations_triggers,automations_triggers_edit}.html`, `yaffo/static/utilities/{_base,automations}.{js,css}` |
-| Cron editor component | `yaffo/static/components/cron_builder.{js,css}` |
+| UI routes | `yaffo/web/routes/utilities/automations.py` (+ `common.automations_sidebar_context`) |
+| UI templates / static | `yaffo/web/templates/utilities/{_base,automations,automations_triggers,automations_triggers_edit}.html`, `yaffo/web/static/utilities/{_base,automations}.{js,css}` |
+| Cron editor component | `yaffo/web/static/components/cron_builder.{js,css}` |
 | Tests | `tests/yaffo/background_tasks/` (incl. `test_automation_{host,actions}`, `test_starlark_{runner,containment}`, `test_preview`, `test_loop_guard`, `test_watcher_suppression`, `test_generate_automation` — tool→progress-label guard), `tests/yaffo/site_agents/tool_providers/test_data_query_tool.py`, `tests/yaffo/routes/test_automations_page.py` |

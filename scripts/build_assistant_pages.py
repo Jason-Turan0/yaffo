@@ -14,7 +14,7 @@ import json
 import tempfile
 from pathlib import Path
 
-from yaffo.app import create_app
+from yaffo.web.app import create_app
 from yaffo.site_agents.assistant.app_pages import PAGES, PAGES_FILE
 
 

@@ -9,7 +9,7 @@ classification labels), `export_custom_tags_enabled` (its manual name/value tags
 `export_favorite_enabled` (a "Favorite" keyword, written only when the photo is
 favorited). Labels, custom tags, and the favorite keyword are written into the file's
 keyword fields. With none enabled the run is a no-op. Fired by the `photo_modified`
-event with the affected photo ids; the actual write reuses `utils.write_metadata`.
+event with the affected photo ids; the actual write reuses `media.write_metadata`.
 """
 from pathlib import Path
 
@@ -17,7 +17,6 @@ from sqlalchemy.orm import Session, selectinload
 
 from yaffo.background_tasks.automation_config import AUTOMATION_CONFIG, config_value
 from yaffo.background_tasks.automation_runs import RunOutcome, record_run
-from yaffo.utils import job_codes as codes
 from yaffo.background_tasks.config import task_queue
 from yaffo.background_tasks.events import EventContext
 from yaffo.background_tasks.progress_reporter import ProgressReporter
@@ -27,7 +26,8 @@ from yaffo.db.repositories.job_repository import run_job_id
 from yaffo.background_tasks.watcher_suppression import record_self_write
 from yaffo.db.models import Automation, Face, MediaItem, MediaLabel, AUTOMATION_HANDLER_EXPORT_PHOTO_TAG
 from yaffo.logging_config import get_logger
-from yaffo.utils.write_metadata import write_photo_metadata
+from yaffo.media.write_metadata import write_photo_metadata
+from yaffo import job_codes as codes
 
 logger = get_logger(__name__, 'background_tasks')
 

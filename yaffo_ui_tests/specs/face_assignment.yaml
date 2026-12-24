@@ -5,19 +5,19 @@ tags:
   - core
 context:
   - tag: face_assignment-template
-    path: templates/faces/index.html
+    path: web/templates/faces/index.html
     description: Main template for face assignment
   - tag: face_assignment
     attribute: yaffo-face_assignment
     description: Context for face assignment feature
   - tag: responsive-nav-js
-    path: static/nav.js
+    path: web/static/nav.js
     description: Narrow-screen Menu and the peer page-panel contract (moves/restores live panel DOM)
   - tag: responsive-nav-panel-template
-    path: templates/components/nav_panel.html
+    path: web/templates/components/nav_panel.html
     description: Declares a page panel and its peer navbar button; the registration contract
   - tag: responsive-shell
-    path: static/responsive.css
+    path: web/static/responsive.css
     description: Shared adaptive layout; owns the narrow-screen rules every page inherits
 data:
   - The Bennett fixture leaves detected faces unassigned so the assignment workflow has a realistic pool

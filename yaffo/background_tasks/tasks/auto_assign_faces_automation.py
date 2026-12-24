@@ -14,7 +14,6 @@ from sqlalchemy.orm import Session
 
 from yaffo.background_tasks.automation_config import AUTOMATION_CONFIG, config_value
 from yaffo.background_tasks.automation_runs import RunOutcome, record_run
-from yaffo.utils import job_codes as codes
 from yaffo.background_tasks.config import task_queue
 from yaffo.background_tasks.events import EventContext
 from yaffo.background_tasks.progress_reporter import ProgressReporter
@@ -23,7 +22,8 @@ from yaffo.background_tasks.utils import SessionFactory
 from yaffo.db.repositories.job_repository import run_job_id
 from yaffo.db.models import Automation, AUTOMATION_HANDLER_AUTO_ASSIGN_FACES
 from yaffo.db.repositories import person_repository, media_repository
-from yaffo.domain.compare_utils import calculate_face_similarity, ui_threshold_to_similarity
+from yaffo.faces.similarity import calculate_face_similarity, ui_threshold_to_similarity
+from yaffo import job_codes as codes
 
 # The handler's config fields (see automation_config.AUTOMATION_CONFIG), by key.
 _CONFIG_FIELDS = {

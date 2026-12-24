@@ -19,7 +19,7 @@ from yaffo.db.models import (
     ALBUM_CHANGE_ADDED, ALBUM_CHANGE_DELETED, EVENT_ALBUM_CHANGED, EVENT_MEDIA_DELETED, JOB_STATUS_RUNNING,
     TRIGGER_TYPE_EVENT,
 )
-from yaffo.utils.time import utcnow
+from yaffo.clock import utcnow
 
 pytestmark = pytest.mark.unit
 

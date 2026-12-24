@@ -9,7 +9,7 @@ import time
 
 import pytest
 
-from yaffo.app import create_app
+from yaffo.web.app import create_app
 from yaffo.db import db
 from yaffo.db.models import (
     GRANT_SCOPE_ALBUM,
@@ -30,7 +30,7 @@ from yaffo.p2p.signaling import CallError
 from yaffo.sync import setup as sync_setup
 from yaffo.sync.engine import run_sync
 from yaffo.sync.run_common import RunContext
-from yaffo.utils import job_codes as codes
+from yaffo import job_codes as codes
 
 pytestmark = pytest.mark.integration
 

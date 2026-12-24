@@ -11,34 +11,34 @@ preconditions:
 
 context:
   - tag: gallery-template
-    path: templates/index.html
+    path: web/templates/index.html
     description: Main gallery template with photo grid and selectors
   - tag: gallery-routes
     attribute: yaffo-gallery
     description: Python routes tagged for gallery feature
   - tag: timeline-sections-template
-    path: templates/_timeline_sections.html
+    path: web/templates/_timeline_sections.html
     description: Timeline day sections, month dividers and infinite-scroll sentinel
   - tag: timeline-scrubber-js
-    path: static/media/timeline_scrubber.js
+    path: web/static/media/timeline_scrubber.js
     description: Turns the scrubber rail into a draggable jump-to-month control
   - tag: timeline-stream-js
-    path: static/media/timeline_stream.js
+    path: web/static/media/timeline_stream.js
     description: Streams timeline batches through the sentinel and merges continuation sections
   - tag: responsive-shell
-    path: static/responsive.css
+    path: web/static/responsive.css
     description: Shared adaptive layout; owns the narrow-screen rules every page inherits
   - tag: responsive-nav-js
-    path: static/nav.js
+    path: web/static/nav.js
     description: Narrow-screen Menu and the peer page-panel contract (move/restore live panel DOM)
   - tag: responsive-nav-panel-template
-    path: templates/components/nav_panel.html
+    path: web/templates/components/nav_panel.html
     description: Declares a page panel and its peer navbar button; the registration contract
   - tag: responsive-sidebar-template
-    path: templates/_sidebar.html
+    path: web/templates/_sidebar.html
     description: Filter sidebar; Actions and Filters register as separate panels
   - tag: gallery-styles
-    path: static/index.css
+    path: web/static/index.css
     description: Grid, timeline and scrubber layout, plus the touch/narrow jump control that replaces the drag rail
 
 scenarios:

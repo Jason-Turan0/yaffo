@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from yaffo.db.models import Job
 from yaffo.db.errors import is_lock_error
 from yaffo.db.repositories.job_repository import estimate_completion, is_job_cancelled
-from yaffo.utils.time import utcnow
+from yaffo.clock import utcnow
 
 T = TypeVar('T')
 

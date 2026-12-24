@@ -113,10 +113,10 @@ class OpenCVBackend(Backend):
 # --------------------------------------------------------------------------- #
 # InsightFace: SCRFD detector + ArcFace embedder (ONNX), configurable
 # --------------------------------------------------------------------------- #
-# The app's configuration (yaffo/utils/face_analysis.py): buffalo_l, det_size 640,
+# The app's configuration (yaffo/faces/face_analysis.py): buffalo_l, det_size 640,
 # det_thresh 0.5 ("medium" presets), CPU, modules detection+recognition+genderage.
 APP_MODULES = ("detection", "recognition", "genderage")
-# yaffo/domain/compare_utils.py (buffalo_l / w600k_r50): auto-assign default UI 55 on
+# yaffo/faces/similarity.py (buffalo_l / w600k_r50): auto-assign default UI 55 on
 # the [0.10, 0.80] band, and PLAUSIBLE_MATCH_SIMILARITY. Only meaningful for the
 # w600k_r50 recognizer (buffalo_l, buffalo_m); other recognizers score differently.
 R50_THRESHOLDS = {"auto-assign": 0.485, "plausible": 0.35}

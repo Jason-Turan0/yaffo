@@ -32,8 +32,8 @@ from typing import Any, Callable, Optional, TypeVar
 from yaffo.common import ROOT_DIR, MEDIA_EXTENSIONS
 from yaffo.process_status import read_status
 from yaffo.site_agents.assistant.tool_providers.diagnostics.file_details import filesystem_type, capture_date_source
-from yaffo.utils.file_sync import root_has_media
-from yaffo.utils.safe_paths import PathOutsideAllowedRoots, resolve_path_in_roots
+from yaffo.indexing.file_sync import root_has_media
+from yaffo.safe_paths import PathOutsideAllowedRoots, resolve_path_in_roots
 
 T = TypeVar("T")
 

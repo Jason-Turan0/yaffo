@@ -28,7 +28,7 @@ from yaffo.p2p.pairing import PairingError, new_pairing_code
 from yaffo.p2p.service import P2PServiceError
 from yaffo.p2p.signaling import CallError
 from yaffo.sync import setup as sync_setup
-from yaffo.utils.settings import SHARED_DOWNLOAD_DIR_SETTING
+from yaffo.app_settings import SHARED_DOWNLOAD_DIR_SETTING
 
 pytestmark = pytest.mark.unit
 

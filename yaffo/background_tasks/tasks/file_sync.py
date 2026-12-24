@@ -4,7 +4,7 @@ from yaffo.background_tasks.registry import register_handler
 from yaffo.background_tasks.utils import SessionFactory
 from yaffo.db.repositories.job_repository import run_job_id
 from yaffo.db.models import Automation, AUTOMATION_HANDLER_FILE_SYNC
-from yaffo.utils.file_sync import run_file_sync
+from yaffo.indexing.file_sync import run_file_sync
 
 
 @task_queue.task(context=True)

@@ -7,7 +7,7 @@ import json
 
 import pytest
 
-from yaffo.app import create_app
+from yaffo.web.app import create_app
 from yaffo.db import db
 from yaffo.db.models import (
     GRANT_SCOPE_ALBUM, GRANT_SCOPE_FOLDER, GRANT_SCOPE_MEDIA_DIR, MEDIA_TYPE_PHOTO, Album, AlbumItem, MediaItem,

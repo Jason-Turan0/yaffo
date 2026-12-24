@@ -67,11 +67,11 @@ from yaffo.site_agents.common.tool_providers.tool_provider_types import (
 )
 from yaffo.site_agents.common.tool_providers.utils import truncate_tool_result
 from yaffo.taskq.store import STATUS_READY, STATUS_RUNNING, Store
-from yaffo.utils.exiftool_path import is_exiftool_available
-from yaffo.utils.ffmpeg_path import is_ffmpeg_available
-from yaffo.utils.settings import get_thumbnail_dir
-from yaffo.utils.thumbnail_marker import THUMBNAIL_DIR_MARKER
-from yaffo.utils.job_codes import load_job_data
+from yaffo.media.exiftool_path import is_exiftool_available
+from yaffo.media.ffmpeg_path import is_ffmpeg_available
+from yaffo.app_settings import get_thumbnail_dir
+from yaffo.indexing.thumbnail_marker import THUMBNAIL_DIR_MARKER
+from yaffo.job_codes import load_job_data
 
 OVERVIEW = "overview"
 
@@ -1059,7 +1059,8 @@ class DiagnosticsToolProvider(ToolProvider):
         return outcomes
 
     def _tool_facts(self) -> dict[str, bool]:
-        from yaffo.utils import face_analysis, image_classifier
+        from yaffo.faces import face_analysis
+        from yaffo.labeling import image_classifier
         return {
             "exiftool": is_exiftool_available(),
             "ffmpeg": is_ffmpeg_available(),

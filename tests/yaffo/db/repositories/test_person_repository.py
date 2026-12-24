@@ -19,7 +19,7 @@ from yaffo.db.models import (
     PersonEmbedding,
     PersonFace,
 )
-from yaffo.domain.compare_utils import serialize_embedding, load_embedding
+from yaffo.faces.similarity import serialize_embedding, load_embedding
 from yaffo.db.repositories.person_repository import (
     bulk_link_faces_to_people,
     update_person_embedding,

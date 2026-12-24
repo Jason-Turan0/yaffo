@@ -7,7 +7,7 @@ useDefault = true
 description = "Content hashes keyed by file path (e.g. tokens.css), and vendored minified code"
 paths = [
   '''yaffo_ui_tests/user_doc_automation/.*\.lock\.json$''',
-  '''yaffo/static/vendor/''',
+  '''yaffo/web/static/vendor/''',
 ]
 
 # The built-in rules catch this only through the generic high-entropy rule.

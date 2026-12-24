@@ -176,7 +176,7 @@ done:
    live node rather than cloning it, so its visual and DOM order stay in step.
    This is the first real one. Below 900px `.detail-section-faces` is pulled
    above the rest of the metadata with `order: -1`
-   (`yaffo/static/media/view.css`), because tapping a face highlights a region
+   (`yaffo/web/static/media/view.css`), because tapping a face highlights a region
    on the photo and in source order the faces sat 942px below it — the photo
    had scrolled off the top by the time you could reach them. `order` moves
    paint, not traversal, so a keyboard user now sees Faces first and tabs into

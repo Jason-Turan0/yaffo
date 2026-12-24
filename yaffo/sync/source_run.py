@@ -67,9 +67,9 @@ from yaffo.sync.schemas import (
     CURSOR_LIST, DEFAULT_IMPORT_LAYOUT, LAYOUT_FLAT, LAYOUT_SOURCE_FOLDERS, LAYOUT_YEAR, PASS_BACKFILL,
     PASS_INCREMENTAL, PAUSE_DESTINATION_MISSING, PAUSE_OPTION_MISSING, RUNTIME_NEEDS_SIGN_IN, SyncColumn, SyncCursor,
 )
-from yaffo.utils import job_codes as codes
-from yaffo.utils.index_photos import get_exif_data_with_exiftool
-from yaffo.utils.photo_dates import get_photo_date_info
+from yaffo.indexing.index_photos import get_exif_data_with_exiftool
+from yaffo.media.photo_dates import get_photo_date_info
+from yaffo import job_codes as codes
 
 logger = get_logger(__name__, 'background_tasks')
 

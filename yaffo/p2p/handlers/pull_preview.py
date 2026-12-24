@@ -13,7 +13,7 @@ from yaffo.p2p.handlers.sharing import (
 )
 from yaffo.p2p.identity import DeviceIdentity
 from yaffo.p2p.messages import PeerLookup, build_signed_message, verify_signed_message
-from yaffo.utils.image import preview_jpeg_bytes
+from yaffo.media.image import preview_jpeg_bytes
 
 logger = get_logger(__name__, "webapp")
 

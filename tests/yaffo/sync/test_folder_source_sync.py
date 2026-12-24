@@ -12,9 +12,9 @@ from yaffo.sync import folder_source, setup
 from yaffo.sync.engine import run_sync
 from yaffo.sync.files import file_sha1
 from yaffo.sync.schemas import PAUSE_DESTINATION_MISSING
-from yaffo.utils import job_codes as codes
 
 from .conftest import MEDIA_DIR_ID, write_jpeg
+from yaffo import job_codes as codes
 
 pytestmark = pytest.mark.unit
 

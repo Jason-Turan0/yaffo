@@ -155,9 +155,9 @@ the state needs manual repair.
    improves. This only prevents backsliding; it doesn't show tests are good.
 5. **Widen static checks a step at a time:**
    - Add ruff's `B` (bugbear) rules, and review its `S` (security) rules for
-     `yaffo/p2p` and `yaffo/routes`.
+     `yaffo/p2p` and `yaffo/web/routes`.
    - Turn on mypy with a config limited to modules that are already well typed:
-     `yaffo/p2p`, `yaffo/taskq`, `yaffo/domain`, `yaffo/db/repositories`.
+     `yaffo/p2p`, `yaffo/taskq`, `yaffo/faces`, `yaffo/filters`, `yaffo/db/repositories`.
 
 ### Level 2: property-based and model-based tests
 
@@ -173,7 +173,7 @@ Candidates, in priority order:
 | `granted_media_query()` | Agrees with a ~10-line pure-Python reference version of "what's granted" across random files, folder, media-dir and album grants, and revocations. The reference version also documents the rules, including that granting the same scope twice keeps one grant |
 | `clean_relative_path()`, `path_inside()`, `grant_target()` | No accepted path resolves outside its root, for random strings including `..`, separators, Unicode and absolute paths |
 | Task queue (`yaffo/taskq`) | A stateful test (Hypothesis `RuleBasedStateMachine`) runs random sequences of enqueue, claim, worker crash, retry and complete. Invariants: no job lost, no job completed twice, repeated runs have no extra effect |
-| Photo date parsing (`yaffo/utils/photo_dates`) | Format, then parse, gives back the same date; parsing never crashes on arbitrary EXIF strings |
+| Photo date parsing (`yaffo/media/photo_dates`) | Format, then parse, gives back the same date; parsing never crashes on arbitrary EXIF strings |
 | Face matching (`benchmarks/face/facebench/evaluate.py`, app matching code) | IoU is symmetric and between 0 and 1; assignment never gives the same face to two people |
 | ONNX Runtime provider selection (when the CoreML change lands) | Always returns a non-empty list with CPU last; `ctx_id >= 0` exactly when a non-CPU provider is chosen |
 
@@ -250,7 +250,7 @@ The checker's counterexample, found in about 20 ms:
 | End | No callback. The sweeper skips the Job because `open_references` treats a group with `finished < total` as still waiting | Stalled forever |
 
 - **What a stall breaks:** chords drive indexing and import
-  (`background_tasks/tasks/index_stage.py`, `utils/index_jobs.py`). A stall
+  (`background_tasks/tasks/index_stage.py`, `indexing/index_jobs.py`). A stall
   leaves the Job "running" for ever. After an import stall, the chained index
   stage never starts.
 - **What the sweeper already covers:** a crash between commits 2 and 3. The group

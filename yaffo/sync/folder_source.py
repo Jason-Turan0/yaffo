@@ -18,8 +18,8 @@ from yaffo.common import MEDIA_EXTENSIONS, MEDIA_TYPE_PHOTO, MEDIA_TYPE_VIDEO, m
 from yaffo.sync.files import FileStat, is_within
 from yaffo.sync.handlers import HookContext, SourceHandler
 from yaffo.sync.options import OPTION_BOOL, OPTION_LOCAL_FOLDER, OPTION_SELECT
-from yaffo.utils import job_codes as codes
-from yaffo.utils.index_photos import is_system_file
+from yaffo.indexing.index_photos import is_system_file
+from yaffo import job_codes as codes
 
 PAGE_SIZE = 200
 

@@ -259,7 +259,7 @@ def test_run_now_fires_automation(app, client, monkeypatch):
     _add(app)
     calls = []
     monkeypatch.setattr(
-        "yaffo.routes.utilities.automations.invoke_automation",
+        "yaffo.web.routes.utilities.automations.invoke_automation",
         lambda automation, context: calls.append((automation.slug, context)) or True,
     )
     resp = client.post("/utilities/automations/a1/run")
@@ -270,7 +270,7 @@ def test_run_now_fires_automation(app, client, monkeypatch):
 def test_run_now_refuses_a_file_sync_while_one_is_queued(app, client, monkeypatch, queue_store):
     _add(app, slug="sync", name="File sync", is_system=True, handler="file_sync")
     calls = []
-    monkeypatch.setattr("yaffo.routes.utilities.automations.invoke_automation",
+    monkeypatch.setattr("yaffo.web.routes.utilities.automations.invoke_automation",
                         lambda automation, context: calls.append(automation.slug) or True)
     queue_store.insert_task("file_sync_task", [1], {})
 
@@ -375,7 +375,7 @@ def _sync_pipeline(app, import_status="COMPLETED", index_status="RUNNING", **ind
 
 def test_a_started_sync_row_shows_its_import_and_index_progress(app, client):
     from datetime import timedelta
-    from yaffo.utils.time import utcnow
+    from yaffo.clock import utcnow
     _sync_pipeline(app, completed_count=24, estimated_completed_at=utcnow() + timedelta(minutes=12, seconds=30))
 
     body = client.get("/utilities/automations/sync/runs").get_data(as_text=True)
@@ -432,7 +432,7 @@ def test_consecutive_in_sync_checks_collapse_into_one_row(app, client):
 def test_run_now_nothing_to_run_400(app, client, monkeypatch):
     _add(app)
     monkeypatch.setattr(
-        "yaffo.routes.utilities.automations.invoke_automation",
+        "yaffo.web.routes.utilities.automations.invoke_automation",
         lambda automation, context: False,
     )
     resp = client.post("/utilities/automations/a1/run")
@@ -444,7 +444,7 @@ def test_run_now_validation_uses_saved_locale_and_error_code(app, client, monkey
     _add(app)
     client.post("/settings/locale", data={"locale": "de"})
     monkeypatch.setattr(
-        "yaffo.routes.utilities.automations.invoke_automation",
+        "yaffo.web.routes.utilities.automations.invoke_automation",
         lambda automation, context: False,
     )
     resp = client.post("/utilities/automations/a1/run")
@@ -461,12 +461,12 @@ def test_run_now_scoped_runs_over_photos_under_path(app, client, monkeypatch):
     the automation fires with (the live twin of the test-files dry run)."""
     _add(app)
     monkeypatch.setattr(
-        "yaffo.routes.utilities.automations.media_repository.get_media_item_ids_under_path",
+        "yaffo.web.routes.utilities.automations.media_repository.get_media_item_ids_under_path",
         lambda session, path: [11, 22, 33],
     )
     calls = []
     monkeypatch.setattr(
-        "yaffo.routes.utilities.automations.invoke_automation",
+        "yaffo.web.routes.utilities.automations.invoke_automation",
         lambda automation, context: calls.append((automation.slug, context)) or True,
     )
     resp = client.post("/utilities/automations/a1/run", json={"path": "/media/2022"})
@@ -481,12 +481,12 @@ def test_run_now_scoped_runs_over_photos_under_path(app, client, monkeypatch):
 def test_run_now_scoped_no_photos_under_path_400(app, client, monkeypatch):
     _add(app)
     monkeypatch.setattr(
-        "yaffo.routes.utilities.automations.media_repository.get_media_item_ids_under_path",
+        "yaffo.web.routes.utilities.automations.media_repository.get_media_item_ids_under_path",
         lambda session, path: [],
     )
     fired = []
     monkeypatch.setattr(
-        "yaffo.routes.utilities.automations.invoke_automation",
+        "yaffo.web.routes.utilities.automations.invoke_automation",
         lambda automation, context: fired.append(context) or True,
     )
     resp = client.post("/utilities/automations/a1/run", json={"path": "/media/empty"})
@@ -540,7 +540,7 @@ def test_no_triggers_show_run_picker(app, client):
 
 
 def test_run_view_summarizes_batch_job():
-    from yaffo.routes.utilities.run_history import run_view
+    from yaffo.web.routes.utilities.run_history import run_view
     from yaffo.db.models import Job
     job = Job(id="j", name="find_duplicates", status="COMPLETED",
               task_count=120, completed_count=118, error_count=2)
@@ -551,7 +551,7 @@ def test_run_view_summarizes_batch_job():
 
 
 def test_run_view_flags_a_completed_run_with_errors_on_its_chip():
-    from yaffo.routes.utilities.run_history import run_view
+    from yaffo.web.routes.utilities.run_history import run_view
     from yaffo.db.models import Job
     with_errors = run_view(Job(id="j", name="index_photos", status="COMPLETED",
                                task_count=10, completed_count=9, error_count=1))
@@ -564,7 +564,7 @@ def test_run_view_flags_a_completed_run_with_errors_on_its_chip():
 def test_run_view_never_shows_the_stored_message():
     """`message` is an English note for debugging and the assistant; a run reads
     from its kind (or its automation's name) instead."""
-    from yaffo.routes.utilities.run_history import run_view
+    from yaffo.web.routes.utilities.run_history import run_view
     from yaffo.db.models import Job
     job = Job(id="j", name="index_photos", status="COMPLETED",
               task_count=1, completed_count=1, message="Indexed {totalCount}/{taskCount} photos")
@@ -574,7 +574,7 @@ def test_run_view_never_shows_the_stored_message():
 
 
 def test_run_view_shows_empty_automation_run_summary():
-    from yaffo.routes.utilities.run_history import run_view
+    from yaffo.web.routes.utilities.run_history import run_view
     from yaffo.db.models import Job
     job = Job(id="empty", name="duplicate_scan", status="COMPLETED",
               automation_id=7, task_count=0, job_data='{"outcome": "no_media"}')
@@ -584,7 +584,7 @@ def test_run_view_shows_empty_automation_run_summary():
 
 
 def test_run_view_reads_a_system_automation_outcome_with_tuning_under_details():
-    from yaffo.routes.utilities.run_history import run_view
+    from yaffo.web.routes.utilities.run_history import run_view
     from yaffo.db.models import Job
     job = Job(id="one-photo", name="classify_labels", status="COMPLETED",
               automation_id=6, task_count=1, completed_count=1,
@@ -599,7 +599,7 @@ def test_run_view_reads_a_system_automation_outcome_with_tuning_under_details():
 def test_run_view_moves_a_pre_codes_summary_sentence_to_details():
     """No migration: a system run recorded before outcome codes reads from its
     counts, with its old English sentence only under Details."""
-    from yaffo.routes.utilities.run_history import run_view
+    from yaffo.web.routes.utilities.run_history import run_view
     from yaffo.db.models import Job
     job = Job(id="old", name="classify_labels", status="COMPLETED",
               automation_id=6, task_count=40, completed_count=40,
@@ -610,7 +610,7 @@ def test_run_view_moves_a_pre_codes_summary_sentence_to_details():
 
 
 def test_run_view_flags_failed():
-    from yaffo.routes.utilities.run_history import run_view
+    from yaffo.web.routes.utilities.run_history import run_view
     from yaffo.db.models import Job
     job = Job(id="j", name="x", status="FAILED", task_count=1, error="boom")
     view = run_view(job)
@@ -621,7 +621,7 @@ def test_run_view_flags_failed():
 
 
 def test_run_view_computes_progress_for_in_progress():
-    from yaffo.routes.utilities.run_history import run_view
+    from yaffo.web.routes.utilities.run_history import run_view
     from yaffo.db.models import Job
     job = Job(id="j", name="find_duplicates", status="RUNNING",
               task_count=50, completed_count=10, error_count=2)
@@ -631,7 +631,7 @@ def test_run_view_computes_progress_for_in_progress():
 
 
 def test_run_view_progress_zero_when_no_task_count():
-    from yaffo.routes.utilities.run_history import run_view
+    from yaffo.web.routes.utilities.run_history import run_view
     from yaffo.db.models import Job
     job = Job(id="j", name="x", status="RUNNING", task_count=0)
     assert run_view(job).progress == 0
@@ -1327,7 +1327,7 @@ def test_an_estimate_already_passed_does_not_promise_under_a_minute():
     """Scenario 49: a stalled job's estimate slips into the past; the row shouldn't
     keep saying "less than a minute left" indefinitely."""
     from datetime import datetime, timedelta
-    from yaffo.routes.utilities.run_history import _eta_note
+    from yaffo.web.routes.utilities.run_history import _eta_note
     now = datetime(2026, 9, 27, 12, 0)
     assert _eta_note(now + timedelta(seconds=30), now) == "less than a minute left"  # still ahead: fine
     assert _eta_note(now - timedelta(minutes=10), now) != "less than a minute left"
@@ -1378,7 +1378,7 @@ def test_cancel_route_keeps_show_label_and_drops_an_unsafe_page(app, client):
 def test_saved_locale_translates_the_new_run_history_strings(app, client):
     """Scenario 57: today's new run-history strings are translated like the rest."""
     from datetime import timedelta
-    from yaffo.utils.time import utcnow
+    from yaffo.clock import utcnow
     _sync_pipeline(app, completed_count=24, estimated_completed_at=utcnow() + timedelta(minutes=12))
     client.post("/settings/locale", data={"locale": "de"})
 
@@ -1403,7 +1403,7 @@ def test_saved_locale_translates_the_new_run_history_strings(app, client):
 ])
 def test_time_left_reads_in_hours_and_minutes(seconds_left, expected):
     from datetime import datetime, timedelta
-    from yaffo.routes.utilities.run_history import _eta_note
+    from yaffo.web.routes.utilities.run_history import _eta_note
     now = datetime(2026, 9, 27, 12, 0)
     assert _eta_note(now + timedelta(seconds=seconds_left), now) == expected
 
@@ -1418,7 +1418,7 @@ def test_time_left_reads_in_hours_and_minutes(seconds_left, expected):
     ({"outcome": "no_media"}, "No indexed media to process"),
 ])
 def test_system_automation_outcomes_read_as_sentences(data, summary):
-    from yaffo.routes.utilities.run_history import run_view
+    from yaffo.web.routes.utilities.run_history import run_view
     from yaffo.db.models import Job
     job = Job(id="j", name="x", status="COMPLETED", automation_id=1, task_count=1, completed_count=1,
               job_data=json.dumps(data))
@@ -1426,7 +1426,7 @@ def test_system_automation_outcomes_read_as_sentences(data, summary):
 
 
 def test_a_custom_scripts_output_is_shown_as_is():
-    from yaffo.routes.utilities.run_history import run_view
+    from yaffo.web.routes.utilities.run_history import run_view
     from yaffo.db.models import Automation, Job
     job = Job(id="j", name="tag-cats", status="COMPLETED", automation_id=1, task_count=1, completed_count=1,
               job_data=json.dumps({"output": ["tagged 3 cats"]}))
@@ -1437,7 +1437,7 @@ def test_a_custom_scripts_output_is_shown_as_is():
 
 
 def test_a_custom_scripts_last_line_is_its_summary_with_the_full_output_under_details():
-    from yaffo.routes.utilities.run_history import run_view
+    from yaffo.web.routes.utilities.run_history import run_view
     from yaffo.db.models import Automation, Job
     output = ["checking 40 photos", "photo 7: cat", "", "Tagged 12 of 40 photos"]
     job = Job(id="j", name="tag-cats", status="COMPLETED", automation_id=1, task_count=1, completed_count=1,
@@ -1449,7 +1449,7 @@ def test_a_custom_scripts_last_line_is_its_summary_with_the_full_output_under_de
 
 
 def test_a_failed_custom_scripts_output_stays_reachable_under_details():
-    from yaffo.routes.utilities.run_history import run_view
+    from yaffo.web.routes.utilities.run_history import run_view
     from yaffo.db.models import Automation, Job
     job = Job(id="j", name="tag-cats", status="FAILED", automation_id=1, task_count=1, error_count=1,
               error="NameError: tagg", job_data=json.dumps({"output": ["starting"], "problem": "script_error"}))
@@ -1461,7 +1461,7 @@ def test_a_failed_custom_scripts_output_stays_reachable_under_details():
 
 @pytest.mark.parametrize("outcome", ["no_media_dirs", "no_thumbnail_dir", "no_folder_connected"])
 def test_a_skipped_file_sync_reads_skipped(outcome):
-    from yaffo.routes.utilities.run_history import run_view
+    from yaffo.web.routes.utilities.run_history import run_view
     from yaffo.db.models import Job
     job = Job(id="j", name="file_sync", status="FAILED", task_count=1,
               job_data=json.dumps({"outcome": outcome}), error="No media folders are configured.")
@@ -1472,7 +1472,7 @@ def test_a_skipped_file_sync_reads_skipped(outcome):
 
 
 def test_problem_lines_are_rendered_from_their_codes():
-    from yaffo.routes.utilities.run_history import problem_text
+    from yaffo.web.routes.utilities.run_history import problem_text
     from yaffo.db.models import Job
 
     def text(data, status="COMPLETED"):
@@ -1499,7 +1499,7 @@ def test_problem_lines_are_rendered_from_their_codes():
     ("remove_duplicates", None, "Processed 3/10 files"),
 ])
 def test_job_card_progress_reads_from_the_kind_for_a_job_or_its_dict(name, data, expected):
-    from yaffo.routes.utilities.run_history import job_progress_text
+    from yaffo.web.routes.utilities.run_history import job_progress_text
     from yaffo.db.models import Job
     job = Job(id="j", name=name, status="RUNNING", task_count=10, completed_count=2, error_count=1,
               cancelled_count=0, message="ignored", job_data=json.dumps(data) if data else None)

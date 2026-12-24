@@ -21,7 +21,7 @@ expect(restore.status()).toBe(204);  // <-- FAILS HERE with 403
 ```
 
 ### Why 403?
-Looking at `/Users/jason.turan/projects/yaffo/yaffo/security.py`:
+Looking at `/Users/jason.turan/projects/yaffo/yaffo/web/security.py`:
 - CSRF protection is enabled by default
 - All POST requests require a valid CSRF token
 - Token can be provided via:
@@ -36,7 +36,7 @@ The cleanup code uses `page.request.post()` which is Playwright's API request co
 ### The Main Test Works
 The main test dispatches HTML5 drag events which trigger browser-side JavaScript that makes a fetch() request. 
 
-From `/Users/jason.turan/projects/yaffo/yaffo/static/albums/albums.js`:
+From `/Users/jason.turan/projects/yaffo/yaffo/web/static/albums/albums.js`:
 ```javascript
 const postOrder = async () => {
     const body = new FormData();
@@ -49,7 +49,7 @@ const postOrder = async () => {
 };
 ```
 
-From `/Users/jason.turan/projects/yaffo/yaffo/static/security.js`:
+From `/Users/jason.turan/projects/yaffo/yaffo/web/static/security.js`:
 ```javascript
 window.fetch = function secureFetch(input, init = {}) {
     const headers = new Headers(input instanceof Request ? input.headers : undefined);

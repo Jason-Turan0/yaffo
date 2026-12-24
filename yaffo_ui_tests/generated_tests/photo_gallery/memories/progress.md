@@ -10,7 +10,7 @@
 
 ## Library view toggle + DETERMINISM RULE (do not undo)
 - `/` has a Grid/Timeline toggle: `.view-toggle` links named `Grid` / `Timeline`; the active one carries `.is-active` and `aria-current="true"`.
-- The view is a **server-side preference** (`ApplicationSettings` row `library_view`, saved by `_resolve_library_view` in `yaffo/routes/home.py`): ANY request with `?view=<x>` persists `<x>`; a bare `/` renders the saved value.
+- The view is a **server-side preference** (`ApplicationSettings` row `library_view`, saved by `_resolve_library_view` in `yaffo/web/routes/home.py`): ANY request with `?view=<x>` persists `<x>`; a bare `/` renders the saved value.
 - Because of that, the spec file sets `test.describe.configure({ mode: 'default' })` (whole file sequential in one worker — overrides `fullyParallel`) and **every navigation passes an explicit `?view=` param** (`beforeEach` → `/?view=grid`). Only `timeline_view_preference_persists` reads the saved value on purpose, and it restores `/?view=grid` in a `finally`. Removing the serial config or the explicit params reintroduces cross-test races on the shared preference.
 - `Clear Filters` is `window.location.href = '/'` (no params) → lands on the SAVED view. The timeline filter test relies on this: it enters via `?view=timeline` (which saves timeline), so after Clear the page is still the timeline.
 
@@ -94,7 +94,7 @@ behaviour block; every responsive test restores `/?view=grid` in an `afterEach`.
   `scroll-margin-top` both add it to `--navbar-height`. Assert the header's
   sticky `top` only after scrolling, and compare it against the *stuck* jump
   bar's box — before any scroll the bar is still in flow further down the page.
-- Year-mark hrefs come from `_timeline_index` in `yaffo/routes/home.py`. They now
+- Year-mark hrefs come from `_timeline_index` in `yaffo/web/routes/home.py`. They now
   carry `page-size`: without it a link computed for `page-size=10` landed on a
   page the server rendered with 25 per page, and the `#month-YYYY-MM` anchor
   pointed at nothing. The JS drag path never had this bug (it builds its URL from

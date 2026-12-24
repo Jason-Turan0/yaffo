@@ -20,10 +20,10 @@ from pathlib import Path
 
 from yaffo.background_tasks.tasks.index_stage import INDEX_BATCH_SIZE
 from yaffo.common import PHOTO_EXTENSIONS
-from yaffo.utils.face_analysis import detect_faces, detection_settings_from_config
-from yaffo.utils.image import image_to_numpy, upright_image_from_path
-from yaffo.utils.index_photos import get_exif_data_batch, save_face_thumbnail
-from yaffo.utils.photo_dates import get_photo_date_info
+from yaffo.faces.face_analysis import detect_faces, detection_settings_from_config
+from yaffo.media.image import image_to_numpy, upright_image_from_path
+from yaffo.indexing.index_photos import get_exif_data_batch, save_face_thumbnail
+from yaffo.media.photo_dates import get_photo_date_info
 
 STAGES = ["exif", "decode", "faces", "thumbs"]
 

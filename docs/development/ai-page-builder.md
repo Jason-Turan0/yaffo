@@ -395,8 +395,8 @@ Page tabs are injected into every template via a context processor.
 | Data-query engine | `yaffo/db/repositories/data_query_repository.py` (`validate_data_query`, `resolve_query`, `resolve_data_query`) + serializers |
 | Agent + tools | `yaffo/site_agents/` (`agent.py` `run_events`, `model_clients/`, `page/tool_providers/widget_tool.py`) |
 | Generation task | `yaffo/background_tasks/tasks/generate_page.py` (`generate_page_task` → `run_generation`) on `yaffo/taskq` |
-| Routes | `yaffo/routes/pages.py` |
-| Client | `yaffo/static/pages/` (grid + poll loop + elapsed timer + Save/Cancel) |
+| Routes | `yaffo/web/routes/pages.py` |
+| Client | `yaffo/web/static/pages/` (grid + poll loop + elapsed timer + Save/Cancel) |
 
 ## Claude integration
 

@@ -24,7 +24,7 @@ from yaffo.sync.handlers import (
 )
 from yaffo.sync.options import OPTION_LOCAL_FOLDER, OPTION_SELECT
 from yaffo.sync.schemas import PAUSE_DESTINATION_MISSING
-from yaffo.utils.photo_dates import parse_date_taken
+from yaffo.media.photo_dates import parse_date_taken
 
 logger = get_logger(__name__, 'background_tasks')
 

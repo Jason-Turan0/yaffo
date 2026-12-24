@@ -69,8 +69,8 @@ signed by the sender's device key and checked against the pubkey in the
 | **Authorization** | `yaffo/p2p/handlers/sharing.py` — `granted_media_query` |
 | Batch transfers | `yaffo/p2p/transfers.py` |
 | LAN discovery (mDNS) | `yaffo/p2p/lan_discovery.py` |
-| Sharing UI + routes | `yaffo/routes/sharing.py`, `templates/sharing/` |
-| Albums UI + routes | `yaffo/routes/albums.py`, `templates/albums/` |
+| Sharing UI + routes | `yaffo/web/routes/sharing.py`, `templates/sharing/` |
+| Albums UI + routes | `yaffo/web/routes/albums.py`, `templates/albums/` |
 | Hub service | `hub/` |
 | Hub infrastructure (Terraform) | `deploy/hub/` |
 

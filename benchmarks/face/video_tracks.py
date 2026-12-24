@@ -4,7 +4,7 @@ For every test video, faces are detected on *all* the frames the app samples (on
 3s, capped at 20), not just the frames production kept. Then, with no labels:
 
   1. GROUP faces into per-person tracks within the clip
-       app           exact copy of yaffo/utils/index_video.py _dedup_faces: greedy, a face
+       app           exact copy of yaffo/indexing/index_video.py _dedup_faces: greedy, a face
                      joins the cluster whose current representative it's most similar to
                      (cosine >= 0.5); the representative swaps to the best-quality crop
        app+frame     same, but every member is kept, a face is compared to its closest
@@ -44,7 +44,7 @@ from facebench.imageio import load_rgb
 from facebench.testset import DEFAULT_TESTSET, load_testset
 from run import analyze_backend
 
-MIN_SIDE_PX = 50          # yaffo/utils/index_video.py _FACE_MIN_SIZE_PX
+MIN_SIDE_PX = 50          # yaffo/indexing/index_video.py _FACE_MIN_SIZE_PX
 DEDUP_SIMILARITY = 0.5    # _FACE_DEDUP_SIMILARITY
 THRESHOLDS = {"auto-assign": 0.485, "plausible": 0.35}
 TARGET_PRECISIONS = (0.95, 0.99)

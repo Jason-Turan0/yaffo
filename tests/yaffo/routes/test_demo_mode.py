@@ -6,7 +6,7 @@ from collections.abc import Iterator
 import pytest
 from flask import Flask
 
-from yaffo.app import create_app
+from yaffo.web.app import create_app
 from yaffo.db import db
 from yaffo.db.models import (
     FACE_STATUS_ASSIGNED,
@@ -22,7 +22,7 @@ from yaffo.db.models import (
 from yaffo.db.repositories import custom_page_repository as page_repo
 from yaffo.db.repositories import media_dir_repository
 from yaffo.db.repositories import p2p_repository
-from yaffo.demo import (
+from yaffo.web.demo import (
     DEMO_PUBLIC_READ_ENDPOINTS,
     DEMO_ROLE_RECEIVER,
     DEMO_ROLE_SOURCE,
@@ -32,7 +32,7 @@ from yaffo.demo import (
 from yaffo.p2p.pairing import new_pairing_code
 from yaffo.runtime_mode import DemoModeOperationBlocked
 from yaffo.taskq.core import TaskQueue
-from yaffo.utils.file_system import list_directory
+from yaffo.web.helpers.file_system import list_directory
 
 pytestmark = pytest.mark.unit
 
@@ -331,9 +331,9 @@ def test_demo_face_assignment_runs_in_web_process_and_protects_seeded_faces(
         session.commit()
         return len(face_ids)
 
-    monkeypatch.setattr("yaffo.routes.api.assign_faces_to_person_now", assign_now)
+    monkeypatch.setattr("yaffo.web.routes.api.assign_faces_to_person_now", assign_now)
     monkeypatch.setattr(
-        "yaffo.routes.api.assign_faces_to_person",
+        "yaffo.web.routes.api.assign_faces_to_person",
         lambda *_args, **_kwargs: pytest.fail("demo mode must not enqueue face assignment"),
     )
 

@@ -86,8 +86,8 @@ pages:
     walkthrough: true
     also_depends_on:
       - yaffo/common.py       # PHOTO_EXTENSIONS / VIDEO_EXTENSIONS back "Supported Media"
-      - yaffo/utils/file_sync.py  # scan, orphan, and sync semantics
-      - yaffo/utils/index_jobs.py # import and reindex job creation
+      - yaffo/indexing/file_sync.py  # scan, orphan, and sync semantics
+      - yaffo/indexing/index_jobs.py # import and reindex job creation
       - yaffo/background_tasks/watcher.py  # live filesystem changes
       - yaffo/background_tasks/tasks/file_sync.py  # scheduled reconciliation
       - yaffo/scripts/db/migrations/000_MIGRATION_20260620_INIT.py  # hourly schedule
@@ -127,7 +127,7 @@ pages:
       faces, and automatic assignment. Background for the assignment workflow.
     walkthrough: true
     also_depends_on:
-      - yaffo/domain/life_stages.py  # why a person's birthdate improves matching
+      - yaffo/faces/life_stages.py  # why a person's birthdate improves matching
       - yaffo/background_tasks/tasks/auto_assign_faces_automation.py  # assignment policy
       - yaffo/scripts/db/migrations/000_MIGRATION_20260620_INIT.py  # built-in trigger and defaults
 
@@ -160,7 +160,7 @@ pages:
     also_depends_on:
       - yaffo/filters/layout.py  # the canonical filter group list
       - yaffo/background_tasks/automation_config.py  # nearby-name radius semantics
-      - yaffo/utils/reverse_geocode.py  # external recommendation fallback
+      - yaffo/geo/reverse_geocode.py  # external recommendation fallback
 
   organize-review/duplicates:
     covers: >-
@@ -190,7 +190,7 @@ pages:
     walkthrough: true
     also_depends_on:
       - yaffo/db/repositories/album_repository.py  # membership, order, and cover rules
-      - yaffo/routes/selection.py  # "every match" selection semantics on the add screen
+      - yaffo/web/routes/selection.py  # "every match" selection semantics on the add screen
 
   create-customize/custom-pages:
     covers: >-
@@ -244,7 +244,7 @@ pages:
       - yaffo/scripts/db/migrations/000_MIGRATION_20260620_INIT.py
       - yaffo/background_tasks/automation_config.py
       - yaffo/background_tasks/tasks/export_photo_tag.py
-      - yaffo/utils/write_metadata.py
+      - yaffo/media/write_metadata.py
 
   create-customize/importing:
     covers: >-

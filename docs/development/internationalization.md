@@ -57,14 +57,14 @@ yaffo/translations/
       messages.mo
 ```
 
-`yaffo/app.py` calls `init_i18n(app)` and injects:
+`yaffo/web/app.py` calls `init_i18n(app)` and injects:
 
 - `current_locale`
 - `supported_locales`
 - `text_direction`
 
 Use Flask-Babel formatting through the shared template filters in
-`yaffo/template_filters.py` for dates, times, integers, decimals, percentages,
+`yaffo/web/template_filters.py` for dates, times, integers, decimals, percentages,
 coordinates, and byte-size-like display values.
 
 ### Browser
@@ -72,9 +72,9 @@ coordinates, and byte-size-like display values.
 The browser runtime uses vendored i18next:
 
 ```text
-yaffo/static/vendor/i18next/25.7.4/i18next.min.js
-yaffo/static/i18n.js
-yaffo/static/locales/
+yaffo/web/static/vendor/i18next/25.7.4/i18next.min.js
+yaffo/web/static/i18n.js
+yaffo/web/static/locales/
   en.json
   de.json
   ...
@@ -234,7 +234,7 @@ Rules:
 ## JavaScript conventions
 
 No new hard-coded user-facing strings belong in JavaScript. Add browser copy to
-`yaffo/static/locales/en.json`, then sync/translate the other locale catalogs.
+`yaffo/web/static/locales/en.json`, then sync/translate the other locale catalogs.
 
 Use semantic namespaced keys:
 
@@ -385,7 +385,7 @@ Commit these resources together when strings change:
 - `messages.pot`
 - `yaffo/translations/*/LC_MESSAGES/messages.po`
 - `yaffo/translations/*/LC_MESSAGES/messages.mo`
-- `yaffo/static/locales/*.json`
+- `yaffo/web/static/locales/*.json`
 - review sidecars such as `*.review.json`, when generated and intentionally
   kept
 

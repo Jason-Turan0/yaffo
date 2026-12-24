@@ -9,9 +9,9 @@ from yaffo.logging_config import get_logger
 from yaffo.background_tasks.config import task_queue
 from yaffo.background_tasks.tasks.complete_job import finalize_job
 from yaffo.background_tasks.utils import SessionFactory
-from yaffo.utils.job_codes import OUTCOME_REGENERATED, load_job_data
-from yaffo.utils.thumbnail_repair import missing_files_per_item, repair_item_thumbnails
-from yaffo.utils.time import utcnow
+from yaffo.job_codes import OUTCOME_REGENERATED, load_job_data
+from yaffo.indexing.thumbnail_repair import missing_files_per_item, repair_item_thumbnails
+from yaffo.clock import utcnow
 
 logger = get_logger(__name__, 'background_tasks')
 

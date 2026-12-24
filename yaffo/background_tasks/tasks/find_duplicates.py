@@ -12,9 +12,9 @@ from yaffo.background_tasks.config import task_queue
 from yaffo.background_tasks.events import emit_event
 from yaffo.background_tasks.utils import SessionFactory, get_job_status, record_job_stopped
 from yaffo.db.repositories.job_repository import earliest_started_at, finished_status, refresh_estimated_completion
-from yaffo.utils.time import utcnow
-from yaffo.utils.image import image_from_path
-from yaffo.utils.index_video import extract_poster
+from yaffo.clock import utcnow
+from yaffo.media.image import image_from_path
+from yaffo.indexing.index_video import extract_poster
 
 logger = get_logger(__name__, 'background_tasks')
 

@@ -4,7 +4,7 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any, Callable
 from sqlalchemy.orm import Session
-from yaffo.utils.time import utcnow
+from yaffo.clock import utcnow
 from yaffo.background_tasks.automation_sandbox.executor import run_automation
 from yaffo.background_tasks.automation_sandbox.starlark_runner import HOST_CALL_LIMIT_ERROR, TIMEOUT_ERROR
 from yaffo.background_tasks.events import EventContext, event_chain_scope
@@ -20,7 +20,7 @@ from yaffo.db.models import (
 from yaffo.db.repositories.job_repository import is_job_cancelled, open_run_job
 from yaffo.db.errors import is_lock_error
 from yaffo.logging_config import get_logger
-from yaffo.utils import job_codes as codes
+from yaffo import job_codes as codes
 
 logger = get_logger(__name__, 'background_tasks')
 
@@ -33,7 +33,7 @@ LOCK_RETRY_DELAYS_S = (15, 60)
 @dataclass(frozen=True)
 class RunOutcome:
     """How a system automation's run ended, as the run history reads it: an
-    outcome code (utils/job_codes.py, OUTCOME_*), the numbers its sentence needs,
+    outcome code (job_codes.py, OUTCOME_*), the numbers its sentence needs,
     and tuning values shown only under the row's Details. A Job stores this, never
     a sentence, so the run reads in the viewer's language."""
     code: str

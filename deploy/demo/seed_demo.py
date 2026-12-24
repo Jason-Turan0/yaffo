@@ -115,7 +115,7 @@ def cmd_seed(role: str) -> None:
     )
 
     from yaffo import themes
-    from yaffo.app import create_app
+    from yaffo.web.app import create_app
     from yaffo.db import db
     from yaffo.db.models import ApplicationSettings, MediaItem
     from yaffo.db.repositories.media_dir_repository import add_media_dir, get_media_dir_entries
@@ -171,7 +171,7 @@ def cmd_seed(role: str) -> None:
             themes.set_theme("neobrutalist")
             print("  Theme set: neobrutalist")
 
-            from yaffo.utils.settings import get_shared_download_dir, set_shared_download_dir
+            from yaffo.app_settings import get_shared_download_dir, set_shared_download_dir
 
             if get_shared_download_dir(db.session) is None:
                 RECEIVER_DOWNLOAD_DIR.mkdir(parents=True, exist_ok=True)
@@ -195,7 +195,7 @@ def cmd_label() -> None:
     isolation only matters for golden-state seeding itself."""
     from seed_database import seed_media_labels
 
-    from yaffo.app import create_app
+    from yaffo.web.app import create_app
     from yaffo.db import db
 
     app = create_app()
@@ -204,7 +204,7 @@ def cmd_label() -> None:
 
 
 def cmd_pair(role: str, peer_device_id: str, peer_pubkey: str, peer_display_name: str) -> None:
-    from yaffo.app import create_app
+    from yaffo.web.app import create_app
     from yaffo.db import db
     from yaffo.db.models import GRANT_SCOPE_ALBUM, GRANT_SCOPE_FOLDER
     from yaffo.db.repositories import album_repository, p2p_repository

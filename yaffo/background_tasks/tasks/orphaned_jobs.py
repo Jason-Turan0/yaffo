@@ -26,8 +26,8 @@ from yaffo.db.repositories.job_repository import fail_run_job
 from yaffo.logging_config import get_logger
 from yaffo.taskq import crontab
 from yaffo.taskq.store import Store
-from yaffo.utils.job_codes import PROBLEM_WORKER_STOPPED
-from yaffo.utils.time import utcnow
+from yaffo.job_codes import PROBLEM_WORKER_STOPPED
+from yaffo.clock import utcnow
 
 logger = get_logger(__name__, 'background_tasks')
 

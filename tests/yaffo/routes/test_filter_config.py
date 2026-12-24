@@ -16,7 +16,7 @@ from werkzeug.datastructures import MultiDict
 import yaffo
 from yaffo.db import db
 from yaffo.db.models import ApplicationSettings
-from yaffo.domain.media_filter_params import MEDIA_FILTER_PARAMS
+from yaffo.filters.media_filter_params import MEDIA_FILTER_PARAMS
 from yaffo.db.repositories import settings_repository
 from yaffo.filters import layout as fc
 
@@ -112,7 +112,7 @@ def test_every_filter_parameter_belongs_to_exactly_one_control():
 
 def test_each_control_template_renders_the_parameters_it_owns():
     param_by_key = {p.key: p.param for p in MEDIA_FILTER_PARAMS}
-    templates = Path(yaffo.__file__).parent / "templates"
+    templates = Path(yaffo.__file__).parent / "web" / "templates"
     for control in fc.FILTERS:
         source = (templates / control.template).read_text()
         names = set(re.findall(r'name="([a-z-]+)"', source)) | set(re.findall(r'render_match_type\("([a-z-]+)"', source))

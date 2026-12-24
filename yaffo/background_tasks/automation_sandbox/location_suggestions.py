@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from yaffo.background_tasks.automation_config import AUTOMATION_CONFIG
 from yaffo.db.models import AUTOMATION_HANDLER_ASSIGN_LOCATION_NAME
 from yaffo.db.repositories import automation_repository, media_repository
-from yaffo.utils.geo import haversine_meters
+from yaffo.geo.distance import haversine_meters
 
 MAX_ITEMS = 500
 _KM_PER_DEGREE = 111.32

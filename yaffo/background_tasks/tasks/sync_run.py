@@ -5,7 +5,7 @@ named for the automation, so one sync never runs twice at once (an overlapping r
 is skipped; whatever it would have done is picked up by the run in progress or the
 next one). The Job's id is the queue task id, so a crash retry records on the same
 Job. The engine returns codes; the Job stores them and the run history translates
-them (utils/job_codes.py).
+them (job_codes.py).
 """
 from sqlalchemy.orm import Session
 
@@ -18,9 +18,9 @@ from yaffo.db.repositories.job_repository import (
 from yaffo.logging_config import get_logger
 from yaffo.sync.engine import run_sync
 from yaffo.sync.run_common import RunContext
-from yaffo.utils import job_codes as codes
-from yaffo.utils.index_jobs import enqueue_index_jobs, reindex_media_items
-from yaffo.utils.time import utcnow
+from yaffo.indexing.index_jobs import enqueue_index_jobs, reindex_media_items
+from yaffo.clock import utcnow
+from yaffo import job_codes as codes
 
 logger = get_logger(__name__, 'background_tasks')
 

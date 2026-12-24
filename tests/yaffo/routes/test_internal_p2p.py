@@ -7,13 +7,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from yaffo.app import create_app
+from yaffo.web.app import create_app
 from yaffo.db import db
 from yaffo.db.repositories import media_dir_repository, p2p_repository
 from yaffo.p2p.errors import P2PServiceError
 from yaffo.p2p.peer_api import PeerApiError, Scope
 from yaffo.p2p.signaling import CallError
-from yaffo.routes import internal_p2p as internal_module
+from yaffo.web.routes import internal_p2p as internal_module
 from yaffo.sync.files import TEMP_PREFIX, TEMP_SUFFIX
 
 pytestmark = pytest.mark.unit

@@ -73,9 +73,9 @@ const savedExitCode = process.exitCode;
 const observed = (serverObserver: "recorded" | "unavailable" = "recorded") => ({
     page: "library/browsing",
     urls: ["/", "/settings"],
-    static: ["yaffo/static/app.js"],
-    templates: ["yaffo/templates/home.html"],
-    routes: ["yaffo/routes/home.py"],
+    static: ["yaffo/web/static/app.js"],
+    templates: ["yaffo/web/templates/home.html"],
+    routes: ["yaffo/web/routes/home.py"],
     serverObserver,
 });
 
@@ -101,7 +101,7 @@ beforeEach(() => {
         pagesNeedingStability, finalizeStability, runWalkthroughs,
     ]) mock.mockReset();
     currentHead.mockReset().mockReturnValue("feature-head-sha");
-    dependencyHashes.mockReset().mockReturnValue({"yaffo/routes/home.py": "route-hash"});
+    dependencyHashes.mockReset().mockReturnValue({"yaffo/web/routes/home.py": "route-hash"});
     dockerAvailable.mockReturnValue(true);
     appContainerRunning.mockReturnValue(true);
     runCaptureContainer.mockReturnValue(0);
@@ -272,7 +272,7 @@ describe("local capture", () => {
             page: "library/browsing",
             lastVerifiedSha: "feature-head-sha",
             observed: observed(),
-            dependencyHashes: {"yaffo/routes/home.py": "route-hash"},
+            dependencyHashes: {"yaffo/web/routes/home.py": "route-hash"},
             shots: {
                 [committedTarget]: {
                     width: 640,

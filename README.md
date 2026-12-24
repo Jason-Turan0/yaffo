@@ -114,13 +114,15 @@ before deleting Yaffo user data such as the SQLite databases and config.
 ```
 yaffo/
 ├── yaffo/                    # Main application
-│   ├── app.py               # Flask app factory
 │   ├── common.py            # Configuration and paths
 │   ├── db/                  # Database models and repositories
-│   ├── routes/              # API endpoints
-│   ├── templates/           # Jinja2 templates
-│   ├── static/              # CSS, JavaScript
-│   ├── utils/               # Utility functions
+│   ├── web/                 # Flask app: app factory, routes, templates, CSS, JavaScript
+│   ├── indexing/            # Scanning folders and indexing photos and videos
+│   ├── faces/               # Face detection, similarity and grouping
+│   ├── media/               # Reading and writing image files and metadata
+│   ├── labeling/            # Automatic photo labels
+│   ├── filters/             # Library filters
+│   ├── geo/                 # Distances and place names
 │   ├── background_tasks/    # Background task definitions
 │   ├── taskq/               # SQLite-backed task queue + spawn worker host
 │   ├── site_agents/         # AI page builder: agent, model clients, tools, schemas
@@ -200,7 +202,7 @@ npm run test:isolated
 | Variable | Description | Default                          |
 |----------|-------------|----------------------------------|
 | `YAFFO_DATA_DIR` | Root for app state (DBs, thumbnails, logs, temp) | OS user-data dir (e.g. `~/Library/Application Support/yaffo`); `inv` sets `~/Pictures` for dev |
-| `FLASK_APP` | Flask application module | `yaffo.app:create_app`           |
+| `FLASK_APP` | Flask application module | `yaffo.web.app:create_app`           |
 | `FLASK_ENV` | Flask environment | `development`                    |
 | `ANTHROPIC_API_KEY` | Anthropic API key for the AI Page Builder and AI-generated automations. Optional override — the key is normally stored in the OS keychain (set via Settings); the env var wins when present (headless/CI). | (unset; keychain used) |
 

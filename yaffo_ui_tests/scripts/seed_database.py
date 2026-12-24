@@ -33,10 +33,10 @@ from yaffo.db.repositories.person_repository import (
     update_person_embedding,
 )
 from yaffo.db.repositories.media_dir_repository import add_media_dir
-from yaffo.domain.compare_utils import serialize_embedding
+from yaffo.faces.similarity import serialize_embedding
 from yaffo.download_assets import download_ffmpeg, download_exiftool, download_insightface, download_clip
-from yaffo.utils.image_classifier import get_clip_threshold
-from yaffo.utils.index_video import index_video
+from yaffo.labeling.image_classifier import get_clip_threshold
+from yaffo.indexing.index_video import index_video
 
 # Add yaffo project to path
 YAFFO_PROJECT_ROOT = Path(__file__).parent.parent.parent
@@ -722,13 +722,15 @@ def index_media_library(photos_dir: Path, thumbnail_dir: Path) -> int:
     walk EXIF/face-detection/dedup the same way. Returns the count indexed."""
     from yaffo.db import db
     from yaffo.db.models import MediaItem
-    from yaffo.utils.index_photos import index_photo
+    from yaffo.faces.face_analysis import load_detection_settings
+    from yaffo.indexing.index_photos import get_exif_data_batch, index_photo
 
     # Normally created by the Settings UI route when thumbnail_dir is set; seeding
     # writes the ApplicationSettings row directly, bypassing that, so face/poster
     # thumbnail writes below would fail with ENOENT on a fresh data dir.
     thumbnail_dir.mkdir(parents=True, exist_ok=True)
 
+    detection = load_detection_settings(db.session)
     processed_results = []
     # Bennett is organized into nested event folders and uses PNG, while
     # the peer's Obama fixture uses JPEG. Index every format the app
@@ -739,7 +741,9 @@ def index_media_library(photos_dir: Path, thumbnail_dir: Path) -> int:
     )
     for photo_path in sorted(photo_paths, key=lambda path: path.name.lower()):
         try:
-            indexed_photo = index_photo(photo_path, thumbnail_dir)
+            indexed_photo = index_photo(
+                photo_path, thumbnail_dir, detection, get_exif_data_batch([photo_path])[photo_path],
+            )
         except Exception as e:
             indexed_photo = None
             print(f"  Error indexing {photo_path.name}: {e}")
@@ -750,7 +754,9 @@ def index_media_library(photos_dir: Path, thumbnail_dir: Path) -> int:
 
     for video_path in sorted(photos_dir.rglob("*.mp4"), key=lambda path: path.name.lower()):
         try:
-            indexed_video = index_video(video_path, thumbnail_dir)
+            indexed_video = index_video(
+                video_path, thumbnail_dir, detection, get_exif_data_batch([video_path])[video_path],
+            )
         except Exception as e:
             indexed_video = None
             print(f"  Error indexing {video_path.name}: {e}")
@@ -818,7 +824,7 @@ def seed_database() -> int:
     photos_dir = data_dir / "Family Photos"
     thumbnail_dir = data_dir / "thumbnails"
 
-    from yaffo.app import create_app
+    from yaffo.web.app import create_app
     from yaffo.db import db
     from yaffo.db.models import ApplicationSettings, MediaItem
 

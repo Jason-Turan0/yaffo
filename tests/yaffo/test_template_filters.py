@@ -10,7 +10,7 @@ import pytest
 from flask import Flask
 from flask_babel import Babel
 
-from yaffo.template_filters import (
+from yaffo.web.template_filters import (
     DateFormat,
     format_coordinate,
     format_date,

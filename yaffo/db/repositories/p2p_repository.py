@@ -20,7 +20,7 @@ from yaffo.db.models import (
     KnownDevice,
     ShareGrant,
 )
-from yaffo.utils.time import utcnow
+from yaffo.clock import utcnow
 from yaffo.runtime_mode import reject_in_demo
 
 

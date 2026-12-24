@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 
 from yaffo.common import ROOT_DIR
 from yaffo.db.repositories.media_dir_repository import get_media_dir_entries
-from yaffo.utils.settings import get_thumbnail_dir
+from yaffo.app_settings import get_thumbnail_dir
 
 
 MASK = "[redacted]"

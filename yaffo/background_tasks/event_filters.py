@@ -26,7 +26,7 @@ from yaffo.background_tasks.events import EventContext
 from yaffo.db.models import (
     AutomationTrigger, ALBUM_CHANGE_DELETED, EVENT_ALBUM_CHANGED, EVENT_DEVICE_ONLINE, EVENT_MEDIA_DELETED,
 )
-from yaffo.utils.time import utcnow
+from yaffo.clock import utcnow
 
 CONFIG_ALBUM_ID = "album_id"
 CONFIG_CHANGES = "changes"

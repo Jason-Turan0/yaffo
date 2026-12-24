@@ -13,7 +13,7 @@ pytestmark = pytest.mark.unit
 @pytest.fixture
 def web(client, monkeypatch):
     runs = []
-    monkeypatch.setattr("yaffo.routes.assistant.assistant_run_task", runs.append)
+    monkeypatch.setattr("yaffo.web.routes.assistant.assistant_run_task", runs.append)
     monkeypatch.setattr("yaffo.site_agents.llm_config.get_api_key", lambda *args, **kwargs: "key")
     settings.set_web_enabled(True)
     conversation = conversations.create_conversation(db.session, "Read these docs")

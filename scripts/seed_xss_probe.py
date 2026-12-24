@@ -22,7 +22,7 @@ Idempotent: re-running replaces the 'XSS probe' page.
 """
 from __future__ import annotations
 
-from yaffo.app import create_app
+from yaffo.web.app import create_app
 from yaffo.db import db
 from yaffo.db.repositories import custom_page_repository as page_repo
 

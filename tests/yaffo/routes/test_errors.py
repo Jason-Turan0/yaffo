@@ -153,7 +153,7 @@ def test_failed_startup_serves_the_error_page_for_every_route(tmp_path):
     can't click into a half-working app backed by a database it can't trust."""
     from sqlalchemy.exc import OperationalError
 
-    from yaffo.app import create_app
+    from yaffo.web.app import create_app
     from yaffo.db import db
 
     boot_failure = OperationalError("stmt", {}, Exception("no such column: media_items.orientation"))
@@ -176,7 +176,7 @@ def test_unreadable_database_still_gets_a_page_not_a_traceback(tmp_path):
     still answer with a page rather than raising out of itself."""
     from sqlalchemy.exc import OperationalError
 
-    from yaffo.app import create_app
+    from yaffo.web.app import create_app
 
     # No create_all(): not one table exists, so even the theme lookup fails.
     boot_failure = OperationalError("stmt", {}, Exception("no such table: media_items"))

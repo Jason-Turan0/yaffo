@@ -11,8 +11,7 @@ templates are correctly recorded as nothing at all.
 import pytest
 from flask import Flask
 
-from yaffo import doc_observer
-from yaffo.doc_observer import (
+from yaffo.web.doc_observer import (
     ENV_FLAG,
     MAX_RUNS,
     OBSERVER_PREFIX,
@@ -22,6 +21,7 @@ from yaffo.doc_observer import (
     _Recorder,
     init_doc_observer,
 )
+from yaffo.web import doc_observer
 
 pytestmark = pytest.mark.unit
 
@@ -49,11 +49,11 @@ class TestRecorder:
     def test_buckets_by_run_and_keeps_the_page_as_metadata(self, ctx_app):
         recorder = _Recorder()
         _record(ctx_app, recorder, run="r1", page="guide/example",
-                routes=["yaffo/routes/home.py"], templates=["yaffo/templates/index.html"])
+                routes=["yaffo/web/routes/home.py"], templates=["yaffo/web/templates/index.html"])
         taken = recorder.take("r1")
         assert taken["page"] == "guide/example"
-        assert taken["routes"] == ["yaffo/routes/home.py"]
-        assert taken["templates"] == ["yaffo/templates/index.html"]
+        assert taken["routes"] == ["yaffo/web/routes/home.py"]
+        assert taken["templates"] == ["yaffo/web/templates/index.html"]
 
     def test_two_runs_do_not_share_a_bucket(self, ctx_app):
         recorder = _Recorder()
@@ -141,7 +141,7 @@ class TestAgainstTheRealApp:
     @pytest.fixture
     def app(self, monkeypatch, tmp_path):
         monkeypatch.setenv(ENV_FLAG, "1")
-        from yaffo.app import create_app
+        from yaffo.web.app import create_app
         from yaffo.db import db
         application = create_app(db_path=tmp_path / "test.db", config={"TESTING": True})
         with application.app_context():
@@ -156,12 +156,12 @@ class TestAgainstTheRealApp:
         taken = client.get(f"{OBSERVER_PREFIX}/r1").get_json()
 
         assert taken["page"] == "library-basics/browsing-filtering"
-        assert "yaffo/routes/home.py" in taken["routes"]
-        assert "yaffo/templates/index.html" in taken["templates"]
+        assert "yaffo/web/routes/home.py" in taken["routes"]
+        assert "yaffo/web/templates/index.html" in taken["templates"]
         # Flask's template_rendered signal fires only for the top-level render, so
         # these would be missed; wrapping the loader is what catches them.
-        assert "yaffo/templates/_sidebar.html" in taken["templates"]
-        assert "yaffo/templates/components/photo_card.html" in taken["templates"]
+        assert "yaffo/web/templates/_sidebar.html" in taken["templates"]
+        assert "yaffo/web/templates/components/photo_card.html" in taken["templates"]
 
     def test_no_dependency_is_recorded_from_outside_the_package(self, app):
         """Flask's own static handler lives in site-packages and must never be
@@ -193,7 +193,7 @@ class TestPathFiltering:
     startswith guard passes for the wrong reason and hides it."""
 
     def test_package_source_is_repo_relative(self):
-        assert doc_observer._relative(doc_observer.__file__) == "yaffo/doc_observer.py"
+        assert doc_observer._relative(doc_observer.__file__) == "yaffo/web/doc_observer.py"
 
     def test_site_packages_is_excluded(self):
         import flask

@@ -6,10 +6,10 @@ import numpy as np
 import onnxruntime
 import pytest
 
-from yaffo.utils import face_analysis
-from yaffo.utils.face_analysis import (
+from yaffo.faces.face_analysis import (
     COREML_PROVIDER, CPU_PROVIDER, DetectionSettings, ModelLocation,
 )
+from yaffo.faces import face_analysis
 
 pytestmark = pytest.mark.unit
 

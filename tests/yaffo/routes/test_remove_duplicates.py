@@ -5,7 +5,7 @@ import pytest
 
 from yaffo.db import db
 from yaffo.db.models import JOB_STATUS_COMPLETED, Job, JobResult
-from yaffo.routes.utilities import remove_duplicates as mod
+from yaffo.web.routes.utilities import remove_duplicates as mod
 
 pytestmark = pytest.mark.unit
 
@@ -181,7 +181,7 @@ def test_execute_success_uses_saved_locale_and_plural(app, client, monkeypatch, 
 
     calls = []
     monkeypatch.setattr(
-        "yaffo.routes.utilities.remove_duplicates.remove_duplicates_task",
+        "yaffo.web.routes.utilities.remove_duplicates.remove_duplicates_task",
         lambda **kwargs: calls.append(kwargs),
     )
     client.post("/settings/locale", data={"locale": "de"})

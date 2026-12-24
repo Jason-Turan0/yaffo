@@ -18,14 +18,14 @@ describe("takeServerObservation", () => {
     it("requests the encoded run bucket and records the server dependencies", async () => {
         const fetchMock = jest.fn<typeof fetch>(async () => ({
             ok: true,
-            json: async () => ({routes: ["yaffo/routes/home.py"], templates: ["yaffo/templates/home.html"]}),
+            json: async () => ({routes: ["yaffo/web/routes/home.py"], templates: ["yaffo/web/templates/home.html"]}),
         } as Response));
         global.fetch = fetchMock as typeof fetch;
 
         await expect(takeServerObservation("http://app.test", "run/id"))
             .resolves.toEqual({
-                routes: ["yaffo/routes/home.py"],
-                templates: ["yaffo/templates/home.html"],
+                routes: ["yaffo/web/routes/home.py"],
+                templates: ["yaffo/web/templates/home.html"],
                 serverObserver: "recorded",
             });
         expect(fetchMock).toHaveBeenCalledWith("http://app.test/__doc_observer__/run%2Fid");
@@ -80,15 +80,15 @@ describe("createObserver", () => {
         ]) record?.(request(url));
 
         expect(observer.result({
-            routes: ["yaffo/routes/home.py"],
-            templates: ["yaffo/templates/home.html"],
+            routes: ["yaffo/web/routes/home.py"],
+            templates: ["yaffo/web/templates/home.html"],
             serverObserver: "recorded",
         })).toEqual({
             page: "library/browsing",
             urls: ["/media/view/:id", "/settings/labels"],
-            static: ["yaffo/static/css/app.css", "yaffo/static/js/gallery.js"],
-            routes: ["yaffo/routes/home.py"],
-            templates: ["yaffo/templates/home.html"],
+            static: ["yaffo/web/static/css/app.css", "yaffo/web/static/js/gallery.js"],
+            routes: ["yaffo/web/routes/home.py"],
+            templates: ["yaffo/web/templates/home.html"],
             serverObserver: "recorded",
         });
     });

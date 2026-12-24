@@ -5,8 +5,8 @@ from yaffo.logging_config import get_logger
 from yaffo.background_tasks.config import task_queue
 from yaffo.background_tasks.events import emit_job_completed_event
 from yaffo.background_tasks.utils import SessionFactory
-from yaffo.utils.job_codes import PROBLEM_ITEMS_UNPROCESSED, with_problem
-from yaffo.utils.time import utcnow
+from yaffo.job_codes import PROBLEM_ITEMS_UNPROCESSED, with_problem
+from yaffo.clock import utcnow
 
 logger = get_logger(__name__, 'background_tasks')
 

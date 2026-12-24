@@ -28,7 +28,7 @@ from pathlib import Path
 
 from yaffo.common import ASSET_DIR, FFMPEG_DIR, MODEL_CACHE_DIR
 from yaffo.logging_config import get_logger
-from yaffo.utils.exiftool_path import EXIFTOOL_DIR_PREFIX, get_exiftool_path
+from yaffo.media.exiftool_path import EXIFTOOL_DIR_PREFIX, get_exiftool_path
 
 logger = get_logger(__name__, "webapp")
 

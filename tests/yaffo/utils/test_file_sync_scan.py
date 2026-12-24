@@ -8,8 +8,8 @@ from sqlalchemy.orm import Session
 
 from yaffo.db import db
 from yaffo.db.models import MediaItem, MEDIA_STATUS_INDEXED
-from yaffo.utils.thumbnail_marker import THUMBNAIL_DIR_MARKER
-from yaffo.utils.file_sync import (
+from yaffo.indexing.thumbnail_marker import THUMBNAIL_DIR_MARKER
+from yaffo.indexing.file_sync import (
     MediaScan,
     MediaScanLimitExceeded,
     ORPHAN_MISSING,
@@ -237,7 +237,7 @@ def test_scan_skips_any_marked_thumbnail_dir(tmp_path, session):
 
 def test_a_failed_file_is_skipped_until_it_changes(tmp_path, session):
     from yaffo.db.models import MEDIA_STATUS_FAILED
-    from yaffo.utils.index_errors import file_signature
+    from yaffo.indexing.index_errors import file_signature
     media_dir = tmp_path / "organized"
     broken = _touch(media_dir / "burst.jpg")
     session.add(MediaItem(full_file_path=str(broken.resolve()), status=MEDIA_STATUS_FAILED,

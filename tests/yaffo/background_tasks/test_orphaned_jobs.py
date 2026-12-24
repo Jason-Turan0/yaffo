@@ -13,7 +13,7 @@ from yaffo.background_tasks.tasks.orphaned_jobs import find_orphaned_jobs, sweep
 from yaffo.db import db
 from yaffo.db.models import Job
 from yaffo.taskq.store import Store
-from yaffo.utils.time import utcnow
+from yaffo.clock import utcnow
 
 pytestmark = pytest.mark.unit
 

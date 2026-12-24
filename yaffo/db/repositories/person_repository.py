@@ -17,12 +17,12 @@ from yaffo.db.models import (
     PersonEmbedding,
     PersonFace,
 )
-from yaffo.domain.compare_utils import (
+from yaffo.faces.similarity import (
     PLAUSIBLE_MATCH_SIMILARITY,
     load_embedding,
     serialize_embedding,
 )
-from yaffo.domain.life_stages import STAGE_BEFORE_BIRTH, life_stage, effective_birthdate
+from yaffo.faces.life_stages import STAGE_BEFORE_BIRTH, life_stage, effective_birthdate
 from yaffo.logging_config import get_logger
 
 logger = get_logger(__name__)
@@ -330,7 +330,7 @@ def _score_faces(
     """Score faces against `person`'s gallery: each against the medoid of *its own*
     life stage (by the person's birthdate), falling back to their overall medoid for a
     stage they have no faces in. None where there's nothing to compare: no embedding
-    on the face, or no gallery at all. Mirrors compare_utils.reference_embedding_for_face
+    on the face, or no gallery at all. Mirrors similarity.reference_embedding_for_face
     -- same rule, off SQL columns rather than ORM objects.
 
     `rows` carry face_id / year / estimated_age; `embeddings` maps face_id to its loaded
@@ -388,7 +388,7 @@ def recompute_person_similarities(session: Session, person_id: int, only_missing
     score written before it. This recomputes them, so a stored score always means the
     same thing as a freshly computed one.
 
-    Scoring matches domain.compare_utils.calculate_similarity, and must: the assignment
+    Scoring matches faces.similarity.calculate_similarity, and must: the assignment
     screen and the auto-assign automation score with that one, and this cache is what
     the review screen sorts, filters and calibrates its scale from. Each face is scored
     against the medoid of *its own* life stage, falling back to the person's overall

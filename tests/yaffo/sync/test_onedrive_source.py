@@ -19,8 +19,8 @@ from yaffo.sync.schemas import (
     CONNECTION_NEEDS_SIGN_IN, CURSOR_LIST, PAUSE_OPTION_MISSING, RUNTIME_NEEDS_SIGN_IN, RUNTIME_PAUSED,
 )
 from yaffo.sync.web import url_hash
-from yaffo.utils import job_codes as codes
-from yaffo.utils.time import utcnow
+from yaffo.clock import utcnow
+from yaffo import job_codes as codes
 
 
 def imported_files(library: Path) -> list[Path]:

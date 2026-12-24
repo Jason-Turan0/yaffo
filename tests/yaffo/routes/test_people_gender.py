@@ -36,7 +36,7 @@ def test_update_person_can_clear_gender(client, app, monkeypatch):
         db.session.commit()
         person_id = person.id
 
-    monkeypatch.setattr("yaffo.routes.people.get_media_item_ids_for_person", lambda *args: [])
+    monkeypatch.setattr("yaffo.web.routes.people.get_media_item_ids_for_person", lambda *args: [])
 
     response = client.post(
         f"/people/{person_id}/update",

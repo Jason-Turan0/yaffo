@@ -19,7 +19,7 @@ import pillow_heif
 from PIL import Image, ImageOps
 
 from yaffo.common import MEDIA_TYPE_VIDEO, media_type_for_path
-from yaffo.utils.image import ORIENTATION_UPRIGHT, EXIF_ORIENTATION_TAG, image_from_path
+from yaffo.media.image import ORIENTATION_UPRIGHT, EXIF_ORIENTATION_TAG, image_from_path
 
 JPEG_MIME = "image/jpeg"
 _QUALITY_STEPS = (90, 85, 80, 72, 65, 58, 50)

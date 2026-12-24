@@ -26,10 +26,9 @@ from yaffo.db.models import (
     Person,
     PersonFace,
 )
-from yaffo.utils import thumbnail_repair
-from yaffo.utils.index_video import face_crop_frame_index
-from yaffo.utils.thumbnail_marker import THUMBNAIL_DIR_MARKER
-from yaffo.utils.thumbnail_repair import (
+from yaffo.indexing.index_video import face_crop_frame_index
+from yaffo.indexing.thumbnail_marker import THUMBNAIL_DIR_MARKER
+from yaffo.indexing.thumbnail_repair import (
     THUMBNAIL_REPAIR_JOB,
     MissingThumbnails,
     find_missing_thumbnails,
@@ -37,6 +36,7 @@ from yaffo.utils.thumbnail_repair import (
     start_thumbnail_repair,
     thumbnail_dir_available,
 )
+from yaffo.indexing import thumbnail_repair
 
 pytestmark = pytest.mark.unit
 

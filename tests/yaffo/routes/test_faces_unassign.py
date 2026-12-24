@@ -19,7 +19,7 @@ pytestmark = pytest.mark.unit
 def recorded(monkeypatch):
     """Record emitted events and rebuilt embeddings instead of doing the work."""
     calls = {"events": [], "embeddings": []}
-    monkeypatch.setattr("yaffo.routes.api.emit_event", lambda name, payload: calls["events"].append((name, payload)))
+    monkeypatch.setattr("yaffo.web.routes.api.emit_event", lambda name, payload: calls["events"].append((name, payload)))
     monkeypatch.setattr(
         "yaffo.db.repositories.person_repository.update_person_embedding",
         lambda person_id, session: calls["embeddings"].append(person_id),

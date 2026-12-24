@@ -4,7 +4,7 @@
 the change and the plan as carried out; the conventions now live in
 [Coding Standards — Web Routes and the API](coding-standards.md#web-routes-and-the-api).
 Two things differ from the survey below: the app already had a session CSRF token
-(`yaffo/security.py`, enforced outside `TESTING`), which stays alongside the new
+(`yaffo/web/security.py`, enforced outside `TESTING`), which stays alongside the new
 checks, and the folder picker's `/api/fs/list` and `/api/fs/create-folder` weren't
 covered by the plan and are unchanged.
 
@@ -69,7 +69,7 @@ Any web page the user visits can make the browser send requests to
 
 Two smaller things turned up while surveying:
 
-- `yaffo/static/media/view.js` hardcodes `/api/open-file`, `/api/open-folder`,
+- `yaffo/web/static/media/view.js` hardcodes `/api/open-file`, `/api/open-folder`,
   and `/api/media/<id>/reindex` instead of using `APP_CONFIG`, against the coding
   standards.
 - The Faces nav link in `base.html` checks `request.endpoint` against
@@ -78,7 +78,7 @@ Two smaller things turned up while surveying:
 
 ## Step 1: an app-wide request check
 
-One `before_request` hook in `yaffo/app.py`, applied to every route.
+One `before_request` hook in `yaffo/web/app.py`, applied to every route.
 
 **`Host` allowlist** (all methods). The request's `Host` hostname must be a
 loopback name (`127.0.0.1`, `localhost`, `::1`) or one of the host names

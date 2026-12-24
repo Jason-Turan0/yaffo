@@ -12,7 +12,7 @@ Idempotent: re-running replaces the existing 'Widget Templates' page.
 """
 from __future__ import annotations
 
-from yaffo.app import create_app
+from yaffo.web.app import create_app
 from yaffo.db import db
 from yaffo.db.repositories import custom_page_repository as page_repo
 from yaffo.site_agents.widget_templates import TEMPLATES

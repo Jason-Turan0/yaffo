@@ -2,7 +2,7 @@ import shutil
 from pathlib import Path
 
 from yaffo.common import PHOTO_EXTENSIONS
-from yaffo.utils.photo_dates import get_photo_date
+from yaffo.media.photo_dates import get_photo_date
 
 
 def organize_photos(input_dir: str, output_dir: str):

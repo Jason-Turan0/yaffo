@@ -12,8 +12,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
-from yaffo.utils.exiftool_path import get_exiftool_path
-from yaffo.utils.photo_dates import MAX_YEAR, MIN_YEAR, get_date_from_filename
+from yaffo.media.exiftool_path import get_exiftool_path
+from yaffo.media.photo_dates import MAX_YEAR, MIN_YEAR, get_date_from_filename
 
 
 def filesystem_type(path: Path) -> Optional[str]:

@@ -3,7 +3,7 @@ import pytest
 
 from yaffo.db import db
 from yaffo.db.repositories import media_dir_repository
-from yaffo.utils import file_system
+from yaffo.web.helpers import file_system
 
 pytestmark = pytest.mark.unit
 

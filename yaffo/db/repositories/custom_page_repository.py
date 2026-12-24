@@ -24,7 +24,7 @@ from typing import Optional
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from yaffo.utils.time import utcnow
+from yaffo.clock import utcnow
 from yaffo.db.models import (
     PAGE_VERSION_STATUS_ACCEPTED,
     PAGE_VERSION_STATUS_IN_PROGRESS,

@@ -26,8 +26,8 @@ from sqlalchemy import case, select, update
 from sqlalchemy.orm import Session
 
 from yaffo.db.models import Job, JOB_STATUS_CANCELLED, JOB_STATUS_COMPLETED, JOB_STATUS_FAILED, JOB_STATUS_RUNNING
-from yaffo.utils.job_codes import with_problem
-from yaffo.utils.time import utcnow
+from yaffo.job_codes import with_problem
+from yaffo.clock import utcnow
 
 
 def is_job_cancelled(session: Session, job_id: str) -> bool:
@@ -86,7 +86,7 @@ def fail_run_job(session: Session, job_id: str, error: str, problem: str) -> boo
     """Finish the Job keyed by a task's queue id when that task ended in error
     without finishing it -- its worker crashed, or it raised outside its own
     handling. FAILED with the English `error` and the `problem` code the UI
-    translates (utils/job_codes.py); a cancelled Job just gets completed_at (its
+    translates (job_codes.py); a cancelled Job just gets completed_at (its
     work has stopped). Returns whether a Job was changed: False when there's no such Job
     (most tasks' ids aren't Job ids) or it had already ended. Commits."""
     job = session.get(Job, job_id)

@@ -53,7 +53,7 @@ from yaffo.sync.selection import Desired, SelectionMissing, resolve_selection
 from yaffo.sync.target_layout import one_drive_targets
 from yaffo.sync.folder_target import LAYOUT_PER_TARGET
 from yaffo.sync.starlark_adapter import HookFailed
-from yaffo.utils import job_codes as codes
+from yaffo import job_codes as codes
 
 logger = get_logger(__name__, 'background_tasks')
 

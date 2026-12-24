@@ -170,7 +170,7 @@ def _create_tray_icon(procs: list[subprocess.Popen], url: str):
 
 def _run_web() -> None:
     from waitress import serve
-    from yaffo.app import create_app
+    from yaffo.web.app import create_app
     from yaffo.scripts.db.migrate import run_migrations
 
     url = f"http://{HOST}:{PORT}"

@@ -10,25 +10,25 @@ preconditions:
 
 context:
   - tag: remove-duplicates-template
-    path: templates/utilities/remove_duplicates.html
+    path: web/templates/utilities/remove_duplicates.html
     description: Remove Duplicates page including the directory-selection form fragment
   - tag: remove-duplicates-form
-    path: templates/utilities/remove_duplicates_form.html
+    path: web/templates/utilities/remove_duplicates_form.html
     description: Directory selection form for the duplicate scan
   - tag: remove-duplicates-routes
-    path: routes/utilities/remove_duplicates.py
+    path: web/routes/utilities/remove_duplicates.py
     description: Routes for the scan form, start, paged results, action changes, toggling, and execute
   - tag: remove-duplicates-js
-    path: static/utilities/remove_duplicates.js
+    path: web/static/utilities/remove_duplicates.js
     description: Client wiring for the duplicate review flow
   - tag: responsive-nav-js
-    path: static/nav.js
+    path: web/static/nav.js
     description: Narrow-screen Menu and the peer page-panel contract (moves/restores live panel DOM)
   - tag: responsive-nav-panel-template
-    path: templates/components/nav_panel.html
+    path: web/templates/components/nav_panel.html
     description: Declares a page panel and its peer navbar button; the registration contract
   - tag: responsive-shell
-    path: static/responsive.css
+    path: web/static/responsive.css
     description: Shared adaptive layout; owns the narrow-screen rules every page inherits
 
 data:

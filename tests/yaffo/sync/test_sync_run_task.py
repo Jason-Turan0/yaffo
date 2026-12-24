@@ -12,8 +12,8 @@ from yaffo.db.repositories import media_repository
 from yaffo.sync import deletes, setup
 from yaffo.sync.run_common import RunResult
 from yaffo.sync.schemas import Selection
-from yaffo.utils import job_codes as codes
-from yaffo.utils.index_photos import delete_orphaned_media_items
+from yaffo.indexing.index_photos import delete_orphaned_media_items
+from yaffo import job_codes as codes
 
 pytestmark = pytest.mark.unit
 

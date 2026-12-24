@@ -319,7 +319,7 @@ const instanceEnv = (
     // with YAFFO_P2P_EPHEMERAL_IDENTITY. The docs container does the same.
     PYTHON_KEYRING_BACKEND: "keyring.backends.null.Keyring",
     YAFFO_SEED_PROFILE: seedProfile,
-    FLASK_APP: "yaffo.app:create_app",
+    FLASK_APP: "yaffo.web.app:create_app",
     FLASK_ENV: "testing",
     // Demo mode applies to the served app, not fixture construction. These
     // overrides also prevent an ambient shell variable from changing how

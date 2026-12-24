@@ -1,8 +1,8 @@
 /*
  * Yaffo palette for Material.
  *
- * Light  = the app's default "classic" theme (yaffo/static/tokens.css).
- * Dark   = the app's "darkroom" theme    (yaffo/static/themes/darkroom/tokens.css
+ * Light  = the app's default "classic" theme (yaffo/web/static/tokens.css).
+ * Dark   = the app's "darkroom" theme    (yaffo/web/static/themes/darkroom/tokens.css
  *                                         + themes/darkroom.css).
  *
  * The token name behind each value is noted in a trailing comment, and

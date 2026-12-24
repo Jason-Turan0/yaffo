@@ -104,7 +104,7 @@ def test_no_missing_translations_against_english_baselines():
 
 
 def test_i18next_vendor_asset_is_packaged():
-    asset = Path("yaffo/static/vendor/i18next/25.7.4/i18next.min.js")
+    asset = Path("yaffo/web/static/vendor/i18next/25.7.4/i18next.min.js")
     assert asset.is_file()
     assert "i18next" in asset.read_text(encoding="utf-8")[:500]
 
@@ -335,7 +335,7 @@ def test_throttled_translator_gives_up_after_max_retries(monkeypatch):
 
 
 def test_i18next_bootstrap_treats_top_level_catalog_objects_as_namespaces():
-    source = Path("yaffo/static/i18n.js").read_text(encoding="utf-8")
+    source = Path("yaffo/web/static/i18n.js").read_text(encoding="utf-8")
     assert "[locale]: catalog" in source
     assert "defaultNS: 'common'" in source
     assert "escapeValue: false" in source
@@ -343,12 +343,12 @@ def test_i18next_bootstrap_treats_top_level_catalog_objects_as_namespaces():
 
 def test_shared_javascript_components_use_catalog_keys():
     component_sources = [
-        Path("yaffo/static/components/chat_dialog.js"),
-        Path("yaffo/static/components/confirm-dialog.js"),
-        Path("yaffo/static/components/cron_builder.js"),
-        Path("yaffo/static/components/folder_picker.js"),
-        Path("yaffo/static/multi-select.js"),
-        Path("yaffo/static/searchable-select.js"),
+        Path("yaffo/web/static/components/chat_dialog.js"),
+        Path("yaffo/web/static/components/confirm-dialog.js"),
+        Path("yaffo/web/static/components/cron_builder.js"),
+        Path("yaffo/web/static/components/folder_picker.js"),
+        Path("yaffo/web/static/multi-select.js"),
+        Path("yaffo/web/static/searchable-select.js"),
     ]
     source = "\n".join(path.read_text(encoding="utf-8") for path in component_sources)
 
@@ -359,9 +359,9 @@ def test_shared_javascript_components_use_catalog_keys():
 
 
 def test_trigger_editor_waits_for_localized_cron_builder():
-    builder_source = Path("yaffo/static/components/cron_builder.js").read_text(encoding="utf-8")
-    automation_source = Path("yaffo/static/utilities/automations.js").read_text(encoding="utf-8")
-    template = Path("yaffo/templates/utilities/automations_triggers_edit.html").read_text(encoding="utf-8")
+    builder_source = Path("yaffo/web/static/components/cron_builder.js").read_text(encoding="utf-8")
+    automation_source = Path("yaffo/web/static/utilities/automations.js").read_text(encoding="utf-8")
+    template = Path("yaffo/web/templates/utilities/automations_triggers_edit.html").read_text(encoding="utf-8")
 
     # The builder exposes a synchronous factory (create*) and a shared initializer (init*).
     assert "COMPONENTS.createCronBuilder =" in builder_source
@@ -377,18 +377,18 @@ def test_trigger_editor_waits_for_localized_cron_builder():
 
 def test_media_javascript_uses_catalog_keys_and_receives_i18n_service():
     media_sources = [
-        Path("yaffo/static/filters/filter_config.js"),
-        Path("yaffo/static/filters/location-autocomplete.js"),
-        Path("yaffo/static/filters/tags.js"),
-        Path("yaffo/static/media/face-reassign.js"),
-        Path("yaffo/static/media/favorite.js"),
-        Path("yaffo/static/media/gallery_video.js"),
-        Path("yaffo/static/media/tags.js"),
-        Path("yaffo/static/media/view.js"),
+        Path("yaffo/web/static/filters/filter_config.js"),
+        Path("yaffo/web/static/filters/location-autocomplete.js"),
+        Path("yaffo/web/static/filters/tags.js"),
+        Path("yaffo/web/static/media/face-reassign.js"),
+        Path("yaffo/web/static/media/favorite.js"),
+        Path("yaffo/web/static/media/gallery_video.js"),
+        Path("yaffo/web/static/media/tags.js"),
+        Path("yaffo/web/static/media/view.js"),
     ]
     source = "\n".join(path.read_text(encoding="utf-8") for path in media_sources)
-    gallery_template = Path("yaffo/templates/index.html").read_text(encoding="utf-8")
-    detail_template = Path("yaffo/templates/media/view.html").read_text(encoding="utf-8")
+    gallery_template = Path("yaffo/web/templates/index.html").read_text(encoding="utf-8")
+    detail_template = Path("yaffo/web/templates/media/view.html").read_text(encoding="utf-8")
 
     assert "media:favorite.updateFailed" in source
     assert "media:gallery.videoPlaybackFailed" in source
@@ -399,8 +399,8 @@ def test_media_javascript_uses_catalog_keys_and_receives_i18n_service():
 
 
 def test_faces_javascript_uses_catalog_keys_and_receives_i18n_service():
-    source = Path("yaffo/static/faces/index.js").read_text(encoding="utf-8")
-    template = Path("yaffo/templates/faces/index.html").read_text(encoding="utf-8")
+    source = Path("yaffo/web/static/faces/index.js").read_text(encoding="utf-8")
+    template = Path("yaffo/web/templates/faces/index.html").read_text(encoding="utf-8")
     babel_config = Path("babel.cfg").read_text(encoding="utf-8")
 
     assert "faces:assignment.noneSelected" in source
@@ -411,9 +411,9 @@ def test_faces_javascript_uses_catalog_keys_and_receives_i18n_service():
 
 
 def test_people_list_uses_catalog_keys_and_delegated_actions():
-    source = Path("yaffo/static/people/list.js").read_text(encoding="utf-8")
-    select_source = Path("yaffo/static/searchable-select.js").read_text(encoding="utf-8")
-    template = Path("yaffo/templates/people/list.html").read_text(encoding="utf-8")
+    source = Path("yaffo/web/static/people/list.js").read_text(encoding="utf-8")
+    select_source = Path("yaffo/web/static/searchable-select.js").read_text(encoding="utf-8")
+    template = Path("yaffo/web/templates/people/list.html").read_text(encoding="utf-8")
 
     assert "people:delete.message" in source
     assert "window.PHOTO_ORGANIZER.confirmDialog" in source
@@ -425,8 +425,8 @@ def test_people_list_uses_catalog_keys_and_delegated_actions():
 
 
 def test_person_faces_uses_catalog_keys_and_page_initializer():
-    source = Path("yaffo/static/people/faces.js").read_text(encoding="utf-8")
-    template = Path("yaffo/templates/people/faces.html").read_text(encoding="utf-8")
+    source = Path("yaffo/web/static/people/faces.js").read_text(encoding="utf-8")
+    template = Path("yaffo/web/templates/people/faces.html").read_text(encoding="utf-8")
 
     assert "window.PHOTO_ORGANIZER.people.initFaces" in source
     assert "people:faces.selectRequired" in source
@@ -438,8 +438,8 @@ def test_person_faces_uses_catalog_keys_and_page_initializer():
 
 
 def test_locations_map_uses_catalog_keys_and_application_config():
-    source = Path("yaffo/static/locations/list.js").read_text(encoding="utf-8")
-    template = Path("yaffo/templates/locations/list.html").read_text(encoding="utf-8")
+    source = Path("yaffo/web/static/locations/list.js").read_text(encoding="utf-8")
+    template = Path("yaffo/web/templates/locations/list.html").read_text(encoding="utf-8")
 
     assert "locations:selection.massAssignment" in source
     assert "locations:update.succeeded" in source
@@ -452,8 +452,8 @@ def test_locations_map_uses_catalog_keys_and_application_config():
 
 
 def test_settings_media_controls_use_catalog_keys_and_delegated_actions():
-    source = Path("yaffo/static/settings/index.js").read_text(encoding="utf-8")
-    template = Path("yaffo/templates/settings/index.html").read_text(encoding="utf-8")
+    source = Path("yaffo/web/static/settings/index.js").read_text(encoding="utf-8")
+    template = Path("yaffo/web/templates/settings/index.html").read_text(encoding="utf-8")
 
     assert "settings:media.addSucceeded" in source
     assert "settings:media.removeMessage" in source
@@ -469,9 +469,9 @@ def test_settings_media_controls_use_catalog_keys_and_delegated_actions():
 
 
 def test_settings_label_management_uses_gettext_and_delegated_filtering():
-    source = Path("yaffo/static/settings/labels.js").read_text(encoding="utf-8")
-    template = Path("yaffo/templates/settings/_labels.html").read_text(encoding="utf-8")
-    routes = Path("yaffo/routes/settings.py").read_text(encoding="utf-8")
+    source = Path("yaffo/web/static/settings/labels.js").read_text(encoding="utf-8")
+    template = Path("yaffo/web/templates/settings/_labels.html").read_text(encoding="utf-8")
+    routes = Path("yaffo/web/routes/settings.py").read_text(encoding="utf-8")
 
     assert '{{ _("Photo labels") }}' in template
     assert "_('Filter labels…')" in template
@@ -482,10 +482,10 @@ def test_settings_label_management_uses_gettext_and_delegated_filtering():
 
 
 def test_settings_llm_forms_use_gettext_and_localized_notifications():
-    llm_template = Path("yaffo/templates/settings/_llm.html").read_text(encoding="utf-8")
-    models_template = Path("yaffo/templates/settings/_llm_models.html").read_text(encoding="utf-8")
-    key_template = Path("yaffo/templates/settings/_llm_api_key.html").read_text(encoding="utf-8")
-    routes = Path("yaffo/routes/settings.py").read_text(encoding="utf-8")
+    llm_template = Path("yaffo/web/templates/settings/_llm.html").read_text(encoding="utf-8")
+    models_template = Path("yaffo/web/templates/settings/_llm_models.html").read_text(encoding="utf-8")
+    key_template = Path("yaffo/web/templates/settings/_llm_api_key.html").read_text(encoding="utf-8")
+    routes = Path("yaffo/web/routes/settings.py").read_text(encoding="utf-8")
 
     assert '{{ _("AI Generation") }}' in llm_template
     assert '{{ _("Model") }}' in models_template
@@ -498,9 +498,9 @@ def test_settings_llm_forms_use_gettext_and_localized_notifications():
 
 
 def test_themes_page_uses_gettext_and_localized_javascript():
-    source = Path("yaffo/static/themes_page/index.js").read_text(encoding="utf-8")
-    template = Path("yaffo/templates/themes_page/index.html").read_text(encoding="utf-8")
-    routes = Path("yaffo/routes/themes_page.py").read_text(encoding="utf-8")
+    source = Path("yaffo/web/static/themes_page/index.js").read_text(encoding="utf-8")
+    template = Path("yaffo/web/templates/themes_page/index.html").read_text(encoding="utf-8")
+    routes = Path("yaffo/web/routes/themes_page.py").read_text(encoding="utf-8")
 
     assert '{{ _("Themes - Yaffo") }}' in template
     assert '{{ _("New theme") }}' in template
@@ -512,12 +512,12 @@ def test_themes_page_uses_gettext_and_localized_javascript():
 
 
 def test_custom_page_grid_uses_gettext_and_localized_javascript():
-    detail_source = Path("yaffo/static/pages/detail.js").read_text(encoding="utf-8")
-    grid_source = Path("yaffo/static/pages/grid.js").read_text(encoding="utf-8")
-    presentation_template = Path("yaffo/templates/pages/presentation.html").read_text(encoding="utf-8")
-    design_template = Path("yaffo/templates/pages/design.html").read_text(encoding="utf-8")
-    widget_template = Path("yaffo/templates/pages/_widget.html").read_text(encoding="utf-8")
-    routes = Path("yaffo/routes/pages.py").read_text(encoding="utf-8")
+    detail_source = Path("yaffo/web/static/pages/detail.js").read_text(encoding="utf-8")
+    grid_source = Path("yaffo/web/static/pages/grid.js").read_text(encoding="utf-8")
+    presentation_template = Path("yaffo/web/templates/pages/presentation.html").read_text(encoding="utf-8")
+    design_template = Path("yaffo/web/templates/pages/design.html").read_text(encoding="utf-8")
+    widget_template = Path("yaffo/web/templates/pages/_widget.html").read_text(encoding="utf-8")
+    routes = Path("yaffo/web/routes/pages.py").read_text(encoding="utf-8")
 
     assert "{{ _('Widget title') }}" in widget_template
     assert "_('%(title)s preview'" in widget_template
@@ -531,9 +531,9 @@ def test_custom_page_grid_uses_gettext_and_localized_javascript():
 
 
 def test_page_designer_uses_gettext_localized_javascript_and_named_payloads():
-    detail_source = Path("yaffo/static/pages/detail.js").read_text(encoding="utf-8")
-    design_template = Path("yaffo/templates/pages/design.html").read_text(encoding="utf-8")
-    routes = Path("yaffo/routes/pages.py").read_text(encoding="utf-8")
+    detail_source = Path("yaffo/web/static/pages/detail.js").read_text(encoding="utf-8")
+    design_template = Path("yaffo/web/templates/pages/design.html").read_text(encoding="utf-8")
+    routes = Path("yaffo/web/routes/pages.py").read_text(encoding="utf-8")
 
     assert '{{ _("Title") }}' in design_template
     assert "{{ _('Untitled Page') }}" in design_template

@@ -1,14 +1,14 @@
 from flask_babel import lazy_gettext
 from sqlalchemy import PrimaryKeyConstraint
 from yaffo.db import db
-from yaffo.utils.time import utcnow
+from yaffo.clock import utcnow
 # Re-exported from common (the leaf that owns them) so existing
 # `from yaffo.db.models import MEDIA_TYPE_*` imports keep working.
 from yaffo.common import MEDIA_TYPE_PHOTO, MEDIA_TYPE_VIDEO as MEDIA_TYPE_VIDEO
 
 MEDIA_STATUS_IMPORTED = "IMPORTED"
 MEDIA_STATUS_INDEXED = "INDEXED"
-# Indexing failed in a way retrying won't fix (utils/index_errors.py). File sync
+# Indexing failed in a way retrying won't fix (indexing/index_errors.py). File sync
 # leaves it alone until the file changes on disk or the user asks to retry.
 MEDIA_STATUS_FAILED = "FAILED"
 
@@ -30,7 +30,7 @@ class MediaItem(db.Model):
     # naive ISO-8601 — never UTC. EXIF carries no timezone, so there is no UTC
     # instant to recover; converting only some photos (e.g. phones that record an
     # offset) would mix clocks and break time comparisons like geotag_from_neighbors.
-    # Parse it back through utils.photo_dates.parse_date_taken (asserts naive).
+    # Parse it back through media.photo_dates.parse_date_taken (asserts naive).
     date_taken = db.Column(db.String, nullable=True)
     year = db.Column(db.Integer, nullable=True)
     month = db.Column(db.Integer, nullable=True)
@@ -39,7 +39,7 @@ class MediaItem(db.Model):
     location_name = db.Column(db.String)
     # Capture device, derived from EXIF Make/Model at index time (e.g. "FUJIFILM
     # X-T200", "Apple iPhone 6"). The rest of the EXIF metadata is intentionally
-    # not persisted; see utils.index_photos.device_from_exif.
+    # not persisted; see indexing.index_photos.device_from_exif.
     device = db.Column(db.String, nullable=True)
     # EXIF orientation tag (1-8) as found on the file; 1 (or NULL, on rows indexed
     # before this column existed) means upright. Recorded for search/filtering only:
@@ -362,7 +362,7 @@ AUTOMATION_HANDLER_CLASSIFY_LABELS = "classify_labels"
 # Default match threshold for the auto-assign-faces automation, on the SAME 0-100
 # UI similarity scale as the face screens (0 = least similar, 100 = most similar;
 # overridable via Automation.config["threshold"]). The task scales it to a cosine
-# cutoff on the face model's fixed similarity band (compare_utils.SIMILARITY_BANDS):
+# cutoff on the face model's fixed similarity band (similarity.SIMILARITY_BANDS):
 # 80 = cosine 0.66 for buffalo_l, above where family look-alikes score (0.45-0.55).
 AUTO_ASSIGN_FACES_DEFAULT_THRESHOLD = 80
 

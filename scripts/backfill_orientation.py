@@ -22,12 +22,12 @@ Run:  python -m scripts.backfill_orientation [--dry-run]
 import argparse
 from pathlib import Path
 
-from yaffo.app import create_app
+from yaffo.web.app import create_app
 from yaffo.common import MEDIA_TYPE_PHOTO
 from yaffo.db import db
 from yaffo.db.models import MediaItem
 from yaffo.scripts.db.migrate import run_migrations
-from yaffo.utils.image import (
+from yaffo.media.image import (
     ORIENTATION_UPRIGHT,
     exif_orientation,
     image_from_path,

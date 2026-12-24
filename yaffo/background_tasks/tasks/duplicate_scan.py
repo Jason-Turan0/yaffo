@@ -10,7 +10,6 @@ import uuid
 
 from yaffo.background_tasks.config import task_queue
 from yaffo.background_tasks.automation_runs import RunOutcome, record_run
-from yaffo.utils import job_codes as codes
 from yaffo.background_tasks.events import EventContext
 from yaffo.background_tasks.registry import register_handler
 from yaffo.background_tasks.tasks.find_duplicates import find_duplicates_task
@@ -19,6 +18,7 @@ from yaffo.db.repositories.job_repository import run_job_id
 from yaffo.db.models import Automation, Job, JOB_STATUS_PENDING, AUTOMATION_HANDLER_DUPLICATE_SCAN
 from yaffo.db.repositories import media_repository
 from yaffo.logging_config import get_logger
+from yaffo import job_codes as codes
 
 logger = get_logger(__name__, 'background_tasks')
 

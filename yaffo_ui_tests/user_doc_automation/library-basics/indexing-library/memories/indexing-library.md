@@ -1,7 +1,7 @@
 # library-basics/indexing-library — review notes
 
 ## CSS-only dependency churn (no shot change)
-- Run flagged `yaffo/static/base.css` + `yaffo/static/sidebar.css` as changed while
+- Run flagged `yaffo/web/static/base.css` + `yaffo/web/static/sidebar.css` as changed while
   `shots[...].sha256` was unchanged. Both are globally loaded and recorded in
   `indexing-library.lock.json` for every page that extends `base.html`.
 - The clipped shot is `.utility-page`, which lives inside `.utilities-content` — it

@@ -85,14 +85,14 @@ an HTML5 `<video>`, so the UI offers "open in default player" instead.
 from `db/models.py`, so both import paths work.
 
 `is_browser_playable_video` is registered as a Jinja global and `format_duration`
-(M:SS / H:MM:SS) as a Jinja filter in `yaffo/template_filters.py`.
+(M:SS / H:MM:SS) as a Jinja filter in `yaffo/web/template_filters.py`.
 
 ## Indexing pipeline
 
 The scan → import → index chord is shared wholesale; only the per-file index step
 branches.
 
-- **Discovery** — `yaffo/utils/file_sync.py` filters on `MEDIA_EXTENSIONS`, so the
+- **Discovery** — `yaffo/indexing/file_sync.py` filters on `MEDIA_EXTENSIONS`, so the
   scanner and the watcher pick up video with no video-specific code.
 - **Import** — `import_photo_task` stamps `media_type=media_type_for_path(path)`
   on the new row. Otherwise unchanged.
@@ -106,7 +106,7 @@ branches.
   subscribed automation (geotagging, label classification, face assignment) fires
   for video with no change.
 
-### `index_video` (`yaffo/utils/index_video.py`)
+### `index_video` (`yaffo/indexing/index_video.py`)
 
 1. **Metadata via exiftool** (already a dependency). Date is taken from the first
    present tag of `DateTimeOriginal`, `CreationDate`, `CreateDate`,
@@ -136,7 +136,7 @@ clip is still indexed for metadata.
 ### Poster and frame extraction
 
 Both go through the app-managed ffmpeg binary via
-`yaffo/utils/ffmpeg_path.py::get_ffmpeg_path()`, invoked as a subprocess with a
+`yaffo/media/ffmpeg_path.py::get_ffmpeg_path()`, invoked as a subprocess with a
 fast `-ss` seek, a single `-frames:v 1`, and a 60s timeout. ffmpeg applies the
 container's rotation, so the extracted frame is already oriented correctly.
 
@@ -180,7 +180,7 @@ Face thumbnails are cropped from the frame files into the persistent
 
 ## Serving and playback
 
-`yaffo/routes/media.py`:
+`yaffo/web/routes/media.py`:
 
 - `GET /media/<id>` streams the original file with `send_file(..., conditional=True)`,
   which emits `Accept-Ranges` and honors `Range`, so `<video>` seeking works
@@ -231,7 +231,7 @@ special casing.
 - **Geotagging / location naming** — no video-specific code. GPS is read at index
   time and `assign_location_name` / `geotag_from_neighbors` treat a clip like any
   other item.
-- **Metadata write-back** (`yaffo/utils/write_metadata.py`) — `_write_video_metadata`
+- **Metadata write-back** (`yaffo/media/write_metadata.py`) — `_write_video_metadata`
   writes `XMP:Subject` keywords (labels, custom tags, the favorite marker) merged
   with existing ones, plus `XMP:Location` and `XMP:DateTimeOriginal`, via exiftool
   `-overwrite_original`. XMP rather than the QuickTime-native fields, which players

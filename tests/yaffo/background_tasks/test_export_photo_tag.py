@@ -1,6 +1,6 @@
 """Unit tests for the export-photo-tag *system* automation: the config-gated
 metadata-writing in _export_tags and the handler's enqueue/no-op behaviour. The
-file write (utils.write_metadata) and the DB query are stubbed; what's under test
+file write (media.write_metadata) and the DB query are stubbed; what's under test
 is which tags get written for each config combination and the handler wiring.
 """
 from types import SimpleNamespace
