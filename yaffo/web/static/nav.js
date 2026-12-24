@@ -183,7 +183,7 @@ window.PHOTO_ORGANIZER.COMPONENTS.initNavPagesBar = (i18n, config) => {
         } catch (error) {
             apply(previousHidden);
             console.error('Could not save pages visibility:', error);
-            window.notification.failure(i18n.t('common.saveFailed'));
+            window.notification.failure(i18n.t('common:saveFailed'));
         } finally {
             toggle.disabled = false;
         }
