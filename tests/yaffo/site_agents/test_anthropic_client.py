@@ -4,7 +4,6 @@ from contextlib import nullcontext
 from types import SimpleNamespace
 
 import anthropic
-import httpx
 import pytest
 
 from yaffo.lib.site_agents.model_clients import AnthropicModelClient
@@ -47,7 +46,7 @@ def test_a_call_keeps_the_whole_turn_and_logs_its_cost(tmp_path):
 
 def test_a_failed_call_returns_none_and_logs_the_error(tmp_path):
     def fail(**_kwargs):
-        raise anthropic.APIConnectionError(request=httpx.Request("POST", "https://api.anthropic.com"))
+        raise anthropic.APIConnectionError(request=SimpleNamespace())
     client = _client(tmp_path, fail)
 
     assert client.call_model_api() is None
