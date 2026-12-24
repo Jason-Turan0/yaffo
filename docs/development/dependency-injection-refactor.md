@@ -486,10 +486,10 @@ indexing before the first download finished.
 happens in that process today, so it caused no bug, but a change made in a worker would not
 have shown. The cache is gone.
 
-**Still open:** photos indexed while the model is downloading are saved without faces, and
-those indexed before ExifTool arrives without the metadata it reads. They count as
-indexed, so File Sync does not go back to them. The fix is to start the workers only when
-those downloads have ended; see [Waiting for the first download](#waiting-for-the-first-download).
+**Photos indexed during those first downloads missed data for good.** Fixed. They were saved
+without faces, or without the metadata ExifTool reads, and videos without a poster. They
+counted as indexed, so File Sync did not go back to them. The workers now start only when those downloads have ended; see
+[Waiting for the first download](#waiting-for-the-first-download).
 
 ### Inject these
 
@@ -847,14 +847,14 @@ mode gets its services the same way as its session factory today.
 
 ### Waiting for the first download
 
-The web process runs the downloads, so it is the one that knows if a download is still
-going or has failed. On a launch where `FaceDetector` or `ExifTool` isn't installed, it
+**Done,** in `yaffo/entrypoints/web.py`. The web process runs the downloads, so it is the one that knows if a download is still
+going or has failed. On a launch where `FaceDetector`, `ExifTool` or `Ffmpeg` isn't installed, it
 starts the host only when those downloads have ended, whether they worked or not. Work
 queued before then runs once the host starts. The other launches don't wait.
 
-If a download failed, the host starts anyway and photos are indexed without faces or
-ExifTool metadata, with a warning in the log. A download also needs a timeout, so a
-stalled connection can't hold up the host forever.
+If a download failed, the host starts anyway and items are indexed without faces,
+metadata or video posters, with a warning in the log. A download that receives nothing for 60
+seconds fails, so a stalled connection can't hold up the host forever.
 
 ### Suggested order
 
@@ -862,7 +862,7 @@ stalled connection can't hold up the host forever.
    get theirs from `web_services()` in `yaffo/web/services.py`. Both objects also have a
    `path`, which the Settings page shows.
 2. **Done.** `ExifTool` and `Ffmpeg`, in `task.services` and `web_services()`.
-3. Waiting for the first download, which uses `is_installed()` from both.
+3. **Done.** Waiting for the first download, which uses `is_installed()` from the face model and both tools.
 4. `SecretStore` and `ApiKeys`.
 5. The peer transport, then demo mode.
 6. `lib/files.py` and `trash`, then `DataDir`.

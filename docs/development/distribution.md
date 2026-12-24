@@ -104,6 +104,10 @@ manual user prerequisites. `yaffo setup` should do that work up front when
 possible so the first app launch is predictable. Runtime startup still verifies
 assets and downloads missing files when needed.
 
+If ExifTool, ffmpeg or the face model isn't installed yet, startup serves the app but holds
+back the task host until those downloads end, whether they work or not. Photos and videos
+indexed without them would be saved without metadata, faces or posters.
+
 ExifTool is not a PyPI dependency, so pip and pipx do not install it as a normal
 package dependency. Yaffo downloads an app-managed ExifTool copy under the
 runtime asset directory and resolves metadata reads/writes through that binary.

@@ -58,10 +58,15 @@ FFMPEG_ASSETS = {
 }
 
 
+# How long a download may go without receiving anything. Workers wait for some downloads on
+# a first launch, so a stalled connection has to end in an error.
+_STALL_TIMEOUT_SECONDS = 60
+
+
 def _fetch(url: str) -> bytes:
     logger.info("downloading %s", url)
     req = urllib.request.Request(url, headers={"User-Agent": "yaffo"})
-    with urllib.request.urlopen(req) as resp:
+    with urllib.request.urlopen(req, timeout=_STALL_TIMEOUT_SECONDS) as resp:
         return resp.read()
 
 

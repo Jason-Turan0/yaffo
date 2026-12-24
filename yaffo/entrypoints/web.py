@@ -10,6 +10,7 @@ import subprocess
 import sys
 import threading
 import webbrowser
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -17,7 +18,7 @@ from flask import Flask
 from PIL import Image
 from waitress import serve
 
-from yaffo.lib.common import DB_PATH, RESOURCES_DIR
+from yaffo.lib.common import ASSET_DIR, DB_PATH, FFMPEG_DIR, MODEL_CACHE_DIR, RESOURCES_DIR
 from yaffo.lib.config import get as get_config
 from yaffo.lib.config import get_int as get_config_int
 from yaffo.install.download_assets import (
@@ -30,6 +31,7 @@ from yaffo.lib.logging_config import get_logger
 from yaffo.p2p.service import start_p2p_service
 from yaffo.scripts.db.migrate import run_migrations
 from yaffo.web.app import create_app
+from yaffo.web.services import WebServices, build_web_services
 
 HOST = os.environ.get("YAFFO_WEB_HOST") or str(get_config("web", "host", "127.0.0.1"))
 
@@ -60,6 +62,11 @@ WEB_THREADS = _web_threads()
 
 logger = get_logger(__name__, "webapp")
 
+# The downloads that indexing needs, by their name in `_start_asset_downloads`.
+EXIFTOOL = "exiftool"
+FACE_MODEL = "insightface"
+FFMPEG = "ffmpeg"
+
 
 def _bind_listen_socket() -> socket.socket | None:
     """Bind the web port before anything else, as the single-instance guard.
@@ -87,20 +94,37 @@ def _bind_listen_socket() -> socket.socket | None:
     return sock
 
 
-def _start_asset_downloads() -> None:
-    def run(name: str, fn) -> None:
+def _start_asset_downloads() -> dict[str, threading.Thread]:
+    """Download or update each asset in the background. Returns the threads by asset name;
+    each one ends whether its download worked or not."""
+    def run(name: str, fn: Callable[[], None]) -> None:
         try:
             fn()
         except Exception:
             logger.exception("failed to download %s asset package", name)
 
+    threads = {}
     for name, fn in (
-        ("exiftool", download_exiftool),
-        ("insightface", download_insightface),
+        (EXIFTOOL, download_exiftool),
+        (FACE_MODEL, download_insightface),
         ("clip", download_clip),
-        ("ffmpeg", download_ffmpeg),
+        (FFMPEG, download_ffmpeg),
     ):
-        threading.Thread(target=run, args=(name, fn), daemon=True, name=f"download-{name}").start()
+        threads[name] = threading.Thread(target=run, args=(name, fn), daemon=True, name=f"download-{name}")
+        threads[name].start()
+    return threads
+
+
+def _missing_for_indexing(services: WebServices) -> list[str]:
+    """The downloads that indexing needs and that aren't installed: the first launch, or an
+    earlier download that failed. A photo or video indexed without them is saved without its
+    metadata, faces or poster, and File Sync doesn't go back to it."""
+    installed = {
+        EXIFTOOL: services.exiftool.is_installed(),
+        FACE_MODEL: services.faces.is_installed(),
+        FFMPEG: services.ffmpeg.is_installed(),
+    }
+    return [name for name, ok in installed.items() if not ok]
 
 
 def _child_cmd() -> list[str]:
@@ -111,24 +135,55 @@ def _child_cmd() -> list[str]:
     return [sys.executable, "-m", "yaffo"]
 
 
-def _start_background() -> list[subprocess.Popen]:
-    procs: list[subprocess.Popen] = []
-    for role in ("host", "watcher"):
-        try:
-            procs.append(subprocess.Popen(_child_cmd(), env={**os.environ, "YAFFO_ROLE": role}))
-            logger.info(f"started {role}")
-        except Exception:
-            logger.exception(f"failed to start {role}")
-    return procs
+class BackgroundProcesses:
+    """The host and watcher child processes. The host may start late, from another thread,
+    so stopping also keeps a child that hasn't started yet from starting."""
+
+    def __init__(self) -> None:
+        self._procs: list[subprocess.Popen] = []
+        self._stopped = False
+        self._lock = threading.Lock()
+
+    def start(self, role: str) -> None:
+        with self._lock:
+            if self._stopped:
+                return
+            try:
+                self._procs.append(subprocess.Popen(_child_cmd(), env={**os.environ, "YAFFO_ROLE": role}))
+                logger.info(f"started {role}")
+            except Exception:
+                logger.exception(f"failed to start {role}")
+
+    def stop(self) -> None:
+        with self._lock:
+            self._stopped = True
+            for proc in self._procs:
+                if proc.poll() is None:
+                    proc.terminate()
 
 
-def _stop_background(procs: list[subprocess.Popen]) -> None:
-    for proc in procs:
-        if proc.poll() is None:
-            proc.terminate()
+def _start_background(services: WebServices, wait_for: list[threading.Thread]) -> BackgroundProcesses:
+    """Start the watcher now, and the host once the `wait_for` downloads have ended. Work
+    queued before then runs when the host starts."""
+    background = BackgroundProcesses()
+    background.start("watcher")
+    if not wait_for:
+        background.start("host")
+        return background
+
+    def start_host() -> None:
+        for thread in wait_for:
+            thread.join()
+        if missing := _missing_for_indexing(services):
+            logger.warning(f"starting the host without {', '.join(missing)}, which couldn't be downloaded")
+        background.start("host")
+
+    logger.info(f"the host will start after {', '.join(thread.name for thread in wait_for)}")
+    threading.Thread(target=start_host, daemon=True, name="start-host").start()
+    return background
 
 
-def _create_tray_icon(procs: list[subprocess.Popen], url: str):
+def _create_tray_icon(background: BackgroundProcesses, url: str):
     """Create a cross-platform system tray icon. The icon run loop is started later,
     after the web server is listening in a background thread."""
     # Imported here on purpose: it fails where there is no display; the caller then serves
@@ -146,7 +201,7 @@ def _create_tray_icon(procs: list[subprocess.Popen], url: str):
         webbrowser.open(url)
 
     def quit_yaffo(icon, item) -> None:
-        _stop_background(procs)
+        background.stop()
         icon.stop()
 
     return pystray.Icon(
@@ -163,12 +218,14 @@ def _create_tray_icon(procs: list[subprocess.Popen], url: str):
 @dataclass(frozen=True)
 class WebDeps:
     app: Flask
+    services: WebServices
 
 
 def build(db_path: Path, startup_error: Exception | None = None) -> WebDeps:
     """The Flask app, which creates its own engine and per-request sessions
     (`db.session`)."""
-    return WebDeps(app=create_app(db_path, startup_error=startup_error))
+    services = build_web_services(MODEL_CACHE_DIR, ASSET_DIR, FFMPEG_DIR)
+    return WebDeps(app=create_app(db_path, startup_error=startup_error, services=services), services=services)
 
 
 def main() -> None:
@@ -197,7 +254,8 @@ def main() -> None:
         serve(app, sockets=[sock], threads=WEB_THREADS)
         return
 
-    app = build(DB_PATH).app
+    deps = build(DB_PATH)
+    app = deps.app
     start_p2p_service(app)
 
     if app.config["DEMO_MODE"]:
@@ -205,13 +263,14 @@ def main() -> None:
         serve(app, sockets=[sock], threads=WEB_THREADS)
         return
 
-    _start_asset_downloads()
-    procs = _start_background()
-    atexit.register(_stop_background, procs)
+    missing = _missing_for_indexing(deps.services)  # before the downloads change the answer
+    downloads = _start_asset_downloads()
+    background = _start_background(deps.services, [downloads[name] for name in missing])
+    atexit.register(background.stop)
     threading.Timer(1.5, lambda: webbrowser.open(url)).start()
 
     try:
-        tray_icon = _create_tray_icon(procs, url)
+        tray_icon = _create_tray_icon(background, url)
     except Exception:
         logger.info(f"serving Yaffo at {url} (no system tray)")
         serve(app, sockets=[sock], threads=WEB_THREADS)
