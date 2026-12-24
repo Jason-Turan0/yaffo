@@ -1,8 +1,9 @@
 import {createHash} from "crypto";
 import {existsSync, readFileSync, writeFileSync} from "fs";
-import {join} from "path";
+import {dirname, join} from "path";
 import type {LayoutLine} from "./layout";
-import type {ShotResult} from "./runner";
+import {captureInputHashes, currentHead, dependencyHashes} from "./dependency_changes";
+import type {ShotResult, WalkthroughResult} from "./runner";
 
 /**
  * A shot's entry in its page's lockfile: the committed image's dimensions and hash,
@@ -32,6 +33,32 @@ export const lockShotEntry = (shot: ShotResult, guideDir: string): LockShot => (
 export const lockPath = (contentDir: string, page: string): string => {
     const [area, name] = [page.slice(0, page.indexOf("/")), page.slice(page.indexOf("/") + 1)];
     return join(contentDir, area, name, `${name}.lock.json`);
+};
+
+/**
+ * The page's fingerprint: what its walkthrough touched, and what its shots looked like
+ * when the guide last matched them. Committed beside the walkthrough so a diff shows
+ * which page's dependencies moved.
+ *
+ * Only for a complete capture whose every shot is what the guide now holds, whether it
+ * matched already or was promoted. Anything less would mark an unresolved page fresh.
+ */
+export const writePageLock = (
+    contentDir: string, guideDir: string, result: WalkthroughResult, alsoDependsOn: string[], repoDir?: string
+): void => {
+    const path = lockPath(contentDir, result.page);
+    if (!existsSync(dirname(path))) return;
+    const lock = {
+        page: result.page,
+        // Capture runs from the exact feature commit being documented. The generated
+        // healing commit comes later, so no caller-supplied SHA is needed here.
+        lastVerifiedSha: currentHead(repoDir),
+        observed: result.observation,
+        dependencyHashes: dependencyHashes(result.observation, alsoDependsOn, repoDir),
+        captureInputs: captureInputHashes(result.page, repoDir),
+        shots: Object.fromEntries(result.shots.map((shot) => [shot.target, lockShotEntry(shot, guideDir)])),
+    };
+    writeFileSync(path, JSON.stringify(lock, null, 4) + "\n");
 };
 
 /**

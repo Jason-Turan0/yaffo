@@ -2,18 +2,23 @@
  * Discover documentation pages that are ready for repository-level healing.
  *
  *   npm run docs:heal:repo
+ *   npm run docs:heal:repo -- --all         # every ready page, stale or not
  *   npm run docs:heal:repo -- --github
  *   npm run docs:heal:repo -- --github library-basics/browsing-filtering
  *
- * Discovery deliberately does not decide whether a page is stale. Dependency hashes
- * are cheap to compare here, but visual drift is known only after a walkthrough runs.
- * GitHub therefore fans out every ready page; each job captures and heals one page in
- * its own sandbox.
+ * Only pages with something changed under them are listed: a source file, the
+ * walkthrough, the fixture, the renderer, a committed screenshot, or a string the page
+ * quotes. Each costs a sandbox and a capture, and whether it looks different is known
+ * only after that. A change the fingerprints cannot see (a helper under yaffo/lib that
+ * no page declares) is caught by an occasional --all run. Naming a page always includes
+ * it.
  */
 import {appendFileSync, existsSync, readFileSync} from "fs";
 import {join, resolve} from "path";
 import {pathToFileURL} from "url";
 import {parse as parseYaml} from "yaml";
+import {detect} from "./detect";
+import type {DetectionOptions, DetectionResult} from "./detect";
 import {CONTENT_DIR} from "./paths";
 
 interface PageSpec {
@@ -37,11 +42,16 @@ export interface SkippedPage {
 export interface HealRepoDiscovery {
     include: HealPageEntry[];
     skipped: SkippedPage[];
+    /** Ready pages with nothing changed under them. */
+    fresh: string[];
 }
 
 export interface HealRepoOptions {
     contentDir?: string;
     githubOutput?: string;
+    /** Include pages with nothing changed under them. */
+    all?: boolean;
+    detect?: (options: DetectionOptions) => DetectionResult;
 }
 
 const split = (page: string): [string, string] => {
@@ -63,7 +73,11 @@ export const discoverHealPages = (
     const spec = parseYaml(readFileSync(join(contentDir, "spec.yaml"), "utf8")) as DocumentationSpec;
     const pages = spec.pages ?? {};
     const targets = requested.length ? [...new Set(requested)] : Object.keys(pages);
+    const stale = requested.length || options.all
+        ? null
+        : new Set((options.detect ?? detect)({contentDir}).flagged.map(({page}) => page));
     const include: HealPageEntry[] = [];
+    const fresh: string[] = [];
     const skipped: SkippedPage[] = [];
 
     for (const page of targets.sort()) {
@@ -78,10 +92,11 @@ export const discoverHealPages = (
         if (!existsSync(join(pageDir, `${name}.lock.json`))) issues.push("missing lockfile");
 
         if (issues.length) skipped.push({page, issues});
+        else if (stale && !stale.has(page)) fresh.push(page);
         else include.push(entryFor(page));
     }
 
-    return {include, skipped};
+    return {include, skipped, fresh};
 };
 
 export const main = (
@@ -90,12 +105,15 @@ export const main = (
 ): number => {
     const emitGithub = args.includes("--github");
     const requested = args.filter((arg) => !arg.startsWith("--"));
-    const discovery = discoverHealPages(requested, options);
+    const discovery = discoverHealPages(requested, {...options, all: options.all ?? args.includes("--all")});
     const matrix = JSON.stringify({include: discovery.include});
     process.stdout.write(`${matrix}\n`);
 
     for (const skipped of discovery.skipped) {
         console.error(`Skipping ${skipped.page}: ${skipped.issues.join("; ")}`);
+    }
+    if (discovery.fresh.length) {
+        console.error(`Nothing changed under ${discovery.fresh.length} page(s): ${discovery.fresh.join(", ")}`);
     }
 
     const githubOutput = options.githubOutput ?? process.env.GITHUB_OUTPUT;

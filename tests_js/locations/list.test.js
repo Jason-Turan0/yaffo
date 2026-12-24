@@ -515,6 +515,35 @@ describe('locations list map selection panel', () => {
     expect(document.getElementById('mass-location-input').value).toBe('Half typed harbour');
   });
 
+  it('keeps the focus and caret in the name field across a panel re-render', async () => {
+    // Regression: the panel re-renders on every map move, so a render landing
+    // mid-word sent the rest of the typing nowhere.
+    const { api } = await initLocationsMap();
+
+    await api.updateSelectionPanel();
+    const input = document.getElementById('mass-location-input');
+    input.value = 'Half typed harbour';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.focus();
+    input.setSelectionRange(5, 10);
+
+    await api.updateSelectionPanel();
+
+    const rebuilt = document.getElementById('mass-location-input');
+    expect(rebuilt).not.toBe(input);
+    expect(document.activeElement).toBe(rebuilt);
+    expect([rebuilt.selectionStart, rebuilt.selectionEnd]).toEqual([5, 10]);
+  });
+
+  it('does not take the focus on a re-render when the name field did not have it', async () => {
+    const { api } = await initLocationsMap();
+
+    await api.updateSelectionPanel();
+    await api.updateSelectionPanel();
+
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it('keeps the unsaved name when a render arrives before the clusters catch up', async () => {
     // Regression: a resize through the responsive breakpoint re-renders the
     // panel while the cluster source is still on the old size, so the render

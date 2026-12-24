@@ -31,6 +31,7 @@ const runWalkthroughs = jest.fn<(
 ) => Promise<unknown[]>>();
 const currentHead = jest.fn<() => string>();
 const dependencyHashes = jest.fn<(...args: unknown[]) => Record<string, string | null>>();
+const captureInputHashes = jest.fn(() => ({walkthrough: "walkthrough-hash"}));
 
 snapshotDockerEnv.mockReturnValue({DOCKER_HOST: "unix:///initial.sock"});
 
@@ -45,7 +46,7 @@ await jest.unstable_mockModule("../docker", () => ({
     snapshotDockerEnv,
 }));
 await jest.unstable_mockModule("../load", () => ({loadWalkthroughs}));
-await jest.unstable_mockModule("../dependency_changes", () => ({currentHead, dependencyHashes}));
+await jest.unstable_mockModule("../dependency_changes", () => ({captureInputHashes, currentHead, dependencyHashes}));
 await jest.unstable_mockModule("../paths", () => ({
     BASE_URL, CAPTURE_DIR, CONTENT_DIR, DOCS_DATA_DIR, GUIDE_DIR,
 }));
@@ -273,6 +274,7 @@ describe("local capture", () => {
             lastVerifiedSha: "feature-head-sha",
             observed: observed(),
             dependencyHashes: {"yaffo/web/routes/home.py": "route-hash"},
+            captureInputs: {walkthrough: "walkthrough-hash"},
             shots: {
                 [committedTarget]: {
                     width: 640,

@@ -120,6 +120,10 @@ save one there to look up its available models. Selecting a model updates
 **Active model** and the choice used by the builders and Ask Yaffo. The info icon
 beside **Model** explains the saved-list fallback.
 
+If a lookup fails, a message beside **Model** says why, such as a rejected API key
+or a provider that can't be reached. You can still pick from the models already
+listed.
+
 ## Assistant
 
 Controls [Ask Yaffo](../start-here/ask-yaffo.md), the built-in assistant. It uses

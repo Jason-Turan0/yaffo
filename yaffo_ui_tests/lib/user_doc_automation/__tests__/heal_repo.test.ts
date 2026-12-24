@@ -2,6 +2,7 @@ import {afterEach, beforeEach, describe, expect, it, jest} from "@jest/globals";
 import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "fs";
 import {tmpdir} from "os";
 import {dirname, join} from "path";
+import type {DetectionOptions} from "../detect";
 import {discoverHealPages, main, runCli} from "../heal_repo";
 
 let root: string;
@@ -56,7 +57,7 @@ describe("discoverHealPages", () => {
         write(pageFile("area/disabled", ".ts"));
         write(pageFile("area/disabled", ".lock.json"), "{}");
 
-        expect(discoverHealPages([], {contentDir})).toEqual({
+        expect(discoverHealPages([], {contentDir, all: true})).toEqual({
             include: [{id: "area__ready", page: "area/ready"}],
             skipped: [
                 {page: "area/disabled", issues: ["walkthrough disabled by spec.yaml"]},
@@ -64,6 +65,7 @@ describe("discoverHealPages", () => {
                 {page: "area/neither", issues: ["missing walkthrough", "missing lockfile"]},
                 {page: "area/walkthrough-only", issues: ["missing lockfile"]},
             ],
+            fresh: [],
         });
     });
 
@@ -82,7 +84,29 @@ describe("discoverHealPages", () => {
         expect(discoverHealPages(["area/two", "area/two"], {contentDir})).toEqual({
             include: [{id: "area__two", page: "area/two"}],
             skipped: [],
+            fresh: [],
         });
+    });
+
+    it("leaves out pages with nothing changed under them, unless asked for", () => {
+        write(join(contentDir, "spec.yaml"), "pages:\n  area/one: {}\n  area/two: {}\n");
+        for (const page of ["area/one", "area/two"]) {
+            write(pageFile(page, ".ts"));
+            write(pageFile(page, ".lock.json"), "{}");
+        }
+        const detect = jest.fn((_options: DetectionOptions) => ({
+            flagged: [{page: "area/two", changes: [], dependencies: []}], scanned: 2, unwatermarked: 0,
+        }));
+        const pages = (requested: string[], all = false) =>
+            discoverHealPages(requested, {contentDir, detect, all}).include.map(({page}) => page);
+
+        expect(pages([])).toEqual(["area/two"]);
+        expect(discoverHealPages([], {contentDir, detect}).fresh).toEqual(["area/one"]);
+        expect(detect).toHaveBeenCalledWith({contentDir});
+        detect.mockClear();
+        expect(pages([], true)).toEqual(["area/one", "area/two"]);
+        expect(pages(["area/one"])).toEqual(["area/one"]);
+        expect(detect).not.toHaveBeenCalled();
     });
 });
 
@@ -92,7 +116,7 @@ describe("heal repo CLI", () => {
         write(pageFile("area/page", ".ts"));
         write(pageFile("area/page", ".lock.json"), "{}");
 
-        expect(main(["--github"], {contentDir, githubOutput: output})).toBe(0);
+        expect(main(["--github", "--all"], {contentDir, githubOutput: output})).toBe(0);
 
         const matrix = '{"include":[{"id":"area__page","page":"area/page"}]}';
         expect(stdout).toHaveBeenCalledWith(`${matrix}\n`);

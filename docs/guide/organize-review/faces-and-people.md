@@ -44,7 +44,16 @@ Number keys assign selected faces to the listed people; the gear chooses them.
 
 </div>
 
-<div class="screenshot-annotation" data-x="18.3" data-y="65.3" data-region="2.6 62.8 17.2 7.9" markdown="1">
+<div class="screenshot-annotation" data-x="18.3" data-y="58.9" data-region="2.6 57.8 17.2 2.1" markdown="1">
+
+### Include Ignored Faces
+
+Ignored faces leave the review pile but stay in your library. Tick this to bring
+them back into the groups, marked **Ignored**.
+
+</div>
+
+<div class="screenshot-annotation" data-x="18.3" data-y="63.7" data-region="2.6 61.2 17.2 7.9" markdown="1">
 
 ### Grouping
 
@@ -52,7 +61,7 @@ Number keys assign selected faces to the listed people; the gear chooses them.
 
 </div>
 
-<div class="screenshot-annotation" data-x="95.9" data-y="12.9" data-region="24.1 10.4 73.3 32.6" markdown="1">
+<div class="screenshot-annotation" data-x="95.9" data-y="12.9" data-region="24.1 10.4 73.3 24.6" markdown="1">
 
 ### Cluster
 
@@ -65,12 +74,16 @@ A group of similar faces. Every face starts selected; click one to leave it out.
 ## Understand the Face Review Page
 
 The **Faces** page shows unassigned faces. The goal is to empty that pile over
-time.
+time. Ignoring a face takes it out of the pile, not out of your library: tick
+**Include ignored faces** in **Filters** to bring ignored faces back into the
+groups, marked **Ignored**, ready to assign if you change your mind.
 
 Yaffo groups faces in two ways:
 
 - **Group by People:** shows faces that look like people already in your library.
+  The **People** filter narrows them to faces that match the people you pick.
 - **Group by Similarity:** clusters visually similar unassigned faces together.
+  Clusters have no person, so the **People** filter is hidden in this mode.
 
 The **Similarity Threshold** controls how strict grouping should be. Higher
 values create tighter, cleaner groups. Lower values create larger, looser groups.

@@ -729,6 +729,18 @@ window.PHOTO_ORGANIZER.locations.initMap = (locations, i18n, config, options = {
             + (totalPhotos === 1 ? 'One' : 'Other')
             + (selectedClusters.length === 1 ? 'One' : 'Other');
         const previewSectionHtml = buildPreviewSection(allPhotos);
+        // Rebuilding the panel replaces the name field, which would take the
+        // focus and caret with it. The map moves, and so the panel rebuilds, on
+        // every frame while the panel slides open and whenever the window is
+        // resized, so whatever is typed next would go nowhere.
+        const focusedInput = document.activeElement instanceof HTMLInputElement
+            && document.activeElement.id === 'mass-location-input'
+            ? document.activeElement : null;
+        const caret = focusedInput && {
+            start: focusedInput.selectionStart,
+            end: focusedInput.selectionEnd,
+            direction: focusedInput.selectionDirection,
+        };
         panelContent.innerHTML = `
             <div class="selection-panel-header">
                 <div class="selection-panel-heading">
@@ -807,6 +819,10 @@ window.PHOTO_ORGANIZER.locations.initMap = (locations, i18n, config, options = {
             locationInput.addEventListener('input', () => {
                 pendingLocationName = locationInput.value;
             });
+            if (caret) {
+                locationInput.focus({ preventScroll: true });
+                locationInput.setSelectionRange(caret.start, caret.end, caret.direction ?? undefined);
+            }
         }
 
         // The × closes the panel and drops the whole selection.

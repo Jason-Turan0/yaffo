@@ -45,3 +45,24 @@
   count. If they are equal, only the crop height moved.
 - Page prose unaffected: the strip is not mentioned anywhere on this page, and
   the Faces surface itself is unchanged.
+
+## 2026 run — faces-review.webp: real Faces-page UI change (intended)
+- Sidebar Filters: the People combobox is gone (filters/_person.html replaced by
+  filters/_people.html multi-select, hidden when group_by=similarity:
+  `people_filter_hidden = filters.selected_group_by == 'similarity'`), and a new
+  "Include ignored faces" checkbox + info tip appears (`include_ignored` param,
+  FACE_STATUS_IGNORED joins the pool; help text in routes/assistant.py
+  ignore_faces). Header wording is now "Showing 1–54 of 54 unassigned faces"
+  (faces/index.html template). All present in the new capture.
+- Cluster 0 grew 14 → 29 faces (54 unassigned in both, same Bennett shortcuts,
+  same Oct 10, 2015 start, same 50% slider). The baseline's 14 faces are still
+  in it (lower rows); extra profiles/odd crops joined, and the span now ends
+  Jul 12, 2026 (a real fixture date — today is Dec 2026, not "now"-relative).
+  face_clusters.py (DBSCAN, eps = 1 - cosine) and similarity.py are not in the
+  changed deps; routes/faces.py is, and it now maps the slider through
+  ui_threshold_to_similarity (50% → cosine 0.45, eps 0.55), which chains
+  looser groups. Fixture media/count unchanged, so not environment drift.
+- Prose unaffected (page never describes the Faces sidebar People filter or any
+  face count). Watch out: the "Grouping" and "Cluster" annotation data-regions
+  now sit ~9px / one row off because the filter block shrank and the cluster is
+  taller — geometry, not prose.

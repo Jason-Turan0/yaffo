@@ -35,16 +35,31 @@ import {REPO} from "./paths";
 const HOST_URL = `http://127.0.0.1:${DOCS_APP_PORT}`;
 // Emulated amd64 on Apple Silicon starts slowly; CI is native and ready in seconds.
 const READY_TIMEOUT_MS = 300_000;
+const PROBE_TIMEOUT_MS = 10_000;
+
+/**
+ * Whether a server answers. The timer is what keeps the wait honest: until the app
+ * listens, Docker's port proxy accepts a connection and closes it at once, and Node
+ * 20's fetch can then stay pending with nothing left on the event loop. The process
+ * exits 0 mid-wait, and the capture starts against an app that is not up.
+ */
+const responds = async (url: string): Promise<boolean> => {
+    let timer: NodeJS.Timeout | undefined;
+    const timeout = new Promise<boolean>((done) => {
+        timer = setTimeout(() => done(false), PROBE_TIMEOUT_MS);
+    });
+    try {
+        return await Promise.race([fetch(url).then((response) => response.ok, () => false), timeout]);
+    } finally {
+        clearTimeout(timer);
+    }
+};
 
 const waitForReady = async (dockerEnv: Record<string, string>, withPeer: boolean): Promise<boolean> => {
     const deadline = Date.now() + READY_TIMEOUT_MS;
     while (Date.now() < deadline) {
-        try {
-            const urls = [HOST_URL, ...(withPeer ? [`http://127.0.0.1:${DOCS_PEER_PORT}`] : [])];
-            if ((await Promise.all(urls.map(async url => (await fetch(url)).ok))).every(Boolean)) return true;
-        } catch {
-            // Not listening yet.
-        }
+        const urls = [HOST_URL, ...(withPeer ? [`http://127.0.0.1:${DOCS_PEER_PORT}`] : [])];
+        if ((await Promise.all(urls.map(responds))).every(Boolean)) return true;
         if (!appContainerRunning(dockerEnv)) return false;
         await new Promise((r) => setTimeout(r, 2000));
     }
@@ -109,6 +124,8 @@ const isDirectRun = process.argv[1] !== undefined &&
     import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
 
 if (isDirectRun) {
+    // Until main says otherwise: exiting early must never read as "ready".
+    process.exitCode = 1;
     main().then((code) => { process.exitCode = code; }).catch((error) => {
         console.error(error);
         process.exitCode = 1;

@@ -1,5 +1,6 @@
 /**
- * Detector B — which pages quote text the app no longer shows.
+ * Which pages have something changed under them, and which quote text the app no
+ * longer shows (Detector B). CI captures only these; see heal_repo.ts.
  *
  *   npm run docs:detect
  *   npm run docs:detect -- --base <sha>     # override the per-page watermark
@@ -17,6 +18,8 @@ import {join, resolve} from "path";
 import {pathToFileURL} from "url";
 import {parse as parseYaml} from "yaml";
 import {changedDependencies} from "./dependency_changes";
+import {sha256Of} from "./lockfile";
+import type {LockShot} from "./lockfile";
 import type {DependencyChange, PageLock} from "./dependency_changes";
 import {changedStrings, changesQuotedBy} from "./strings";
 import type {StringChange} from "./strings";
@@ -34,6 +37,14 @@ const pageLock = (page: string, contentDir: string): PageLock | null => {
     if (!existsSync(lock)) return null;
     return JSON.parse(readFileSync(lock, "utf8")) as PageLock;
 };
+
+/** Committed screenshots replaced or removed since the automation last wrote them. */
+const changedShots = (lock: PageLock, guideDir: string): DependencyChange[] =>
+    Object.entries((lock as {shots?: Record<string, LockShot>}).shots ?? {})
+        .map(([target, shot]) => ({
+            path: `docs/guide/${target}`, before: shot.sha256, after: sha256Of(join(guideDir, target)),
+        }))
+        .filter(({before, after}) => before !== after);
 
 const describe = (change: StringChange): string =>
     change.now !== undefined
@@ -73,7 +84,7 @@ export const detect = (options: DetectionOptions = {}): DetectionResult => {
         const lock = pageLock(page, contentDir);
         const base = options.overrideBase ?? lock?.lastVerifiedSha ?? null;
         const dependencies = lock
-            ? findDependencyChanges(lock, entry.also_depends_on ?? [])
+            ? [...findDependencyChanges(lock, entry.also_depends_on ?? []), ...changedShots(lock, guideDir)]
             : [];
         let changes: StringChange[] = [];
         if (!base) {

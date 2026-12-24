@@ -19,11 +19,13 @@ export default defineWalkthrough({
                 "assign-or-ignore": ".person-assign-select, #sidebar-assign-selected-btn, #sidebar-ignore-btn",
                 "create-person": ".new-person-controls",
                 "keyboard-shortcuts": ".keyboard-shortcuts-list:has(.shortcuts-heading)",
+                "include-ignored-faces": ".filter-group:has(input[name=include_ignored])",
                 "grouping": ".filter-group:has(#group-by-people), .filter-group:has(#threshold-range)",
                 "cluster": "#clusters .suggestion-group:visible >> nth=0",
             },
             viewport: {width: 1400, height: 1600},
-            goto: "/faces?group_by=similarity&threshold=50",
+            // At 80% the fixture's first cluster is one person (Maya), not a family mix.
+            goto: "/faces?group_by=similarity&threshold=80",
             clip: ".main-container-layout",
             setup: async (page) => {
                 await page.locator(".suggestion-group:visible .face").first().waitFor();
@@ -57,6 +59,11 @@ export default defineWalkthrough({
         // of the same review surface.
         await visit("/faces?group_by=people&threshold=50");
         await page.locator("#create-person-name").waitFor();
+
+        // Ignored faces can be folded back into the review pile; reading the
+        // page with the filter on changes nothing.
+        await visit("/faces?group_by=similarity&threshold=50&include_ignored=1");
+        await page.locator("input[name=include_ignored]:checked").waitFor();
 
         // Open the full person form, then cancel so the fixture stays pristine.
         await visit("/people");

@@ -30,9 +30,12 @@ Use the **Filters** panel to control grouping before you assign anything.
   matches faces to people you already have.
 - **Similarity Threshold** — how strict grouping is. Higher values make tighter,
   cleaner groups; lower values make larger, looser ones. Start with the default
-  **50%**, then adjust it as you learn what works for the current batch.
+  **50%**, then raise it if a group mixes different people. The screenshots here
+  use **80%**.
 - **Faces to analyze** — how many unassigned faces to pull in and cluster at a
   time. This is the batch size, not the number of thumbnails shown at once.
+- **Include ignored faces** — also pull the faces you ignored earlier into the
+  groups, marked as ignored. Leave it off for the usual pass over the pile.
 
 After changing a filter, click **Apply Filters**.
 
@@ -101,6 +104,11 @@ Not every face is worth keeping. Select the faces you don't want and click
 
 Ignoring a face removes it from the review pile without assigning it to anyone.
 It does not affect the original photo.
+
+An ignored face stays out of the pile until you ask for it back: tick **Include
+ignored faces** in the **Filters** panel and click **Apply Filters**, and
+ignored faces rejoin the groups, marked as ignored, where you can still assign
+them to someone. The header then counts unassigned and ignored faces together.
 
 ## Refresh Between Passes
 

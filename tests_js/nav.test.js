@@ -119,7 +119,7 @@ describe('initNavPagesBar', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(toggle.classList.contains('collapsed')).toBe(true);
     expect(errorLog).toHaveBeenCalled();
-    expect(window.notification.failure).toHaveBeenCalledWith('common.saveFailed');
+    expect(window.notification.failure).toHaveBeenCalledWith('common:saveFailed');
     errorLog.mockRestore();
   });
 

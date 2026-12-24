@@ -111,6 +111,13 @@ jobs:
         working-directory: yaffo_ui_tests
         run: npm run test:unit -- --runInBand lib
 
+      # Here rather than only in the documentation workflow, which captures no page, and
+      # so validates nothing, when no page's dependencies changed.
+      - name: Validate the guide against its automation
+        if: ${{ !cancelled() }}
+        working-directory: yaffo_ui_tests
+        run: npm run docs:validate
+
   python:
     name: Python (lint + unit tests)
     runs-on: ubuntu-latest

@@ -10,19 +10,21 @@ Open **Library** → **Automations**.
 
 <div class="annotated-screenshot" markdown="1">
 
-![The Automations page with the system and custom list, and a selected automation's details and run history](assets/automations/automations-list.webp)
+![The Automations page with the system, custom, and service entries in the sidebar, and a selected automation's details and run history](assets/automations/automations-list.webp)
 
-<div class="screenshot-annotation" data-x="18.6" data-y="29.3" data-region="2.8 26.8 17.4 65.8" markdown="1">
+<div class="screenshot-annotation" data-x="18.6" data-y="27.8" data-region="2.8 25.3 17.4 70.2" markdown="1">
 
 ### Automation List
 
 The sidebar groups automations under **System**, **Syncs**, and **Custom**.
-Custom photo services appear under **Services** after you add one. An **ON**
-badge marks enabled ones. Select an automation to see its setup and run history.
+Custom photo services appear under **Services** after you add one and are
+marked **Draft** until you publish them; selecting one opens its builder. An
+**ON** badge marks enabled automations. Select an automation to see its
+setup and run history. [Read about photo services](#add-a-photo-service).
 
 </div>
 
-<div class="screenshot-annotation" data-x="94.3" data-y="11.5" data-region="63.4 9.7 32.4 3.6" markdown="1">
+<div class="screenshot-annotation" data-x="94.3" data-y="10.8" data-region="63.4 9.2 32.4 3.4" markdown="1">
 
 ### Switch and Actions
 
@@ -32,7 +34,7 @@ also has **Edit**, **Edit details**, and **Delete**.
 
 </div>
 
-<div class="screenshot-annotation" data-x="95.7" data-y="23.2" data-region="21.5 20.7 75.7 6.1" markdown="1">
+<div class="screenshot-annotation" data-x="95.7" data-y="22" data-region="21.5 19.5 75.7 5.8" markdown="1">
 
 ### When
 
@@ -41,7 +43,7 @@ Expand **When** to see and edit the automation's schedules and events.
 
 </div>
 
-<div class="screenshot-annotation" data-x="95.7" data-y="31.7" data-region="21.5 29.2 75.7 8.9" markdown="1">
+<div class="screenshot-annotation" data-x="95.7" data-y="30" data-region="21.5 27.5 75.7 8.4" markdown="1">
 
 ### Run History
 

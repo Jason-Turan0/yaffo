@@ -299,11 +299,13 @@ scenarios:
     steps:
       - Load the locations page at 1440x900, select a cluster and type a custom location name without assigning it
       - Resize to 390x844, re-render the selection panel, then resize back to 1440x900
+      - Keep typing with the keyboard, without clicking the input again
       - Clear the selection and select the cluster again
     verify:
       - The typed name is still in the custom-location input after the resize
       - The selection, the map centre and the zoom are unchanged
       - A panel re-render does not clear the typed name
+      - The input keeps the focus and the caret, so the text typed after the resize is added to the name
       - No reload was required
       - Clearing the selection is an explicit discard, so the draft name is gone when the cluster is selected again
   - name: locations_long_location_names_do_not_widen_the_narrow_page

@@ -150,3 +150,17 @@ user's typed name was lost the same way — fixed on 2026-09-04 by
 `pendingLocationName` in static/locations/list.js. The test now uses a real
 `fill()` then `click()`. If it flakes there again, treat it as the draft being
 lost (app bug), not as a reason to go back to the in-page script.
+
+## 2026-12-24 — typed names lost to a panel rebuild, and two test races
+
+- App bug, fixed in web/static/locations/list.js: the rebuild kept the draft but
+  not the focus. The map moves on every frame while the panel slides open
+  (~0.3s), so a rebuild between focusing `#mass-location-input` and typing sent
+  the text nowhere. The rebuilt field now takes back the focus and the caret. If
+  the field is empty right after `fill()`, that is the app losing it again; do not
+  wait it out in the test.
+- Test race: a map click right after the panel closes uses a pixel read before the
+  map finished resizing. `waitForPanelToSettle` waits for the slide to end.
+- Test race: `locations_configure_filter_sidebar` clicked the filter button after
+  `domcontentloaded`, before its handler was attached. `waitForAppReadyAfterReload`
+  waits for the new document's `data-app-ready`.
