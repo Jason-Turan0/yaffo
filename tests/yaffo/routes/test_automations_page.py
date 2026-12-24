@@ -802,19 +802,20 @@ def test_config_saves_valid_threshold(app, client):
         assert a.config == {
             "threshold": 70,  # 0-100 UI scale, stored as int
             "assign_multiple_matches": False,
+            "ignore_unknown": False,
         }
 
 
-def test_config_saves_assign_multiple_matches(app, client):
+def test_config_saves_auto_assign_checkboxes(app, client):
     _add_system_assign_faces(app)
     resp = client.post(
         "/utilities/automations/auto_assign_faces/config",
-        data={"threshold": "70", "assign_multiple_matches": "on"},
+        data={"threshold": "70", "assign_multiple_matches": "on", "ignore_unknown": "on"},
     )
     assert resp.status_code == 302
     with app.app_context():
         a = db.session.query(Automation).filter_by(slug="auto_assign_faces").first()
-        assert a.config == {"threshold": 70, "assign_multiple_matches": True}
+        assert a.config == {"threshold": 70, "assign_multiple_matches": True, "ignore_unknown": True}
 
 
 def _add_matchable_faces(app) -> list[int]:
@@ -1543,6 +1544,7 @@ def test_time_left_reads_in_hours_and_minutes(seconds_left, expected):
     ({"outcome": "labeled", "labeled": 12, "total": 40}, "Labeled 12 of 40 photos"),
     ({"outcome": "assigned", "faces": 1, "photos": 3}, "Assigned 1 face"),
     ({"outcome": "assigned", "faces": 5, "photos": 3}, "Assigned 5 faces"),
+    ({"outcome": "assigned", "faces": 1, "photos": 3, "ignored": 2}, "Assigned 1 face · Ignored 2 unknown faces"),
     ({"outcome": "named", "named": 2, "total": 9}, "Named the location of 2 of 9 photos"),
     ({"outcome": "geotagged", "geotagged": 0, "total": 1}, "Geotagged 0 of 1 photo"),
     ({"outcome": "written", "written": 7, "total": 8}, "Wrote metadata to 7 of 8 files"),

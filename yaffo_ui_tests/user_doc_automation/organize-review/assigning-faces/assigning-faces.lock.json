@@ -1,6 +1,6 @@
 {
     "page": "organize-review/assigning-faces",
-    "lastVerifiedSha": "aa7a9c7146f243c52aa558da13c815ff1c6bf6f4",
+    "lastVerifiedSha": "d16495b0b5f8df6f88a6cb4b1db670a14b9384ba",
     "observed": {
         "page": "organize-review/assigning-faces",
         "urls": [
@@ -199,7 +199,7 @@
         "yaffo/web/templates/components/modal.html": "c2bb114eff799618b029e1829c509b11848535b7a722c2cc040e5d895f1e1175",
         "yaffo/web/templates/components/nav_panel.html": "8fce08a4a63eb0602c9238679df8876da66bcce0c1adc5cdb7a4d820038fdcd0",
         "yaffo/web/templates/components/page_header.html": "b733a1dab896d22ce86652685b40fa9eb109fd5d7043e5c5570855d365021b98",
-        "yaffo/web/templates/faces/index.html": "6f3bc9436c0b3470d6c4ee4e679f4143c2f469281c9b15da952f75c8f38a7723",
+        "yaffo/web/templates/faces/index.html": "ec29dfeacfcbf7e4bc18b11b7bec4879ec50aad37787c6da260092640c65ea15",
         "yaffo/web/templates/filters/_matchType.html": "4c22a0764b205817f560fd18adb0fd55891d6de1723d31d03d0997255d84f668",
         "yaffo/web/templates/filters/_month.html": "0c418bdaa3f983904945ea715883aace00a6464b31bf057039506cc086a29ec1",
         "yaffo/web/templates/filters/_people.html": "a0289e1cf4dcca09ffb0b3d676151f71792901c6e07eab74dc79cddb58cccc00",
@@ -249,7 +249,7 @@
                 "button \"All Months ▼\" 240×34",
                 "label \"Include ignored faces\" 124×15",
                 "checkbox \"unchecked\" 16×16",
-                "button \"Faces you ignored earlier join the groups, marked Ignored.\" 15×15",
+                "button \"Faces that you or Yaffo ignored join the groups, marked Ignored.\" 15×15",
                 "label \"Group by\" 53×15",
                 "label \"People\" 44×16",
                 "radio \"unchecked\" 18×18",
@@ -324,7 +324,7 @@
                 "button \"All Months ▼\" 240×34",
                 "label \"Include ignored faces\" 124×15",
                 "checkbox \"unchecked\" 16×16",
-                "button \"Faces you ignored earlier join the groups, marked Ignored.\" 15×15",
+                "button \"Faces that you or Yaffo ignored join the groups, marked Ignored.\" 15×15",
                 "label \"Group by\" 53×15",
                 "label \"People\" 44×16",
                 "radio \"unchecked\" 18×18",

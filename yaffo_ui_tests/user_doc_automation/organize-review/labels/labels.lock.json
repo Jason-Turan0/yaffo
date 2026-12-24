@@ -1,6 +1,6 @@
 {
     "page": "organize-review/labels",
-    "lastVerifiedSha": "aa7a9c7146f243c52aa558da13c815ff1c6bf6f4",
+    "lastVerifiedSha": "d16495b0b5f8df6f88a6cb4b1db670a14b9384ba",
     "observed": {
         "page": "organize-review/labels",
         "urls": [
@@ -176,7 +176,7 @@
         "serverObserver": "recorded"
     },
     "dependencyHashes": {
-        "yaffo/lib/automation/automation_config.py": "ac70996c35fe2ffc27fffe73484988c360c643326999c8905bd9ca7411bb1ffb",
+        "yaffo/lib/automation/automation_config.py": "88dbdcd4866eea78af863c5e99a54de8c809470112ef0f657c792737294f1810",
         "yaffo/lib/db/repositories/classification_repository.py": "af849d7fa55289996a30828bd4ff1e99e033d5b08fc36544c979245b1d9c99e3",
         "yaffo/scripts/db/migrations/000_MIGRATION_20260620_INIT.py": "fb1c69a2b046fffb85ef30b315dfc65ba8a95b37a6c88bea6ec4fe1a124ea7f9",
         "yaffo/tasks/implementations/classify_labels_automation.py": "ab0ccf138a60ba63f31812d93420b031a0885c9c24eb7f2ea05cddb873021e46",

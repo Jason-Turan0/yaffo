@@ -508,8 +508,12 @@ the old manual "Auto-Assign People" utility page — that page, its route, and i
 Only faces nobody has decided about are touched (`models.UNDECIDED_FACE_STATUSES`):
 `UNASSIGNED`, and `AUTO_IGNORED`, which means Yaffo rather than the user ignored the
 face. `IGNORED` is the user's decision and no automation changes it. Pages show both
-kinds of ignored face as ignored (`IGNORED_FACE_STATUSES`). Nothing sets
-`AUTO_IGNORED` yet.
+kinds of ignored face as ignored (`IGNORED_FACE_STATUSES`).
+
+`config["ignore_unknown"]` (off by default) sets `AUTO_IGNORED` on an `UNASSIGNED` face
+that isn't a match and scores under `match_rule.NOBODY_KNOWN_CUTOFFS` against everyone,
+with a lower cutoff for videos. It does nothing until a person has faces to compare with.
+The run history counts the faces ignored.
 
 ### `suggest_people`
 

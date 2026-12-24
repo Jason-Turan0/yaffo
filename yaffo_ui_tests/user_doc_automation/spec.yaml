@@ -124,11 +124,13 @@ pages:
   organize-review/faces-and-people:
     covers: >-
       What the face review page shows, creating people, naming the people Yaffo
-      suggests, reviewing one person's faces, and automatic assignment. Background for the assignment workflow.
+      suggests, reviewing one person's faces, automatic assignment, and ignoring
+      strangers automatically. Background for the assignment workflow.
     walkthrough: true
     also_depends_on:
       - yaffo/lib/faces/life_stages.py  # why a person's birthdate improves matching
       - yaffo/tasks/implementations/auto_assign_faces_automation.py  # assignment policy
+      - yaffo/lib/faces/match_rule.py  # what counts as a clear match, or as nobody known
       - yaffo/tasks/implementations/suggest_people.py  # when suggestions are refreshed
       - yaffo/lib/faces/suggested_people.py  # who is suggested, and the small-library rule
       - yaffo/scripts/db/migrations/000_MIGRATION_20260620_INIT.py  # built-in trigger and defaults

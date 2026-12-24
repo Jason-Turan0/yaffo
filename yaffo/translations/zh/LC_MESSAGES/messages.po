@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-24 16:11-0600\n"
+"POT-Creation-Date: 2026-12-24 16:29-0600\n"
 "PO-Revision-Date: 2026-06-26 20:19-0500\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh\n"
@@ -139,113 +139,124 @@ msgid ""
 "off, it's assigned only if one person is clearly the best match, and otherwise left for you."
 msgstr "开启时，与多人相似的人脸始终分配给最佳匹配的人。关闭时，只有某个人明显是最佳匹配时才会分配，否则留给你处理。"
 
+#: yaffo/lib/automation/automation_config.py:163
+msgid "Ignore faces that look like nobody you know"
+msgstr "忽略不像任何你认识的人的面孔"
+
 #: yaffo/lib/automation/automation_config.py:165
+msgid ""
+"Keeps strangers out of your unassigned faces. Turn this on once you've added the people you care "
+"about. If someone keeps turning up, Yaffo can still suggest them on the People page. To see "
+"ignored faces, tick “Include ignored faces” on the Faces page."
+msgstr "让陌生人不再出现在你的未分配面孔中。添加你关心的人之后再开启此选项。如果某人反复出现，Yaffo 仍可在“人们”页面上建议此人。要查看已忽略的面孔，请在“面孔”页面勾选“包含已忽略的人脸”。"
+
+#: yaffo/lib/automation/automation_config.py:177
 msgid "Export Location Tags"
 msgstr "导出位置标签"
 
-#: yaffo/lib/automation/automation_config.py:171
+#: yaffo/lib/automation/automation_config.py:183
 msgid "Export People Tags"
 msgstr "导出人物标签"
 
-#: yaffo/lib/automation/automation_config.py:177
+#: yaffo/lib/automation/automation_config.py:189
 msgid "Export Labels"
 msgstr "出口标签"
 
-#: yaffo/lib/automation/automation_config.py:178
+#: yaffo/lib/automation/automation_config.py:190
 msgid "Write the photo's classification labels into the file's keywords."
 msgstr "将照片的分类标签写入文件的关键字中。"
 
-#: yaffo/lib/automation/automation_config.py:184
+#: yaffo/lib/automation/automation_config.py:196
 msgid "Export Custom Tags"
 msgstr "导出自定义标签"
 
-#: yaffo/lib/automation/automation_config.py:185
+#: yaffo/lib/automation/automation_config.py:197
 msgid "Write the photo's manual tags (name, or name: value) into the file's keywords."
 msgstr "将照片的手动标签（名称或名称：值）写入文件的关键字中。"
 
-#: yaffo/lib/automation/automation_config.py:191
+#: yaffo/lib/automation/automation_config.py:203
 msgid "Export Favorite"
 msgstr "导出收藏夹"
 
-#: yaffo/lib/automation/automation_config.py:192
+#: yaffo/lib/automation/automation_config.py:204
 msgid "Write a \"Favorite\" keyword into the file when the photo is marked a favorite."
 msgstr "当照片被标记为收藏时，在文件中写入“收藏”关键字。"
 
-#: yaffo/lib/automation/automation_config.py:200
+#: yaffo/lib/automation/automation_config.py:212
 msgid "Reuse a nearby photo's name"
 msgstr "重复使用附近照片的名称"
 
-#: yaffo/lib/automation/automation_config.py:202
+#: yaffo/lib/automation/automation_config.py:214
 msgid ""
 "Copy the location name of the closest already-named photo within the radius below. Free, offline,"
 " and keeps your own naming."
 msgstr "复制下面半径内最接近的已命名照片的位置名称。免费、离线，并保留您自己的命名。"
 
-#: yaffo/lib/automation/automation_config.py:210
+#: yaffo/lib/automation/automation_config.py:222
 msgid "Nearby radius"
 msgstr "附近半径"
 
-#: yaffo/lib/automation/automation_config.py:212
+#: yaffo/lib/automation/automation_config.py:224
 msgid ""
 "How close an already-named photo must be to copy its name. Larger values reuse names more "
 "aggressively and make fewer online lookups."
 msgstr "一张已经命名的照片必须有多接近才能复制它的名字。较大的值会更积极地重用名称并减少在线查找。"
 
-#: yaffo/lib/automation/automation_config.py:222
+#: yaffo/lib/automation/automation_config.py:234
 msgid "Look up name online (OpenStreetMap)"
 msgstr "在线查找名称（OpenStreetMap）"
 
-#: yaffo/lib/automation/automation_config.py:224
+#: yaffo/lib/automation/automation_config.py:236
 msgid ""
 "When no nearby photo is named, reverse-geocode the coordinates via OpenStreetMap Nominatim "
 "(throttled to ~1 request/second)."
 msgstr "当没有命名附近的照片时，通过 OpenStreetMap Nominatim 对坐标进行反向地理编码（限制为每秒 1 个请求）。"
 
-#: yaffo/lib/automation/automation_config.py:232
+#: yaffo/lib/automation/automation_config.py:244
 msgid "Overwrite existing location names"
 msgstr "覆盖现有位置名称"
 
-#: yaffo/lib/automation/automation_config.py:233
+#: yaffo/lib/automation/automation_config.py:245
 msgid "When off, photos that already have a location name are left untouched."
 msgstr "关闭后，已有位置名称的照片将保持不变。"
 
-#: yaffo/lib/automation/automation_config.py:241
+#: yaffo/lib/automation/automation_config.py:253
 msgid "Time window (minutes)"
 msgstr "时间窗口（分钟）"
 
-#: yaffo/lib/automation/automation_config.py:243
+#: yaffo/lib/automation/automation_config.py:255
 msgid ""
 "A photo with no GPS borrows the coordinates of the closest-in-time GPS-tagged photo, but only if "
 "it was taken within this many minutes (so coordinates aren't copied across a long gap / a "
 "different place)."
 msgstr "没有 GPS 的照片会借用最近的带 GPS 标签的照片的坐标，但前提是该照片是在这么多分钟内拍摄的（因此坐标不会复制到很长的间隙/不同的地方）。"
 
-#: yaffo/lib/automation/automation_config.py:257
+#: yaffo/lib/automation/automation_config.py:269
 msgid "Days seen before suggesting"
 msgstr "建议前出现的天数"
 
-#: yaffo/lib/automation/automation_config.py:259
+#: yaffo/lib/automation/automation_config.py:271
 msgid ""
 "How many different days someone must appear in your photos before Yaffo suggests them. Lower "
 "finds people sooner but suggests more strangers. A library that covers less than a month of days "
 "uses 2."
 msgstr "某人需要在你的照片中出现在多少个不同的日期，Yaffo 才会建议此人。数值越低，越早找到人，但也会建议更多陌生人。如果照片库涵盖的日期不足 30 天，则使用 2。"
 
-#: yaffo/lib/automation/automation_config.py:273
+#: yaffo/lib/automation/automation_config.py:285
 msgid "Confidence threshold"
 msgstr "置信阈值"
 
-#: yaffo/lib/automation/automation_config.py:275
+#: yaffo/lib/automation/automation_config.py:287
 msgid ""
 "How well a label must match a photo before Yaffo adds it (0 = weakest match, 100 = strongest "
 "match). Higher is stricter: fewer, more confident labels."
 msgstr "标签与照片的匹配程度达到多少时，Yaffo 才会添加该标签（0 = 匹配最弱，100 = 匹配最强）。数值越高越严格：标签更少，但更可靠。"
 
-#: yaffo/lib/automation/automation_config.py:288
+#: yaffo/lib/automation/automation_config.py:300
 msgid "Max labels per photo"
 msgstr "每张照片的最大标签数"
 
-#: yaffo/lib/automation/automation_config.py:289
+#: yaffo/lib/automation/automation_config.py:301
 msgid "At most this many labels are kept per photo (the highest-scoring ones)."
 msgstr "每张照片最多保留这么多标签（得分最高的标签）。"
 
@@ -1724,7 +1735,7 @@ msgstr "同步失败"
 msgid "Cancelled before changing anything"
 msgstr "在进行任何更改之前已取消"
 
-#: yaffo/web/routes/utilities/run_history.py:179 yaffo/web/routes/utilities/run_history.py:369
+#: yaffo/web/routes/utilities/run_history.py:179 yaffo/web/routes/utilities/run_history.py:373
 msgid "Running"
 msgstr "跑步"
 
@@ -1744,65 +1755,71 @@ msgid "Assigned %(num)d face"
 msgid_plural "Assigned %(num)d faces"
 msgstr[0] "已分配 %(num)d 张人脸"
 
-#: yaffo/web/routes/utilities/run_history.py:201
+#: yaffo/web/routes/utilities/run_history.py:202
+#, python-format
+msgid "Ignored %(num)d unknown face"
+msgid_plural "Ignored %(num)d unknown faces"
+msgstr[0] "已忽略 %(num)d 张未知面孔"
+
+#: yaffo/web/routes/utilities/run_history.py:205
 #, python-format
 msgid "Found %(num)d person to name"
 msgid_plural "Found %(num)d people to name"
 msgstr[0] "找到 %(num)d 个待命名的人"
 
-#: yaffo/web/routes/utilities/run_history.py:203
+#: yaffo/web/routes/utilities/run_history.py:207
 #, python-format
 msgid "Named the location of %(named)s of %(num)d photo"
 msgid_plural "Named the location of %(named)s of %(num)d photos"
 msgstr[0] "已为 %(num)d 张照片中的 %(named)s 张命名位置"
 
-#: yaffo/web/routes/utilities/run_history.py:206
+#: yaffo/web/routes/utilities/run_history.py:210
 #, python-format
 msgid "Geotagged %(geotagged)s of %(num)d photo"
 msgid_plural "Geotagged %(geotagged)s of %(num)d photos"
 msgstr[0] "已为 %(num)d 张照片中的 %(geotagged)s 张添加地理标记"
 
-#: yaffo/web/routes/utilities/run_history.py:209
+#: yaffo/web/routes/utilities/run_history.py:213
 #, python-format
 msgid "Wrote metadata to %(written)s of %(num)d file"
 msgid_plural "Wrote metadata to %(written)s of %(num)d files"
 msgstr[0] "已将元数据写入 %(num)d 个文件中的 %(written)s 个"
 
-#: yaffo/web/routes/utilities/run_history.py:220
+#: yaffo/web/routes/utilities/run_history.py:224
 msgid "No thumbnails were missing"
 msgstr "没有缺失的缩略图"
 
-#: yaffo/web/routes/utilities/run_history.py:222
+#: yaffo/web/routes/utilities/run_history.py:226
 #, python-format
 msgid "Regenerated %(num)d thumbnail"
 msgid_plural "Regenerated %(num)d thumbnails"
 msgstr[0] "已重新生成 %(num)d 个缩略图"
 
-#: yaffo/web/routes/utilities/run_history.py:223
+#: yaffo/web/routes/utilities/run_history.py:227
 #, python-format
 msgid "Regenerated %(written)s of %(num)d thumbnail"
 msgid_plural "Regenerated %(written)s of %(num)d thumbnails"
 msgstr[0] "已重新生成 %(num)d 个缩略图中的 %(written)s 个"
 
-#: yaffo/web/routes/utilities/run_history.py:267
+#: yaffo/web/routes/utilities/run_history.py:271
 #, python-format
 msgid "%(completed)s of %(total)s processed"
 msgstr "%(completed)s 的 %(total)s 加工过的"
 
-#: yaffo/web/routes/utilities/run_history.py:273
+#: yaffo/web/routes/utilities/run_history.py:277
 #: yaffo/web/templates/fragments/job_status_fragment.html:67
 #, python-format
 msgid "%(count)s error"
 msgid_plural "%(count)s errors"
 msgstr[0] "%(count)s 错误"
 
-#: yaffo/web/routes/utilities/run_history.py:280
+#: yaffo/web/routes/utilities/run_history.py:284
 #, python-format
 msgid "%(count)s cancelled"
 msgid_plural "%(count)s cancelled"
 msgstr[0] "%(count)s 取消"
 
-#: yaffo/web/routes/utilities/run_history.py:305
+#: yaffo/web/routes/utilities/run_history.py:309
 #, python-format
 msgid ""
 "These media folders hold no files, so %(num)d item under them was left alone: %(roots)s. Check "
@@ -1812,101 +1829,101 @@ msgid_plural ""
 "the drive is connected, or remove the folder in Settings."
 msgstr[0] "这些媒体文件夹中没有任何文件，因此其下的 %(num)d 个项目未做处理：%(roots)s。请检查驱动器是否已连接，或在设置中移除该文件夹。"
 
-#: yaffo/web/routes/utilities/run_history.py:312
+#: yaffo/web/routes/utilities/run_history.py:316
 #, python-format
 msgid "%(num)d item was never processed because a background worker stopped unexpectedly."
 msgid_plural "%(num)d items were never processed because a background worker stopped unexpectedly."
 msgstr[0] "由于后台工作程序意外停止，%(num)d 个项目从未得到处理。"
 
-#: yaffo/web/routes/utilities/run_history.py:316
+#: yaffo/web/routes/utilities/run_history.py:320
 msgid "The background worker stopped unexpectedly."
 msgstr "后台工作程序意外停止。"
 
-#: yaffo/web/routes/utilities/run_history.py:318 yaffo/web/routes/utilities/run_history.py:335
+#: yaffo/web/routes/utilities/run_history.py:322 yaffo/web/routes/utilities/run_history.py:339
 msgid "The run stopped with an error."
 msgstr "运行因错误而停止。"
 
-#: yaffo/web/routes/utilities/run_history.py:320
+#: yaffo/web/routes/utilities/run_history.py:324
 msgid "The script stopped with an error."
 msgstr "脚本因错误而停止。"
 
-#: yaffo/web/routes/utilities/run_history.py:322
+#: yaffo/web/routes/utilities/run_history.py:326
 msgid "The script ran past its time limit."
 msgstr "脚本运行超过了时间限制。"
 
-#: yaffo/web/routes/utilities/run_history.py:324
+#: yaffo/web/routes/utilities/run_history.py:328
 msgid "The script made too many calls."
 msgstr "脚本调用了太多次。"
 
-#: yaffo/web/routes/utilities/run_history.py:326
+#: yaffo/web/routes/utilities/run_history.py:330
 msgid ""
 "The scheduled scope is no longer valid. Edit the trigger to choose a configured media directory "
 "or a folder inside one."
 msgstr "计划范围已失效。请编辑触发器以选择已配置的媒体目录或其中的子文件夹。"
 
-#: yaffo/web/routes/utilities/run_history.py:332
+#: yaffo/web/routes/utilities/run_history.py:336
 msgid "The scheduled run could not start."
 msgstr "计划的运行无法开始。"
 
-#: yaffo/web/routes/utilities/run_history.py:333
+#: yaffo/web/routes/utilities/run_history.py:337
 msgid "The run could not start."
 msgstr "运行无法开始。"
 
-#: yaffo/web/routes/utilities/run_history.py:368
+#: yaffo/web/routes/utilities/run_history.py:372
 msgid "Pending"
 msgstr "待办的"
 
-#: yaffo/web/routes/utilities/run_history.py:370 yaffo/web/templates/sharing/_transfers_panel.html:29
+#: yaffo/web/routes/utilities/run_history.py:374 yaffo/web/templates/sharing/_transfers_panel.html:29
 msgid "Completed"
 msgstr "完全的"
 
-#: yaffo/web/routes/utilities/run_history.py:371 yaffo/web/templates/sharing/_transfers_panel.html:32
+#: yaffo/web/routes/utilities/run_history.py:375 yaffo/web/templates/sharing/_transfers_panel.html:32
 msgid "Cancelled"
 msgstr "取消"
 
-#: yaffo/web/routes/utilities/run_history.py:372 yaffo/web/routes/utilities/sync_text.py:212
+#: yaffo/web/routes/utilities/run_history.py:376 yaffo/web/routes/utilities/sync_text.py:212
 #: yaffo/web/templates/sharing/_transfers_panel.html:31
 msgid "Failed"
 msgstr "失败的"
 
-#: yaffo/web/routes/utilities/run_history.py:399 yaffo/web/routes/utilities/sync_text.py:208
+#: yaffo/web/routes/utilities/run_history.py:403 yaffo/web/routes/utilities/sync_text.py:208
 msgid "Skipped"
 msgstr "已跳过"
 
-#: yaffo/web/routes/utilities/run_history.py:401
+#: yaffo/web/routes/utilities/run_history.py:405
 msgid "Stopping"
 msgstr "正在停止"
 
-#: yaffo/web/routes/utilities/run_history.py:403 yaffo/web/templates/sharing/_transfers_panel.html:30
+#: yaffo/web/routes/utilities/run_history.py:407 yaffo/web/templates/sharing/_transfers_panel.html:30
 msgid "Completed with errors"
 msgstr "已完成但有错误"
 
-#: yaffo/web/routes/utilities/run_history.py:466
+#: yaffo/web/routes/utilities/run_history.py:470
 msgid "less than a minute left"
 msgstr "剩余不到一分钟"
 
-#: yaffo/web/routes/utilities/run_history.py:468
+#: yaffo/web/routes/utilities/run_history.py:472
 #, python-format
 msgid "about %(num)d minute left"
 msgid_plural "about %(num)d minutes left"
 msgstr[0] "剩余约 %(num)d 分钟"
 
-#: yaffo/web/routes/utilities/run_history.py:473
+#: yaffo/web/routes/utilities/run_history.py:477
 #, python-format
 msgid "about %(hours)d h %(minutes)d min left"
 msgstr "剩余约 %(hours)d 小时 %(minutes)d 分钟"
 
-#: yaffo/web/routes/utilities/run_history.py:474 yaffo/web/routes/utilities/run_history.py:476
+#: yaffo/web/routes/utilities/run_history.py:478 yaffo/web/routes/utilities/run_history.py:480
 #, python-format
 msgid "about %(num)d hour left"
 msgid_plural "about %(num)d hours left"
 msgstr[0] "剩余约 %(num)d 小时"
 
-#: yaffo/web/routes/utilities/run_history.py:492
+#: yaffo/web/routes/utilities/run_history.py:496
 msgid "Importing"
 msgstr "正在导入"
 
-#: yaffo/web/routes/utilities/run_history.py:492
+#: yaffo/web/routes/utilities/run_history.py:496
 msgid "Indexing"
 msgstr "正在建立索引"
 
@@ -3690,8 +3707,8 @@ msgid "Reset to defaults"
 msgstr "重置为默认值"
 
 #: yaffo/web/templates/faces/index.html:119
-msgid "Faces you ignored earlier join the groups, marked Ignored."
-msgstr "您之前忽略的人脸会加入分组，并标记为“已忽略”。"
+msgid "Faces that you or Yaffo ignored join the groups, marked Ignored."
+msgstr "你或 Yaffo 忽略的人脸会加入分组，并标记为“已忽略”。"
 
 #: yaffo/web/templates/faces/index.html:124
 msgid "Include ignored faces"

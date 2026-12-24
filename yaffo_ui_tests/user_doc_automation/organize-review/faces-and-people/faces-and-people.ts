@@ -1,7 +1,7 @@
 /**
  * Faces and people walkthrough — docs/guide/organize-review/faces-and-people.md
  *
- * The screenshots cover the two overview screens. The flow safely opens the
+ * The screenshots cover the two overview screens and the auto-assign settings. The flow safely opens the
  * creation, review/removal, help, and automation surfaces without changing the
  * shared documentation fixture.
  */
@@ -45,6 +45,22 @@ export default defineWalkthrough({
             setup: async (page) => {
                 await page.locator("a.person-name").filter({hasText: REVIEW_PERSON}).waitFor();
                 await page.locator(".people-suggestion img").first().waitFor();
+            },
+        },
+        "auto-assign-settings.webp": {
+            annotations: {
+                "match-threshold": ".slider:has(#config-threshold)",
+                "what-to-expect": ".config-preview",
+                "several-matches": ".form-group:has(#config-assign_multiple_matches)",
+                "ignore-strangers": ".form-group:has(#config-ignore_unknown)",
+            },
+            viewport: {width: 1400, height: 1000},
+            goto: "/utilities/automations/auto_assign_faces",
+            clip: "#automation-configure-panel",
+            setup: async (page) => {
+                await page.locator("#automation-configure-panel > summary").click();
+                await page.locator(".config-preview").filter({hasText: "assigned automatically"}).waitFor();
+                await page.mouse.move(0, 0);
             },
         },
     },

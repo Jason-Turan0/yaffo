@@ -158,6 +158,18 @@ AUTOMATION_CONFIG: dict[str, list[ConfigField]] = {
             default=False,
             type='bool',
         ),
+        ConfigField(
+            key="ignore_unknown",
+            label=lazy_gettext("Ignore faces that look like nobody you know"),
+            helper=lazy_gettext(
+                "Keeps strangers out of your unassigned faces. Turn this on once you've "
+                "added the people you care about. If someone keeps turning up, Yaffo can "
+                "still suggest them on the People page. To see ignored faces, tick "
+                "“Include ignored faces” on the Faces page."
+            ),
+            default=False,
+            type='bool',
+        ),
     ],
     AUTOMATION_HANDLER_EXPORT_PHOTO_TAG: [
         ConfigField(

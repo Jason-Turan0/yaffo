@@ -34,7 +34,7 @@ Use the **Filters** panel to control grouping before you assign anything.
   use **80%**.
 - **Faces to analyze** — how many unassigned faces to pull in and cluster at a
   time. This is the batch size, not the number of thumbnails shown at once.
-- **Include ignored faces** — also pull the faces you ignored earlier into the
+- **Include ignored faces** — also pull the faces you or Yaffo ignored into the
   groups, marked as ignored. Leave it off for the usual pass over the pile.
 
 After changing a filter, click **Apply Filters**.
@@ -123,6 +123,9 @@ For people you haven't added yet, check **People you may know** on the **People*
 page first: it
 [suggests unknown faces that keep turning up](faces-and-people.md#name-people-yaffo-suggests),
 so you can name a whole group at once.
+
+If most of the pile is strangers, Yaffo can
+[ignore them for you](faces-and-people.md#ignore-strangers-automatically).
 
 ## Ask Yaffo for Help
 

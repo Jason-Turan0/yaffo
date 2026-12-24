@@ -48,8 +48,8 @@ Number keys assign selected faces to the listed people; the gear chooses them.
 
 ### Include Ignored Faces
 
-Ignored faces leave the review pile but stay in your library. Tick this to bring
-them back into the groups, marked **Ignored**.
+Faces that you or Yaffo ignored leave the review pile but stay in your library.
+Tick this to bring them back into the groups, marked **Ignored**.
 
 </div>
 
@@ -204,15 +204,69 @@ The built-in **Auto-assign faces** automation runs when a photo is indexed. It
 compares each detected face with your known people and assigns it when the best
 match passes the **Match threshold** and is clearly ahead of anyone else.
 
-By default, a face that looks almost equally like two people stays unassigned
-for you to review. You can instead enable **Assign when multiple people match**
-to always use the best match. A higher threshold makes fewer, more confident
-assignments.
+Open **Library** → **Automations** → **Auto-assign faces** to turn the automation on
+or off and change its settings under **Configuration**.
 
-Open **Library** → **Automations** → **Auto-assign faces** to enable or disable
-the automation and change those settings under **Configuration**. As you move the
-slider, Yaffo shows what that setting would do with the faces you've already
-assigned: how many it would assign, how many it would leave for you, and how many
-would go to someone other than their current person. Hover over the info icon, or
-tap it on a phone, for the full breakdown. Review automatic results periodically,
-especially while each person has only a few examples.
+<div class="annotated-screenshot" markdown="1">
+
+![The Auto-assign faces configuration with a match threshold slider and two options](assets/faces-and-people/auto-assign-settings.webp)
+
+<div class="screenshot-annotation" data-x="51.6" data-y="25.8" data-region="3.2 23.3 49.9 15.7" markdown="1">
+
+### Match Threshold
+
+How alike a face must look to someone. Higher is stricter: fewer assignments, and fewer mistakes.
+
+</div>
+
+<div class="screenshot-annotation" data-x="51.6" data-y="43.9" data-region="3.2 41.5 49.9 4.8" markdown="1">
+
+### What to Expect
+
+What this setting would do with faces you've already assigned. It updates as you move the slider.
+
+</div>
+
+<div class="screenshot-annotation" data-x="51.6" data-y="55.2" data-region="3.2 52.7 49.9 5.8" markdown="1">
+
+### Several Matches
+
+Always use the best match, even when someone else is a close second.
+
+</div>
+
+<div class="screenshot-annotation" data-x="51.6" data-y="67.4" data-region="3.2 64.9 49.9 5.8" markdown="1">
+
+### Ignore Strangers
+
+Hide faces that look like nobody you know. [Read about ignoring strangers](#ignore-strangers-automatically).
+
+</div>
+
+</div>
+
+By default, a face that looks almost equally like two people stays unassigned for you
+to review. Turn on **Assign when multiple people match** to always use the best match.
+
+The line under the slider shows how many of your assigned faces Yaffo would assign, how
+many it would leave for you, and how many would go to someone other than their current
+person. Hover over the info icon, or tap it on a phone, for the full breakdown. Review
+automatic results periodically, especially while each person has only a few examples.
+
+### Ignore Strangers Automatically
+
+Turn on **Ignore faces that look like nobody you know** to keep strangers out of your
+unassigned faces. It's off by default, and works best once you've added the people you
+care about. It applies to newly indexed photos. To clear out older unassigned faces too,
+click **Run…** on the automation.
+
+Yaffo sometimes ignores someone who matters, such as a person you haven't added yet or a
+blurry face. You can get them back:
+
+- if they keep turning up, Yaffo suggests them under
+  [People you may know](#name-people-yaffo-suggests);
+- tick **Include ignored faces** on the **Faces** page to find and assign them;
+- on a photo's page, click the face to assign it, or click **Clear** to return it to your
+  unassigned faces.
+
+Yaffo never changes faces you ignored yourself.

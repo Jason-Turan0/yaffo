@@ -1,6 +1,6 @@
 {
     "page": "organize-review/faces-and-people",
-    "lastVerifiedSha": "aa7a9c7146f243c52aa558da13c815ff1c6bf6f4",
+    "lastVerifiedSha": "d16495b0b5f8df6f88a6cb4b1db670a14b9384ba",
     "observed": {
         "page": "organize-review/faces-and-people",
         "urls": [
@@ -11,7 +11,8 @@
             "/people",
             "/people/:id/faces",
             "/themes/classic/theme.css",
-            "/utilities/automations/auto_assign_faces"
+            "/utilities/automations/auto_assign_faces",
+            "/utilities/automations/auto_assign_faces/config/threshold/preview"
         ],
         "static": [
             "yaffo/web/static/action-links.css",
@@ -153,9 +154,10 @@
     },
     "dependencyHashes": {
         "yaffo/lib/faces/life_stages.py": "afb944a1853e6942241af447555aa5c01e840433a57b5154963f32da74b0fb4a",
+        "yaffo/lib/faces/match_rule.py": "16d397148274f1907fe981aa78e406522eecd8a9a9f33dad6dc819d2e5286157",
         "yaffo/lib/faces/suggested_people.py": "ff3dd38104718d1273c3cc323da48b9a88acac897f1ec757116def425ef271d4",
         "yaffo/scripts/db/migrations/000_MIGRATION_20260620_INIT.py": "fb1c69a2b046fffb85ef30b315dfc65ba8a95b37a6c88bea6ec4fe1a124ea7f9",
-        "yaffo/tasks/implementations/auto_assign_faces_automation.py": "45ecfe1c65b27e17b1ee7569f079cf1afb7de25b3a177a6a0a221b99ae6eb59d",
+        "yaffo/tasks/implementations/auto_assign_faces_automation.py": "2dddb46af49f04afc320ea59a2ed859bc60d769864f8dd1d43c3a332097e3e57",
         "yaffo/tasks/implementations/suggest_people.py": "bb59e85f5c66a5b33a44f95c0a05c5c19b07a8037e1f086eea29137386f6f4a5",
         "yaffo/web/routes/assistant.py": "eb22c15fb53d022a97ab129396249aef9930bb1f2ece6d696fbd666c28b363b6",
         "yaffo/web/routes/base.py": "02177af776fd0606e672e82f0dc8c987f27b3d1775e6cb26e24e75834d5f8623",
@@ -272,7 +274,7 @@
         "yaffo/web/templates/components/run_history.html": "b9b365550fe5ada6d3a8b0306996f8d00db6ec034ede32984ac84b30ef5fd2ab",
         "yaffo/web/templates/components/slider.html": "3479d9a1e226fc415c541605fa13e370949fc2937c43cb4c6b356f8cf79b8323",
         "yaffo/web/templates/components/switch.html": "08e0ea719aa145e51e020d332d2fbda6db1d90940228536b6f6fba631d6f8e70",
-        "yaffo/web/templates/faces/index.html": "6f3bc9436c0b3470d6c4ee4e679f4143c2f469281c9b15da952f75c8f38a7723",
+        "yaffo/web/templates/faces/index.html": "ec29dfeacfcbf7e4bc18b11b7bec4879ec50aad37787c6da260092640c65ea15",
         "yaffo/web/templates/filters/_matchType.html": "4c22a0764b205817f560fd18adb0fd55891d6de1723d31d03d0997255d84f668",
         "yaffo/web/templates/filters/_month.html": "0c418bdaa3f983904945ea715883aace00a6464b31bf057039506cc086a29ec1",
         "yaffo/web/templates/filters/_people.html": "a0289e1cf4dcca09ffb0b3d676151f71792901c6e07eab74dc79cddb58cccc00",
@@ -289,7 +291,7 @@
         "yaffo/web/templates/utilities/automations_triggers.html": "f6bef4d9e21389ad6de9a51b3a6b4f408baf76cbbe34d883b1f022080ac5424b"
     },
     "captureInputs": {
-        "walkthrough": "f1ca4acc7ae7e58fcc7a951bef1e1fefbdef82f3251ec25fd9ed399ff5ff7345",
+        "walkthrough": "c3ce07589d86caa4bed13a047b5f4df1cc371819ca8bbe1cc3cd115d64dd03e8",
         "fixture": "80c1a6cf0b9ac22141418b2b2d87506352cf7577e21c1221252735e20c00c6c2",
         "renderer": "7a65becbe88de9dff843b466fb36dce2bd8aa5ec40e6fd1dbec95534e4f87c68",
         "harness": "5d8c7c3bdb277d9723afdccb04dc206e4388cd5f6055904505e949f5c27f7729"
@@ -332,7 +334,7 @@
                 "button \"All Months ▼\" 240×34",
                 "label \"Include ignored faces\" 124×15",
                 "checkbox \"unchecked\" 16×16",
-                "button \"Faces you ignored earlier join the groups, marked Ignored.\" 15×15",
+                "button \"Faces that you or Yaffo ignored join the groups, marked Ignored.\" 15×15",
                 "label \"Group by\" 53×15",
                 "label \"People\" 44×16",
                 "radio \"unchecked\" 18×18",
@@ -453,6 +455,27 @@
                 "textbox \"Add a name\" 145×36",
                 "button \"Save\" 72×36",
                 "button \"Don't suggest again\" 115×23"
+            ]
+        },
+        "organize-review/assets/faces-and-people/auto-assign-settings.webp": {
+            "width": 1122,
+            "height": 313,
+            "sha256": "127f34d42e05b721a6d241325d3c9b2bf51e28f14c49f861873053d31cf3ea1c",
+            "layout": [
+                "button \"Configuration\" 1050×21",
+                "heading \"Configuration\" 118×20",
+                "label \"Match threshold\" 100×16",
+                "button \"How alike a face must look to someone before Yaffo assigns it (0 = least similar, 100 = most similar). Higher is stricter: fewer assignments, and fewer mistakes. If Yaffo re-sorted your assigned faces at this setting: Same person as now: 88% Different person: 1 face Left for you, more than one possible person: 10% Left for you, no close match: 0%\" 15×15",
+                "text \"45%\" 24×20",
+                "slider \"45\" 560×18",
+                "status \"90% assigned automatically · 10% left for you · 1 possible mistake\" 408×15",
+                "label \"Assign when multiple people match\" 219×16",
+                "checkbox \"unchecked\" 18×18",
+                "button \"When on, a face that looks like more than one person is always assigned to the best match. When off, it's assigned only if one person is clearly the best match, and otherwise left for you.\" 15×15",
+                "label \"Ignore faces that look like nobody you know\" 272×16",
+                "checkbox \"unchecked\" 18×18",
+                "button \"Keeps strangers out of your unassigned faces. Turn this on once you've added the people you care about. If someone keeps turning up, Yaffo can still suggest them on the People page. To see ignored faces, tick “Include ignored faces” on the Faces page.\" 15×15",
+                "button \"Save\" 72×36"
             ]
         }
     }

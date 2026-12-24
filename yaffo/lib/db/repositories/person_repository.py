@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, joinedload
 import pydash as _
 from yaffo.lib.db.models import (
     FACE_STATUS_ASSIGNED,
+    FACE_STATUS_AUTO_IGNORED,
     FACE_STATUS_IGNORED,
     FACE_STATUS_PROCESSING,
     FACE_STATUS_UNASSIGNED,
@@ -282,6 +283,21 @@ def link_face_to_person(session: Session, person_id: int, face_id: int) -> bool:
 
 # Face ids per IN-clause — stay under SQLite's ~999 bound-param cap.
 _LINK_CHUNK = 500
+
+
+def auto_ignore_faces(session: Session, face_ids: list[int]) -> int:
+    """Mark faces ignored by Yaffo, which leaves them open to being matched or suggested
+    later. Only UNASSIGNED faces change: anything else was decided since they were
+    scored. Returns how many changed; commits once."""
+    ignored = 0
+    for start in range(0, len(face_ids), _LINK_CHUNK):
+        ignored += (
+            session.query(Face)
+            .filter(Face.id.in_(face_ids[start:start + _LINK_CHUNK]), Face.status == FACE_STATUS_UNASSIGNED)
+            .update({Face.status: FACE_STATUS_AUTO_IGNORED}, synchronize_session=False)
+        )
+    session.commit()
+    return ignored
 
 
 def bulk_link_faces_to_people(

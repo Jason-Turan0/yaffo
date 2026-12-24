@@ -136,10 +136,12 @@ def test_task_scales_ui_threshold_to_cosine_against_the_band(monkeypatch, progre
     )  # UI midpoint + assign multiple matches enabled
     monkeypatch.setattr(mod, "record_run", lambda session, automation, work, media_item_ids, job_id: work(progress_reporter))
 
-    def _capture(session, reporter, media_item_ids, threshold, assign_multiple_matches=False, on_committed=None):
+    def _capture(session, reporter, media_item_ids, threshold, assign_multiple_matches=False, ignore_unknown=False,
+                 on_committed=None):
         captured["threshold"] = threshold
         captured["reporter"] = reporter
         captured["assign_multiple_matches"] = assign_multiple_matches
+        captured["ignore_unknown"] = ignore_unknown
         return 0
 
     monkeypatch.setattr(mod, "_assign_faces", _capture)
@@ -152,3 +154,40 @@ def test_task_scales_ui_threshold_to_cosine_against_the_band(monkeypatch, progre
     # record_run hands work the ProgressReporter, which is threaded through to _assign_faces.
     assert captured["reporter"] is progress_reporter
     assert captured["assign_multiple_matches"] is True
+    assert captured["ignore_unknown"] is True
+
+
+@pytest.mark.parametrize("media_type,scores,ignored", [
+    ("photo", {7: 0.14, 8: 0.05}, True),
+    ("photo", {7: 0.16, 8: 0.05}, False),   # not close, but not nobody: left for the user
+    ("video", {7: 0.14, 8: 0.05}, False),   # video faces score lower even for family
+    ("video", {7: 0.09, 8: 0.05}, True),
+])
+def test_ignores_faces_that_look_like_nobody_known(monkeypatch, progress_reporter, media_type, scores, ignored):
+    face = SimpleNamespace(id=10, media_item=SimpleNamespace(media_type=media_type))
+    linked = _patch(monkeypatch, faces_by_photo={1: [face]}, scores_by_face={10: scores})
+    marked, counts = [], []
+    monkeypatch.setattr(
+        mod.person_repository, "auto_ignore_faces", lambda session, ids: marked.extend(ids) or len(ids))
+
+    mod._assign_faces(None, progress_reporter, [1], 0.45)
+    assert marked == []  # off by default
+
+    mod._assign_faces(
+        None, progress_reporter, [1], 0.45, ignore_unknown=True, on_committed=lambda *new: counts.append(new))
+    assert marked == ([10] if ignored else [])
+    assert counts == ([(0, 1)] if ignored else [])
+    assert linked == []
+
+
+def test_low_threshold_match_is_assigned_or_left_rather_than_ignored(monkeypatch, progress_reporter):
+    """With a very low threshold a face can pass it and still score under the cutoff."""
+    media_item = SimpleNamespace(media_type="photo")
+    linked = _patch(
+        monkeypatch,
+        faces_by_photo={1: [SimpleNamespace(id=10, media_item=media_item), SimpleNamespace(id=11, media_item=media_item)]},
+        scores_by_face={10: {7: 0.14, 8: 0.01}, 11: {7: 0.14, 8: 0.13}},
+    )
+    monkeypatch.setattr(mod.person_repository, "auto_ignore_faces", lambda session, ids: pytest.fail("ignored"))
+    assert mod._assign_faces(None, progress_reporter, [1], 0.12, ignore_unknown=True) == 1
+    assert linked == [(7, 10)]

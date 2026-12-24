@@ -16,7 +16,7 @@ from typing import Any
 # ---- outcomes of the system automations (recorded by automation_runs.record_run)
 OUTCOME_NO_MEDIA = "no_media"          # the scope held no indexed media
 OUTCOME_LABELED = "labeled"            # classify_labels: {labeled, total}
-OUTCOME_ASSIGNED = "assigned"          # auto_assign_faces: {faces, photos}
+OUTCOME_ASSIGNED = "assigned"          # auto_assign_faces: {faces, photos, ignored}
 OUTCOME_SUGGESTED = "suggested"        # suggest_people: {people}
 OUTCOME_NAMED = "named"                # assign_location_name: {named, total}
 OUTCOME_GEOTAGGED = "geotagged"        # geotag_from_neighbors: {geotagged, total}

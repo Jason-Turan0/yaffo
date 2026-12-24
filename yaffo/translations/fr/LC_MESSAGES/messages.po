@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-24 16:11-0600\n"
+"POT-Creation-Date: 2026-12-24 16:29-0600\n"
 "PO-Revision-Date: 2026-06-26 20:19-0500\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -155,43 +155,58 @@ msgstr ""
 " meilleure correspondance. Sinon, il n'est attribué que si une personne est clairement la "
 "meilleure correspondance ; dans le cas contraire, c'est à vous de décider."
 
+#: yaffo/lib/automation/automation_config.py:163
+msgid "Ignore faces that look like nobody you know"
+msgstr "Ignorer les visages qui ne ressemblent à personne que vous connaissez"
+
 #: yaffo/lib/automation/automation_config.py:165
+msgid ""
+"Keeps strangers out of your unassigned faces. Turn this on once you've added the people you care "
+"about. If someone keeps turning up, Yaffo can still suggest them on the People page. To see "
+"ignored faces, tick “Include ignored faces” on the Faces page."
+msgstr ""
+"Écarte les inconnus de vos visages non attribués. Activez cette option une fois que vous avez "
+"ajouté les personnes qui comptent pour vous. Si quelqu’un revient souvent, Yaffo peut toujours le"
+" suggérer sur la page Personnes. Pour voir les visages ignorés, cochez « Inclure les visages "
+"ignorés » sur la page Visages."
+
+#: yaffo/lib/automation/automation_config.py:177
 msgid "Export Location Tags"
 msgstr "Exporter les balises d'emplacement"
 
-#: yaffo/lib/automation/automation_config.py:171
+#: yaffo/lib/automation/automation_config.py:183
 msgid "Export People Tags"
 msgstr "Exporter les balises de personnes"
 
-#: yaffo/lib/automation/automation_config.py:177
+#: yaffo/lib/automation/automation_config.py:189
 msgid "Export Labels"
 msgstr "Exporter des étiquettes"
 
-#: yaffo/lib/automation/automation_config.py:178
+#: yaffo/lib/automation/automation_config.py:190
 msgid "Write the photo's classification labels into the file's keywords."
 msgstr "Écrivez les étiquettes de classification de la photo dans les mots-clés du fichier."
 
-#: yaffo/lib/automation/automation_config.py:184
+#: yaffo/lib/automation/automation_config.py:196
 msgid "Export Custom Tags"
 msgstr "Exporter des balises personnalisées"
 
-#: yaffo/lib/automation/automation_config.py:185
+#: yaffo/lib/automation/automation_config.py:197
 msgid "Write the photo's manual tags (name, or name: value) into the file's keywords."
 msgstr "Écrivez les balises manuelles de la photo (nom ou nom : valeur) dans les mots-clés du fichier."
 
-#: yaffo/lib/automation/automation_config.py:191
+#: yaffo/lib/automation/automation_config.py:203
 msgid "Export Favorite"
 msgstr "Exporter le favori"
 
-#: yaffo/lib/automation/automation_config.py:192
+#: yaffo/lib/automation/automation_config.py:204
 msgid "Write a \"Favorite\" keyword into the file when the photo is marked a favorite."
 msgstr "Écrivez un mot-clé « Favoris » dans le fichier lorsque la photo est marquée comme favorite."
 
-#: yaffo/lib/automation/automation_config.py:200
+#: yaffo/lib/automation/automation_config.py:212
 msgid "Reuse a nearby photo's name"
 msgstr "Réutiliser le nom d'une photo à proximité"
 
-#: yaffo/lib/automation/automation_config.py:202
+#: yaffo/lib/automation/automation_config.py:214
 msgid ""
 "Copy the location name of the closest already-named photo within the radius below. Free, offline,"
 " and keeps your own naming."
@@ -199,11 +214,11 @@ msgstr ""
 "Copiez le nom de l'emplacement de la photo déjà nommée la plus proche dans le rayon ci-dessous. "
 "Gratuit, hors ligne et conserve votre propre nom."
 
-#: yaffo/lib/automation/automation_config.py:210
+#: yaffo/lib/automation/automation_config.py:222
 msgid "Nearby radius"
 msgstr "Rayon à proximité"
 
-#: yaffo/lib/automation/automation_config.py:212
+#: yaffo/lib/automation/automation_config.py:224
 msgid ""
 "How close an already-named photo must be to copy its name. Larger values reuse names more "
 "aggressively and make fewer online lookups."
@@ -211,11 +226,11 @@ msgstr ""
 "À quel point une photo déjà nommée doit être proche pour copier son nom. Des valeurs plus élevées"
 " réutilisent les noms de manière plus agressive et effectuent moins de recherches en ligne."
 
-#: yaffo/lib/automation/automation_config.py:222
+#: yaffo/lib/automation/automation_config.py:234
 msgid "Look up name online (OpenStreetMap)"
 msgstr "Rechercher un nom en ligne (OpenStreetMap)"
 
-#: yaffo/lib/automation/automation_config.py:224
+#: yaffo/lib/automation/automation_config.py:236
 msgid ""
 "When no nearby photo is named, reverse-geocode the coordinates via OpenStreetMap Nominatim "
 "(throttled to ~1 request/second)."
@@ -223,19 +238,19 @@ msgstr ""
 "Lorsqu'aucune photo à proximité n'est nommée, géocodez inversement les coordonnées via "
 "OpenStreetMap Nominatim (limité à ~ 1 requête/seconde)."
 
-#: yaffo/lib/automation/automation_config.py:232
+#: yaffo/lib/automation/automation_config.py:244
 msgid "Overwrite existing location names"
 msgstr "Remplacer les noms d'emplacement existants"
 
-#: yaffo/lib/automation/automation_config.py:233
+#: yaffo/lib/automation/automation_config.py:245
 msgid "When off, photos that already have a location name are left untouched."
 msgstr "Lorsqu'elle est désactivée, les photos qui ont déjà un nom de lieu ne sont pas modifiées."
 
-#: yaffo/lib/automation/automation_config.py:241
+#: yaffo/lib/automation/automation_config.py:253
 msgid "Time window (minutes)"
 msgstr "Fenêtre de temps (minutes)"
 
-#: yaffo/lib/automation/automation_config.py:243
+#: yaffo/lib/automation/automation_config.py:255
 msgid ""
 "A photo with no GPS borrows the coordinates of the closest-in-time GPS-tagged photo, but only if "
 "it was taken within this many minutes (so coordinates aren't copied across a long gap / a "
@@ -245,11 +260,11 @@ msgstr ""
 " mais seulement si elle a été prise dans ce nombre de minutes (afin que les coordonnées ne soient"
 " pas copiées sur un long espace / un endroit différent)."
 
-#: yaffo/lib/automation/automation_config.py:257
+#: yaffo/lib/automation/automation_config.py:269
 msgid "Days seen before suggesting"
 msgstr "Jours avant de suggérer"
 
-#: yaffo/lib/automation/automation_config.py:259
+#: yaffo/lib/automation/automation_config.py:271
 msgid ""
 "How many different days someone must appear in your photos before Yaffo suggests them. Lower "
 "finds people sooner but suggests more strangers. A library that covers less than a month of days "
@@ -259,11 +274,11 @@ msgstr ""
 "suggère. Une valeur plus basse trouve les personnes plus tôt, mais suggère plus d’inconnus. Une "
 "photothèque qui couvre moins de 30 jours utilise 2."
 
-#: yaffo/lib/automation/automation_config.py:273
+#: yaffo/lib/automation/automation_config.py:285
 msgid "Confidence threshold"
 msgstr "Seuil de confiance"
 
-#: yaffo/lib/automation/automation_config.py:275
+#: yaffo/lib/automation/automation_config.py:287
 msgid ""
 "How well a label must match a photo before Yaffo adds it (0 = weakest match, 100 = strongest "
 "match). Higher is stricter: fewer, more confident labels."
@@ -272,11 +287,11 @@ msgstr ""
 "correspondance la plus faible, 100 = correspondance la plus forte). Une valeur plus élevée est "
 "plus stricte : moins d'étiquettes, mais plus sûres."
 
-#: yaffo/lib/automation/automation_config.py:288
+#: yaffo/lib/automation/automation_config.py:300
 msgid "Max labels per photo"
 msgstr "Nombre maximum d'étiquettes par photo"
 
-#: yaffo/lib/automation/automation_config.py:289
+#: yaffo/lib/automation/automation_config.py:301
 msgid "At most this many labels are kept per photo (the highest-scoring ones)."
 msgstr "Tout au plus ce nombre d'étiquettes est conservé par photo (les plus performantes)."
 
@@ -1829,7 +1844,7 @@ msgstr "La synchronisation a échoué"
 msgid "Cancelled before changing anything"
 msgstr "Annulé avant toute modification"
 
-#: yaffo/web/routes/utilities/run_history.py:179 yaffo/web/routes/utilities/run_history.py:369
+#: yaffo/web/routes/utilities/run_history.py:179 yaffo/web/routes/utilities/run_history.py:373
 msgid "Running"
 msgstr "En cours d'exécution"
 
@@ -1851,58 +1866,65 @@ msgid_plural "Assigned %(num)d faces"
 msgstr[0] "%(num)d visage attribué"
 msgstr[1] "%(num)d visages attribués"
 
-#: yaffo/web/routes/utilities/run_history.py:201
+#: yaffo/web/routes/utilities/run_history.py:202
+#, python-format
+msgid "Ignored %(num)d unknown face"
+msgid_plural "Ignored %(num)d unknown faces"
+msgstr[0] "%(num)d visage inconnu ignoré"
+msgstr[1] "%(num)d visages inconnus ignorés"
+
+#: yaffo/web/routes/utilities/run_history.py:205
 #, python-format
 msgid "Found %(num)d person to name"
 msgid_plural "Found %(num)d people to name"
 msgstr[0] "%(num)d personne à nommer trouvée"
 msgstr[1] "%(num)d personnes à nommer trouvées"
 
-#: yaffo/web/routes/utilities/run_history.py:203
+#: yaffo/web/routes/utilities/run_history.py:207
 #, python-format
 msgid "Named the location of %(named)s of %(num)d photo"
 msgid_plural "Named the location of %(named)s of %(num)d photos"
 msgstr[0] "Emplacement nommé pour %(named)s sur %(num)d photo"
 msgstr[1] "Emplacement nommé pour %(named)s sur %(num)d photos"
 
-#: yaffo/web/routes/utilities/run_history.py:206
+#: yaffo/web/routes/utilities/run_history.py:210
 #, python-format
 msgid "Geotagged %(geotagged)s of %(num)d photo"
 msgid_plural "Geotagged %(geotagged)s of %(num)d photos"
 msgstr[0] "Géolocalisé %(geotagged)s sur %(num)d photo"
 msgstr[1] "Géolocalisé %(geotagged)s sur %(num)d photos"
 
-#: yaffo/web/routes/utilities/run_history.py:209
+#: yaffo/web/routes/utilities/run_history.py:213
 #, python-format
 msgid "Wrote metadata to %(written)s of %(num)d file"
 msgid_plural "Wrote metadata to %(written)s of %(num)d files"
 msgstr[0] "Métadonnées écrites dans %(written)s sur %(num)d fichier"
 msgstr[1] "Métadonnées écrites dans %(written)s sur %(num)d fichiers"
 
-#: yaffo/web/routes/utilities/run_history.py:220
+#: yaffo/web/routes/utilities/run_history.py:224
 msgid "No thumbnails were missing"
 msgstr "Aucune vignette ne manquait"
 
-#: yaffo/web/routes/utilities/run_history.py:222
+#: yaffo/web/routes/utilities/run_history.py:226
 #, python-format
 msgid "Regenerated %(num)d thumbnail"
 msgid_plural "Regenerated %(num)d thumbnails"
 msgstr[0] "%(num)d vignette régénérée"
 msgstr[1] "%(num)d vignettes régénérées"
 
-#: yaffo/web/routes/utilities/run_history.py:223
+#: yaffo/web/routes/utilities/run_history.py:227
 #, python-format
 msgid "Regenerated %(written)s of %(num)d thumbnail"
 msgid_plural "Regenerated %(written)s of %(num)d thumbnails"
 msgstr[0] "%(written)s sur %(num)d vignette régénérée"
 msgstr[1] "%(written)s sur %(num)d vignettes régénérées"
 
-#: yaffo/web/routes/utilities/run_history.py:267
+#: yaffo/web/routes/utilities/run_history.py:271
 #, python-format
 msgid "%(completed)s of %(total)s processed"
 msgstr "%(completed)s de %(total)s traité"
 
-#: yaffo/web/routes/utilities/run_history.py:273
+#: yaffo/web/routes/utilities/run_history.py:277
 #: yaffo/web/templates/fragments/job_status_fragment.html:67
 #, python-format
 msgid "%(count)s error"
@@ -1910,14 +1932,14 @@ msgid_plural "%(count)s errors"
 msgstr[0] "%(count)s erreur"
 msgstr[1] "%(count)s erreurs"
 
-#: yaffo/web/routes/utilities/run_history.py:280
+#: yaffo/web/routes/utilities/run_history.py:284
 #, python-format
 msgid "%(count)s cancelled"
 msgid_plural "%(count)s cancelled"
 msgstr[0] "%(count)s annulé"
 msgstr[1] "%(count)s annulé"
 
-#: yaffo/web/routes/utilities/run_history.py:305
+#: yaffo/web/routes/utilities/run_history.py:309
 #, python-format
 msgid ""
 "These media folders hold no files, so %(num)d item under them was left alone: %(roots)s. Check "
@@ -1934,7 +1956,7 @@ msgstr[1] ""
 "laissés de côté : %(roots)s. Vérifiez que le disque est connecté, ou retirez le dossier dans les "
 "paramètres."
 
-#: yaffo/web/routes/utilities/run_history.py:312
+#: yaffo/web/routes/utilities/run_history.py:316
 #, python-format
 msgid "%(num)d item was never processed because a background worker stopped unexpectedly."
 msgid_plural "%(num)d items were never processed because a background worker stopped unexpectedly."
@@ -1945,27 +1967,27 @@ msgstr[1] ""
 "%(num)d éléments n'ont jamais été traités car un processus d'arrière-plan s'est arrêté de façon "
 "inattendue."
 
-#: yaffo/web/routes/utilities/run_history.py:316
+#: yaffo/web/routes/utilities/run_history.py:320
 msgid "The background worker stopped unexpectedly."
 msgstr "Le processus d'arrière-plan s'est arrêté de façon inattendue."
 
-#: yaffo/web/routes/utilities/run_history.py:318 yaffo/web/routes/utilities/run_history.py:335
+#: yaffo/web/routes/utilities/run_history.py:322 yaffo/web/routes/utilities/run_history.py:339
 msgid "The run stopped with an error."
 msgstr "L'exécution s'est arrêtée sur une erreur."
 
-#: yaffo/web/routes/utilities/run_history.py:320
+#: yaffo/web/routes/utilities/run_history.py:324
 msgid "The script stopped with an error."
 msgstr "Le script s'est arrêté sur une erreur."
 
-#: yaffo/web/routes/utilities/run_history.py:322
+#: yaffo/web/routes/utilities/run_history.py:326
 msgid "The script ran past its time limit."
 msgstr "Le script a dépassé sa limite de temps."
 
-#: yaffo/web/routes/utilities/run_history.py:324
+#: yaffo/web/routes/utilities/run_history.py:328
 msgid "The script made too many calls."
 msgstr "Le script a effectué trop d'appels."
 
-#: yaffo/web/routes/utilities/run_history.py:326
+#: yaffo/web/routes/utilities/run_history.py:330
 msgid ""
 "The scheduled scope is no longer valid. Edit the trigger to choose a configured media directory "
 "or a folder inside one."
@@ -1973,71 +1995,71 @@ msgstr ""
 "La portée planifiée n'est plus valide. Modifiez le déclencheur pour choisir un répertoire "
 "multimédia configuré ou un dossier à l'intérieur de l'un d'eux."
 
-#: yaffo/web/routes/utilities/run_history.py:332
+#: yaffo/web/routes/utilities/run_history.py:336
 msgid "The scheduled run could not start."
 msgstr "L'exécution planifiée n'a pas pu démarrer."
 
-#: yaffo/web/routes/utilities/run_history.py:333
+#: yaffo/web/routes/utilities/run_history.py:337
 msgid "The run could not start."
 msgstr "L'exécution n'a pas pu démarrer."
 
-#: yaffo/web/routes/utilities/run_history.py:368
+#: yaffo/web/routes/utilities/run_history.py:372
 msgid "Pending"
 msgstr "En attente"
 
-#: yaffo/web/routes/utilities/run_history.py:370 yaffo/web/templates/sharing/_transfers_panel.html:29
+#: yaffo/web/routes/utilities/run_history.py:374 yaffo/web/templates/sharing/_transfers_panel.html:29
 msgid "Completed"
 msgstr "Complété"
 
-#: yaffo/web/routes/utilities/run_history.py:371 yaffo/web/templates/sharing/_transfers_panel.html:32
+#: yaffo/web/routes/utilities/run_history.py:375 yaffo/web/templates/sharing/_transfers_panel.html:32
 msgid "Cancelled"
 msgstr "Annulé"
 
-#: yaffo/web/routes/utilities/run_history.py:372 yaffo/web/routes/utilities/sync_text.py:212
+#: yaffo/web/routes/utilities/run_history.py:376 yaffo/web/routes/utilities/sync_text.py:212
 #: yaffo/web/templates/sharing/_transfers_panel.html:31
 msgid "Failed"
 msgstr "Échoué"
 
-#: yaffo/web/routes/utilities/run_history.py:399 yaffo/web/routes/utilities/sync_text.py:208
+#: yaffo/web/routes/utilities/run_history.py:403 yaffo/web/routes/utilities/sync_text.py:208
 msgid "Skipped"
 msgstr "Ignoré"
 
-#: yaffo/web/routes/utilities/run_history.py:401
+#: yaffo/web/routes/utilities/run_history.py:405
 msgid "Stopping"
 msgstr "Arrêt en cours"
 
-#: yaffo/web/routes/utilities/run_history.py:403 yaffo/web/templates/sharing/_transfers_panel.html:30
+#: yaffo/web/routes/utilities/run_history.py:407 yaffo/web/templates/sharing/_transfers_panel.html:30
 msgid "Completed with errors"
 msgstr "Complété avec des erreurs"
 
-#: yaffo/web/routes/utilities/run_history.py:466
+#: yaffo/web/routes/utilities/run_history.py:470
 msgid "less than a minute left"
 msgstr "moins d'une minute restante"
 
-#: yaffo/web/routes/utilities/run_history.py:468
+#: yaffo/web/routes/utilities/run_history.py:472
 #, python-format
 msgid "about %(num)d minute left"
 msgid_plural "about %(num)d minutes left"
 msgstr[0] "environ %(num)d minute restante"
 msgstr[1] "environ %(num)d minutes restantes"
 
-#: yaffo/web/routes/utilities/run_history.py:473
+#: yaffo/web/routes/utilities/run_history.py:477
 #, python-format
 msgid "about %(hours)d h %(minutes)d min left"
 msgstr "environ %(hours)d h %(minutes)d min restantes"
 
-#: yaffo/web/routes/utilities/run_history.py:474 yaffo/web/routes/utilities/run_history.py:476
+#: yaffo/web/routes/utilities/run_history.py:478 yaffo/web/routes/utilities/run_history.py:480
 #, python-format
 msgid "about %(num)d hour left"
 msgid_plural "about %(num)d hours left"
 msgstr[0] "environ %(num)d heure restante"
 msgstr[1] "environ %(num)d heures restantes"
 
-#: yaffo/web/routes/utilities/run_history.py:492
+#: yaffo/web/routes/utilities/run_history.py:496
 msgid "Importing"
 msgstr "Importation"
 
-#: yaffo/web/routes/utilities/run_history.py:492
+#: yaffo/web/routes/utilities/run_history.py:496
 msgid "Indexing"
 msgstr "Indexation"
 
@@ -3902,8 +3924,8 @@ msgid "Reset to defaults"
 msgstr "Réinitialiser aux valeurs par défaut"
 
 #: yaffo/web/templates/faces/index.html:119
-msgid "Faces you ignored earlier join the groups, marked Ignored."
-msgstr "Les visages que vous avez ignorés précédemment rejoignent les groupes, avec la mention Ignoré."
+msgid "Faces that you or Yaffo ignored join the groups, marked Ignored."
+msgstr "Les visages que vous ou Yaffo avez ignorés rejoignent les groupes, avec la mention Ignoré."
 
 #: yaffo/web/templates/faces/index.html:124
 msgid "Include ignored faces"
