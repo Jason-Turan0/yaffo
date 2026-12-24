@@ -17,6 +17,7 @@ from typing import Any
 OUTCOME_NO_MEDIA = "no_media"          # the scope held no indexed media
 OUTCOME_LABELED = "labeled"            # classify_labels: {labeled, total}
 OUTCOME_ASSIGNED = "assigned"          # auto_assign_faces: {faces, photos}
+OUTCOME_SUGGESTED = "suggested"        # suggest_people: {people}
 OUTCOME_NAMED = "named"                # assign_location_name: {named, total}
 OUTCOME_GEOTAGGED = "geotagged"        # geotag_from_neighbors: {geotagged, total}
 OUTCOME_WRITTEN = "written"            # export_photo_tag: {written, total}

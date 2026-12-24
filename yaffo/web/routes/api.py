@@ -24,6 +24,7 @@ from yaffo.lib.db.models import (
     FACE_STATUS_IGNORED,
     FACE_STATUS_PROCESSING,
     FACE_STATUS_UNASSIGNED,
+    IGNORED_FACE_STATUSES,
     Face,
     MediaItem,
     Person,
@@ -105,7 +106,7 @@ def _available_count(face_ids: list[int]) -> int:
     (the Faces page can include ignored faces, so a past ignore can be revisited)."""
     return (
         db.session.query(Face.id)
-        .filter(Face.id.in_(face_ids), Face.status.in_((FACE_STATUS_UNASSIGNED, FACE_STATUS_IGNORED)))
+        .filter(Face.id.in_(face_ids), Face.status.in_((FACE_STATUS_UNASSIGNED, *IGNORED_FACE_STATUSES)))
         .count()
     )
 

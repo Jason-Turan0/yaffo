@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from yaffo.lib.db.models import (
     Album, AlbumItem, Face, MediaItem, PersonFace, Tag,
     FACE_STATUS_ASSIGNED, FACE_STATUS_IGNORED, FACE_STATUS_UNASSIGNED,
+    IGNORED_FACE_STATUSES, UNDECIDED_FACE_STATUSES,
 )
 
 
@@ -56,7 +57,7 @@ def face_entries(session: Session, entries: list[dict], *, assigned: bool) -> li
                 "person_id" not in entry or entry["person_id"] == link.person_id
             ):
                 result.append({"face_id": face_id, "person_id": link.person_id, "similarity": link.similarity})
-        elif link is None and face.status == FACE_STATUS_UNASSIGNED:
+        elif link is None and face.status in UNDECIDED_FACE_STATUSES:
             result.append(dict(entry))
     return result
 
@@ -72,19 +73,19 @@ def unassign_faces(session: Session, entries: list[dict]) -> list[int]:
     return list(dict.fromkeys(changed))
 
 
-def faces_in_status(session: Session, face_ids: list[int], status: str) -> list[int]:
-    """The listed faces that are in `status` and linked to no person, in order.
+def faces_in_status(session: Session, face_ids: list[int], statuses: tuple[str, ...]) -> list[int]:
+    """The listed faces that are in one of `statuses` and linked to no person, in order.
     Only these can move between Unassigned and Ignored (the Faces page's rule)."""
     ids = list(dict.fromkeys(face_ids))
     if any(type(face_id) is not int or face_id < 1 for face_id in ids):
         raise ValueError("Each face id must be a positive integer")
     found = {face_id for (face_id,) in session.query(Face.id)
              .outerjoin(PersonFace, PersonFace.face_id == Face.id)
-             .filter(Face.id.in_(ids), Face.status == status, PersonFace.face_id.is_(None))}
+             .filter(Face.id.in_(ids), Face.status.in_(statuses), PersonFace.face_id.is_(None))}
     return [face_id for face_id in ids if face_id in found]
 
 
-def set_face_status(session: Session, face_ids: list[int], current: str, status: str) -> list[int]:
+def set_face_status(session: Session, face_ids: list[int], current: tuple[str, ...], status: str) -> list[int]:
     """Move unlinked faces from `current` to `status`; others are left alone."""
     changed = faces_in_status(session, face_ids, current)
     if changed:
@@ -93,8 +94,9 @@ def set_face_status(session: Session, face_ids: list[int], current: str, status:
     return changed
 
 
-IGNORE = (FACE_STATUS_UNASSIGNED, FACE_STATUS_IGNORED)
-UNIGNORE = (FACE_STATUS_IGNORED, FACE_STATUS_UNASSIGNED)
+# (from any of these, to this). Undoing an un-ignore makes it the user's own ignore.
+IGNORE = ((FACE_STATUS_UNASSIGNED,), FACE_STATUS_IGNORED)
+UNIGNORE = (IGNORED_FACE_STATUSES, FACE_STATUS_UNASSIGNED)
 
 
 def validated_values(entries: list[dict], field: str) -> list[dict]:

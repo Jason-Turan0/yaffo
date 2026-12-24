@@ -36,20 +36,22 @@ data:
   - The Bennett seed creates Marcus Bennett, Elena Bennett, Maya Bennett, and Theo Bennett
   - Maya Bennett has birthdate 2014-09-12 and Theo Bennett has birthdate 2017-11-15; the parents have no seeded birthdate
   - A newly created person starts with zero faces and zero photos
+  - The Bennett seed stores the suggested people its unassigned faces make
   - The Bennett seed leaves unassigned faces available for people-management scenarios
   - Tests dynamically avoid the active similarity cluster used by the parallel face_assignment suite
   - Gender options are Male, Female, and Not specified
 
 scenarios:
   - name: people_list_displays_all_people
-    goal: The people page lists every person with their name, face count, and photo count
+    goal: The people page lists every person with their name and photo count
     priority: high
     steps:
       - Navigate to the people page
     verify:
       - The People heading is visible
-      - Each person row shows a name, a Faces count, and a Photos count
-      - Each person row exposes Edit and Delete actions
+      - Each person's card shows a name and a photo count
+      - The card's menu offers Edit and Delete, and Escape closes it
+      - Searching by name narrows the cards, and says when nobody matches
       # The "No people yet" empty state requires zero people in the database;
       # concurrent suites (face_assignment) create people mid-run, so it is not
       # asserted deterministically.
@@ -69,6 +71,17 @@ scenarios:
       - A success message is displayed
     cleanup:
       - Delete the person "SpecTestPerson"
+
+  - name: people_suggests_unknown_faces_to_name
+    goal: Someone who keeps turning up can be named without opening the Faces page
+    priority: high
+    steps:
+      - Open the people page and find "People you may know"
+      - Point at the first suggestion's first face
+      - Never submit (saving would take faces the other suites need)
+    verify:
+      - The suggestion shows sample faces, a name field and a "Don't suggest again" button
+      - The hovered face's photo appears with the face outlined
 
   - name: people_can_edit_person
     goal: The user can rename a person and change their details
@@ -138,23 +151,30 @@ scenarios:
   # behaviour. Shared helpers: generated_tests/_support/responsive.ts.
   # ---------------------------------------------------------------------------
   - name: people_list_renders_without_horizontal_overflow_at_every_contract_width
-    goal: The people list is contained by the viewport rather than by its six columns
+    goal: The people list is contained by the viewport at every width
     priority: high
     steps:
       - Load /people at 320, 390, 768, 1024 and 1440 px, then at 844x390
     verify:
       - No element extends past the document width at any of those widths
 
-  - name: people_rows_become_labeled_cards_on_narrow_screens
-    goal: The six-column people table stays readable without a horizontal scroll
+  - name: a_face_preview_holds_still_at_the_bottom_of_a_short_page
+    goal: Pointing at a face never sets off a loop of showing and hiding its photo
+    priority: high
+    steps:
+      - Load the people list in a short window, scroll to the bottom and point at a face
+    verify:
+      - The preview appears once and stays
+
+  - name: a_phone_shows_two_suggestions_at_a_time
+    goal: On a phone the people already named aren't a long scroll below the suggestions
     priority: high
     steps:
       - Load the people list at 390x844
+      - Press "Next", then "Previous", then tap a face
     verify:
-      - Each cell carries its column name as a data-label so the card reads as a labelled record
-      - The label is actually rendered by the card's ::before, not merely present in the markup
-      - No data is hidden merely to make the row fit — all six cells still render
-      - Any remaining tabular surface scrolls inside its own container, never the page
+      - Two suggestions show at a time, and "Next" shows the following ones
+      - Tapping a face opens its photo in a dialog that fits the viewport
 
   - name: a_long_unbroken_person_name_does_not_widen_the_people_pages
     goal: A person's name is user data and must never set the page's minimum width

@@ -10,6 +10,7 @@
     "delete": "يمسح",
     "notAvailable": "لا يوجد",
     "pageOf": "صفحة {{page}} ل {{total}}",
+    "preview": "معاينة",
     "save": "يحفظ",
     "saveFailed": "تعذّر حفظ الإعدادات.",
     "search": "يبحث…",

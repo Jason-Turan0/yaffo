@@ -276,6 +276,14 @@ type SelectionBarComponent = {
     init(options: SelectionBarOptions): SelectionBarApi | null;
 };
 
+/** A face's detection box, in source-image pixels. */
+type FaceRegion = {
+    top: number;
+    right: number;
+    bottom: number;
+    left: number;
+};
+
 type PhotoOrganizerComponents = {
     initAll?: () => void;
     fileBrowser?: FileBrowserApi;
@@ -290,6 +298,9 @@ type PhotoOrganizerComponents = {
     searchableSelect?: SearchableSelectApi;
     percentageSlider?: PercentageSliderApi;
     initSliders?: (i18n: I18nService) => void;
+    initFacePreview?: (
+        container: HTMLElement, i18n: I18nService, config: AppConfig, detailsFor?: (faceEl: HTMLElement) => Node[],
+    ) => void;
     cronBuilder?: CronBuilderApi;
     createCronBuilder: (deps: CronBuilderDeps) => CronBuilderApi;
     initCronBuilder?: (deps: CronBuilderDeps) => CronBuilderApi;

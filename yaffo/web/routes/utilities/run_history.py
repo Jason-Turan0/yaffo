@@ -197,6 +197,8 @@ def _automation_outcome(data: dict) -> str | None:
     if outcome == codes.OUTCOME_ASSIGNED:
         faces = _count(data, "faces")
         return ngettext("Assigned %(num)d face", "Assigned %(num)d faces", faces)
+    if outcome == codes.OUTCOME_SUGGESTED:
+        return ngettext("Found %(num)d person to name", "Found %(num)d people to name", _count(data, "people"))
     if outcome == codes.OUTCOME_NAMED:
         return ngettext("Named the location of %(named)s of %(num)d photo",
                         "Named the location of %(named)s of %(num)d photos", total, named=_count(data, "named"))

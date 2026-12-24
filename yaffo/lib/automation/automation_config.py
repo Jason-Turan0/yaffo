@@ -24,11 +24,13 @@ from yaffo.lib.db.models import (
     AUTOMATION_HANDLER_EXPORT_PHOTO_TAG,
     AUTOMATION_HANDLER_ASSIGN_LOCATION_NAME,
     AUTOMATION_HANDLER_GEOTAG_FROM_NEIGHBORS,
+    AUTOMATION_HANDLER_SUGGEST_PEOPLE,
     GEOTAG_FROM_NEIGHBORS_DEFAULT_MINUTES,
     AUTOMATION_HANDLER_CLASSIFY_LABELS,
     CLASSIFY_LABELS_DEFAULT_THRESHOLD,
     CLASSIFY_LABELS_DEFAULT_MAX,
 )
+from yaffo.lib.faces.suggested_people import SUGGEST_PEOPLE_DEFAULT_DAYS
 
 
 @dataclass(frozen=True)
@@ -247,6 +249,22 @@ AUTOMATION_CONFIG: dict[str, list[ConfigField]] = {
             step=1,
             default=GEOTAG_FROM_NEIGHBORS_DEFAULT_MINUTES,
             type='int',
+        ),
+    ],
+    AUTOMATION_HANDLER_SUGGEST_PEOPLE: [
+        ConfigField(
+            key="min_days",
+            label=lazy_gettext("Days seen before suggesting"),
+            helper=lazy_gettext(
+                "How many different days someone must appear in your photos before Yaffo "
+                "suggests them. Lower finds people sooner but suggests more strangers. A "
+                "library that covers less than a month of days uses 2."
+            ),
+            min=2,
+            max=30,
+            step=1,
+            default=SUGGEST_PEOPLE_DEFAULT_DAYS,
+            type='slider',
         ),
     ],
     AUTOMATION_HANDLER_CLASSIFY_LABELS: [

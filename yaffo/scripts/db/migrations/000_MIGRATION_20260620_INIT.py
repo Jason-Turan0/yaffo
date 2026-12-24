@@ -144,6 +144,26 @@ def migrate(conn: sqlite3.Connection) -> None:
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_people_face_face_id ON people_face(face_id)")
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_people_face_person_id ON people_face(person_id)")
 
+    # People to suggest naming. See 022, which also seeds the automation.
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS suggested_people (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            status TEXT NOT NULL DEFAULT 'OPEN',
+            embedding BLOB NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS suggested_people_faces (
+            face_id INTEGER PRIMARY KEY REFERENCES faces(id) ON DELETE CASCADE,
+            suggestion_id INTEGER NOT NULL REFERENCES suggested_people(id) ON DELETE CASCADE
+        )
+    """)
+    cursor.execute(
+        "CREATE INDEX IF NOT EXISTS ix_suggested_people_faces_suggestion_id "
+        "ON suggested_people_faces(suggestion_id)"
+    )
+
     cursor.execute("""
                 CREATE TABLE IF NOT EXISTS people_embeddings (
                     person_id INTEGER NOT NULL,

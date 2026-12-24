@@ -9,6 +9,7 @@ import pytest
 from yaffo.lib.db import db
 from yaffo.lib.db.models import (
     FACE_STATUS_ASSIGNED,
+    FACE_STATUS_AUTO_IGNORED,
     FACE_STATUS_IGNORED,
     FACE_STATUS_PROCESSING,
     FACE_STATUS_UNASSIGNED,
@@ -93,12 +94,13 @@ def test_assigning_already_assigned_faces_conflicts(app, client):
     }
 
 
-def test_ignored_faces_can_be_assigned(app, client, queued):
+@pytest.mark.parametrize("ignored_status", [FACE_STATUS_IGNORED, FACE_STATUS_AUTO_IGNORED])
+def test_ignored_faces_can_be_assigned(app, client, queued, ignored_status):
     """The Faces page's "Include ignored faces" filter shows ignored faces next to
     unassigned ones, so a mixed selection must assign rather than conflict."""
     with app.app_context():
         face_ids = _add_unassigned_faces(2)
-        db.session.get(Face, face_ids[0]).status = FACE_STATUS_IGNORED
+        db.session.get(Face, face_ids[0]).status = ignored_status
         person = Person(name="Ada")
         db.session.add(person)
         db.session.commit()
@@ -112,10 +114,11 @@ def test_ignored_faces_can_be_assigned(app, client, queued):
         assert {status for (status,) in db.session.query(Face.status)} == {FACE_STATUS_PROCESSING}
 
 
-def test_ignoring_already_ignored_faces_succeeds(app, client):
+@pytest.mark.parametrize("ignored_status", [FACE_STATUS_IGNORED, FACE_STATUS_AUTO_IGNORED])
+def test_ignoring_already_ignored_faces_succeeds(app, client, ignored_status):
     with app.app_context():
         face_ids = _add_unassigned_faces(2)
-        db.session.get(Face, face_ids[0]).status = FACE_STATUS_IGNORED
+        db.session.get(Face, face_ids[0]).status = ignored_status
         db.session.commit()
 
     response = client.patch("/api/faces", json={"ids": face_ids, "status": FACE_STATUS_IGNORED})

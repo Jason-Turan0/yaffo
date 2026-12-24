@@ -78,8 +78,9 @@ const stubFetch = (body, { ok = true } = {}) => {
   return fetchMock;
 };
 
-const init = async (sampleSize = 10, shortcutPeople = [], allPeople = shortcutPeople, customized = false) =>
-  (await loadModule('faces/index.js')).faces.initAssignment(
+const init = async (sampleSize = 10, shortcutPeople = [], allPeople = shortcutPeople, customized = false) => {
+  await loadModule('components/face_preview.js');
+  return (await loadModule('faces/index.js')).faces.initAssignment(
     sampleSize,
     shortcutPeople,
     allPeople,
@@ -87,6 +88,7 @@ const init = async (sampleSize = 10, shortcutPeople = [], allPeople = shortcutPe
     window.testI18n,
     config(),
   );
+};
 
 const setPreviewMedia = ({ phone, precise }) => {
   vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
@@ -429,6 +431,21 @@ describe('faces initAssignment — tablet and desktop source preview popover', (
     expect(document.querySelector('.face-preview-modal').classList.contains('active')).toBe(false);
 
     face.dispatchEvent(new window.MouseEvent('mouseout', { bubbles: true }));
+    expect(document.querySelector('.face-tooltip').classList.contains('visible')).toBe(false);
+  });
+});
+
+describe('face preview on a face that is itself a button', () => {
+  it('opens on click and stays open', async () => {
+    setPreviewMedia({ phone: false, precise: true });
+    document.body.innerHTML = '<div id="list"><button class="face" data-face-id="1" data-source="/media/1"></button></div>';
+    (await loadModule('components/face_preview.js')).COMPONENTS.initFacePreview(
+      document.querySelector('#list'), window.testI18n, config());
+
+    document.querySelector('.face').click();
+
+    expect(document.querySelector('.face-tooltip').classList.contains('visible')).toBe(true);
+    document.body.click();
     expect(document.querySelector('.face-tooltip').classList.contains('visible')).toBe(false);
   });
 });

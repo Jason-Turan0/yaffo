@@ -1,13 +1,6 @@
 // @ts-check
 
 /**
- * A face's detection box, in source-image pixels.
- * @typedef {Object} FaceRegion
- * @property {number} top
- * @property {number} right
- * @property {number} bottom
- * @property {number} left
- *
  * One face awaiting assignment within a cluster.
  * @typedef {Object} FaceRecord
  * @property {number} id
@@ -66,12 +59,6 @@ facesNamespace.initFilters = () => {
     sync();
 };
 
-// Edge length of the source-photo preview in either presentation, in CSS pixels.
-const PREVIEW_SIZE = 320;
-// Breathing room around the detection box, as a fraction of its own size — a box
-// drawn tight to the crop reads as if it's cutting the face off.
-const REGION_PADDING = 0.1;
-
 // One cluster is shown at a time. For each cluster we only paint a random
 // sample of up to `sampleSize` thumbnails (a 50k batch would otherwise melt the
 // DOM), but selection/assignment span the WHOLE cluster: `selectedIds` starts as
@@ -94,36 +81,6 @@ facesNamespace.initAssignment = (
     i18n,
     config
 ) => {
-    const previewModal = document.createElement('div');
-    previewModal.className = 'modal face-preview-modal';
-    previewModal.setAttribute('role', 'dialog');
-    previewModal.setAttribute('aria-modal', 'true');
-    previewModal.setAttribute('aria-labelledby', 'face-preview-modal-title');
-
-    const previewModalContent = document.createElement('div');
-    previewModalContent.className = 'modal-content';
-    const previewHeader = document.createElement('div');
-    previewHeader.className = 'modal-header';
-    const previewTitle = document.createElement('h2');
-    previewTitle.id = 'face-preview-modal-title';
-    previewTitle.textContent = i18n.t('faces:assignment.preview');
-    const previewClose = document.createElement('button');
-    previewClose.type = 'button';
-    previewClose.className = 'modal-close face-preview-modal-close';
-    previewClose.setAttribute('aria-label', i18n.t('common:close'));
-    previewClose.textContent = '×';
-    previewHeader.append(previewTitle, previewClose);
-    const previewBody = document.createElement('div');
-    previewBody.className = 'modal-body face-preview-modal-body';
-    previewModalContent.append(previewHeader, previewBody);
-    previewModal.appendChild(previewModalContent);
-    document.body.appendChild(previewModal);
-    const previewTooltip = document.createElement('div');
-    previewTooltip.className = 'tooltip face-tooltip';
-    document.body.appendChild(previewTooltip);
-    /** @type {HTMLElement | null} */
-    let previewOpener = null;
-
     const groups = /** @type {HTMLElement[]} */ (Array.from(document.querySelectorAll('.suggestion-group')));
     /** @type {HTMLElement | null} */
     let activeGroup = null;
@@ -147,81 +104,13 @@ facesNamespace.initAssignment = (
     const thumbUrl = (id) => config.buildUrl('face_thumbnail', { face_id: id });
     const placeholderUrl = config.urls.placeholder;
 
-    // The preview modal shows the photo the face was cropped from. A video's /media
+    // The preview shows the photo the face was cropped from. A video's /media
     // route returns the raw clip and its poster frame is rarely the frame the face
     // came from, so video-sourced faces get a "no preview" note instead of an image.
     /** @param {FaceRecord} face */
     const sourceUrl = (face) => (face.media_type === 'video' || face.media_item_id == null
         ? ''
         : config.buildUrl('media', { media_item_id: face.media_item_id }));
-
-    /**
-     * @param {string | undefined} raw
-     * @returns {FaceRegion | null}
-     */
-    const parseRegion = (raw) => {
-        if (!raw) return null;
-        try {
-            return /** @type {FaceRegion} */ (JSON.parse(raw));
-        } catch {
-            return null;
-        }
-    };
-
-    // The source photo, box-fitted into a PREVIEW_SIZE square with the detection
-    // outlined on it. The outline is placed once the image reports its natural
-    // size: `contain` letterboxes the photo inside the square, so the region — in
-    // source-image pixels — has to be scaled and offset onto the *drawn* area
-    // rather than the frame.
-    /**
-     * @param {string} source
-     * @param {FaceRegion | null} region
-     * @returns {HTMLElement}
-     */
-    const buildPreview = (source, region) => {
-        const preview = document.createElement('div');
-        preview.className = 'face-source-preview';
-
-        const image = document.createElement('img');
-        image.className = 'face-source-image';
-        image.alt = '';
-        preview.appendChild(image);
-
-        const box = document.createElement('div');
-        box.className = 'face-source-region';
-        box.hidden = true;  // until placed, so it can't flash in the corner
-        if (region) preview.appendChild(box);
-
-        image.addEventListener('load', () => {
-            const { naturalWidth, naturalHeight } = image;
-            if (!region || !naturalWidth || !naturalHeight) return;
-            // Pad the box by REGION_PADDING of its own size, clamped to the photo so
-            // a face at the edge of the frame doesn't push the outline off the image.
-            const padX = (region.right - region.left) * REGION_PADDING;
-            const padY = (region.bottom - region.top) * REGION_PADDING;
-            const left = Math.max(0, region.left - padX);
-            const top = Math.max(0, region.top - padY);
-            const right = Math.min(naturalWidth, region.right + padX);
-            const bottom = Math.min(naturalHeight, region.bottom + padY);
-
-            const previewSize = preview.clientWidth || PREVIEW_SIZE;
-            const scale = Math.min(previewSize / naturalWidth, previewSize / naturalHeight);
-            const offsetX = (previewSize - naturalWidth * scale) / 2;
-            const offsetY = (previewSize - naturalHeight * scale) / 2;
-            box.style.left = offsetX + left * scale + 'px';
-            box.style.top = offsetY + top * scale + 'px';
-            box.style.width = (right - left) * scale + 'px';
-            box.style.height = (bottom - top) * scale + 'px';
-            box.hidden = false;
-        });
-        image.addEventListener('error', () => {
-            if (image.src !== placeholderUrl) image.src = placeholderUrl;
-            box.hidden = true;  // the placeholder isn't the photo; nothing to outline
-        }, { once: true });
-        image.src = source;  // set last: the listeners have to be attached first
-
-        return preview;
-    };
 
     // Re-load /faces with the current filters, continuing after this batch's last
     // face. Faces that stay in the pool (skipped clusters, or ignored faces when
@@ -298,7 +187,7 @@ facesNamespace.initAssignment = (
             const previewButton = document.createElement('button');
             previewButton.type = 'button';
             previewButton.className = 'face-preview-button';
-            previewButton.setAttribute('aria-label', i18n.t('faces:assignment.preview'));
+            previewButton.setAttribute('aria-label', i18n.t('common:preview'));
             previewButton.textContent = 'ⓘ';
             faceEl.appendChild(previewButton);
         });
@@ -423,14 +312,11 @@ facesNamespace.initAssignment = (
 
     // --- Click handling on the active cluster (delegated; the grid is re-rendered on every shuffle) ---
     const clusters = /** @type {HTMLElement} */ (document.getElementById('clusters'));
-    const phoneViewport = window.matchMedia?.('(max-width: 640px)') ?? { matches: false };
-    const precisePointer = window.matchMedia?.('(hover: hover) and (pointer: fine)') ?? { matches: true };
-
     /**
      * @param {HTMLElement} faceEl
      * @returns {Node[]}
      */
-    const previewPartsFor = (faceEl) => {
+    const detailsFor = (faceEl) => {
         const rawSimilarity = faceEl.dataset.similarity;
         const similarity = rawSimilarity ? Number(rawSimilarity) : NaN;
         const date = (faceEl.dataset.date
@@ -441,15 +327,6 @@ facesNamespace.initAssignment = (
             ? i18n.percent(similarity, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
             : '';
         const previewParts = [];
-        const source = faceEl.dataset.source;
-        if (source) {
-            previewParts.push(buildPreview(source, parseRegion(faceEl.dataset.region)));
-        } else if (faceEl.dataset.mediaType === 'video') {
-            const note = document.createElement('div');
-            note.className = 'face-preview-note';
-            note.textContent = i18n.t('faces:assignment.videoPreviewUnavailable');
-            previewParts.push(note);
-        }
         // A face that matched several people lists each of them, best first, rather
         // than only the most likely one.
         const record = faces.find((face) => String(face.id) === faceEl.dataset.faceId);
@@ -472,103 +349,13 @@ facesNamespace.initAssignment = (
         return previewParts;
     };
 
-    /** @param {HTMLElement} faceEl */
-    const showTooltip = (faceEl) => {
-        previewTooltip.replaceChildren(...previewPartsFor(faceEl));
-        previewTooltip.dataset.faceId = faceEl.dataset.faceId || '';
-        previewTooltip.classList.add('visible');
-
-        const anchor = faceEl.getBoundingClientRect();
-        const tooltipWidth = previewTooltip.offsetWidth;
-        const tooltipHeight = previewTooltip.offsetHeight;
-        const gutter = 12;
-        const gap = 10;
-        const maximumCenter = Math.max(
-            tooltipWidth / 2 + gutter,
-            window.innerWidth - tooltipWidth / 2 - gutter
-        );
-        const centerX = Math.min(
-            Math.max(anchor.left + anchor.width / 2, tooltipWidth / 2 + gutter),
-            maximumCenter
-        );
-        const spaceAbove = anchor.top - gutter;
-        const spaceBelow = window.innerHeight - anchor.bottom - gutter;
-        const below = spaceAbove < tooltipHeight + gap && spaceBelow > spaceAbove;
-        const unclampedTop = below
-            ? anchor.bottom + gap
-            : anchor.top - tooltipHeight - gap;
-        const viewportTop = Math.min(
-            Math.max(unclampedTop, gutter),
-            Math.max(gutter, window.innerHeight - tooltipHeight - gutter)
-        );
-
-        previewTooltip.classList.toggle('tooltip-below', below);
-        previewTooltip.style.left = centerX + window.scrollX + 'px';
-        previewTooltip.style.top = viewportTop + window.scrollY + 'px';
-        previewTooltip.style.transform = 'translateX(-50%)';
-    };
-
-    const hideTooltip = () => {
-        previewTooltip.classList.remove('visible', 'tooltip-below');
-        previewTooltip.style.removeProperty('left');
-        previewTooltip.style.removeProperty('top');
-        previewTooltip.style.removeProperty('transform');
-        delete previewTooltip.dataset.faceId;
-    };
-
-    /**
-     * @param {HTMLElement} faceEl
-     * @param {HTMLElement} opener
-     */
-    const showModal = (faceEl, opener) => {
-        hideTooltip();
-        const previewParts = previewPartsFor(faceEl);
-        previewBody.replaceChildren(...previewParts);
-        previewModal.dataset.faceId = faceEl.dataset.faceId || '';
-        previewOpener = opener;
-        previewModal.classList.add('active');
-        document.body.classList.add('face-preview-modal-open');
-        previewClose.focus();
-    };
-
-    const hideModal = () => {
-        if (!previewModal.classList.contains('active')) return;
-        previewModal.classList.remove('active');
-        document.body.classList.remove('face-preview-modal-open');
-        delete previewModal.dataset.faceId;
-        previewOpener?.focus();
-        previewOpener = null;
-    };
-
-    previewClose.addEventListener('click', hideModal);
-    previewModal.addEventListener('click', (event) => {
-        if (event.target === previewModal) hideModal();
-    });
+    facesWindow.PHOTO_ORGANIZER.COMPONENTS.initFacePreview?.(clusters, i18n, config, detailsFor);
 
     clusters.addEventListener('click', (e) => {
         const origin = e.target instanceof Element ? e.target : null;
 
-        const previewButton = origin?.closest('.face-preview-button');
-        if (previewButton) {
-            e.preventDefault();
-            e.stopPropagation();
-            const faceEl = /** @type {HTMLElement | null} */ (previewButton.closest('.face'));
-            if (!faceEl) return;
-            if (phoneViewport.matches) {
-                if (previewModal.classList.contains('active')
-                    && previewModal.dataset.faceId === faceEl.dataset.faceId) {
-                    hideModal();
-                } else {
-                    showModal(faceEl, /** @type {HTMLElement} */ (previewButton));
-                }
-            } else if (previewTooltip.classList.contains('visible')
-                && previewTooltip.dataset.faceId === faceEl.dataset.faceId) {
-                hideTooltip();
-            } else {
-                showTooltip(faceEl);
-            }
-            return;
-        }
+        // Opens the preview (components/face_preview.js); it never selects the face.
+        if (origin?.closest('.face-preview-button')) return;
 
         // Select-all chip: takes the whole cluster, or clears it once it is whole.
         if (origin?.closest('.cluster-select-all')) {
@@ -643,34 +430,6 @@ facesNamespace.initAssignment = (
             if (page !== pageCount - 1) { page = pageCount - 1; renderPage(); }
             return;
         }
-    });
-
-    // Desktop/fine-pointer previews follow hover. Tablets retain the explicit
-    // preview button and use the same anchored popover rather than a dialog.
-    clusters.addEventListener('mouseover', (e) => {
-        if (phoneViewport.matches || !precisePointer.matches) return;
-        const origin = e.target instanceof Element ? e.target : null;
-        const faceEl = /** @type {HTMLElement | null} */ (origin?.closest('.face') ?? null);
-        if (faceEl) showTooltip(faceEl);
-    });
-    clusters.addEventListener('mouseout', (e) => {
-        if (phoneViewport.matches || !precisePointer.matches) return;
-        const origin = e.target instanceof Element ? e.target : null;
-        if (origin?.closest('.face')) hideTooltip();
-    });
-    document.addEventListener('click', (e) => {
-        const origin = e.target instanceof Element ? e.target : null;
-        if (!origin?.closest('.face-preview-button, .face-tooltip')) hideTooltip();
-    });
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-            hideModal();
-            hideTooltip();
-        }
-    });
-    phoneViewport.addEventListener?.('change', () => {
-        hideModal();
-        hideTooltip();
     });
 
     // Threshold slider display

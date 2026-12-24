@@ -267,6 +267,17 @@ def seed_bennett_face_assignments(
     )
 
 
+def seed_suggested_people(db) -> None:
+    """Store what the suggest_people automation would find among the unassigned faces."""
+    from yaffo.lib.db.repositories import suggested_person_repository as suggestions
+    from yaffo.lib.faces.suggested_people import SUGGEST_PEOPLE_DEFAULT_DAYS, required_days, suggest_people
+
+    days = required_days(SUGGEST_PEOPLE_DEFAULT_DAYS, suggestions.count_library_days(db.session))
+    groups = suggest_people(suggestions.get_unknown_faces(db.session), days)
+    suggestions.replace_open_suggestions(db.session, groups)
+    print(f"  Seeded {len(groups)} suggested people")
+
+
 def seed_media_labels(db) -> None:
     media_item_ids = [
         media_id for (media_id,) in
@@ -357,7 +368,8 @@ def seed_example_photo_service(db) -> None:
 
 def seed_system_automations(db) -> None:
     """Seed the built-in system automations + triggers, mirroring what the
-    production migrations seed (000_INIT, with events renamed by 002)."""
+    production migrations seed (000_INIT, with events renamed by 002, and 022)."""
+    from yaffo.lib.faces.suggested_people import SUGGEST_PEOPLE_DEFAULT_DAYS
     from yaffo.lib.db.models import (
         Automation,
         AutomationTrigger,
@@ -369,6 +381,7 @@ def seed_system_automations(db) -> None:
         AUTOMATION_HANDLER_GEOTAG_FROM_NEIGHBORS,
         AUTOMATION_HANDLER_CLASSIFY_LABELS,
         AUTOMATION_HANDLER_DUPLICATE_SCAN,
+        AUTOMATION_HANDLER_SUGGEST_PEOPLE,
         AUTO_ASSIGN_FACES_DEFAULT_THRESHOLD,
         GEOTAG_FROM_NEIGHBORS_DEFAULT_MINUTES,
         CLASSIFY_LABELS_DEFAULT_THRESHOLD,
@@ -404,6 +417,8 @@ def seed_system_automations(db) -> None:
          [("event", None, EVENT_MEDIA_INDEXED)]),
         (AUTOMATION_HANDLER_DUPLICATE_SCAN, False, None,
          [("schedule", "0 3 * * *", None)]),
+        (AUTOMATION_HANDLER_SUGGEST_PEOPLE, True, {"min_days": SUGGEST_PEOPLE_DEFAULT_DAYS},
+         [("event", None, EVENT_MEDIA_INDEXED), ("schedule", "30 4 * * *", None)]),
     ]
 
     for handler, enabled, config, triggers in system_automations:
@@ -876,6 +891,7 @@ def seed_database() -> int:
 
         if seed_profile == SEED_PROFILE_BENNETT:
             seed_bennett_face_assignments(db, photos_dir)
+            seed_suggested_people(db)
         seed_media_labels(db)
 
         # After indexing: an album needs media items to hold.

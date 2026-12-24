@@ -11,6 +11,7 @@ from yaffo.lib.automation.sandbox import maintenance_actions as maintenance
 from yaffo.lib.db import db
 from yaffo.lib.db.models import (
     FACE_STATUS_ASSIGNED,
+    FACE_STATUS_AUTO_IGNORED,
     FACE_STATUS_IGNORED,
     FACE_STATUS_PROCESSING,
     FACE_STATUS_UNASSIGNED,
@@ -381,6 +382,21 @@ def test_repair_face_statuses(session, monkeypatch, emitted):
     assert sorted(pf.face_id for pf in session.query(PersonFace)) == [1, 2, 5]
     assert emitted == [{"media_item_ids": [1]}]
     assert maintenance.faces_need_repair([], session) == "No faces need repairing"
+
+
+def test_repair_keeps_the_person_of_a_linked_face_yaffo_ignored(session, emitted):
+    """Unlike the user's ignore, Yaffo's isn't a decision, so the link wins."""
+    session.add_all([Person(id=1, name="Billy"), MediaItem(id=1, full_file_path="/lib/1.jpg"),
+                     Face(id=1, media_item_id=1, status=FACE_STATUS_AUTO_IGNORED)])
+    session.flush()
+    session.add(PersonFace(person_id=1, face_id=1))
+    session.commit()
+
+    maintenance.repair_face_statuses(session)
+
+    session.expire_all()
+    assert session.get(Face, 1).status == FACE_STATUS_ASSIGNED
+    assert session.query(PersonFace).count() == 1
 
 
 def test_repair_leaves_processing_faces_alone_while_face_tasks_run(session, monkeypatch):

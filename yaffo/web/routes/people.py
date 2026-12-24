@@ -7,10 +7,20 @@ from sqlalchemy import func
 from sqlalchemy.orm import joinedload, aliased
 
 from yaffo.lib.db import db
-from yaffo.lib.db.models import Person, PersonFace, Face, MediaItem, EVENT_MEDIA_MODIFIED
+from yaffo.lib.db.models import (
+    AUTOMATION_HANDLER_AUTO_ASSIGN_FACES,
+    AUTOMATION_HANDLER_SUGGEST_PEOPLE,
+    EVENT_MEDIA_MODIFIED,
+    Face,
+    MediaItem,
+    Person,
+    PersonFace,
+)
+from yaffo.lib.db.repositories import automation_repository, suggested_person_repository
 from yaffo.lib.db.repositories.person_repository import (
     clear_faces,
     delete_person,
+    get_cover_face_ids,
     get_media_item_ids_for_person,
     likely_misassigned_faces,
     unmatched_faces,
@@ -19,11 +29,13 @@ from yaffo.lib.db.repositories.person_repository import (
 from yaffo.lib.db.repositories.media_repository import get_distinct_months, get_distinct_years
 from yaffo.lib.faces.assignment import assign_faces_to_person_now
 from yaffo.lib.faces.similarity import ui_threshold_to_similarity, similarity_to_ui_fraction
-from yaffo.lib.automation.events import emit_event
+from yaffo.lib.automation.automation_dispatch import invoke_automation
+from yaffo.lib.automation.events import EventContext, MANUAL_RUN_EVENT_TYPE, emit_event
 from yaffo.web.helpers.context import context
 
 DEFAULT_THRESHOLD = 0.95  # configurable similarity threshold
 FACE_LOAD_LIMIT = 250
+SUGGESTIONS_LOADED = 50  # the page shows a few at a time (static/people/list.js)
 
 # The person faces page's "Show" choice: every face, or one of the two review lists.
 SHOW_ALL = "all"
@@ -41,16 +53,30 @@ def _parse_optional_gender(raw_gender: str | None) -> int | None:
     return int(value)
 
 
+def _look_for_more_faces() -> None:
+    """After a suggestion is named: match the remaining unassigned faces against people
+    again, now that there's one more, then look for suggestions among what's left. Each
+    step only runs if its automation is on."""
+    auto_assign = automation_repository.get_by_slug(db.session, AUTOMATION_HANDLER_AUTO_ASSIGN_FACES)
+    if auto_assign is not None and auto_assign.enabled:
+        media_item_ids = suggested_person_repository.get_undecided_media_item_ids(db.session)
+        if media_item_ids:
+            invoke_automation(auto_assign, EventContext(
+                event_type=MANUAL_RUN_EVENT_TYPE, media_item_ids=media_item_ids))
+    suggest_people = automation_repository.get_by_slug(db.session, AUTOMATION_HANDLER_SUGGEST_PEOPLE)
+    if suggest_people is not None and suggest_people.enabled:
+        invoke_automation(suggest_people, None)
+
+
 @context("yaffo-face_assignment")
 def init_people_routes(app: Flask):
     @app.route("/people", methods=["GET"])
     def people_list():
-        """List all people with face and photo counts"""
+        """Everyone, with their photo count, and people Yaffo suggests naming"""
         # Query people with aggregated counts
         people = (
             db.session.query(
                 Person,
-                func.count(func.distinct(PersonFace.face_id)).label('num_faces'),
                 func.count(func.distinct(Face.media_item_id)).label('num_photos')
             )
             .outerjoin(PersonFace, Person.id == PersonFace.person_id)
@@ -61,13 +87,62 @@ def init_people_routes(app: Flask):
         )
 
         # Convert to list of objects with counts
+        cover_face_ids = get_cover_face_ids(db.session)
         people_list = []
-        for person, num_faces, num_photos in people:
-            person.num_faces = num_faces or 0
+        for person, num_photos in people:
+            person.cover_face_id = cover_face_ids.get(person.id)
             person.num_photos = num_photos or 0
             people_list.append(person)
 
-        return render_template("people/list.html", people=people_list)
+        automation = automation_repository.get_by_slug(db.session, AUTOMATION_HANDLER_SUGGEST_PEOPLE)
+        suggestions, suggestion_count = (
+            suggested_person_repository.get_open_suggestions(db.session, SUGGESTIONS_LOADED)
+            if automation is not None and automation.enabled else ([], 0)
+        )
+        return render_template(
+            "people/list.html", people=people_list, suggestions=suggestions, suggestion_count=suggestion_count)
+
+    @app.route("/people/suggestions/<int:suggestion_id>/name", methods=["POST"])
+    def people_suggestion_name(suggestion_id: int):
+        """Give a suggestion's faces to the person with this name, adding them if new."""
+        name = request.form.get("name", "").strip()
+        if not name:
+            flash(gettext("Name is required"), "error")
+            return redirect(url_for("people_list"))
+        face_ids = suggested_person_repository.get_open_face_ids(db.session, suggestion_id)
+        if not face_ids:
+            flash(gettext("That suggestion is no longer available"), "error")
+            return redirect(url_for("people_list"))
+
+        person = (Person.query.filter(Person.name == name).first()
+                  or Person.query.filter(func.lower(Person.name) == name.lower()).first())
+        if person is None:
+            person = Person(name=name)
+            db.session.add(person)
+            db.session.commit()
+        assign_faces_to_person_now(db.session, person.id, face_ids)
+        suggested_person_repository.delete_suggestion(db.session, suggestion_id)
+        _look_for_more_faces()
+        flash(ngettext(
+            "Assigned %(count)s face to %(person)s",
+            "Assigned %(count)s faces to %(person)s",
+            len(face_ids), count=len(face_ids), person=person.name,
+        ), "success")
+        return redirect(url_for("people_list"))
+
+    @app.route("/people/suggestions/<int:suggestion_id>/dismiss", methods=["POST"])
+    def people_suggestion_dismiss(suggestion_id: int):
+        """Ignore a suggestion's faces and don't suggest that person again."""
+        ignored = suggested_person_repository.dismiss_suggestion(db.session, suggestion_id)
+        if ignored:
+            flash(ngettext(
+                "Ignored %(count)s face. Yaffo won't suggest this person again.",
+                "Ignored %(count)s faces. Yaffo won't suggest this person again.",
+                ignored, count=ignored,
+            ), "success")
+        else:
+            flash(gettext("That suggestion is no longer available"), "error")
+        return redirect(url_for("people_list"))
 
     @app.route("/people/create", methods=["POST"])
     def people_create():

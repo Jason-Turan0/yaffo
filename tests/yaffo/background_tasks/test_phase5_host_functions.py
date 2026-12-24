@@ -15,7 +15,7 @@ from yaffo.lib.db import db
 from yaffo.lib.distance_units import get_saved_distance_unit
 from yaffo.lib.i18n import get_saved_locale
 from yaffo.lib.db.models import (
-    FACE_STATUS_IGNORED, FACE_STATUS_UNASSIGNED, JOB_STATUS_COMPLETED, JOB_STATUS_RUNNING, ClassificationLabel, Face, Job, JobResult,
+    FACE_STATUS_AUTO_IGNORED, FACE_STATUS_IGNORED, FACE_STATUS_UNASSIGNED, JOB_STATUS_COMPLETED, JOB_STATUS_RUNNING, ClassificationLabel, Face, Job, JobResult,
     MediaItem, MediaLabel, Person, PersonEmbedding, Tag,
 )
 
@@ -97,6 +97,19 @@ def test_match_faces_scores_faces_of_any_status_against_every_person(session):
     assert [m["person_name"] for m in result[0]["matches"]] == ["Sally", "Billy"]  # best first
     assert [m["person_name"] for m in result[1]["matches"]] == ["Billy", "Sally"]  # Nobody has no gallery
     assert result[1]["matches"][0]["score"] > 0.99
+
+
+def test_unignoring_covers_both_kinds_of_ignore_and_undo_ignores_again(session):
+    _faces(session, [[1, 0, 0], [0, 1, 0], [0, 0, 1]])
+    for face_id, status in ((1, FACE_STATUS_IGNORED), (2, FACE_STATUS_AUTO_IGNORED)):
+        session.query(Face).filter(Face.id == face_id).update({Face.status: status})
+    session.commit()
+
+    [inverse] = undo.unignore_faces([[1, 2, 3]], session)
+    actions.unignore_faces(session, [1, 2, 3])
+    assert {status for (status,) in session.query(Face.status)} == {FACE_STATUS_UNASSIGNED}
+
+    assert (inverse.name, inverse.args) == ("ignore_faces", [[1, 2]])
 
 
 def test_match_faces_scores_the_same_as_find_similar_faces(session):

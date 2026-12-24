@@ -4,7 +4,7 @@ from pathlib import Path
 
 from sqlalchemy import insert, or_, update
 from sqlalchemy.orm import Session, joinedload
-from yaffo.lib.db.models import Face, PersonFace, MediaItem, MediaLabel, Tag, MEDIA_STATUS_INDEXED
+from yaffo.lib.db.models import Face, PersonFace, MediaItem, MediaLabel, SuggestedPersonFace, Tag, MEDIA_STATUS_INDEXED
 from yaffo.lib.sync.deletes import announce_deleted, queue_target_removals
 
 # Ids per IN-clause — stay under SQLite's ~999 bound-param cap.
@@ -158,6 +158,8 @@ def delete_media_items(session: Session, media_item_ids: list[int]) -> list[str]
         for f_start in range(0, len(face_ids), _DELETE_CHUNK):
             f_chunk = face_ids[f_start:f_start + _DELETE_CHUNK]
             session.query(PersonFace).filter(PersonFace.face_id.in_(f_chunk)).delete(synchronize_session=False)
+            session.query(SuggestedPersonFace).filter(SuggestedPersonFace.face_id.in_(f_chunk)).delete(
+                synchronize_session=False)
         session.query(Face).filter(Face.media_item_id.in_(chunk)).delete(synchronize_session=False)
         session.query(MediaLabel).filter(MediaLabel.media_item_id.in_(chunk)).delete(synchronize_session=False)
         session.query(Tag).filter(Tag.media_item_id.in_(chunk)).delete(synchronize_session=False)

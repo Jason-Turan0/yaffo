@@ -10,6 +10,7 @@
     "delete": "删除",
     "notAvailable": "不适用",
     "pageOf": "页 {{page}} 的 {{total}}",
+    "preview": "预览",
     "save": "节省",
     "saveFailed": "无法保存设置。",
     "search": "搜索…",

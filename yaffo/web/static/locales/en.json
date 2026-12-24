@@ -10,6 +10,7 @@
     "delete": "Delete",
     "notAvailable": "N/A",
     "pageOf": "Page {{page}} of {{total}}",
+    "preview": "Preview",
     "save": "Save",
     "saveFailed": "Could not save settings.",
     "search": "Search…",

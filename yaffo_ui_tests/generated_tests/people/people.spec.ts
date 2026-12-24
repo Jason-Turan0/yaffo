@@ -31,8 +31,14 @@ function flashSuccess(page: Page): Locator {
   return page.locator('.flash-messages .alert-success');
 }
 
-function personRow(page: Page, name: string): Locator {
-  return page.locator('.people-table tbody tr').filter({ hasText: name });
+function personCard(page: Page, name: string): Locator {
+  return page.locator('.people-card').filter({ hasText: name });
+}
+
+// The menu opens natively, so wait for the scripts that make its Edit and Delete work.
+async function openCardMenu(card: Locator): Promise<void> {
+  await expect(card.page().locator('html')).toHaveAttribute('data-app-ready', 'true');
+  await card.locator('.people-card-menu summary').click();
 }
 
 /**
@@ -152,11 +158,12 @@ async function assignFaceToPersonViaApi(page: Page, faceId: number, personId: nu
 // UI delete used by afterAll cleanup: people list -> Delete -> global confirm.
 async function deletePersonByNameUI(page: Page, name: string): Promise<void> {
   await page.goto('/people');
-  const row = personRow(page, name);
-  if (await row.count() === 0) return;
-  await row.locator('[data-action="delete"]').click();
+  const card = personCard(page, name);
+  if (await card.count() === 0) return;
+  await openCardMenu(card);
+  await card.locator('[data-action="delete"]').click();
   await page.locator('#confirm-dialog-confirm').click();
-  await expect(personRow(page, name)).toHaveCount(0);
+  await expect(personCard(page, name)).toHaveCount(0);
 }
 
 test.describe('People', () => {
@@ -175,17 +182,26 @@ test.describe('People', () => {
 
     await page.goto('/people');
     await expect(page.locator('.page-header')).toContainText('People');
-    for (const heading of ['Name', 'Faces', 'Photos', 'Actions']) {
-      await expect(page.locator('.people-table th').filter({ hasText: heading })).toBeVisible();
-    }
 
-    // A fresh person shows zero faces and zero photos plus Edit/Delete actions.
-    const row = personRow(page, LIST_NAME);
-    await expect(row.locator('a.person-name')).toHaveText(LIST_NAME);
-    await expect(row.locator('.stat-number').nth(0)).toHaveText('0');
-    await expect(row.locator('.stat-number').nth(1)).toHaveText('0');
-    await expect(row.locator('[data-action="edit"]')).toBeVisible();
-    await expect(row.locator('[data-action="delete"]')).toBeVisible();
+    // A fresh person has no photos; Edit and Delete are in the card's menu.
+    const card = personCard(page, LIST_NAME);
+    await expect(card.locator('a.person-name')).toHaveText(LIST_NAME);
+    await expect(card.locator('.person-photos')).toHaveText(/^0/);
+    await expect(card.locator('[data-action="edit"]')).toBeHidden();
+    await openCardMenu(card);
+    await expect(card.locator('[data-action="edit"]')).toBeVisible();
+    await expect(card.locator('[data-action="delete"]')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(card.locator('[data-action="edit"]')).toBeHidden();
+
+    // Searching narrows the cards by name.
+    const search = page.getByRole('searchbox', { name: 'Search people…' });
+    await search.fill(LIST_NAME.toLowerCase());
+    await expect(page.locator('.people-card:visible')).toHaveCount(1);
+    await expect(card).toBeVisible();
+    await search.fill('nobody has this name');
+    await expect(page.locator('.people-card:visible')).toHaveCount(0);
+    await expect(page.locator('.people-search-empty')).toBeVisible();
 
     // Note: the "No people yet" empty state only renders with zero people in the
     // database; concurrent suites create people at will, so it is not asserted here.
@@ -212,19 +228,39 @@ test.describe('People', () => {
     // Flash text is locale-dependent (a parallel suite may briefly switch the
     // app language); the interpolated person name is stable in every locale.
     await expect(flashSuccess(page)).toContainText(ADD_NAME);
-    await expect(personRow(page, ADD_NAME)).toHaveCount(1);
+    await expect(personCard(page, ADD_NAME)).toHaveCount(1);
 
     // Cleanup: remove the created person.
-    const editLink = personRow(page, ADD_NAME).locator('[data-action="edit"]');
+    const editLink = personCard(page, ADD_NAME).locator('[data-action="edit"]');
     const personId = Number(await editLink.getAttribute('data-person-id'));
     await deletePersonViaApi(page, personId);
+  });
+
+  // The seed stores the suggestions. Never submits: saving or dismissing would take faces
+  // other specs need (tests/yaffo/routes/test_people_suggestions.py covers both).
+  test('people_suggests_unknown_faces_to_name', async ({ page }) => {
+    await page.goto('/people');
+    const first = page.locator('.people-suggestion').first();
+    const face = first.locator('.face').first();
+    await expect(face.locator('img')).toBeVisible();
+    await expect(first.getByRole('button', { name: "Don't suggest again" })).toBeVisible();
+    await expect(first.getByRole('textbox', { name: 'Add a name' }).or(first.getByRole('combobox', { name: 'Add a name' }))).toBeEditable();
+    await expect(first.locator('.people-suggestion-name')).toHaveAttribute('action', /\/people\/suggestions\/\d+\/name$/);
+
+    // Pointing at a face shows the photo it came from, with the face outlined.
+    await face.hover();
+    const preview = page.locator('.face-tooltip');
+    await expect(preview.locator('.face-source-region')).toBeVisible();
+    await page.mouse.move(0, 0);
+    await expect(preview).not.toHaveClass(/visible/);
   });
 
   test('people_can_edit_person', async ({ page }) => {
     const personId = await createPersonViaApi(page, EDIT_NAME);
 
     await page.goto('/people');
-    await personRow(page, EDIT_NAME).locator('[data-action="edit"]').click();
+    await openCardMenu(personCard(page, EDIT_NAME));
+    await personCard(page, EDIT_NAME).locator('[data-action="edit"]').click();
     const modal = page.locator('#editModal');
     await expect(modal).toHaveClass(/active/);
 
@@ -237,11 +273,12 @@ test.describe('People', () => {
     await modal.locator('button[type="submit"]').click();
 
     await expect(flashSuccess(page)).toContainText(RENAMED_NAME);
-    await expect(personRow(page, RENAMED_NAME)).toHaveCount(1);
-    await expect(personRow(page, EDIT_NAME)).toHaveCount(0);
+    await expect(personCard(page, RENAMED_NAME)).toHaveCount(1);
+    await expect(personCard(page, EDIT_NAME)).toHaveCount(0);
 
     // The saved details round-trip: reopening the modal shows them.
-    await personRow(page, RENAMED_NAME).locator('[data-action="edit"]').click();
+    await openCardMenu(personCard(page, RENAMED_NAME));
+    await personCard(page, RENAMED_NAME).locator('[data-action="edit"]').click();
     await expect(modal.locator('#editPersonName')).toHaveValue(RENAMED_NAME);
     await expect(modal.locator('select[name="gender"]')).toHaveValue('0');
     await expect(modal.locator('.intl-date-input-control input[name="birthdate"]')).toHaveValue('1985-03-20');
@@ -259,7 +296,8 @@ test.describe('People', () => {
     await page.goto('/people');
 
     // Clicking delete shows the confirmation dialog.
-    await personRow(page, DELETE_NAME).locator('[data-action="delete"]').click();
+    await openCardMenu(personCard(page, DELETE_NAME));
+    await personCard(page, DELETE_NAME).locator('[data-action="delete"]').click();
     const dialog = page.locator('#global-confirm-dialog');
     await expect(dialog).toHaveClass(/active/);
     await expect(dialog).toContainText(DELETE_NAME);
@@ -271,7 +309,7 @@ test.describe('People', () => {
     // The delete redirects back to /people with the flash message rendered.
     await page.waitForURL('**/people');
     await expect(flashSuccess(page)).toContainText(DELETE_NAME);
-    await expect(personRow(page, DELETE_NAME)).toHaveCount(0);
+    await expect(personCard(page, DELETE_NAME)).toHaveCount(0);
 
     // The person's face returns to the unassigned pool.
     await waitForFaceBackInPool(page, faceId);
@@ -285,10 +323,10 @@ test.describe('People', () => {
 
     // The people list reflects the assignment.
     await page.goto('/people');
-    await expect(personRow(page, FACES_NAME).locator('.stat-number').nth(0)).toHaveText('1');
+    await expect(personCard(page, FACES_NAME).locator('.person-photos')).toHaveText(/^1/);
 
     // The person's faces view shows the assigned face thumbnail.
-    await personRow(page, FACES_NAME).locator('a.person-name').click();
+    await personCard(page, FACES_NAME).locator('a.person-name').click();
     const card = page.locator(`.face-card[data-face-id="${faceId}"]`);
     await expect(card).toBeVisible();
     await expect(card.locator('img')).toBeVisible();
@@ -308,7 +346,7 @@ test.describe('People', () => {
 
     // The face count decreases and the face is available for assignment again.
     await page.goto('/people');
-    await expect(personRow(page, FACES_NAME).locator('.stat-number').nth(0)).toHaveText('0');
+    await expect(personCard(page, FACES_NAME).locator('.person-photos')).toHaveText(/^0/);
     await waitForFaceBackInPool(page, faceId);
 
     await deletePersonViaApi(page, personId);
@@ -414,15 +452,15 @@ test.describe('People', () => {
  */
 async function firstPersonId(page: Page): Promise<number> {
   await page.goto('/people');
-  const rows = page.locator('.people-table tbody tr');
+  const rows = page.locator('.people-card');
   await expect(rows.first()).toBeAttached();
   const candidates = await rows.evaluateAll(elements => elements.map((row) => {
-    const href = row.querySelector('a.person-name.row-link')?.getAttribute('href') ?? '';
-    const faces = Number(row.querySelectorAll('.stat-number')[0]?.textContent?.replace(/\D/g, '') || '0');
-    return { id: Number(href.match(/\/people\/(\d+)\/faces/)?.[1] ?? 0), faces };
+    const href = row.querySelector('a.person-name')?.getAttribute('href') ?? '';
+    const photos = Number(row.querySelector('.person-photos')?.textContent?.replace(/\D/g, '') || '0');
+    return { id: Number(href.match(/\/people\/(\d+)\/faces/)?.[1] ?? 0), photos };
   }));
-  const withFaces = candidates.filter(candidate => candidate.id && candidate.faces > 0);
-  const chosen = withFaces.sort((a, b) => b.faces - a.faces)[0] ?? candidates.find(c => c.id);
+  const withPhotos = candidates.filter(candidate => candidate.id && candidate.photos > 0);
+  const chosen = withPhotos.sort((a, b) => b.photos - a.photos)[0] ?? candidates.find(c => c.id);
   expect(chosen, 'expected at least one person on the people list').toBeTruthy();
   return chosen!.id;
 }
@@ -437,41 +475,58 @@ test.describe('People — responsive', () => {
     await expectRouteFits(page, '/people');
   });
 
-  test('people rows become labelled cards at narrow widths without dropping a column', async ({ page }) => {
+  test('a face preview holds still at the bottom of a short page', async ({ page }) => {
+    // Regression: the hidden preview made the page taller and could cover the face, so
+    // showing it moved the face from under the pointer, hid it, and began again.
+    for (const viewport of [{ width: 1240, height: 500 }, { width: 820, height: 600 }]) {
+      await page.setViewportSize(viewport);
+      await page.goto('/people');
+      await expect(page.locator('html')).toHaveAttribute('data-app-ready', 'true');
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const preview = page.locator('.face-tooltip');
+      await preview.evaluate((element) => {
+        element.dataset.changes = '0';
+        new MutationObserver((changes) => {
+          element.dataset.changes = String(Number(element.dataset.changes) + changes.length);
+        }).observe(element, { attributes: true, attributeFilter: ['class'] });
+      });
+
+      const face = await page.locator('.people-suggestion').first().locator('.face').nth(2).boundingBox();
+      await page.mouse.move(face!.x + face!.width / 2, face!.y + face!.height / 2);
+      await expect(preview.locator('.face-source-region')).toBeVisible();
+      await page.waitForTimeout(500);
+      await expect(preview).toHaveClass(/visible/);
+      expect(Number(await preview.getAttribute('data-changes'))).toBeLessThanOrEqual(2);
+
+      // It fades out in place rather than jumping to a corner first.
+      const shown = await preview.boundingBox();
+      await page.mouse.move(0, 0);
+      await expect(preview).not.toHaveClass(/visible/);
+      expect(await preview.boundingBox()).toEqual(shown);
+    }
+  });
+
+  test('a phone pages through two suggestions at a time and opens the photo in a dialog', async ({ page }) => {
     await page.setViewportSize(VIEWPORTS.narrow);
     await page.goto('/people');
+    const suggestions = page.locator('.people-suggestion');
+    const total = await suggestions.count();
+    expect(total, 'the seed stores more than two suggestions').toBeGreaterThan(2);
+    await expect(suggestions.nth(1)).toBeVisible();
+    await expect(suggestions.nth(2)).toBeHidden();
 
-    // Every cell still renders, and each one carries its column name so the card
-    // reads as a labelled record rather than an unlabelled stack of values.
-    const firstRowCells = await page.locator('.people-table tbody tr').first().locator('td').evaluateAll(
-      cells => cells.map(cell => ({
-        label: cell.getAttribute('data-label'),
-        rendered: getComputedStyle(cell, '::before').content,
-        display: getComputedStyle(cell).display,
-      })),
-    );
-    expect(firstRowCells).toHaveLength(6);
-    for (const cell of firstRowCells) {
-      expect(cell.label, 'every cell needs its column name as data-label').toBeTruthy();
-      expect(cell.rendered).toContain(cell.label!);
-    }
-
-    // No data is hidden to make the row fit: the header is only visually hidden
-    // (it is repeated per cell), and no cell is display:none.
-    for (const cell of firstRowCells) {
-      expect(cell.display).not.toBe('none');
-    }
-    await expect(page.locator('.people-table tbody tr').first()).toBeVisible();
-
-    // Whatever tabular surface is left contains its own overflow.
-    const table = await page.locator('.people-table').evaluate(element => ({
-      clientWidth: element.clientWidth,
-      scrollWidth: element.scrollWidth,
-      overflowX: getComputedStyle(element).overflowX,
-    }));
-    expect(table.overflowX).toBe('auto');
-    expect(table.clientWidth).toBeLessThanOrEqual(page.viewportSize()!.width);
+    const nav = page.locator('.people-suggestions .page-navigation');
+    await nav.getByRole('button', { name: 'Next' }).click();
+    await expect(suggestions.first()).toBeHidden();
+    await expect(suggestions.nth(2)).toBeVisible();
     await expectNoPageOverflow(page);
+    await nav.getByRole('button', { name: 'Previous' }).click();
+
+    await suggestions.first().locator('.face').first().click();
+    await expect(page.locator('.face-preview-modal')).toHaveClass(/active/);
+    await expectFitsViewport(page, '.face-preview-modal .modal-content');
+    await page.locator('.face-preview-modal-close').click();
+    await expect(page.locator('.face-preview-modal')).not.toHaveClass(/active/);
   });
 
   test('a long unbroken person name does not widen the people list', async ({ page }) => {
@@ -480,7 +535,7 @@ test.describe('People — responsive', () => {
       for (const width of [320, 390, 768, 1440]) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto('/people');
-        await expect(personRow(page, LONG_NAME)).toHaveCount(1);
+        await expect(personCard(page, LONG_NAME)).toHaveCount(1);
         await expectNoPageOverflow(page);
       }
 

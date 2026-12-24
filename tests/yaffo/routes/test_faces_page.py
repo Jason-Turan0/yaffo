@@ -15,7 +15,7 @@ import pytest
 from yaffo.lib.db import db
 from yaffo.lib.db.models import (
     ApplicationSettings, Face, MediaItem, Person, PersonEmbedding,
-    FACE_STATUS_ASSIGNED, FACE_STATUS_IGNORED, FACE_STATUS_UNASSIGNED,
+    FACE_STATUS_ASSIGNED, FACE_STATUS_AUTO_IGNORED, FACE_STATUS_IGNORED, FACE_STATUS_UNASSIGNED,
 )
 
 
@@ -166,7 +166,7 @@ def _add_cluster(statuses: list[str]) -> list[int]:
 
 
 def test_ignored_faces_are_hidden_by_default(app, client):
-    unassigned = _add_cluster([FACE_STATUS_UNASSIGNED] * 3 + [FACE_STATUS_IGNORED] * 2)[:3]
+    unassigned = _add_cluster([FACE_STATUS_UNASSIGNED] * 3 + [FACE_STATUS_IGNORED, FACE_STATUS_AUTO_IGNORED])[:3]
 
     html = client.get("/faces?group_by=similarity").get_data(as_text=True)
 
@@ -179,7 +179,7 @@ def test_ignored_faces_are_hidden_by_default(app, client):
 
 
 def test_include_ignored_filter_adds_and_marks_ignored_faces(app, client):
-    ids = _add_cluster([FACE_STATUS_UNASSIGNED] * 3 + [FACE_STATUS_IGNORED] * 2)
+    ids = _add_cluster([FACE_STATUS_UNASSIGNED] * 3 + [FACE_STATUS_IGNORED, FACE_STATUS_AUTO_IGNORED])
 
     html = client.get("/faces?group_by=similarity&include_ignored=1").get_data(as_text=True)
 

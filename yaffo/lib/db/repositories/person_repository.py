@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import date
 
 import numpy as np
-from sqlalchemy import insert, select, text
+from sqlalchemy import func, insert, select, text
 from sqlalchemy.orm import Session, joinedload
 import pydash as _
 from yaffo.lib.db.models import (
@@ -17,6 +17,7 @@ from yaffo.lib.db.models import (
     Person,
     PersonEmbedding,
     PersonFace,
+    UNDECIDED_FACE_STATUSES,
 )
 from yaffo.lib.faces.similarity import (
     PLAUSIBLE_MATCH_SIMILARITY,
@@ -237,6 +238,21 @@ def get_people_with_embeddings(session: Session, limit: int | None = None) -> li
     return (query.limit(limit) if limit is not None else query).all()
 
 
+# A face this many pixels tall is big enough for a person's card; beyond it, clearer wins.
+_COVER_FACE_HEIGHT = 200
+
+
+def get_cover_face_ids(session: Session) -> dict[int, int]:
+    """The face that best shows each person: clear, and not a tiny crop. By person id."""
+    height = func.coalesce(Face.location_bottom - Face.location_top, 0)
+    score = func.coalesce(Face.det_score, 0) * func.min(height, _COVER_FACE_HEIGHT)
+    best = func.row_number().over(partition_by=PersonFace.person_id, order_by=(score.desc(), Face.id))
+    ranked = select(PersonFace.person_id, Face.id.label("face_id"), best.label("rank")).join(
+        Face, Face.id == PersonFace.face_id).subquery()
+    rows = session.execute(select(ranked.c.person_id, ranked.c.face_id).where(ranked.c.rank == 1))
+    return {person_id: face_id for person_id, face_id in rows}
+
+
 _EMBEDDING_BATCH = 5000
 
 
@@ -277,7 +293,7 @@ def bulk_link_faces_to_people(
     them in one short write.
 
     Only UNASSIGNED faces with no existing link are taken (a face maps to one person).
-    An ignored face, or one a manual assignment is PROCESSING, is never overridden.
+    A face the user ignored, or one a manual assignment is PROCESSING, is never overridden.
     The status is set together with the link: a link alone left the face UNASSIGNED,
     so auto-assigned faces kept showing up on the Unassigned Faces screen."""
     if not links:
@@ -292,7 +308,7 @@ def bulk_link_faces_to_people(
                 .outerjoin(PersonFace, PersonFace.face_id == Face.id)
                 .filter(
                     Face.id.in_(chunk),
-                    Face.status == FACE_STATUS_UNASSIGNED,
+                    Face.status.in_(UNDECIDED_FACE_STATUSES),
                     PersonFace.face_id.is_(None),
                 )
             )
@@ -542,7 +558,7 @@ class ClearedFaces:
 
 def clear_faces(session: Session, face_ids: list[int]) -> ClearedFaces:
     """Reset faces to UNASSIGNED: unlink them from their person and clear an
-    IGNORED status. Faces already unassigned are left alone. Rebuilds each
+    ignored status. Faces already unassigned are left alone. Rebuilds each
     affected person's embeddings. The caller emits the media-modified event."""
     rows = (
         session.query(Face.id, Face.media_item_id, PersonFace.person_id)
@@ -595,7 +611,7 @@ def face_status_problems(session: Session) -> FaceStatusProblems:
         return session.query(Face.id).filter(*criteria).count()
 
     return FaceStatusProblems(
-        linked_not_assigned=count(Face.status == FACE_STATUS_UNASSIGNED, Face.id.in_(linked)),
+        linked_not_assigned=count(Face.status.in_(UNDECIDED_FACE_STATUSES), Face.id.in_(linked)),
         processing_linked=count(Face.status == FACE_STATUS_PROCESSING, Face.id.in_(linked)),
         processing_unlinked=count(Face.status == FACE_STATUS_PROCESSING, Face.id.notin_(linked)),
         ignored_linked=count(Face.status == FACE_STATUS_IGNORED, Face.id.in_(linked)),
@@ -616,7 +632,7 @@ def repair_face_statuses(session: Session, *, include_processing: bool) -> tuple
     if not include_processing:
         problems = FaceStatusProblems(problems.linked_not_assigned, 0, 0, problems.ignored_linked)
     linked = _linked_face_ids()
-    session.query(Face).filter(Face.status == FACE_STATUS_UNASSIGNED, Face.id.in_(linked)).update(
+    session.query(Face).filter(Face.status.in_(UNDECIDED_FACE_STATUSES), Face.id.in_(linked)).update(
         {Face.status: FACE_STATUS_ASSIGNED}, synchronize_session=False)
     if include_processing:
         session.query(Face).filter(Face.status == FACE_STATUS_PROCESSING, Face.id.in_(linked)).update(

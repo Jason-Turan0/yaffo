@@ -18,6 +18,7 @@ from yaffo.lib.db.models import (
     AUTOMATION_HANDLER_EXPORT_PHOTO_TAG,
     AUTOMATION_HANDLER_FILE_SYNC,
     AUTOMATION_HANDLER_GEOTAG_FROM_NEIGHBORS,
+    AUTOMATION_HANDLER_SUGGEST_PEOPLE,
     Automation,
 )
 from yaffo.lib.task_queue import task_queue
@@ -29,6 +30,7 @@ from yaffo.lib.task_refs import (
     EXPORT_PHOTO_TAG,
     FILE_SYNC,
     GEOTAG_FROM_NEIGHBORS,
+    SUGGEST_PEOPLE,
 )
 from yaffo.taskq import TaskRef
 
@@ -68,6 +70,16 @@ def _file_sync(automation: Automation, context: EventContext | None) -> None:
     task_queue.enqueue(FILE_SYNC, automation.id, context.scope_paths if scheduled else None)
 
 
+# The same event also queues auto-assign, whose faces shouldn't be suggested. The wait lets
+# that task reach the queue, where suggest_people_task sees it and lets it finish.
+_SUGGEST_PEOPLE_DELAY_S = 15
+
+
+def _suggest_people(automation: Automation, context: EventContext | None) -> None:
+    """Always looks at the whole library: a suggestion depends on many photos."""
+    task_queue.schedule(SUGGEST_PEOPLE, (automation.id,), delay=_SUGGEST_PEOPLE_DELAY_S)
+
+
 HANDLERS: dict[str, AutomationHandler] = {
     AUTOMATION_HANDLER_ASSIGN_LOCATION_NAME: _for_media_items_with_origin(ASSIGN_LOCATION_NAME),
     AUTOMATION_HANDLER_AUTO_ASSIGN_FACES: _for_media_items(AUTO_ASSIGN_FACES),
@@ -76,4 +88,5 @@ HANDLERS: dict[str, AutomationHandler] = {
     AUTOMATION_HANDLER_EXPORT_PHOTO_TAG: _for_media_items(EXPORT_PHOTO_TAG),
     AUTOMATION_HANDLER_FILE_SYNC: _file_sync,
     AUTOMATION_HANDLER_GEOTAG_FROM_NEIGHBORS: _for_media_items(GEOTAG_FROM_NEIGHBORS),
+    AUTOMATION_HANDLER_SUGGEST_PEOPLE: _suggest_people,
 }

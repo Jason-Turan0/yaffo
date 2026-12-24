@@ -30,11 +30,11 @@ test.describe.configure({ mode: 'serial' });
  */
 async function deletePersonByName(page: Page, personName: string): Promise<void> {
   await page.goto('/people');
-  const personRow = page.locator('tr').filter({ hasText: personName });
-  if (await personRow.count() === 0) return;
+  const personCard = page.locator('.people-card').filter({ hasText: personName });
+  if (await personCard.count() === 0) return;
 
   // Extract the person ID from the edit link's data attribute
-  const editLink = personRow.locator('[data-action="edit"]');
+  const editLink = personCard.locator('[data-action="edit"]');
   const personId = await editLink.getAttribute('data-person-id');
   expect(personId, `Expected to find data-person-id for "${personName}"`).not.toBeNull();
 
@@ -45,9 +45,9 @@ async function deletePersonByName(page: Page, personName: string): Promise<void>
     await fetch(`/people/${id}/delete`, { method: 'POST' });
   }, Number(personId));
 
-  // Reload the people list; the row should be gone.
+  // Reload the people list; the card should be gone.
   await page.goto('/people');
-  await expect(personRow).toHaveCount(0);
+  await expect(personCard).toHaveCount(0);
 }
 
 /**
@@ -74,9 +74,9 @@ async function createPersonViaApi(page: Page, personName: string): Promise<Perso
     if (result.status === 400) {
         // If person exists, find them on the people page to get their ID
         await page.goto('/people');
-        const personRow = page.locator('tr').filter({ hasText: personName });
-        await expect(personRow, `Expected to find existing person "${personName}" on the people list`).toHaveCount(1);
-        const personLink = personRow.locator('a.person-name.row-link');
+        const personCard = page.locator('.people-card').filter({ hasText: personName });
+        await expect(personCard, `Expected to find existing person "${personName}" on the people list`).toHaveCount(1);
+        const personLink = personCard.locator('a.person-name');
         const href = await personLink.getAttribute('href');
         const personId = parseInt(href!.match(/\/people\/(\d+)\/faces/)![1], 10);
         return { id: personId, name: personName };
@@ -796,6 +796,7 @@ test.describe('Face Assignment — responsive', () => {
   test('the help dialog contains its own scrolling and fits a 320px viewport', async ({ page }) => {
     await page.setViewportSize(VIEWPORTS.minimum);
     await page.goto(CLUSTERED_FACES_URL);
+    await expect(page.locator('html')).toHaveAttribute('data-app-ready', 'true');
     await page.keyboard.press('?');
 
     const modal = page.locator('#keyboardHelpModal');

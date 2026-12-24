@@ -27,5 +27,6 @@ from yaffo.tasks.implementations import (  # noqa: F401 - registers the tasks
     regenerate_thumbnails,
     remove_duplicates,
     run_automation,
+    suggest_people,
     sync_run,
 )

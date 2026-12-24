@@ -11,7 +11,7 @@ from yaffo.lib.logging_config import get_logger
 import pydash as _
 from sqlalchemy.orm import joinedload
 from yaffo.lib.db.models import (
-    db, Face, Person, PersonFace, FACE_STATUS_IGNORED, FACE_STATUS_UNASSIGNED, MediaItem, ApplicationSettings,
+    db, Face, Person, PersonFace, FACE_STATUS_UNASSIGNED, IGNORED_FACE_STATUSES, MediaItem, ApplicationSettings,
 )
 
 from sklearn.metrics.pairwise import cosine_similarity
@@ -142,14 +142,6 @@ def _reset_shortcut_people() -> None:
         db.session.commit()
 
 
-def _face_region(face: Face) -> Optional[dict]:
-    box = (face.location_top, face.location_right, face.location_bottom, face.location_left)
-    if any(coordinate is None for coordinate in box):
-        return None
-    top, right, bottom, left = box
-    return {"top": top, "right": right, "bottom": bottom, "left": left}
-
-
 def _face_view_model(face: Face, cosign_similarity: Optional[float]) -> FaceViewModel:
     return FaceViewModel(
         id=face.id,
@@ -158,8 +150,8 @@ def _face_view_model(face: Face, cosign_similarity: Optional[float]) -> FaceView
         cosine_similarity=cosign_similarity,
         media_item_id=face.media_item.id,
         media_type=face.media_item.media_type,
-        region=_face_region(face),
-        ignored=face.status == FACE_STATUS_IGNORED,
+        region=face.region,
+        ignored=face.status in IGNORED_FACE_STATUSES,
     )
 
 
@@ -334,7 +326,7 @@ def init_faces_routes(app: Flask):
         if month:
             query = query.filter(MediaItem.month == month)
         # Ignored faces join the pile only on request, so a past "ignore" can be revisited.
-        statuses = [FACE_STATUS_UNASSIGNED, FACE_STATUS_IGNORED] if include_ignored else [FACE_STATUS_UNASSIGNED]
+        statuses = [FACE_STATUS_UNASSIGNED, *IGNORED_FACE_STATUSES] if include_ignored else [FACE_STATUS_UNASSIGNED]
         query = query.filter(Face.status.in_(statuses))
 
         unassigned_face_count = query.count()

@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from yaffo.lib.logging_config import get_logger
 from yaffo.lib.db.models import (
-    MediaItem, MediaLabel, Face, PersonFace, Tag,
+    MediaItem, MediaLabel, Face, PersonFace, SuggestedPersonFace, Tag,
     MEDIA_STATUS_IMPORTED,
 )
 from yaffo.lib.common import PHOTO_EXTENSIONS
@@ -419,6 +419,8 @@ def clear_faces_for_media_items(session: Session, media_item_ids: List[int]) -> 
     # longer exist.
     if face_ids:
         session.query(PersonFace).filter(PersonFace.face_id.in_(face_ids)).delete(synchronize_session=False)
+        session.query(SuggestedPersonFace).filter(SuggestedPersonFace.face_id.in_(face_ids)).delete(
+            synchronize_session=False)
     session.query(Face).filter(Face.media_item_id.in_(media_item_ids)).delete(synchronize_session=False)
     return thumbnails
 
@@ -489,6 +491,8 @@ def delete_orphaned_media_items(session: Session, media_item_ids: List[int]) -> 
     sync_ids = queue_target_removals(session, media_item_ids)
     face_ids = select(Face.id).where(Face.media_item_id.in_(media_item_ids))
     session.query(PersonFace).filter(PersonFace.face_id.in_(face_ids)).delete(synchronize_session=False)
+    session.query(SuggestedPersonFace).filter(SuggestedPersonFace.face_id.in_(face_ids)).delete(
+        synchronize_session=False)
     session.query(MediaLabel).filter(MediaLabel.media_item_id.in_(media_item_ids)).delete(synchronize_session=False)
     session.query(Tag).filter(Tag.media_item_id.in_(media_item_ids)).delete(synchronize_session=False)
     deleted_faces = session.query(Face).filter(Face.media_item_id.in_(media_item_ids)).delete(synchronize_session=False)

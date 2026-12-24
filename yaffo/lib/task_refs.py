@@ -32,6 +32,7 @@ ASSISTANT_RUN = TaskRef("assistant_run_task", priority=PRIORITY_INTERACTIVE)
 # Faces, labels and locations
 ASSIGN_FACES_TO_PERSON = TaskRef("assign_faces_to_person", priority=PRIORITY_INTERACTIVE)
 AUTO_ASSIGN_FACES = TaskRef("auto_assign_faces_automation_task")
+SUGGEST_PEOPLE = TaskRef("suggest_people_task")
 CLASSIFY_LABELS = TaskRef("classify_labels_automation_task")
 ASSIGN_LOCATION_NAME = TaskRef("assign_location_name_automation_task")
 GEOTAG_FROM_NEIGHBORS = TaskRef("geotag_from_neighbors_automation_task")

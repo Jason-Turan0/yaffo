@@ -4,6 +4,47 @@ window.PHOTO_ORGANIZER = window.PHOTO_ORGANIZER || {};
 window.PHOTO_ORGANIZER.people = window.PHOTO_ORGANIZER.people || {};
 
 /**
+ * Show the suggested people a page at a time: one row of them (the columns in list.css),
+ * or two on a phone, where they stack.
+ * @param {HTMLElement} panel
+ * @param {I18nService} i18n
+ */
+const initSuggestionPages = (panel, i18n) => {
+    const placeKey = 'people-suggestions-first';
+    const cards = /** @type {HTMLElement[]} */ (Array.from(panel.querySelectorAll('.people-suggestion')));
+    const nav = /** @type {HTMLElement} */ (panel.querySelector('.page-navigation'));
+    const previous = /** @type {HTMLButtonElement} */ (nav.querySelector('.suggestions-prev'));
+    const next = /** @type {HTMLButtonElement} */ (nav.querySelector('.suggestions-next'));
+    const label = /** @type {HTMLElement} */ (nav.querySelector('.page-info'));
+    const phone = window.matchMedia?.('(max-width: 640px)') ?? { matches: false };
+    const tablet = window.matchMedia?.('(max-width: 1200px)') ?? { matches: false };
+
+    // Saving a name or dismissing someone reloads the page: come back to the same place.
+    let first = Number(sessionStorage.getItem(placeKey)) || 0;
+    sessionStorage.removeItem(placeKey);
+    panel.addEventListener('submit', () => sessionStorage.setItem(placeKey, String(first)));
+
+    /** @param {number} change - how many pages to move */
+    const show = (change) => {
+        const size = phone.matches ? 2 : tablet.matches ? 3 : 5;
+        const pages = Math.ceil(cards.length / size);
+        const page = Math.min(Math.max(Math.floor(first / size) + change, 0), pages - 1);
+        first = page * size;
+        cards.forEach((card, i) => { card.hidden = i < first || i >= first + size; });
+        nav.hidden = pages < 2;
+        label.textContent = i18n.t('common:pageOf', { page: i18n.number(page + 1), total: i18n.number(pages) });
+        [{ button: previous, off: page === 0 }, { button: next, off: page === pages - 1 }].forEach(({ button, off }) => {
+            button.disabled = off;
+            button.classList.toggle('disabled', off);
+        });
+    };
+    previous.addEventListener('click', () => show(-1));
+    next.addEventListener('click', () => show(1));
+    [phone, tablet].forEach((width) => width.addEventListener?.('change', () => show(0)));
+    show(0);
+};
+
+/**
  * @param {I18nService} i18n
  * @param {AppConfig} config
  * @returns {PeopleListApi}
@@ -113,12 +154,54 @@ window.PHOTO_ORGANIZER.people.initList = (i18n, config) => {
         button.addEventListener('click', openAddModal);
     });
 
-    document.querySelector('.people-table')?.addEventListener('click', (event) => {
+    // Only on the page when there are suggested people.
+    const suggestions = document.querySelector('.people-suggestions');
+    if (suggestions instanceof HTMLElement) {
+        window.PHOTO_ORGANIZER.COMPONENTS.initFacePreview?.(suggestions, i18n, config);
+        initSuggestionPages(suggestions, i18n);
+    }
+
+    const search = document.getElementById('people-search');
+    if (search instanceof HTMLInputElement) {
+        const cards = /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.people-card'));
+        const empty = document.querySelector('.people-search-empty');
+        // Ignores case and accents, so "zoe" finds "Zoë".
+        const plain = (/** @type {string} */ text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+        const filter = () => {
+            const query = plain(search.value.trim());
+            let found = 0;
+            cards.forEach((card) => {
+                card.hidden = !plain(card.querySelector('.person-name')?.textContent || '').includes(query);
+                if (!card.hidden) found += 1;
+            });
+            if (empty instanceof HTMLElement) empty.hidden = found > 0;
+        };
+        search.addEventListener('input', filter);
+        // Browsers can restore the typed text when the page is revisited.
+        filter();
+    }
+
+    /** @param {Element | null} [except] */
+    const closeMenus = (except) => {
+        document.querySelectorAll('.people-card-menu[open]').forEach((menu) => {
+            if (menu !== except) menu.removeAttribute('open');
+        });
+    };
+    document.addEventListener('click', (event) => {
+        closeMenus(event.target instanceof Element ? event.target.closest('.people-card-menu') : null);
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+        const summary = document.activeElement?.closest('.people-card-menu[open]')?.querySelector('summary');
+        closeMenus();
+        summary?.focus();
+    });
+
+    document.querySelector('.people-cards')?.addEventListener('click', (event) => {
         if (!(event.target instanceof Element)) return;
         const action = event.target.closest('[data-action]');
         if (!(action instanceof HTMLElement)) return;
-        if (!action) return;
-        event.preventDefault();
+        closeMenus();
 
         if (action.dataset.action === 'edit') {
             const gender = action.dataset.personGender === ''

@@ -5,6 +5,7 @@
 
 {% block extra_styles %}
     <link rel="stylesheet" href="{{ url_for('static', filename='faces/index.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='components/face_preview.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='components/pagination.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='components/kbd.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='searchable-select.css') }}">
@@ -345,6 +346,7 @@
 {% endblock %}
 
 {% block scripts %}
+    <script src="{{ url_for('static', filename='components/face_preview.js') }}"></script>
     <script src="{{ url_for('static', filename='faces/index.js') }}"></script>
     <script>
         document.addEventListener('yaffo:app-init-complete', (event) => {

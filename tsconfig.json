@@ -17,6 +17,7 @@
     "yaffo/web/static/components/collapsible_panel.js",
     "yaffo/web/static/components/confirm-dialog.js",
     "yaffo/web/static/components/cron_builder.js",
+    "yaffo/web/static/components/face_preview.js",
     "yaffo/web/static/components/file_browser.js",
     "yaffo/web/static/components/folder_picker.js",
     "yaffo/web/static/components/intl_date_input.js",

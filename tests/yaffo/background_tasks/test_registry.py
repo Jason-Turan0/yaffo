@@ -57,3 +57,9 @@ def test_file_sync_uses_the_folders_of_a_schedule_only(queued):
     handler(AUTOMATION, None)
     assert queued.calls == [("file_sync_task", 3, ["/photos/2024"]), ("file_sync_task", 3, None), ("file_sync_task", 3, None)]
     assert queued.locks == ["file-sync"] * 3
+
+
+def test_suggest_people_covers_the_library_and_lets_auto_assign_go_first(queued):
+    HANDLERS[models.AUTOMATION_HANDLER_SUGGEST_PEOPLE](
+        AUTOMATION, EventContext(event_type="media_indexed", media_item_ids=[11]))
+    assert queued.calls == [("suggest_people_task", 3)]

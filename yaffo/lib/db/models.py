@@ -118,7 +118,11 @@ class MediaLabel(db.Model):
 FACE_STATUS_UNASSIGNED = "UNASSIGNED"
 FACE_STATUS_PROCESSING = "PROCESSING"
 FACE_STATUS_ASSIGNED = "ASSIGNED"
-FACE_STATUS_IGNORED = "IGNORED"
+FACE_STATUS_IGNORED = "IGNORED"            # by the user: Yaffo never changes it
+FACE_STATUS_AUTO_IGNORED = "AUTO_IGNORED"  # by Yaffo: still open to being matched or suggested
+# Faces nobody has decided about, which Yaffo may assign or suggest.
+UNDECIDED_FACE_STATUSES = (FACE_STATUS_UNASSIGNED, FACE_STATUS_AUTO_IGNORED)
+IGNORED_FACE_STATUSES = (FACE_STATUS_IGNORED, FACE_STATUS_AUTO_IGNORED)
 
 class Face(db.Model):
     __tablename__ = "faces"
@@ -139,6 +143,14 @@ class Face(db.Model):
     location_right = db.Column(db.Integer)
     location_bottom = db.Column(db.Integer)
     location_left = db.Column(db.Integer)
+
+    @property
+    def region(self) -> dict[str, int] | None:
+        """The detection box in source-image pixels, for components/face_preview.js."""
+        box = {"top": self.location_top, "right": self.location_right,
+               "bottom": self.location_bottom, "left": self.location_left}
+        return None if None in box.values() else box
+
     # Relationships
     # One-to-one with PersonFace
     person_face = db.relationship(
@@ -209,6 +221,31 @@ class PersonFace(db.Model):
 
     face = db.relationship("Face", back_populates="person_face", uselist=False, overlaps="faces,people")
     person = db.relationship("Person", back_populates="person_faces", overlaps="faces,people")
+
+
+SUGGESTION_OPEN = "OPEN"
+SUGGESTION_DISMISSED = "DISMISSED"
+
+
+class SuggestedPerson(db.Model):
+    """Someone unknown who keeps turning up, for the user to name (faces/suggested_people).
+
+    Every run replaces the OPEN ones. A DISMISSED one stays, without its faces: its
+    embedding is how later faces of that person are recognized and not suggested again.
+    Ids are never reused, so a page showing an old suggestion can't act on a new one."""
+    __tablename__ = "suggested_people"
+    __table_args__ = {"sqlite_autoincrement": True}
+    id = db.Column(db.Integer, primary_key=True)
+    status = db.Column(db.String, nullable=False, default=SUGGESTION_OPEN)
+    embedding = db.Column(db.LargeBinary, nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+
+
+class SuggestedPersonFace(db.Model):
+    __tablename__ = "suggested_people_faces"
+    face_id = db.Column(db.Integer, db.ForeignKey("faces.id", ondelete="CASCADE"), primary_key=True)
+    suggestion_id = db.Column(db.Integer, db.ForeignKey("suggested_people.id", ondelete="CASCADE"),
+                              nullable=False, index=True)
 
 
 JOB_STATUS_PENDING = "PENDING"
@@ -358,6 +395,7 @@ AUTOMATION_HANDLER_EXPORT_PHOTO_TAG = "export_photo_tag"
 AUTOMATION_HANDLER_ASSIGN_LOCATION_NAME = "assign_location_name"
 AUTOMATION_HANDLER_GEOTAG_FROM_NEIGHBORS = "geotag_from_neighbors"
 AUTOMATION_HANDLER_CLASSIFY_LABELS = "classify_labels"
+AUTOMATION_HANDLER_SUGGEST_PEOPLE = "suggest_people"
 
 # Default match threshold for the auto-assign-faces automation, on the SAME 0-100
 # UI similarity scale as the face screens (0 = least similar, 100 = most similar;
@@ -435,6 +473,13 @@ SYSTEM_AUTOMATION_TEXT: dict[str, tuple] = {
         lazy_gettext(
             "Scan your indexed photos for duplicates on a schedule — results appear in "
             "the Remove Duplicates tool."
+        ),
+    ),
+    AUTOMATION_HANDLER_SUGGEST_PEOPLE: (
+        lazy_gettext("Suggest people"),
+        lazy_gettext(
+            "After photos are indexed, find unknown faces that keep turning up and "
+            "suggest them on the People page for you to name."
         ),
     ),
 }

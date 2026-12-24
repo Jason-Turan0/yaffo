@@ -327,7 +327,7 @@ def test_saved_locale_translates_empty_people_list(client):
     assert 'type="date"' not in body
 
 
-def test_saved_locale_translates_people_table_and_formats_birthdate(client, app):
+def test_saved_locale_translates_people_cards_and_formats_birthdate(client, app):
     with app.app_context():
         db.session.add(Person(name="Alex", gender=1, birthdate=date(1990, 1, 2)))
         db.session.commit()
@@ -335,14 +335,9 @@ def test_saved_locale_translates_people_table_and_formats_birthdate(client, app)
     client.post("/settings/locale", data={"locale": "de"})
     body = client.get("/people").get_data(as_text=True)
 
-    assert ">Geboren</th>" in body
-    assert ">Gesichter</th>" in body
-    assert ">Fotos</th>" in body
-    assert ">Aktionen</th>" in body
-    assert ">Männlich" in body
     assert "02.01.1990" in body
-    assert ">Bearbeiten</a>" in body
-    assert ">Löschen</a>" in body
+    assert ">Bearbeiten</button>" in body
+    assert ">Löschen</button>" in body
 
 
 def test_saved_locale_translates_people_api_error(client):
