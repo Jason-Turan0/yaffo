@@ -30,7 +30,7 @@ import type {ModelAlias} from "@lib/model_clients/model_client.interface";
 import {YAFFO_APP_ROOT} from "@lib/types";
 import {changedDependencies} from "./dependency_changes";
 import {compareLayouts} from "./layout";
-import {committedLockShot, recordPromotedShot} from "./lockfile";
+import {committedLockShot, recordPromotedShot, writePageLock} from "./lockfile";
 import type {LockShot} from "./lockfile";
 import type {DependencyChange, PageLock} from "./dependency_changes";
 
@@ -195,6 +195,8 @@ const walkthroughSource = (page: string): string => {
     return existsSync(path) ? readFileSync(path, "utf8") : "(no walkthrough on file)";
 };
 
+const declaredDependencies = (page: string): string[] => spec()?.pages?.[page]?.also_depends_on ?? [];
+
 /**
  * An evidence packet for a page with no changed screenshot. Same shape as the visual
  * one so the fix turn needs no special case, with the image fields left empty.
@@ -208,9 +210,7 @@ const proseEvidence = (
     target: "",
     baselinePath: "",
     candidatePath: "",
-    diffSummary: dependencies.length
-        ? "No screenshot changed, but one or more page dependency fingerprints changed."
-        : "No screenshot changed. This page names a control the app has renamed.",
+    diffSummary: "No screenshot needs review. This page names a control the app has renamed.",
     markdown: readFileSync(join(GUIDE_DIR, `${page}.md`), "utf8"),
     markdownPath: join(GUIDE_DIR, `${page}.md`),
     walkthroughPath: walkthroughPath(page),
@@ -244,6 +244,15 @@ interface Verdict {
     triage: Triage;
     /** True when a non-promote action was completed and passed every gate. */
     resolved?: boolean;
+}
+
+/**
+ * Declared dependencies that changed. The prose describes them and no walkthrough can
+ * reach them, so a matching capture says nothing about whether the page still holds.
+ */
+interface DeclaredReview {
+    page: string;
+    paths: string[];
 }
 
 export const main = async (args: string[] = process.argv.slice(2)): Promise<number> => {
@@ -281,7 +290,12 @@ export const main = async (args: string[] = process.argv.slice(2)): Promise<numb
         ? []
         : result.shots
             .filter((shot) => shot.status === "new" || shot.status === "changed")
-            .map((shot) => ({result, shot})));
+            .map((shot) => {
+                const committedShot = committedLockShot(CONTENT_DIR, GUIDE_DIR, result.page, shot.target);
+                const mechanical = layoutOnlyVerdict(shot) ?? layoutVerifiedVerdict(shot, committedShot);
+                return {result, shot, committedShot, mechanical};
+            }));
+    const needsTriage = new Set(pending.filter(({mechanical}) => !mechanical).map(({result}) => result.page));
 
     // Cheap per-page checks. A renamed label or changed prose dependency may move no
     // pixels at all, so a page can be stale with nothing staged against it.
@@ -306,12 +320,30 @@ export const main = async (args: string[] = process.argv.slice(2)): Promise<numb
         if (quoted.length) stringChanges.set(page, quoted);
     }
 
-    // Pages a non-visual check flagged that no staged shot already covers.
-    const proseOnly = [...new Set([...stringChanges.keys(), ...dependencyChanges.keys()])]
-        .filter((page) => !pending.some(({result}) => result.page === page))
+    // Pages quoting a string the app no longer shows, that visual triage will not cover.
+    const proseOnly = [...stringChanges.keys()]
+        .filter((page) => !needsTriage.has(page))
         .filter((page) => !failedCaptures.some((result) => result.page === page));
 
-    if (!pending.length && !proseOnly.length && !failedCaptures.length && !unstableCaptures.length) {
+    // Pages whose capture shows nothing a model needs to judge. A changed source file is
+    // the reason to look at a page, not evidence that it looks different, so these only
+    // have their fingerprints brought up to date.
+    const settled = results.filter((result) =>
+        !result.error &&
+        !needsTriage.has(result.page) &&
+        !stringChanges.has(result.page) &&
+        !result.shots.some((shot) => shot.status === "unstable") &&
+        (dependencyChanges.has(result.page) || pending.some((entry) => entry.result === result)));
+
+    const reviews: DeclaredReview[] = [...dependencyChanges]
+        .map(([page, changes]) => {
+            const declared = new Set(declaredDependencies(page));
+            return {page, paths: changes.map(({path}) => path).filter((path) => declared.has(path))};
+        })
+        .filter(({paths}) => paths.length > 0);
+
+    if (!pending.length && !proseOnly.length && !settled.length && !failedCaptures.length &&
+        !unstableCaptures.length) {
         console.log("Nothing to triage — every shot matched what is committed.");
         return 0;
     }
@@ -320,7 +352,9 @@ export const main = async (args: string[] = process.argv.slice(2)): Promise<numb
     const runLogDir = newRunLogDir("heal-logs");
     console.log(`   logs: ${runLogDir}`);
     console.log(`Triaging ${pending.length} changed shot(s)` +
-        (proseOnly.length ? `, ${proseOnly.length} page(s) flagged by renamed controls` : "") +
+        (needsTriage.size ? "" : " without a model") +
+        (proseOnly.length ? `, ${proseOnly.length} page(s) quoting renamed controls` : "") +
+        (settled.length ? `, ${settled.length} page(s) with fingerprints to refresh` : "") +
         (failedCaptures.length ? `, ${failedCaptures.length} failed walkthrough(s)` : "") +
         (unstableCaptures.length ? `, ${unstableCaptures.length} unstable shot(s)` : "") + "\n");
 
@@ -329,10 +363,13 @@ export const main = async (args: string[] = process.argv.slice(2)): Promise<numb
     // running app when deciding how a shot should be framed, and memory so what it
     // learns about a page outlives the run.
     //
-    // Only opened under --apply, since triage alone needs no tools.
+    // Only opened under --apply, since triage alone needs no tools, and only when
+    // something will reach a model.
+    const needsModel = needsTriage.size > 0 || proseOnly.length > 0 ||
+        failedCaptures.some((result) => !isAppUnreachable(result.error));
     const providers: ToolProvider[] = [];
     try {
-        if (apply) {
+        if (apply && needsModel) {
             providers.push(await createFilesystemClient(
                 [YAFFO_APP_ROOT, GUIDE_DIR, CONTENT_DIR], {readonly: false}));
             providers.push(await createPlaywrightClient({
@@ -457,9 +494,7 @@ export const main = async (args: string[] = process.argv.slice(2)): Promise<numb
             console.log();
         }
 
-        for (const {result, shot} of pending) {
-            const committedShot = committedLockShot(CONTENT_DIR, GUIDE_DIR, result.page, shot.target);
-            const mechanical = layoutOnlyVerdict(shot) ?? layoutVerifiedVerdict(shot, committedShot);
+        for (const {result, shot, committedShot, mechanical} of pending) {
             if (mechanical) {
                 verdicts.push({page: result.page, target: shot.target, triage: mechanical});
                 console.log(`${MARK[mechanical.classification]} ${shot.target}`);
@@ -578,9 +613,30 @@ export const main = async (args: string[] = process.argv.slice(2)): Promise<numb
             console.log();
         }
 
-        // Pages selected without a changed screenshot. The mechanical dependency or
-        // catalogue comparison already establishes drift, so these skip visual triage
-        // and go straight to the fix turn.
+        // After the promotions above, so the lock describes the images just written.
+        for (const result of settled) {
+            const changes = dependencyChanges.get(result.page) ?? [];
+            console.log(`🔄 ${result.page}`);
+            for (const change of changes) console.log(`   changed: ${change.path}`);
+            if (result.observation.serverObserver === "unavailable") {
+                // Its route and template list is missing, so writing it would leave the
+                // page looking fresh whatever happened to them.
+                console.log("   → fingerprints left alone: the capture did not record server dependencies\n");
+            } else if (apply) {
+                writePageLock(CONTENT_DIR, GUIDE_DIR, result, declaredDependencies(result.page));
+                console.log("   → nothing visible changed; fingerprints refreshed without a model call\n");
+            } else {
+                console.log("   → would refresh fingerprints without a model call (re-run with --apply)\n");
+            }
+        }
+
+        for (const {page, paths} of reviews) {
+            console.log(`👀 ${page}`);
+            console.log(`   prose may describe these changed files; check it by hand: ${paths.join(", ")}\n`);
+        }
+
+        // Pages quoting a renamed or removed string. The catalogue comparison already
+        // establishes drift, so these skip visual triage and go straight to the fix turn.
         for (const page of proseOnly) {
             const changes = stringChanges.get(page) ?? [];
             const dependencies = dependencyChanges.get(page) ?? [];
@@ -626,7 +682,7 @@ export const main = async (args: string[] = process.argv.slice(2)): Promise<numb
         }
 
         writeFileSync(join(STAGING_DIR, "triage.json"),
-            JSON.stringify({triagedAt: new Date().toISOString(), verdicts}, null, 2));
+            JSON.stringify({triagedAt: new Date().toISOString(), verdicts, reviews}, null, 2));
 
         // Classification explains the source; action and resolution decide whether a
         // human is needed. Minor environment noise can promote without pretending it

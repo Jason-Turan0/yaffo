@@ -1,4 +1,5 @@
 import {afterEach, beforeEach, describe, expect, it, jest} from "@jest/globals";
+import {createHash} from "crypto";
 import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from "fs";
 import {tmpdir} from "os";
 import {dirname, join} from "path";
@@ -67,6 +68,19 @@ const options = (
 });
 
 describe("detect", () => {
+    it("flags a page whose committed screenshot was replaced outside the pipeline", () => {
+        spec("area/one");
+        const target = "area/assets/one/shot.webp";
+        write(join(guideDir, target), "image");
+        const sha256 = createHash("sha256").update("image").digest("hex");
+        lock("area/one", "sha", {shots: {[target]: {sha256}}} as Partial<PageLock>);
+        expect(detect(options(() => [])).flagged).toEqual([]);
+
+        write(join(guideDir, target), "edited by hand");
+        expect(detect(options(() => [])).flagged[0].dependencies.map(({path}) => path))
+            .toEqual([`docs/guide/${target}`]);
+    });
+
     it("caches catalogue diffs per watermark and flags only quoted changes", () => {
         spec("area/one", "area/two", "area/three", "area/four");
         lock("area/one", "sha-a");

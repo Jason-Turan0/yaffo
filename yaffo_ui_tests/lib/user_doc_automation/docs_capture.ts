@@ -29,14 +29,13 @@ import {
     runCaptureContainer,
     snapshotDockerEnv,
 } from "./docker";
-import {existsSync, readFileSync, writeFileSync} from "fs";
+import {existsSync, readFileSync} from "fs";
 import {join, resolve} from "path";
 import {pathToFileURL} from "url";
 import {parse as parseYaml} from "yaml";
 import {syncAnnotations} from "./annotations";
 import {loadWalkthroughs} from "./load";
-import {lockShotEntry} from "./lockfile";
-import {currentHead, dependencyHashes} from "./dependency_changes";
+import {writePageLock} from "./lockfile";
 import {BASE_URL, CAPTURE_DIR, CONTENT_DIR, DOCS_DATA_DIR, GUIDE_DIR} from "./paths";
 import {
     finalizeStability,
@@ -73,29 +72,6 @@ const declaredDependencies = (page: string): string[] => {
         pages?: Record<string, {also_depends_on?: string[]}>;
     };
     return spec.pages?.[page]?.also_depends_on ?? [];
-};
-
-/**
- * The page's fingerprint: what its walkthrough touched, and what its shots looked
- * like when they were last written. Committed beside the walkthrough so a diff shows
- * which page's dependencies moved.
- */
-const writeLockfile = (result: WalkthroughResult): void => {
-    const [area, name] = [result.page.slice(0, result.page.indexOf("/")),
-                          result.page.slice(result.page.indexOf("/") + 1)];
-    const dir = join(CONTENT_DIR, area, name);
-    if (!existsSync(dir)) return;
-    const lock = {
-        page: result.page,
-        // Capture runs from the exact feature commit being documented. The generated
-        // healing commit comes later, so no caller-supplied SHA is needed here.
-        lastVerifiedSha: currentHead(),
-        observed: result.observation,
-        dependencyHashes: dependencyHashes(
-            result.observation, declaredDependencies(result.page), REPO),
-        shots: Object.fromEntries(result.shots.map((shot) => [shot.target, lockShotEntry(shot, GUIDE_DIR)])),
-    };
-    writeFileSync(join(dir, `${name}.lock.json`), JSON.stringify(lock, null, 4) + "\n");
 };
 
 export const main = async (
@@ -194,7 +170,7 @@ export const main = async (
         // A partial capture is not a verified page state and must never advance its
         // dependency or screenshot watermark. The healer repairs and re-captures it.
         if (promote && !result.error && !result.shots.some((shot) => shot.status === "unstable")) {
-            writeLockfile(result);
+            writePageLock(CONTENT_DIR, GUIDE_DIR, result, declaredDependencies(result.page), REPO);
         }
         console.log(`${result.page}`);
         for (const shot of result.shots) {

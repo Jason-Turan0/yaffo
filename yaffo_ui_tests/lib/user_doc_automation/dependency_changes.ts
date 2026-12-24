@@ -1,7 +1,6 @@
 import {execFileSync} from "child_process";
-import {createHash} from "crypto";
-import {existsSync, readFileSync} from "fs";
-import {join, resolve} from "path";
+import {resolve} from "path";
+import {captureInputs, CLIENT_CATALOGUE, fingerprintCatalogue, fingerprintFile} from "./fingerprint";
 
 export interface DependencyObservation {
     routes?: string[];
@@ -10,9 +9,12 @@ export interface DependencyObservation {
 }
 
 export interface PageLock {
+    page?: string;
     lastVerifiedSha?: string | null;
     observed?: DependencyObservation;
     dependencyHashes?: Record<string, string | null>;
+    /** Fingerprints of the walkthrough, fixture, renderer, and capture code. */
+    captureInputs?: Record<string, string | null>;
 }
 
 export interface DependencyChange {
@@ -34,33 +36,40 @@ export const pageDependencies = (
     ...alsoDependsOn,
 ])].sort();
 
-const hashFile = (path: string): string | null =>
-    existsSync(path)
-        ? createHash("sha256").update(readFileSync(path)).digest("hex")
-        : null;
-
 /** Snapshot dependency contents when a successful capture writes its lockfile. */
 export const dependencyHashes = (
     observation: DependencyObservation | undefined,
     alsoDependsOn: string[] = [],
     repoDir = REPO
-): Record<string, string | null> => Object.fromEntries(
-    pageDependencies(observation, alsoDependsOn)
-        .map((path) => [path, hashFile(join(repoDir, path))])
-);
+): Record<string, string | null> => {
+    const paths = pageDependencies(observation, alsoDependsOn);
+    return Object.fromEntries(paths.map((path) => [path, path === CLIENT_CATALOGUE
+        ? fingerprintCatalogue(repoDir, paths)
+        : fingerprintFile(repoDir, path)]));
+};
 
-/** Compare the lockfile snapshot with the checked-out feature branch. */
+/** Snapshot what a page's capture depends on outside the app's source. */
+export const captureInputHashes = (page: string, repoDir = REPO): Record<string, string | null> =>
+    captureInputs(page, repoDir);
+
+const differing = (
+    previous: Record<string, string | null>, current: Record<string, string | null>, prefix = ""
+): DependencyChange[] => Object.entries(current)
+    .filter(([path, hash]) => previous[path] !== hash)
+    .map(([path, hash]) => ({path: `${prefix}${path}`, before: previous[path], after: hash}));
+
+/**
+ * Compare the lockfile snapshot with the checked-out feature branch. Changes to the
+ * capture's own inputs are reported as `capture:<input>`.
+ */
 export const changedDependencies = (
     lock: PageLock,
     alsoDependsOn: string[] = [],
     repoDir = REPO
-): DependencyChange[] => {
-    const current = dependencyHashes(lock.observed, alsoDependsOn, repoDir);
-    const previous = lock.dependencyHashes ?? {};
-    return Object.entries(current)
-        .filter(([path, hash]) => previous[path] !== hash)
-        .map(([path, hash]) => ({path, before: previous[path], after: hash}));
-};
+): DependencyChange[] => [
+    ...differing(lock.dependencyHashes ?? {}, dependencyHashes(lock.observed, alsoDependsOn, repoDir)),
+    ...(lock.page ? differing(lock.captureInputs ?? {}, captureInputHashes(lock.page, repoDir), "capture:") : []),
+];
 
 /** Commit represented by a capture running in this checkout. */
 export const currentHead = (repoDir = REPO): string =>

@@ -64,4 +64,20 @@ describe("docs sandbox peer", () => {
         expect(fetchMock).toHaveBeenCalledTimes(2);
         expect(runAppContainer).not.toHaveBeenCalled();
     });
+
+    it("keeps waiting when a probe never settles", async () => {
+        // What Node 20's fetch does when Docker's proxy closes the connection at once.
+        jest.useFakeTimers();
+        try {
+            appContainerRunning.mockReturnValueOnce(false).mockReturnValue(true);
+            fetchMock.mockReturnValueOnce(new Promise<Response>(() => undefined))
+                .mockResolvedValue({ok: true} as Response);
+            const started = main(["start", "--detach"], {});
+            await jest.advanceTimersByTimeAsync(15_000);
+            expect(await started).toBe(0);
+            expect(fetchMock).toHaveBeenCalledTimes(2);
+        } finally {
+            jest.useRealTimers();
+        }
+    });
 });

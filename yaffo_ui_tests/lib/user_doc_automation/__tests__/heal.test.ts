@@ -33,7 +33,12 @@ await jest.unstable_mockModule("../index", () => ({
     applyFix, buildEvidence, openSession, triageShot,
 }));
 await jest.unstable_mockModule("../strings", () => ({changedStrings, changesQuotedBy}));
-await jest.unstable_mockModule("../dependency_changes", () => ({changedDependencies}));
+const captureInputHashes = jest.fn(() => ({walkthrough: "fresh"}));
+await jest.unstable_mockModule("../dependency_changes", () => ({
+    changedDependencies, captureInputHashes,
+    currentHead: () => "head-sha",
+    dependencyHashes: () => ({"yaffo/web/templates/base.html": "new"}),
+}));
 await jest.unstable_mockModule("@lib/tool_providers/mcp_filesystem_client", () => ({
     createFilesystemClient,
 }));
@@ -545,7 +550,8 @@ describe("heal CLI", () => {
         expect(triageShot).not.toHaveBeenCalled();
         expect(readFileSync(join(GUIDE_DIR, changed.target as string), "utf8")).toBe("new image");
         const saved = JSON.parse(readFileSync(lock, "utf8"));
-        expect(saved.lastVerifiedSha).toBe("abc");
+        // Every shot now matches the guide, so the whole page is verified.
+        expect(saved.lastVerifiedSha).toBe("head-sha");
         expect(saved.shots[changed.target as string]).toMatchObject({
             layout: ELEMENTS,
             sha256: createHash("sha256").update("new image").digest("hex"),
@@ -674,7 +680,7 @@ describe("heal CLI", () => {
 
         expect(openSession).toHaveBeenCalledWith(expect.objectContaining({
             page: "area/page",
-            diffSummary: expect.stringContaining("No screenshot changed"),
+            diffSummary: expect.stringContaining("names a control the app has renamed"),
             stringChanges: changes,
         }), expect.objectContaining({toolProviders: [filesystem, browser, memory]}));
         expect(error).toHaveBeenCalledWith(expect.stringContaining("gates unavailable"));
@@ -682,24 +688,103 @@ describe("heal CLI", () => {
         expect(browser.disconnect).toHaveBeenCalledTimes(1);
     });
 
-    it("starts a fix turn when only a dependency fingerprint changed", async () => {
-        write(join(CONTENT_DIR, "area", "page", "page.lock.json"),
-            JSON.stringify({dependencyHashes: {"yaffo/web/templates/base.html": "old"}}));
-        writeReport([]);
-        changedDependencies.mockReturnValue([{
-            path: "yaffo/web/templates/base.html", before: "old", after: "new",
-        }]);
+    describe("pages whose capture shows nothing new", () => {
+        const lockFile = join(CONTENT_DIR, "area", "page", "page.lock.json");
+        const template = {path: "yaffo/web/templates/base.html", before: "old", after: "new"};
+        const readLock = () => JSON.parse(readFileSync(lockFile, "utf8"));
+        const readTriage = () => JSON.parse(readFileSync(join(STAGING_DIR, "triage.json"), "utf8"));
+        const unchanged = (over: Record<string, unknown> = {}) =>
+            result({shots: [shot({status: "unchanged"})], ...over});
 
-        await expect(main(["--apply"])).resolves.toBe(0);
+        beforeEach(() => {
+            write(lockFile, JSON.stringify({page: "area/page", lastVerifiedSha: "old-sha"}));
+            changedDependencies.mockReturnValue([template]);
+        });
 
-        expect(openSession).toHaveBeenCalledWith(expect.objectContaining({
-            page: "area/page",
-            diffSummary: expect.stringContaining("dependency fingerprints changed"),
-            codeDiff: expect.stringContaining("yaffo/web/templates/base.html"),
-            stringChanges: [],
-        }), expect.objectContaining({toolProviders: [filesystem, browser, memory]}));
-        expect(applyFix).toHaveBeenCalled();
-        expect(changedStrings).not.toHaveBeenCalled();
+        it("refreshes changed fingerprints without a model", async () => {
+            writeReport([unchanged()]);
+            await expect(main(["--apply"])).resolves.toBe(0);
+
+            expect(openSession).not.toHaveBeenCalled();
+            expect(triageShot).not.toHaveBeenCalled();
+            expect(createPlaywrightClient).not.toHaveBeenCalled();
+            expect(readLock()).toMatchObject({
+                lastVerifiedSha: "head-sha",
+                dependencyHashes: {"yaffo/web/templates/base.html": "new"},
+                captureInputs: {walkthrough: "fresh"},
+            });
+            expect(readTriage()).toMatchObject({verdicts: [], reviews: []});
+        });
+
+        it("writes nothing in a dry run", async () => {
+            writeReport([unchanged()]);
+            await expect(main([])).resolves.toBe(0);
+            expect(readLock().lastVerifiedSha).toBe("old-sha");
+        });
+
+        it("refreshes a page whose only changes were promoted mechanically", async () => {
+            const moved = shot({
+                diff: {status: "changed", change: "layout-only", diffPixels: 1},
+                stability: {status: "reproduced"},
+            });
+            write(moved.staged as string, "new image");
+            writeReport([result({shots: [moved]})]);
+            await expect(main(["--apply"])).resolves.toBe(0);
+            expect(readLock()).toMatchObject({
+                lastVerifiedSha: "head-sha",
+                shots: {[moved.target as string]: {
+                    sha256: createHash("sha256").update("new image").digest("hex"),
+                }},
+            });
+        });
+
+        it.each([
+            ["an unstable shot", {shots: [shot({status: "unstable"})]}],
+            ["a failed walkthrough", {error: "page.goto: net::ERR_CONNECTION_REFUSED at http://app"}],
+            ["no server observation", {
+                shots: [shot({status: "unchanged"})], observation: {...observation, serverObserver: "unavailable"},
+            }],
+        ])("keeps a page stale after %s", async (_, over) => {
+            writeReport([result(over)]);
+            await main(["--apply"]);
+            expect(readLock().lastVerifiedSha).toBe("old-sha");
+        });
+
+        it("keeps a page stale while a shot is quarantined", async () => {
+            const changed = shot();
+            write(changed.staged as string, "new image");
+            triageShot.mockResolvedValue({triage: environmentInstability, client: {}, model: "vision-model"});
+            writeReport([result({shots: [changed]})]);
+            await expect(main(["--apply"])).resolves.toBe(2);
+            expect(readLock().lastVerifiedSha).toBe("old-sha");
+        });
+
+        it("lists changed files only the prose describes, without a model", async () => {
+            writeSpec("  area/page: {also_depends_on: [yaffo/install/setup.py]}\n");
+            changedDependencies.mockReturnValue([
+                template, {path: "yaffo/install/setup.py", before: "old", after: "new"},
+            ]);
+            writeReport([unchanged()]);
+            await expect(main(["--apply"])).resolves.toBe(0);
+            expect(readTriage().reviews).toEqual([{page: "area/page", paths: ["yaffo/install/setup.py"]}]);
+            expect(openSession).not.toHaveBeenCalled();
+        });
+
+        it("still sends a quoted rename to the model after a mechanical promotion", async () => {
+            const changes = [{was: "Old label", now: "New label", source: "en.json"}];
+            changedStrings.mockReturnValue(changes);
+            changesQuotedBy.mockReturnValue(changes);
+            const moved = shot({
+                diff: {status: "changed", change: "layout-only", diffPixels: 1},
+                stability: {status: "reproduced"},
+            });
+            write(moved.staged as string, "new image");
+            writeReport([result({shots: [moved]})]);
+            await expect(main(["--apply"])).resolves.toBe(0);
+            expect(triageShot).not.toHaveBeenCalled();
+            expect(openSession).toHaveBeenCalledWith(
+                expect.objectContaining({stringChanges: changes}), expect.anything());
+        });
     });
 
     it("fails the run when correctness gates revert a fix", async () => {

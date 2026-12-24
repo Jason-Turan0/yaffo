@@ -47,6 +47,17 @@ describe("changedStrings catalogue loading", () => {
         expect(warn).not.toHaveBeenCalled();
     });
 
+    it("finds a catalogue at its former path for an older watermark", () => {
+        execFileSync.mockImplementation((_file, args) => {
+            if (args[1] === "old:messages.pot") return beforePot;
+            if (args[1] === "old:yaffo/static/locales/en.json") return beforeJson;
+            throw new Error("not in that commit");
+        });
+        readFileSync.mockImplementation((path) => path.endsWith("messages.pot") ? afterPot : afterJson);
+        expect(changedStrings("old").map(({was}) => was)).toEqual(["Clear Filters", "Apply Filters"]);
+        expect(warn).not.toHaveBeenCalled();
+    });
+
     it("reads both sides through git when an explicit head is supplied", () => {
         execFileSync.mockImplementation((_file, args) => {
             const refPath = args[1];

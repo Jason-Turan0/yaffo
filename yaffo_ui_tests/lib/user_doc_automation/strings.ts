@@ -22,6 +22,11 @@ export const CATALOGUE_FILES = ["messages.pot", "yaffo/web/static/locales/en.jso
 
 const REPO = resolve(join(process.cwd(), ".."));
 
+/** Where a catalogue used to live, for watermarks older than the move. */
+const FORMER_PATHS: Record<string, string[]> = {
+    "yaffo/web/static/locales/en.json": ["yaffo/static/locales/en.json"],
+};
+
 /** A string that no longer says what the guide says it does. */
 export interface StringChange {
     /** The English text as the guide would have quoted it. */
@@ -43,22 +48,25 @@ export interface StringChange {
  * itself and report everything clean.
  */
 const catalogue = (ref: string | null, path: string): string | null => {
-    try {
-        return ref === null
-            ? readFileSync(join(REPO, path), "utf8")
-            : execFileSync("git", ["show", `${ref}:${path}`],
-                {
-                    cwd: REPO,
-                    encoding: "utf8",
-                    maxBuffer: 8 * 1024 * 1024,
-                    stdio: ["ignore", "pipe", "pipe"],
-                });
-    } catch {
-        const source = ref === null ? "the working tree" : `watermark ${ref}`;
-        console.warn(`String catalogue ${path} is unavailable at ${source}; ` +
-            "skipping its quoted-string comparison.");
-        return null;   // absent at that commit, or not a valid ref
+    for (const candidate of ref === null ? [path] : [path, ...(FORMER_PATHS[path] ?? [])]) {
+        try {
+            return ref === null
+                ? readFileSync(join(REPO, candidate), "utf8")
+                : execFileSync("git", ["show", `${ref}:${candidate}`],
+                    {
+                        cwd: REPO,
+                        encoding: "utf8",
+                        maxBuffer: 8 * 1024 * 1024,
+                        stdio: ["ignore", "pipe", "pipe"],
+                    });
+        } catch {
+            // Absent at that commit, or not a valid ref.
+        }
     }
+    const source = ref === null ? "the working tree" : `watermark ${ref}`;
+    console.warn(`String catalogue ${path} is unavailable at ${source}; ` +
+        "skipping its quoted-string comparison.");
+    return null;
 };
 
 /** msgids, ignoring the empty header entry. */
