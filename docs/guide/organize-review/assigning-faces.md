@@ -116,8 +116,9 @@ When the biggest clusters are gone and only loose, mixed groups remain, reload
 the page. Yaffo clusters the current unassigned pile again for the next pass.
 Lowering the **Similarity Threshold** can pull stragglers together, but review
 looser groups more carefully. As your catalog of people grows, the built-in
-**Auto-assign faces** automation can also assign confident matches when new
-photos are indexed.
+**Auto-assign faces** automation can also
+[assign confident matches](faces-and-people.md#automatic-assignment) when new photos
+are indexed.
 
 For people you haven't added yet, check **People you may know** on the **People**
 page first: it

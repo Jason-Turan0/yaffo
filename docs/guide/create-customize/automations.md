@@ -75,8 +75,8 @@ System automations ship with Yaffo and cover its routine upkeep. They can be
 enabled, disabled, and tuned, but not deleted. They include:
 
 - **Assign location name** — names a photo's location from GPS when it is indexed.
-- **Auto-assign faces** — assigns new faces to people that already match, and can
-  ignore faces that look like nobody you know.
+- **Auto-assign faces** — [assigns new faces](../organize-review/faces-and-people.md#automatic-assignment)
+  to people that already match, and can ignore faces that look like nobody you know.
 - **Classify labels** — runs label classification on new photos.
 - **Duplicate scan** — looks for duplicate photos.
 - **Export photo tag** — [writes selected metadata into the original files](#write-metadata-back-to-files).

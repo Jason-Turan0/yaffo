@@ -44,6 +44,9 @@ theme:
         icon: material/weather-sunny
         name: Switch to light mode
 
+hooks:
+  - scripts/mkdocs_search.py
+
 plugins:
   - search
   - glightbox
