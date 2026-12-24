@@ -23,7 +23,6 @@ KNOWN_EXCEPTIONS = {
     "site_agents/assistant/settings.py": {"db.session"},
     "site_agents/llm_config.py": {"db.session"},
     "sync/peer_client.py": {"flask.current_app", "flask.has_app_context"},
-    "themes.py": {"db.session"},
 }
 
 

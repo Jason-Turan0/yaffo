@@ -98,7 +98,7 @@ def create_app(db_path: Path = DB_PATH, config: Optional[dict] = None,
 
     @app.context_processor
     def inject_theme():
-        return {'theme': themes.get_theme()}
+        return {'theme': themes.get_theme(db.session)}
 
     @app.context_processor
     def inject_i18n():

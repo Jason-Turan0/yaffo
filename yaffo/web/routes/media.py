@@ -72,9 +72,9 @@ def init_media_routes(app: Flask):
 
     @app.route("/placeholder")
     def placeholder():
-        theme = get_theme()
+        theme = get_theme(db.session)
         if not themes.is_builtin(theme):
-            custom = themes.get_custom_theme(theme)
+            custom = themes.get_custom_theme(theme, db.session)
             if custom and custom.published_theme.placeholder_svg:
                 response = Response(custom.published_theme.placeholder_svg, mimetype="image/svg+xml")
                 response.headers["Cache-Control"] = "no-store"

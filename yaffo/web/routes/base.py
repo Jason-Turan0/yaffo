@@ -180,7 +180,7 @@ def init_base_routes(app: Flask):
     def favicon():
         theme = request.args.get('theme', themes.DEFAULT_THEME)
         if not themes.is_builtin(theme):
-            custom = themes.get_custom_theme(theme)
+            custom = themes.get_custom_theme(theme, db.session)
             if custom and custom.published_theme.favicon_svg:
                 return _db_response(custom.published_theme.favicon_svg, "image/svg+xml")
             theme = themes.DEFAULT_THEME
@@ -191,7 +191,7 @@ def init_base_routes(app: Flask):
         """The active theme's full stylesheet (token block + skin), linked once
         from base.html. Built-in themes assemble it from their static files;
         custom themes serve it from the DB. Either way the shape is the same."""
-        assets = themes.read_theme_css(slug)
+        assets = themes.read_theme_css(slug, db.session)
         if assets is None:
             abort(404)
         return _css_response(_assemble_theme_css(assets))
@@ -203,12 +203,12 @@ def init_base_routes(app: Flask):
         Built-in themes and themes without a draft fall back to the live CSS."""
         assets = None
         if not themes.is_builtin(slug):
-            custom = themes.get_custom_theme(slug)
+            custom = themes.get_custom_theme(slug, db.session)
             if custom is None:
                 abort(404)
             assets = custom.working_theme  # the draft, when one is pending
         if assets is None:
-            assets = themes.read_theme_css(slug)
+            assets = themes.read_theme_css(slug, db.session)
         if assets is None:
             abort(404)
         return _css_response(_assemble_theme_css(assets))
@@ -219,7 +219,7 @@ def init_base_routes(app: Flask):
         target body/app classes and would leak into widget documents. The
         default theme serves an empty sheet — its tokens are static/tokens.css's
         :root block, which frames already link."""
-        assets = themes.read_theme_css(slug)
+        assets = themes.read_theme_css(slug, db.session)
         if assets is None:
             abort(404)
         if not assets.tokens_css:

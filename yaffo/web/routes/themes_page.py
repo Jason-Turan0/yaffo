@@ -14,6 +14,7 @@ from flask import Flask, abort, jsonify, make_response, redirect, render_templat
 from flask_babel import gettext
 
 from yaffo.lib import themes
+from yaffo.lib.db import db
 from yaffo.lib.db.models import (
     CONVERSATION_TYPE_USER,
     PAGE_VERSION_STATUS_ACCEPTED,
@@ -67,7 +68,7 @@ def _unique_slug(label: str, exclude: str | None = None) -> str:
     base = _slugify(label)
     slug = base
     counter = 2
-    while themes.theme_exists(slug) and slug != exclude:
+    while themes.theme_exists(slug, db.session) and slug != exclude:
         slug = f"{base}-{counter}"
         counter += 1
     return slug
@@ -84,7 +85,7 @@ def init_themes_page_routes(app: Flask):
         selected_theme = (
             None
             if themes.is_builtin(selected_slug)
-            else themes.get_custom_theme(selected_slug)
+            else themes.get_custom_theme(selected_slug, db.session)
         )
         return render_template(
             "themes_page/index.html",
@@ -98,10 +99,10 @@ def init_themes_page_routes(app: Flask):
             ],
             custom_themes=[
                 {"slug": theme.slug, "label": theme.label}
-                for theme in themes.list_custom_themes()
+                for theme in themes.list_custom_themes(db.session)
             ],
             selected_slug=selected_slug,
-            selected_label=themes.list_themes()[selected_slug],
+            selected_label=themes.list_themes(db.session)[selected_slug],
             selected_is_builtin=themes.is_builtin(selected_slug),
             selected_conversations=selected_theme.conversations if selected_theme else [],
             selected_status=selected_theme.status if selected_theme else None,
@@ -112,16 +113,16 @@ def init_themes_page_routes(app: Flask):
                 and selected_theme.status == PAGE_VERSION_STATUS_READY
                 and selected_theme.working_theme is not None
             ),
-            default_slug=themes.get_theme(),
+            default_slug=themes.get_theme(db.session),
         )
 
     @app.route("/themes", methods=["GET"])
     def themes_index():
-        return redirect(url_for("themes_show", slug=themes.get_theme()))
+        return redirect(url_for("themes_show", slug=themes.get_theme(db.session)))
 
     @app.route("/themes/<slug>", methods=["GET"])
     def themes_show(slug: str):
-        if not themes.theme_exists(slug):
+        if not themes.theme_exists(slug, db.session):
             abort(404)
         return _render_page(slug)
 
@@ -134,30 +135,30 @@ def init_themes_page_routes(app: Flask):
 
     @app.route("/themes/<slug>/default", methods=["POST"])
     def themes_set_default(slug: str):
-        if not themes.theme_exists(slug):
+        if not themes.theme_exists(slug, db.session):
             return _error(gettext("Unknown theme: %(slug)s", slug=slug), "theme_unknown", 400)
-        themes.set_theme(slug)
+        themes.set_theme(slug, db.session)
         return _hx_refresh()
 
     @app.route("/themes/<slug>/publish", methods=["POST"])
     def themes_publish(slug: str):
         """Save a finished generation: promote the working draft into the published
         theme the app serves. Enabled only when a READY draft exists."""
-        theme = themes.get_custom_theme(slug)
+        theme = themes.get_custom_theme(slug, db.session)
         if theme is None:
             abort(404)
         if theme.status != PAGE_VERSION_STATUS_READY or theme.working_theme is None:
             return _error(gettext("No theme draft to publish."), "theme_draft_missing", 409)
-        themes.publish_theme(slug)
+        themes.publish_theme(slug, db.session)
         return _hx_refresh()
 
     @app.route("/themes/<slug>/discard", methods=["POST"])
     def themes_discard(slug: str):
         """Drop a finished generation's draft and keep the published theme as-is."""
-        theme = themes.get_custom_theme(slug)
+        theme = themes.get_custom_theme(slug, db.session)
         if theme is None:
             abort(404)
-        themes.discard_theme_draft(slug)
+        themes.discard_theme_draft(slug, db.session)
         return _hx_refresh()
 
     @app.route("/themes/create", methods=["POST"])
@@ -177,7 +178,7 @@ def init_themes_page_routes(app: Flask):
                 conversations=[],
                 published_theme=ThemeAssets(tokens_css=f'[data-theme="{slug}"] {{\n}}\n'),
                 working_theme=None,
-            )
+            ), db.session
         )
         return redirect(url_for("themes_show", slug=slug))
 
@@ -187,20 +188,20 @@ def init_themes_page_routes(app: Flask):
         theme moves to it, so the response redirects to the new URL."""
         if themes.is_builtin(slug):
             return _error(gettext("System themes cannot be renamed"), "system_theme_locked", 400)
-        if themes.get_custom_theme(slug) is None:
+        if themes.get_custom_theme(slug, db.session) is None:
             abort(404)
         label = (request.form.get("label") or "").strip()
         if not label:
             return _error(gettext("Theme name is required"), "theme_name_required", 400)
         new_slug = _unique_slug(label, exclude=slug)
-        themes.rename_custom_theme(slug, new_slug, label)
+        themes.rename_custom_theme(slug, new_slug, label, db.session)
         return redirect(url_for("themes_show", slug=new_slug))
 
     @app.route("/themes/<slug>/delete", methods=["POST"])
     def themes_delete(slug: str):
         if themes.is_builtin(slug):
             return _error(gettext("System themes cannot be deleted"), "system_theme_locked", 400)
-        themes.delete_custom_theme(slug)
+        themes.delete_custom_theme(slug, db.session)
         return redirect(url_for("themes_index"))
 
     def _theme_status_payload(theme: CustomTheme) -> dict:
@@ -229,7 +230,7 @@ def init_themes_page_routes(app: Flask):
         close / reload. A generation already running is rejected."""
         if themes.is_builtin(slug):
             return _error(gettext("System themes cannot be generated."), "system_theme_locked", 400)
-        theme = themes.get_custom_theme(slug)
+        theme = themes.get_custom_theme(slug, db.session)
         if theme is None:
             abort(404)
         if theme.status == PAGE_VERSION_STATUS_IN_PROGRESS:
@@ -248,15 +249,15 @@ def init_themes_page_routes(app: Flask):
                 400,
             )
 
-        themes.add_theme_message(slug, CONVERSATION_TYPE_USER, message)
-        themes.set_theme_status(slug, PAGE_VERSION_STATUS_IN_PROGRESS)
+        themes.add_theme_message(slug, CONVERSATION_TYPE_USER, message, db.session)
+        themes.set_theme_status(slug, PAGE_VERSION_STATUS_IN_PROGRESS, db.session)
         task_queue.enqueue(GENERATE_THEME, slug, message)
         return jsonify(asdict(ThemeChatStarted(slug=slug))), 202
 
     @app.route("/themes/<slug>/status", methods=["GET"])
     def themes_status(slug: str):
         """Poll an in-flight generation: status, timing, and the conversation feed."""
-        theme = themes.get_custom_theme(slug)
+        theme = themes.get_custom_theme(slug, db.session)
         if theme is None:
             abort(404)
         return _theme_status_payload(theme)
@@ -265,8 +266,8 @@ def init_themes_page_routes(app: Flask):
     def themes_cancel(slug: str):
         """Cancel a generation: flag CANCELLED (the running task polls this and stops).
         The published theme is untouched, so the UI snaps back to it on reload."""
-        theme = themes.get_custom_theme(slug)
+        theme = themes.get_custom_theme(slug, db.session)
         if theme is None:
             abort(404)
-        themes.set_theme_status(slug, PAGE_VERSION_STATUS_CANCELLED)
+        themes.set_theme_status(slug, PAGE_VERSION_STATUS_CANCELLED, db.session)
         return "", 204

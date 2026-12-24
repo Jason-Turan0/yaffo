@@ -27,15 +27,16 @@ from flask_babel import lazy_gettext
 from sqlalchemy.orm import Session
 
 from yaffo.lib.common import STATIC_DIR
-from yaffo.lib.db import db
 from yaffo.lib.db.models import ApplicationSettings, PAGE_VERSION_STATUS_ACCEPTED
+from yaffo.lib.db.repositories import settings_repository
+from yaffo.lib.db.repositories.settings_repository import Setting
 
 # Built-in themes ship their CSS as static files (tokens.css override block +
 # <slug>.css skin); custom themes carry theirs in the DB.
 _THEMES_STATIC_DIR = STATIC_DIR / "themes"
 
-THEME_SETTING_NAME = "theme"
 DEFAULT_THEME = "classic"
+THEME = Setting("theme", "str", default=DEFAULT_THEME, parse=str, serialize=str)
 CUSTOM_THEME_PREFIX = "custom_theme:"
 
 # Custom slugs end up inside CSS selectors and URLs, so keep them strict.
@@ -88,13 +89,6 @@ def _setting_name(slug: str) -> str:
     return f"{CUSTOM_THEME_PREFIX}{slug}"
 
 
-def _session(session: Optional[Session]) -> Session:
-    """The session to read/write under. Routes pass nothing and use Flask-SQLAlchemy's
-    request-scoped db.session; the background worker (no app context) passes the
-    task's session explicitly, the same way the page repository takes one."""
-    return session if session is not None else db.session
-
-
 def _theme_from_json(value: str) -> "CustomTheme":
     """Rebuild a CustomTheme from its stored JSON, rehydrating the nested
     dataclasses (asdict flattens them, so a bare ** would leave plain dicts)."""
@@ -112,9 +106,9 @@ def is_builtin(slug: str) -> bool:
     return slug in THEMES
 
 
-def get_custom_theme(slug: str, session: Optional[Session] = None) -> CustomTheme | None:
+def get_custom_theme(slug: str, session: Session) -> CustomTheme | None:
     row = (
-        _session(session).query(ApplicationSettings)
+        session.query(ApplicationSettings)
         .filter_by(name=_setting_name(slug))
         .first()
     )
@@ -123,9 +117,9 @@ def get_custom_theme(slug: str, session: Optional[Session] = None) -> CustomThem
     return None
 
 
-def list_custom_themes(session: Optional[Session] = None) -> list[CustomTheme]:
+def list_custom_themes(session: Session) -> list[CustomTheme]:
     rows = (
-        _session(session).query(ApplicationSettings)
+        session.query(ApplicationSettings)
         .filter(ApplicationSettings.name.like(f"{CUSTOM_THEME_PREFIX}%"))
         .order_by(ApplicationSettings.name)
         .all()
@@ -133,14 +127,14 @@ def list_custom_themes(session: Optional[Session] = None) -> list[CustomTheme]:
     return [_theme_from_json(row.value) for row in rows]
 
 
-def list_themes(session: Optional[Session] = None) -> dict[str, str]:
+def list_themes(session: Session) -> dict[str, str]:
     """slug -> label for every selectable theme, built-in then custom."""
     merged = dict(THEMES)
     merged.update({theme.slug: theme.label for theme in list_custom_themes(session)})
     return merged
 
 
-def read_theme_css(slug: str, session: Optional[Session] = None) -> Optional[ThemeAssets]:
+def read_theme_css(slug: str, session: Session) -> Optional[ThemeAssets]:
     """The token + skin CSS a theme contributes, for any theme — built-in themes from
     their static files, custom themes from their published draft. Only the styling pair
     is returned (favicon/placeholder are left empty); icon art, when a theme has any,
@@ -158,11 +152,11 @@ def read_theme_css(slug: str, session: Optional[Session] = None) -> Optional[The
     return custom.published_theme if custom else None
 
 
-def theme_exists(slug: str, session: Optional[Session] = None) -> bool:
+def theme_exists(slug: str, session: Session) -> bool:
     return is_builtin(slug) or get_custom_theme(slug, session) is not None
 
 
-def save_custom_theme(theme: CustomTheme, session: Optional[Session] = None) -> None:
+def save_custom_theme(theme: CustomTheme, session: Session) -> None:
     """Create or update a custom theme (validates before touching the DB)."""
     if not _SLUG_RE.match(theme.slug):
         raise ValueError(
@@ -178,23 +172,22 @@ def save_custom_theme(theme: CustomTheme, session: Optional[Session] = None) -> 
             f'tokens_css must contain a [data-theme="{theme.slug}"] override block'
         )
 
-    sess = _session(session)
     payload = json.dumps(asdict(theme))
     row = (
-        sess.query(ApplicationSettings)
+        session.query(ApplicationSettings)
         .filter_by(name=_setting_name(theme.slug))
         .first()
     )
     if row:
         row.value = payload
     else:
-        sess.add(
+        session.add(
             ApplicationSettings(name=_setting_name(theme.slug), type="json", value=payload)
         )
-    sess.commit()
+    session.commit()
 
 
-def add_theme_message(slug: str, entry_type: str, content: str, session: Optional[Session] = None) -> None:
+def add_theme_message(slug: str, entry_type: str, content: str, session: Session) -> None:
     """Append a line (user / assistant / status / error) to a theme's transcript.
     Used by the chat route to record the prompt and by the generator task to stream
     its progress."""
@@ -207,7 +200,7 @@ def add_theme_message(slug: str, entry_type: str, content: str, session: Optiona
     save_custom_theme(theme, session)
 
 
-def set_theme_status(slug: str, status: str, session: Optional[Session] = None) -> None:
+def set_theme_status(slug: str, status: str, session: Session) -> None:
     """Move a theme to a new generation status (a PAGE_VERSION_STATUS_* value).
     The generator task polls this between iterations and stops when it is no longer
     IN_PROGRESS, so writing any terminal status here doubles as the cancel signal."""
@@ -218,7 +211,7 @@ def set_theme_status(slug: str, status: str, session: Optional[Session] = None) 
     save_custom_theme(theme, session)
 
 
-def publish_theme(slug: str, session: Optional[Session] = None) -> None:
+def publish_theme(slug: str, session: Session) -> None:
     """Promote a theme's working draft to its published, live form: the working_theme
     becomes the published_theme the app serves, the draft is cleared, and the theme
     returns to ACCEPTED (idle). Raises if there is no draft to publish."""
@@ -233,7 +226,7 @@ def publish_theme(slug: str, session: Optional[Session] = None) -> None:
     save_custom_theme(theme, session)
 
 
-def discard_theme_draft(slug: str, session: Optional[Session] = None) -> None:
+def discard_theme_draft(slug: str, session: Session) -> None:
     """Drop a theme's working draft and return it to ACCEPTED (idle). The published
     theme is untouched, so the live look is unchanged."""
     theme = get_custom_theme(slug, session)
@@ -261,7 +254,7 @@ def _rewrite_theme_slug(theme: CustomTheme, old_slug: str, new_slug: str) -> Non
 
 
 def rename_custom_theme(
-    old_slug: str, new_slug: str, new_label: str, session: Optional[Session] = None
+    old_slug: str, new_slug: str, new_label: str, session: Session
 ) -> None:
     """Rename a custom theme. The slug moves with the label, so the
     ApplicationSettings key, the `[data-theme]` selectors baked into the published
@@ -270,69 +263,51 @@ def rename_custom_theme(
     pass `new_slug == old_slug` to change only the label."""
     if is_builtin(old_slug):
         raise ValueError(f"Slug {old_slug!r} belongs to a built-in theme")
-    sess = _session(session)
     theme = get_custom_theme(old_slug, session)
     if theme is None:
         raise ValueError(f"Unknown custom theme: {old_slug!r}")
 
-    was_default = get_theme() == old_slug
+    was_default = get_theme(session) == old_slug
     theme.label = new_label
     if new_slug != old_slug:
         theme.slug = new_slug
         _rewrite_theme_slug(theme, old_slug, new_slug)
         old_row = (
-            sess.query(ApplicationSettings)
+            session.query(ApplicationSettings)
             .filter_by(name=_setting_name(old_slug))
             .first()
         )
         if old_row is not None:
-            sess.delete(old_row)
+            session.delete(old_row)
 
     save_custom_theme(theme, session)
 
     if new_slug != old_slug and was_default:
-        set_theme(new_slug)
+        set_theme(new_slug, session)
 
 
-def delete_custom_theme(slug: str) -> None:
+def delete_custom_theme(slug: str, session: Session) -> None:
     """Remove a custom theme; if it was active, fall back to the default."""
     row = (
-        db.session.query(ApplicationSettings)
+        session.query(ApplicationSettings)
         .filter_by(name=_setting_name(slug))
         .first()
     )
     if row is None:
         return
-    db.session.delete(row)
-    db.session.commit()
-    if get_theme() == slug:
-        set_theme(DEFAULT_THEME)
+    session.delete(row)
+    session.commit()
+    if get_theme(session) == slug:
+        set_theme(DEFAULT_THEME, session)
 
 
-def get_theme() -> str:
-    """The app's theme, for the current request."""
-    return saved_theme(db.session)
+def get_theme(session: Session) -> str:
+    """The app's theme. A saved theme that no longer exists counts as the default."""
+    slug = settings_repository.get(session, THEME)
+    return slug if theme_exists(slug, session) else DEFAULT_THEME
 
 
-def saved_theme(session: Session) -> str:
-    """The app's theme as stored."""
-    setting = session.query(ApplicationSettings).filter_by(name=THEME_SETTING_NAME).first()
-    return setting.value if setting and theme_exists(setting.value, session) else DEFAULT_THEME
-
-
-def set_theme(theme: str, session: Optional[Session] = None) -> None:
-    session = session or db.session
+def set_theme(theme: str, session: Session) -> None:
     if not theme_exists(theme, session):
         raise ValueError(f"Unknown theme: {theme!r}")
-    setting = (
-        session.query(ApplicationSettings)
-        .filter_by(name=THEME_SETTING_NAME)
-        .first()
-    )
-    if setting:
-        setting.value = theme
-    else:
-        session.add(
-            ApplicationSettings(name=THEME_SETTING_NAME, type="str", value=theme)
-        )
-    session.commit()
+    settings_repository.save(session, THEME, theme)

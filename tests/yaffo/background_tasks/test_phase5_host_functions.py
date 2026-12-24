@@ -256,7 +256,7 @@ def test_add_label_is_idempotent_and_undo_keeps_a_label_once_photos_have_it(sess
 
 def test_theme_language_and_unit_changes_are_undone_unless_changed_since(session):
     for set_value, undo_of, read, value, later in [
-        (preferences.set_default_theme, preferences.undo_set_default_theme, themes.saved_theme, "darkroom", "memphis"),
+        (preferences.set_default_theme, preferences.undo_set_default_theme, themes.get_theme, "darkroom", "memphis"),
         (preferences.set_locale, preferences.undo_set_locale, get_saved_locale, "de", "fr"),
         (preferences.set_distance_unit, preferences.undo_set_distance_unit, get_saved_distance_unit, "km", "mi"),
     ]:

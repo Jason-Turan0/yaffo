@@ -168,7 +168,7 @@ def cmd_seed(role: str) -> None:
             seed_custom_pages(db, SEED_PROFILES[role])
 
         if role == "receiver":
-            themes.set_theme("neobrutalist")
+            themes.set_theme("neobrutalist", db.session)
             print("  Theme set: neobrutalist")
 
             from yaffo.lib.app_settings import get_shared_download_dir, set_shared_download_dir

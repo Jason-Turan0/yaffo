@@ -4,6 +4,7 @@ themes, and drives the async theme-design conversation (chat / status / cancel).
 import pytest
 
 from yaffo.lib import themes
+from yaffo.lib.db import db
 from yaffo.lib.db.models import (
     CONVERSATION_TYPE_USER,
     PAGE_VERSION_STATUS_ACCEPTED,
@@ -24,7 +25,7 @@ def _save_ready_draft(slug="draft-me", working_accent="#abcdef") -> str:
             conversations=[],
             published_theme=ThemeAssets(tokens_css=f'[data-theme="{slug}"] {{\n}}\n'),
             working_theme=ThemeAssets(tokens_css=f'[data-theme="{slug}"] {{ --color-accent: {working_accent}; }}'),
-        )
+        ), db.session
     )
     return slug
 
@@ -72,7 +73,7 @@ def test_page_lists_system_and_custom_themes(client):
         assert f'/themes/{slug}"' in page
         # Built-in labels are lazy_gettext (localized at render); compare resolved text.
         assert str(label) in page
-    for theme in themes.list_custom_themes():
+    for theme in themes.list_custom_themes(db.session):
         assert f'/themes/{theme.slug}"' in page
         assert theme.label in page
 
@@ -101,7 +102,7 @@ def test_create_custom_theme(client):
     assert response.status_code == 302
     assert response.headers["Location"].endswith("/themes/vapor-wave")
 
-    created = themes.get_custom_theme("vapor-wave")
+    created = themes.get_custom_theme("vapor-wave", db.session)
     assert created.label == "Vapor Wave"
     assert created.conversations == []
     assert '[data-theme="vapor-wave"]' in created.published_theme.tokens_css
@@ -115,7 +116,7 @@ def test_create_duplicate_label_gets_unique_slug(client):
     client.post("/themes/create", data={"label": "Vapor Wave"})
     response = client.post("/themes/create", data={"label": "Vapor Wave"})
     assert response.headers["Location"].endswith("/themes/vapor-wave-2")
-    assert themes.get_custom_theme("vapor-wave-2") is not None
+    assert themes.get_custom_theme("vapor-wave-2", db.session) is not None
 
 
 def test_create_requires_label(client):
@@ -138,21 +139,21 @@ def test_delete_custom_theme(client):
     client.post("/themes/create", data={"label": "Vapor Wave"})
     response = client.post("/themes/vapor-wave/delete")
     assert response.status_code == 302
-    assert themes.get_custom_theme("vapor-wave") is None
+    assert themes.get_custom_theme("vapor-wave", db.session) is None
 
 
 def test_delete_active_custom_theme_falls_back_to_default(client):
     client.post("/themes/create", data={"label": "Vapor Wave"})
     client.post("/themes/vapor-wave/default")
     client.post("/themes/vapor-wave/delete")
-    assert themes.get_theme() == themes.DEFAULT_THEME
+    assert themes.get_theme(db.session) == themes.DEFAULT_THEME
 
 
 def test_delete_system_theme_rejected(client):
     response = client.post("/themes/classic/delete")
     assert response.status_code == 400
     assert response.get_json()["code"] == "system_theme_locked"
-    assert themes.theme_exists("classic")
+    assert themes.theme_exists("classic", db.session)
 
 
 def test_settings_page_no_longer_has_theme_control(client):
@@ -177,7 +178,7 @@ def test_chat_records_prompt_sets_running_and_enqueues(client, with_key_and_task
     assert response.status_code == 202
     assert response.get_json() == {"slug": "vapor-wave"}
 
-    theme = themes.get_custom_theme("vapor-wave")
+    theme = themes.get_custom_theme("vapor-wave", db.session)
     assert theme.status == PAGE_VERSION_STATUS_IN_PROGRESS
     assert [(c.type, c.content) for c in theme.conversations] == [
         (CONVERSATION_TYPE_USER, "make it neon")
@@ -253,7 +254,7 @@ def test_cancel_flags_cancelled(client, with_key_and_task):
 
     response = client.post("/themes/vapor-wave/cancel")
     assert response.status_code == 204
-    assert themes.get_custom_theme("vapor-wave").status == PAGE_VERSION_STATUS_CANCELLED
+    assert themes.get_custom_theme("vapor-wave", db.session).status == PAGE_VERSION_STATUS_CANCELLED
 
 
 def test_cancel_unknown_theme_404s(client):
@@ -268,7 +269,7 @@ def test_publish_promotes_working_into_published(client):
     assert response.status_code == 204
     assert response.headers["HX-Refresh"] == "true"
 
-    theme = themes.get_custom_theme(slug)
+    theme = themes.get_custom_theme(slug, db.session)
     assert theme.status == PAGE_VERSION_STATUS_ACCEPTED
     assert theme.working_theme is None
     assert "--color-accent: #abcdef;" in theme.published_theme.tokens_css
@@ -305,13 +306,13 @@ def test_publish_unknown_theme_404s(client):
 
 def test_discard_drops_draft_and_keeps_published(client):
     slug = _save_ready_draft()
-    published_before = themes.get_custom_theme(slug).published_theme.tokens_css
+    published_before = themes.get_custom_theme(slug, db.session).published_theme.tokens_css
 
     response = client.post(f"/themes/{slug}/discard")
     assert response.status_code == 204
     assert response.headers["HX-Refresh"] == "true"
 
-    theme = themes.get_custom_theme(slug)
+    theme = themes.get_custom_theme(slug, db.session)
     assert theme.status == PAGE_VERSION_STATUS_ACCEPTED
     assert theme.working_theme is None
     assert theme.published_theme.tokens_css == published_before

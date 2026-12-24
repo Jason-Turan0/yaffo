@@ -28,7 +28,7 @@ def _skip(expected: Optional[dict], current: Any) -> bool:
 
 def set_default_theme(session: Session, slug: str, expected: Optional[dict] = None) -> None:
     """Make an existing theme (built-in or custom) the app's theme."""
-    if _skip(expected, themes.saved_theme(session)):
+    if _skip(expected, themes.get_theme(session)):
         return
     themes.set_theme(slug, session)
 
@@ -44,7 +44,7 @@ def summarize_set_default_theme(args: list[Any], session: Session) -> str:
 
 
 def undo_set_default_theme(args: list[Any], session: Session) -> list[HostCall]:
-    previous = themes.saved_theme(session)
+    previous = themes.get_theme(session)
     return [] if previous == args[0] else [HostCall("set_default_theme", [previous, {"value": args[0]}])]
 
 
