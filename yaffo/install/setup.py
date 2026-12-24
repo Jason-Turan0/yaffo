@@ -14,6 +14,7 @@ from yaffo.install.download_assets import (
 )
 from yaffo.install.shortcuts import install_shortcut, uninstall_shortcut
 from yaffo.lib.media.exiftool import EXIFTOOL_DIR_PREFIX
+from yaffo.lib.process_status import ROLES as PROCESS_ROLES
 from yaffo.scripts.db.migrate import run_migrations
 
 InputFn = Callable[[str], str]
@@ -97,7 +98,7 @@ def _asset_paths(data_dir: DataDir) -> list[Path]:
 
 
 def _log_paths(data_dir: DataDir) -> list[Path]:
-    paths = [data_dir.model_logs]
+    paths = [data_dir.model_logs, *(data_dir.status_file(role) for role in sorted(PROCESS_ROLES))]
     for base in data_dir.log_files:
         paths.append(base)
         paths.extend(base.parent.glob(f"{base.name}.*"))
@@ -105,9 +106,12 @@ def _log_paths(data_dir: DataDir) -> list[Path]:
 
 
 def _user_data_paths(data_dir: DataDir) -> list[Path]:
+    databases = (data_dir.database, data_dir.queue_database)
     return [
-        data_dir.database,
-        data_dir.queue_database,
+        *databases,
+        # SQLite's own files. They can hold changes that aren't in the database yet, so
+        # they are kept or deleted with it.
+        *(path.with_name(path.name + suffix) for path in databases for suffix in ("-wal", "-shm")),
         data_dir.config_file,
         data_dir.assistant_logs,
         data_dir.backups,

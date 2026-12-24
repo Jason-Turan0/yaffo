@@ -90,3 +90,23 @@ def test_run_uninstall_treats_assistant_conversations_as_user_data(monkeypatch, 
     setup.run_uninstall(data_folder(tmp_path), input_fn=_answers(answer), print_fn=lambda _message: None)
 
     assert conversation.exists() is kept
+
+
+SQLITE_FILES = ["yaffo-queue.db", "yaffo-queue.db-shm", "yaffo-queue.db-wal", "yaffo.db", "yaffo.db-shm", "yaffo.db-wal"]
+
+
+@pytest.mark.parametrize("answer, left", [("", SQLITE_FILES), ("y", None)])
+def test_run_uninstall_leaves_only_the_data_the_user_keeps(monkeypatch, tmp_path, answer, left):
+    data = data_folder(tmp_path / "yaffo")
+    data.root.mkdir()
+    for name in [*SQLITE_FILES, "web_status.json", "watcher_status.json", "watcher.log", "watcher.log.1"]:
+        (data.root / name).write_text("x")
+    monkeypatch.setattr(setup, "uninstall_shortcut",
+                        lambda: ShortcutRemovalResult(tmp_path / "Yaffo.app", "app", False))
+
+    setup.run_uninstall(data, input_fn=_answers(answer), print_fn=lambda _message: None)
+
+    if left is None:
+        assert not data.root.exists()
+    else:
+        assert sorted(path.name for path in data.root.iterdir()) == left
