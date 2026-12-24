@@ -14,13 +14,14 @@ from yaffo.lib.db import db, log_slow_queries
 from yaffo.web.demo import configure_demo, init_demo_boundary
 from yaffo.lib.distance_units import supported_distance_unit_options
 from yaffo.web.doc_observer import init_doc_observer
-from yaffo.lib.i18n import init_i18n, select_locale, supported_locale_options, text_direction
+from yaffo.lib.i18n import init_i18n, supported_locale_options, text_direction
 from yaffo.lib.logging_config import WEB_LOG_FILE, configure_logging, get_logger
 from yaffo.lib.process_status import start_web_status
 from yaffo.lib.run_mode import RunMode
 from yaffo.lib.task_queue import task_queue
 from yaffo.p2p.service import start_p2p_service
 from yaffo.web.security import init_request_security
+from yaffo.web.request_locale import select_locale
 from yaffo.web.services import WebServices, build_web_services, init_web_services
 from yaffo.web.template_filters import init_template_filters
 from yaffo.web.routes.base import render_critical_error
@@ -95,7 +96,7 @@ def create_app(db_path: Path = DATA_DIR.database, config: Optional[dict] = None,
     db.init_app(app)
     with app.app_context():
         log_slow_queries(db.engine, logger)
-    init_i18n(app)
+    init_i18n(app, select_locale)
 
     # Make url_map available in all templates
     @app.context_processor

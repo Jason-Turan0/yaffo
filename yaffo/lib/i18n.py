@@ -1,13 +1,13 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
-from flask import has_request_context, request
 from flask_babel import Babel, Domain, get_domain, get_locale
 from sqlalchemy.exc import OperationalError
+from sqlalchemy.orm import Session
 
 from yaffo.lib.common import BUNDLE_ROOT
-from yaffo.lib.db import db
 from yaffo.lib.db.models import ApplicationSettings
 from yaffo.lib.logging_config import get_logger
 
@@ -125,8 +125,7 @@ def normalize_locale(locale: str | None) -> str | None:
     return normalized if normalized in SUPPORTED_LOCALES else None
 
 
-def get_saved_locale(session=None) -> str | None:
-    session = session or db.session
+def get_saved_locale(session: Session) -> str | None:
     try:
         row = session.query(ApplicationSettings).filter_by(name=LOCALE_SETTING).first()
     except OperationalError:
@@ -134,23 +133,10 @@ def get_saved_locale(session=None) -> str | None:
     return normalize_locale(row.value) if row else None
 
 
-def select_locale() -> str:
-    saved = get_saved_locale()
-    if saved:
-        return saved
-    # A lazy_gettext string (e.g. a built-in theme/automation label) can resolve in an
-    # app context with no request — Accept-Language only applies when a request exists.
-    if has_request_context():
-        accepted = request.accept_languages.best_match(list(SUPPORTED_LOCALES))
-        return normalize_locale(accepted) or DEFAULT_LOCALE
-    return DEFAULT_LOCALE
-
-
-def set_locale(locale: str, session=None) -> bool:
+def set_locale(locale: str, session: Session) -> bool:
     normalized = normalize_locale(locale)
     if normalized is None:
         return False
-    session = session or db.session
     row = session.query(ApplicationSettings).filter_by(name=LOCALE_SETTING).first()
     if row is None:
         session.add(ApplicationSettings(name=LOCALE_SETTING, type="string", value=normalized))
@@ -160,9 +146,8 @@ def set_locale(locale: str, session=None) -> bool:
     return True
 
 
-def clear_locale(session=None) -> None:
+def clear_locale(session: Session) -> None:
     """Forget the saved language, so Yaffo follows the browser's again."""
-    session = session or db.session
     session.query(ApplicationSettings).filter_by(name=LOCALE_SETTING).delete()
     session.commit()
 
@@ -171,7 +156,8 @@ def text_direction(locale: str) -> str:
     return "rtl" if locale.split("-", 1)[0] in {"ar", "fa", "he", "ur"} else "ltr"
 
 
-def init_i18n(app) -> None:
+def init_i18n(app, select_locale: Callable[[], str]) -> None:
+    """`select_locale` returns the language for the current request."""
     app.config.setdefault("BABEL_DEFAULT_LOCALE", DEFAULT_LOCALE)
     app.config.setdefault("BABEL_TRANSLATION_DIRECTORIES", str(TRANSLATIONS_DIR))
     babel.init_app(app, locale_selector=select_locale)

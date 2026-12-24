@@ -15,12 +15,6 @@ pytestmark = pytest.mark.unit
 LIB = Path(__file__).resolve().parents[2] / "yaffo" / "lib"
 FLASK_GLOBALS = {"current_app", "g", "has_app_context", "has_request_context", "request", "session"}
 
-# Modules that still use one. This only shrinks: don't add to it.
-KNOWN_EXCEPTIONS = {
-    "distance_units.py": {"db.session"},
-    "i18n.py": {"db.session", "flask.has_request_context", "flask.request"},
-}
-
 
 def _ambient_globals(source: str) -> set[str]:
     found = set()
@@ -35,33 +29,16 @@ def _ambient_globals(source: str) -> set[str]:
     return found
 
 
-def _in_lib() -> dict[str, set[str]]:
+def test_lib_uses_no_ambient_globals() -> None:
     found = {
-        path.relative_to(LIB).as_posix(): _ambient_globals(path.read_text(encoding="utf-8"))
-        for path in LIB.rglob("*.py")
+        path.relative_to(LIB).as_posix(): sorted(names) for path in LIB.rglob("*.py")
+        if (names := _ambient_globals(path.read_text(encoding="utf-8")))
     }
-    return {name: names for name, names in found.items() if names}
-
-
-def test_lib_uses_no_new_ambient_globals() -> None:
-    new = {
-        name: sorted(extra) for name, names in _in_lib().items()
-        if (extra := names - KNOWN_EXCEPTIONS.get(name, set()))
-    }
-    assert not new, (
-        f"yaffo/lib code uses globals that exist only in the web app: {new}\n"
+    assert not found, (
+        f"yaffo/lib code uses globals that exist only in the web app: {found}\n"
         "Take a Session or a plain value as a parameter instead. Routes pass db.session; tasks "
         "pass a session from task.session_factory."
     )
-
-
-def test_known_exceptions_still_occur() -> None:
-    found = _in_lib()
-    stale = {
-        name: sorted(gone) for name, names in KNOWN_EXCEPTIONS.items()
-        if (gone := names - found.get(name, set()))
-    }
-    assert not stale, f"No longer used, so delete these from KNOWN_EXCEPTIONS: {stale}"
 
 
 @pytest.mark.parametrize("source, expected", [

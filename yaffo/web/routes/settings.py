@@ -169,18 +169,18 @@ def init_settings_routes(app: Flask):
             assistant=assistant_settings_context(),
             labels=classification_repository.list_labels(db.session),
             selected_distance_unit=get_saved_distance_unit(db.session),
-            selected_locale=get_saved_locale() or app.config["BABEL_DEFAULT_LOCALE"],
+            selected_locale=get_saved_locale(db.session) or app.config["BABEL_DEFAULT_LOCALE"],
         )
 
     @app.route("/settings/locale", methods=["POST"])
     def settings_locale():
-        if not set_locale(request.form.get("locale", "")):
+        if not set_locale(request.form.get("locale", ""), db.session):
             return jsonify({"error": "Unsupported locale"}), 400
         return redirect(url_for("settings_index"))
 
     @app.route("/settings/distance-unit", methods=["POST"])
     def settings_distance_unit():
-        if not set_distance_unit(request.form.get("distance_unit", "")):
+        if not set_distance_unit(request.form.get("distance_unit", ""), db.session):
             return jsonify({"error": gettext("Unsupported distance unit")}), 400
         return redirect(url_for("settings_index"))
 

@@ -4,8 +4,8 @@ from dataclasses import dataclass
 
 from flask_babel import lazy_gettext
 from sqlalchemy.exc import OperationalError
+from sqlalchemy.orm import Session
 
-from yaffo.lib.db import db
 from yaffo.lib.db.models import ApplicationSettings
 
 DISTANCE_UNIT_SETTING = "distance_unit"
@@ -35,8 +35,7 @@ def normalize_distance_unit(unit: str | None) -> str | None:
     return normalized if normalized in {DISTANCE_UNIT_MILES, DISTANCE_UNIT_KILOMETERS} else None
 
 
-def get_saved_distance_unit(session=None) -> str:
-    session = session or db.session
+def get_saved_distance_unit(session: Session) -> str:
     try:
         row = session.query(ApplicationSettings).filter_by(name=DISTANCE_UNIT_SETTING).first()
     except OperationalError:
@@ -44,11 +43,10 @@ def get_saved_distance_unit(session=None) -> str:
     return normalize_distance_unit(row.value if row else None) or DEFAULT_DISTANCE_UNIT
 
 
-def set_distance_unit(unit: str, session=None) -> bool:
+def set_distance_unit(unit: str, session: Session) -> bool:
     normalized = normalize_distance_unit(unit)
     if normalized is None:
         return False
-    session = session or db.session
     row = session.query(ApplicationSettings).filter_by(name=DISTANCE_UNIT_SETTING).first()
     if row is None:
         session.add(ApplicationSettings(name=DISTANCE_UNIT_SETTING, type="string", value=normalized))
