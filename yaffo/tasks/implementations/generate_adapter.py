@@ -19,7 +19,9 @@ from yaffo.lib.db.models import (
 from yaffo.lib.db.repositories import service_builder_repository as services
 from yaffo.lib.i18n import DEFAULT_LOCALE, get_saved_locale
 from yaffo.lib.logging_config import get_logger
+from yaffo.lib.secrets import SecretStore
 from yaffo.lib.site_agents import llm_config
+from yaffo.lib.site_agents.api_keys import ApiKeys
 from yaffo.lib.site_agents.model_clients import ModelClients
 from yaffo.lib.site_agents.adapter.prompt_generator.adapter_user_prompt import build_adapter_user_message
 from yaffo.lib.site_agents.agent import create_adapter_builder_agent
@@ -40,14 +42,15 @@ _TOOL_STATUS = {
 
 
 def run_adapter_generation(session: Session, adapter_id: int, message: str, *,
-                           clients: ModelClients, should_cancel: Callable[[], bool]) -> None:
+                           clients: ModelClients, api_keys: ApiKeys, secrets: SecretStore,
+                           should_cancel: Callable[[], bool]) -> None:
     """Run the agent and record its conversation. Split from the task for tests."""
     row = session.get(SyncAdapter, adapter_id)
     if row is None:
         logger.warning(f"generate_adapter: adapter {adapter_id} not found")
         return
     model = llm_config.get_model(session)
-    api_key = llm_config.get_api_key(llm_config.selected_model_provider(session))
+    api_key = api_keys.get(llm_config.selected_model_provider(session))
     if not api_key:
         services.add_message(session, adapter_id, CONVERSATION_TYPE_ERROR,
                              f"No API key configured. Add your {llm_config.selected_provider_label(session)} "
@@ -64,6 +67,7 @@ def run_adapter_generation(session: Session, adapter_id: int, message: str, *,
         problems=problems, published=bool(row.published), last_test=last_test)
     try:
         agent = create_adapter_builder_agent(adapter_id, model=model, api_key=api_key, clients=clients, session=session,
+                                             secrets=secrets,
                                              history=builder_history((m.type, m.content) for m in entries))
         for event in agent.run_events(user_message, should_cancel=should_cancel):
             if event.type == "assistant":
@@ -93,4 +97,5 @@ def generate_adapter_task(adapter_id: int, message: str, *, task: TaskContext[Wo
 
     with task.session_factory() as session:
         run_adapter_generation(session, adapter_id, message, clients=task.services.model_clients,
+                               api_keys=task.services.api_keys, secrets=task.services.secrets,
                                should_cancel=should_cancel)

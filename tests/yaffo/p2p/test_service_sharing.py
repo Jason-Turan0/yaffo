@@ -33,7 +33,7 @@ pytestmark = pytest.mark.unit
 @pytest.fixture
 def serving_context(tmp_path):
     app = create_app(db_path=tmp_path / "serving.db", config={"TESTING": True})
-    service = P2PService(app, secret_store=InMemorySecretStore())
+    service = P2PService(app, identity_store=InMemorySecretStore())
     service.identity = load_or_create_identity(InMemorySecretStore())
     requester = load_or_create_identity(InMemorySecretStore())
     root = tmp_path / "library"

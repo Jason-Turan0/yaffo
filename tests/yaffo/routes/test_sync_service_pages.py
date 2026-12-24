@@ -22,16 +22,9 @@ IMMICH_CONNECTION = ('"provider": "custom",\n    "connection": {"auth_kind": "ap
                      '"api_key": {"in": "header", "name": "x-api-key"}, "key_label": "Immich API key"},\n')
 
 
-@pytest.fixture(autouse=True)
-def secrets_file(tmp_path, monkeypatch) -> Path:
-    path = tmp_path / "secrets.json"
-    monkeypatch.setenv("YAFFO_SYNC_SECRETS_FILE", str(path))
-    return path
-
-
 @pytest.fixture
-def with_key(monkeypatch):
-    monkeypatch.setattr("yaffo.lib.site_agents.llm_config.selected_key_missing", lambda *a, **k: False)
+def with_key(api_keys):
+    api_keys.set("anthropic", "test-key")
 
 
 @pytest.fixture
@@ -139,7 +132,7 @@ def test_a_wrong_key_for_the_test_account_is_reported(client, app, immich):
     assert "refused that key" in client.get(response.headers["Location"]).get_data(as_text=True)
 
 
-def test_an_oauth_service_needs_the_users_own_app_first(client, app):
+def test_an_oauth_service_needs_the_users_own_app_first(client, app, secrets):
     row = new_service(client, "Dropbox")
     code = custom_immich().replace(IMMICH_CONNECTION, '''"provider": "custom",
     "connection": {"auth_kind": "oauth2", "base_urls": ["https://api.dropboxapi.com"], "redirect": "registered",
@@ -156,7 +149,7 @@ def test_an_oauth_service_needs_the_users_own_app_first(client, app):
 
     client.post(f"/utilities/automations/services/{row.slug}/app", data={"client_id": "app-1", "client_secret": "s"})
     db.session.refresh(row)
-    assert secrets_store.load_secret(row.app_secret_ref) == {"client_id": "app-1", "client_secret": "s"}
+    assert secrets_store.load_secret(secrets, row.app_secret_ref) == {"client_id": "app-1", "client_secret": "s"}
     started = client.post(f"/utilities/automations/services/{row.slug}/test-account")
     query = parse_qs(urlsplit(started.headers["Location"]).query)
     assert started.headers["Location"].startswith("https://www.dropbox.com/oauth2/authorize")

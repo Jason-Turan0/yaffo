@@ -5,6 +5,9 @@ from typing import Any
 
 import numpy as np
 
+from yaffo.lib.secrets import InMemorySecrets
+from yaffo.lib.site_agents.api_keys import ApiKeys
+from yaffo.lib.site_agents.model_clients import providers
 from yaffo.lib.faces.face_analysis import DetectedFace, DetectionSettings
 from yaffo.lib.site_agents.model_clients import (
     AgentLimits, ModelClient, ModelResponse, ToolCall, ToolCallResult, Usage,
@@ -159,3 +162,9 @@ class ScriptedModelClients:
     def model(self) -> ScriptedModel:
         """The latest client made."""
         return self.created[-1]
+
+
+def api_keys_with(key: str | None) -> ApiKeys:
+    """API keys from memory only: `key` for every provider, or none at all."""
+    names = [provider.keychain_key for provider in providers.PROVIDERS] if key else []
+    return ApiKeys(InMemorySecrets({name: key for name in names}), {})

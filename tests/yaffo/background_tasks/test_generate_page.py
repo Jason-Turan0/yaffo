@@ -22,15 +22,9 @@ from yaffo.lib.db.repositories import custom_page_repository as repo
 from yaffo.taskq import TaskContext
 from tests.yaffo.fakes import ScriptedModelClients, says, uses_tool
 from yaffo.lib.site_agents.model_clients import AgentLimits
+from tests.yaffo.fakes import api_keys_with
 
 pytestmark = pytest.mark.unit
-
-
-@pytest.fixture(autouse=True)
-def api_key(monkeypatch):
-    """A configured key by default; the agent is stubbed so it's never used to call
-    a model, but run_generation now resolves it up front (and fails closed without)."""
-    monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key")
 
 
 @pytest.fixture
@@ -56,8 +50,9 @@ def _no_cancel():
     return False
 
 
-def _run(session, version_id, clients, message="go", should_cancel=_no_cancel):
-    task.run_generation(session, version_id, message, clients=clients, should_cancel=should_cancel)
+def _run(session, version_id, clients, message="go", should_cancel=_no_cancel,
+         api_keys=api_keys_with("test-key")):
+    task.run_generation(session, version_id, message, clients=clients, api_keys=api_keys, should_cancel=should_cancel)
     return repo.get_version(session, version_id)
 
 
@@ -96,11 +91,10 @@ class TestFailure:
         assert fetched.status == PAGE_VERSION_STATUS_FAILED
         assert "max iterations" in fetched.error
 
-    def test_missing_api_key_fails_closed(self, session, version, monkeypatch):
-        monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: None)
+    def test_missing_api_key_fails_closed(self, session, version):
         clients = ScriptedModelClients()
 
-        fetched = _run(session, version.id, clients)
+        fetched = _run(session, version.id, clients, api_keys=api_keys_with(None))
 
         assert clients.created == []
         assert fetched.status == PAGE_VERSION_STATUS_FAILED
@@ -184,7 +178,7 @@ class TestTask:
     """The task itself, with the web app's side played by a session of its own."""
 
     def _task(self, session, clients):
-        return TaskContext("t1", sessionmaker(session.get_bind()), SimpleNamespace(model_clients=clients))
+        return TaskContext("t1", sessionmaker(session.get_bind()), SimpleNamespace(model_clients=clients, api_keys=api_keys_with("test-key")))
 
     def test_sees_a_cancel_the_web_app_commits_mid_run(self, session, version):
         version_id = version.id

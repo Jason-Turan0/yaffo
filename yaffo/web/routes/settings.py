@@ -8,6 +8,7 @@ from flask import Flask, Response, abort, jsonify, make_response, redirect, rend
 from flask_babel import gettext, ngettext
 
 import yaffo.lib.db.repositories.media_dir_repository
+from yaffo.lib.db.repositories import llm_model_repository
 from yaffo.lib.common import DB_PATH, QUEUE_DB_PATH
 from yaffo.lib.db import db
 from yaffo.lib.db.models import (
@@ -128,7 +129,7 @@ def init_settings_routes(app: Flask):
     @app.route("/settings", methods=["GET"])
     def settings_index():
         media_dirs = yaffo.lib.db.repositories.media_dir_repository.list_media_dirs(db.session)
-        llm_status = llm_config.localized_status()
+        llm_status = llm_config.localized_status(db.session, web_services().api_keys)
 
         # Get thumbnail directory setting
         thumbnail_setting = db.session.query(ApplicationSettings).filter_by(name="thumbnail_dir").first()
@@ -255,9 +256,14 @@ def init_settings_routes(app: Flask):
             count=count,
         ))
 
+    def _forget_models(provider_id: str) -> None:
+        """A saved model list belongs to the key that fetched it."""
+        llm_model_repository.invalidate(db.session, provider_id)
+        db.session.commit()
+
     def _render_api_key(provider_id: str):
         return render_template(
-            "settings/_llm_api_key.html", provider=llm_config.provider_status(provider_id))
+            "settings/_llm_api_key.html", provider=llm_config.provider_status(provider_id, web_services().api_keys))
 
     @app.route("/settings/llm/models", methods=["GET"])
     def settings_llm_models():
@@ -265,7 +271,7 @@ def init_settings_routes(app: Flask):
         if provider_id and model_providers.get_provider(provider_id) is None:
             abort(404)
         results = [] if not provider_id or demo_mode_enabled() else model_catalog.refresh(
-            db.session, llm_config.get_api_key, force=True, provider_id=provider_id)
+            db.session, web_services().api_keys.get, force=True, provider_id=provider_id)
         messages = {
             "auth": gettext("Check the API key."),
             "unavailable": gettext("The provider could not be reached."),
@@ -275,20 +281,20 @@ def init_settings_routes(app: Flask):
             "key_changed": gettext("The API key changed during the lookup. Choose the provider again."),
         }
         errors = [messages[result.status] for result in results if result.status != "ok"]
-        return render_template("settings/_llm_models.html", llm=llm_config.localized_status(),
+        return render_template("settings/_llm_models.html", llm=llm_config.localized_status(db.session, web_services().api_keys),
                                model_lookup_error=" ".join(errors),
-                               lookup_provider=llm_config.provider_status(provider_id) if provider_id else None)
+                               lookup_provider=llm_config.provider_status(provider_id, web_services().api_keys) if provider_id else None)
 
     @app.route("/settings/llm/model", methods=["POST"])
     def settings_llm_model():
         # Persist the model and swap the single key box to that model's provider, with a
         # toast for confirmation. Only the key fragment is swapped (not the whole
         # section), so the model <select> keeps its state.
-        if not llm_config.set_model((request.form.get("model") or "").strip()):
+        if not llm_config.set_model((request.form.get("model") or "").strip(), db.session):
             return jsonify(model_catalog.ModelSelectionError(
                 gettext("Choose a model from the available list.")).to_dict()), 400
-        response = make_response(_render_api_key(llm_config.selected_model_provider()) + render_template(
-            "settings/_llm_active_model.html", llm=llm_config.localized_status(), active_model_oob=True))
+        response = make_response(_render_api_key(llm_config.selected_model_provider(db.session)) + render_template(
+            "settings/_llm_active_model.html", llm=llm_config.localized_status(db.session, web_services().api_keys), active_model_oob=True))
         response.headers["HX-Trigger"] = json.dumps({
             "showNotification": {
                 "message": gettext("AI model updated."),
@@ -302,7 +308,8 @@ def init_settings_routes(app: Flask):
         provider = (request.form.get("provider") or "").strip()
         key = (request.form.get("api_key") or "").strip()
         if provider and key:
-            llm_config.set_api_key(provider, key)
+            web_services().api_keys.set(provider, key)
+            _forget_models(provider)
         response = make_response(_render_api_key(provider))
         response.headers["HX-Trigger"] = "llm-models-refresh"
         return response
@@ -311,7 +318,8 @@ def init_settings_routes(app: Flask):
     def settings_llm_api_key_clear():
         provider = (request.form.get("provider") or "").strip()
         if provider:
-            llm_config.clear_api_key(provider)
+            web_services().api_keys.clear(provider)
+            _forget_models(provider)
         response = make_response(_render_api_key(provider))
         response.headers["HX-Trigger"] = "llm-models-refresh"
         return response

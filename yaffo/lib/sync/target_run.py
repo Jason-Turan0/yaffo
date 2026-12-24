@@ -394,7 +394,7 @@ class TargetRun:
     # ---- the run -----------------------------------------------------------------
 
     def execute(self) -> RunResult:
-        self.client = access.attach(self.session, self.adapter, self.config, vouched=self.runtime.followups,
+        self.client = access.attach(self.session, self.run.secrets, self.adapter, self.config, vouched=self.runtime.followups,
                                     should_cancel=self.run.should_cancel)
         problem = self.handler.destination_problem(self.options)
         if problem:

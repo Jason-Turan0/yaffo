@@ -27,6 +27,7 @@ from yaffo.lib.db.models import (
     TRIGGER_TYPE_EVENT, TRIGGER_TYPE_SCHEDULE,
 )
 from yaffo.lib.db.repositories import automation_repository, sync_repository
+from yaffo.lib.secrets import SecretStore
 from yaffo.lib.sync import access, connections
 from yaffo.lib.sync.adapters import LoadedAdapter, load_adapter
 from yaffo.lib.sync.consent import consent_hash
@@ -180,7 +181,7 @@ def _clear_target_folders(automation: Automation) -> None:
         key: value for key, value in runtime.state.items() if key != "folders"}))
 
 
-def set_connection(session: Session, automation: Automation, connection_key: str) -> None:
+def set_connection(session: Session, store: SecretStore, automation: Automation, connection_key: str) -> None:
     """Use this account for the sync. Switching accounts re-asks consent, clears the
     remote options (folder ids belong to an account), and releases the old
     connection if nothing else uses it."""
@@ -204,7 +205,7 @@ def set_connection(session: Session, automation: Automation, connection_key: str
     _store(session, automation, replace(config, connection_key=connection_key, scopes_needed=adapter.scopes,
                                         options=options))
     if previous and previous != connection_key:
-        connections.release_if_unreferenced(session, previous)
+        connections.release_if_unreferenced(session, store, previous)
 
 
 def set_import_root(session: Session, automation: Automation, media_dir_id: str, subpath: str,

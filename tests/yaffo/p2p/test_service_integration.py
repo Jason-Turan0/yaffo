@@ -35,6 +35,7 @@ from yaffo.lib.media.exiftool import ExifTool
 from yaffo.lib.sync.engine import run_sync
 from yaffo.lib.sync.run_common import RunContext
 from yaffo.lib import job_codes as codes
+from yaffo.lib.secrets import InMemorySecrets
 
 pytestmark = pytest.mark.integration
 
@@ -92,7 +93,7 @@ def _make_instance(tmp_path, name, hub_url, lan_discovery=None):
         hub_url=hub_url,
         quic_port=port,
         bind_host="127.0.0.1",
-        secret_store=InMemorySecretStore(),
+        identity_store=InMemorySecretStore(),
         lan_discovery_factory=lambda _identity, _port, _bind_host: lan_discovery,
     )
     service.start()
@@ -174,7 +175,7 @@ def test_mutual_peer_import_links_existing_photos_without_pulling(two_devices, t
     monkeypatch.setattr(service_b.peer_api, "start_pull", unexpected_pull)
     for name, app in (("a", app_a), ("b", app_b)):
         with app.app_context():
-            result = run_sync(db.session, sync_ids[name], RunContext(exiftool=ExifTool(ASSET_DIR), scratch_dir=tmp_path))
+            result = run_sync(db.session, sync_ids[name], RunContext(exiftool=ExifTool(ASSET_DIR), secrets=InMemorySecrets(), scratch_dir=tmp_path))
             assert result.outcome == codes.OUTCOME_SYNC_IMPORTED
             assert result.params["linked"] == 1 and result.params["imported"] == 0
         assert not list((libraries[name][0] / "Imports").rglob("*.jpg"))

@@ -25,6 +25,7 @@ from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.orm import Session
 
 from yaffo.lib.logging_config import get_logger
+from yaffo.lib.secrets import SecretStore
 from yaffo.lib.sync import connections, oauth1, secrets_store
 from yaffo.lib.sync.oauth import HTTP_TIMEOUT_SECONDS, SignInError, TokenSource, TokenUnavailable
 from yaffo.lib.sync.providers import (
@@ -85,11 +86,12 @@ class OAuthCredentials(Credentials):
 
 
 class StoredSecret:
-    """A key or password read once from the keychain. A missing entry marks the
+    """A key or password read once from the secret store. A missing entry marks the
     connection `needs_sign_in`."""
 
-    def __init__(self, bind: Engine | Connection, key: str):
+    def __init__(self, bind: Engine | Connection, store: SecretStore, key: str):
         self.bind = bind
+        self.store = store
         self.key = key
         self._secret: dict[str, Any] | None = None
 
@@ -101,7 +103,7 @@ class StoredSecret:
                 raise TokenUnavailable("the connection doesn't exist")
             if connection.status != connections.CONNECTION_READY:
                 raise TokenUnavailable("the connection needs to sign in again")
-            secret = secrets_store.load_secret(connection.secret_ref)
+            secret = secrets_store.load_secret(self.store, connection.secret_ref)
             if not secret:
                 connections.mark_needs_sign_in(self.bind, self.key)
                 raise TokenUnavailable("no secret in the keychain")
@@ -151,29 +153,30 @@ class OAuth1Credentials(Credentials):
 
     per_request = True
 
-    def __init__(self, provider: ProviderPreset, secret: StoredSecret | dict[str, Any]):
+    def __init__(self, store: SecretStore, provider: ProviderPreset, secret: StoredSecret | dict[str, Any]):
+        self.store = store
         self.provider = provider
         self._secret = secret
 
     def request_headers(self, method: str, url: str, form: Any = (), mid_page: bool = False) -> dict[str, str]:
         secret = self._secret.load() if isinstance(self._secret, StoredSecret) else self._secret
-        consumer_key, consumer_secret = self.provider.client_id(), self.provider.client_secret()
+        consumer_key, consumer_secret = self.provider.app_credentials(self.store)
         if not consumer_key or not consumer_secret:
             raise TokenUnavailable("the service's app key and secret aren't saved")
         return {"Authorization": oauth1.sign(method, url, consumer_key, consumer_secret, secret.get("token"),
                                              secret.get("token_secret"), body=list(form))}
 
 
-def for_connection(bind: Engine | Connection, key: str, provider: ProviderPreset,
+def for_connection(bind: Engine | Connection, store: SecretStore, key: str, provider: ProviderPreset,
                    http: requests.Session) -> Credentials:
     """The credentials a run (or a Test, or a picker) uses for connection `key`."""
     if provider.auth_kind == AUTH_API_KEY:
-        return ApiKeyCredentials(provider, StoredSecret(bind, key))
+        return ApiKeyCredentials(provider, StoredSecret(bind, store, key))
     if provider.auth_kind == AUTH_BASIC:
-        return BasicCredentials(StoredSecret(bind, key))
+        return BasicCredentials(StoredSecret(bind, store, key))
     if provider.auth_kind == AUTH_OAUTH1:
-        return OAuth1Credentials(provider, StoredSecret(bind, key))
-    return OAuthCredentials(TokenSource(bind, key, provider, http=http))
+        return OAuth1Credentials(store, provider, StoredSecret(bind, store, key))
+    return OAuthCredentials(TokenSource(bind, store, key, provider, http=http))
 
 
 # ---- signing in with a key or a password ------------------------------------------
@@ -229,7 +232,7 @@ def _check(http: requests.Session, provider: ProviderPreset, credentials: Creden
     return str(account_id), label
 
 
-def sign_in_with_secret(session: Session, provider: ProviderPreset, secret: dict[str, str],
+def sign_in_with_secret(session: Session, store: SecretStore, provider: ProviderPreset, secret: dict[str, str],
                         instance: dict[str, str] | None, http: requests.Session) -> str:
     """Check the entered key or password (at the entered server) and store the
     connection. A self-hosted account is named per server, so the same user on two
@@ -244,5 +247,5 @@ def sign_in_with_secret(session: Session, provider: ProviderPreset, secret: dict
         host = (instance or {})["base_url"].split("://", 1)[-1]
         account_id = f"{account_id}@{host}"
         label = f"{label or provider.label} · {host}"
-    return connections.upsert_after_sign_in(session, provider.key, account_id, label, [], secret,
+    return connections.upsert_after_sign_in(session, store, provider.key, account_id, label, [], secret,
                                             instance=dict(instance or {}))

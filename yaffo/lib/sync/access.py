@@ -10,6 +10,7 @@ from typing import Callable
 import requests
 from sqlalchemy.orm import Session
 
+from yaffo.lib.secrets import SecretStore
 from yaffo.lib.sync import connections, credentials
 from yaffo.lib.sync.adapters import LoadedAdapter
 from yaffo.lib.sync.providers import bind_instance, instance_host
@@ -40,7 +41,7 @@ def account_problem(session: Session, adapter: LoadedAdapter, config: SyncConfig
     return None
 
 
-def web_client(session: Session, adapter: LoadedAdapter, connection_key: str, *, read_only: bool = False,
+def web_client(session: Session, store: SecretStore, adapter: LoadedAdapter, connection_key: str, *, read_only: bool = False,
                vouched: list[str] | None = None) -> WebClient:
     """The adapter's web access through one account: its secret applied by kind, and
     a self-hosted service's server address in place of {base_url}."""
@@ -50,7 +51,7 @@ def web_client(session: Session, adapter: LoadedAdapter, connection_key: str, *,
     instance = connection.instance if connection is not None else {}
     return WebClient(provider=bind_instance(adapter.preset, instance), grants=list(adapter.grants),
                      code_hash=adapter.published_code_hash, tokens=None,
-                     credentials=credentials.for_connection(session.get_bind(), connection_key, adapter.preset, http),
+                     credentials=credentials.for_connection(session.get_bind(), store, connection_key, adapter.preset, http),
                      base_url=instance.get("base_url") if adapter.preset.instance else None,
                      read_only=read_only, vouched_hashes=set(vouched or []), http=http)
 
@@ -65,11 +66,11 @@ def hosts(session: Session, adapter: LoadedAdapter, connection_key: str | None) 
     return adapter.hosts
 
 
-def attach(session: Session, adapter: LoadedAdapter, config: SyncConfig, *, read_only: bool = False,
+def attach(session: Session, store: SecretStore, adapter: LoadedAdapter, config: SyncConfig, *, read_only: bool = False,
            vouched: list[str] | None = None, should_cancel: Callable[[], bool] | None = None) -> WebClient | None:
     """Bind the adapter's handler to the sync's account. None for built-ins."""
     if not isinstance(adapter.handler, (StarlarkSourceHandler, StarlarkTargetHandler)) or not config.connection_key:
         return None
-    client = web_client(session, adapter, config.connection_key, read_only=read_only, vouched=vouched)
+    client = web_client(session, store, adapter, config.connection_key, read_only=read_only, vouched=vouched)
     adapter.handler.attach(client, should_cancel)
     return client

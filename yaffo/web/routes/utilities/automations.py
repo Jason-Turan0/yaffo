@@ -51,6 +51,7 @@ from yaffo.lib.db.repositories import service_builder_repository as services
 from yaffo.web.routes.utilities import sync_views
 from yaffo.lib.sync import connections
 from yaffo.lib.sync.schemas import SELECTION_SCRIPT
+from yaffo.web.services import web_services
 
 
 # Rows in an automation's run history.
@@ -439,7 +440,7 @@ def init_automations_routes(app: Flask):
             synchronize_session=False)
         db.session.delete(automation)
         db.session.commit()
-        connections.release_if_unreferenced(db.session, connection_key)
+        connections.release_if_unreferenced(db.session, web_services().secrets, connection_key)
         return redirect(url_for("automations_index"))
 
     @app.route("/utilities/automations/<slug>/enabled", methods=["POST"])
@@ -609,11 +610,11 @@ def init_automations_routes(app: Flask):
         message = (request.get_json(silent=True) or {}).get("message", "").strip()
         if not message:
             return _error(gettext("Message is required."), "message_required", 400)
-        if llm_config.selected_key_missing():
+        if llm_config.selected_key_missing(db.session, web_services().api_keys):
             return _error(
                 gettext(
                     "No API key configured. Add your %(provider)s API key in Settings → AI Generation.",
-                    provider=llm_config.selected_provider_label(),
+                    provider=llm_config.selected_provider_label(db.session),
                 ),
                 "api_key_missing",
                 400,

@@ -185,7 +185,7 @@ def test_throttling_stops_the_run_and_schedules_the_next(session, library, onedr
 
 
 def test_a_revoked_account_stops_every_sync_until_sign_in(session, library, onedrive_sync, fake_onedrive,
-                                                           run_context):
+                                                           run_context, secrets):
     fake_onedrive.state.add_photos(3)
     automation = onedrive_sync()
     fake_onedrive.state.revoked = True
@@ -202,7 +202,7 @@ def test_a_revoked_account_stops_every_sync_until_sign_in(session, library, oned
 
     # Signing in again (same account) fixes it.
     fake_onedrive.state.revoked = False
-    connections.upsert_after_sign_in(session, "onedrive", "fake-user-1", "jason@example.com",
+    connections.upsert_after_sign_in(session, secrets, "onedrive", "fake-user-1", "jason@example.com",
                                      ["Files.Read", "User.Read"], fake_onedrive.grant_token())
     result = run(session, automation, run_context)
     assert result.problem is None and result.params["imported"] == 3

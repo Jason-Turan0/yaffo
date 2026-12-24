@@ -15,6 +15,7 @@ from yaffo.lib.db.repositories.job_repository import (
 )
 from yaffo.lib.logging_config import get_logger
 from yaffo.lib.media.exiftool import ExifTool
+from yaffo.lib.secrets import SecretStore
 from yaffo.lib.sync.engine import run_sync
 from yaffo.lib.sync.run_common import RunContext
 from yaffo.lib.task_queue import task_queue
@@ -47,14 +48,14 @@ def _write_progress(session: Session, job_id: str, done: int, total: int) -> Non
 
 
 def run_and_record_sync(
-    session: Session, automation: Automation, job_id: str, exiftool: ExifTool,
+    session: Session, automation: Automation, job_id: str, exiftool: ExifTool, secrets: SecretStore,
 ) -> Job | None:
     job = open_run_job(session, job_id, name=automation.slug, automation_id=automation.id,
                        message=automation.name)
     if job is None:
         logger.info(f"sync '{automation.slug}' run {job_id} already ended; not running it again")
         return None
-    run = RunContext(exiftool=exiftool, job_id=job.id, index_files=_index_files, reindex_items=_reindex_items,
+    run = RunContext(exiftool=exiftool, secrets=secrets, job_id=job.id, index_files=_index_files, reindex_items=_reindex_items,
                      should_cancel=lambda: is_job_cancelled(session, job.id),
                      on_progress=lambda done, total: _write_progress(session, job.id, done, total))
     try:
@@ -91,4 +92,4 @@ def sync_run_task(automation_id: int, *, task: TaskContext[WorkerServices]) -> N
         if automation is None or automation.sync is None:
             logger.warning(f"sync_run_task: sync automation {automation_id} not found")
             return
-        run_and_record_sync(session, automation, task.id, task.services.exiftool)
+        run_and_record_sync(session, automation, task.id, task.services.exiftool, task.services.secrets)

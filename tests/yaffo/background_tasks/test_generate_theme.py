@@ -24,17 +24,11 @@ from yaffo.lib.db.models import (
 from yaffo.taskq import TaskContext
 from tests.yaffo.fakes import ScriptedModelClients, says, uses_tool
 from yaffo.lib.themes import CustomTheme, ThemeAssets
+from tests.yaffo.fakes import api_keys_with
 
 pytestmark = pytest.mark.unit
 
 SLUG = "vapor-wave"
-
-
-@pytest.fixture(autouse=True)
-def api_key(monkeypatch):
-    """A configured key by default; the agent is stubbed so it's never used to call
-    a model, but run_theme_generation resolves it up front (and fails closed without)."""
-    monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key")
 
 
 @pytest.fixture
@@ -75,8 +69,9 @@ def _reload(session, slug=SLUG):
     return themes.get_custom_theme(slug, session)
 
 
-def _run(session, slug, clients, message="go", should_cancel=_no_cancel):
-    task.run_theme_generation(session, slug, message, clients=clients, should_cancel=should_cancel)
+def _run(session, slug, clients, message="go", should_cancel=_no_cancel,
+         api_keys=api_keys_with("test-key")):
+    task.run_theme_generation(session, slug, message, clients=clients, api_keys=api_keys, should_cancel=should_cancel)
     return _reload(session, slug)
 
 
@@ -103,11 +98,10 @@ class TestFailure:
         assert saved.status == PAGE_VERSION_STATUS_FAILED
         assert any(m.type == "error" and "output token limit" in m.content for m in saved.conversations)
 
-    def test_missing_api_key_fails_closed(self, session, theme, monkeypatch):
-        monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: None)
+    def test_missing_api_key_fails_closed(self, session, theme):
         clients = ScriptedModelClients()
 
-        saved = _run(session, theme, clients)
+        saved = _run(session, theme, clients, api_keys=api_keys_with(None))
 
         assert clients.created == []
         assert saved.status == PAGE_VERSION_STATUS_FAILED
@@ -170,7 +164,7 @@ def test_the_task_sees_a_cancel_the_web_app_commits_mid_run(session, theme):
         return uses_tool("list_themes", text="Working on it.")
 
     clients = ScriptedModelClients(cancel_meanwhile)
-    services = SimpleNamespace(model_clients=clients)
+    services = SimpleNamespace(model_clients=clients, api_keys=api_keys_with("test-key"))
 
     task.generate_theme_task(theme, "go", task=TaskContext("t1", sessionmaker(session.get_bind()), services))
 

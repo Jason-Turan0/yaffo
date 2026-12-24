@@ -136,10 +136,6 @@ def test_saved_locale_translates_settings_label_validation(client):
 
 def test_saved_locale_translates_settings_llm_forms(client, monkeypatch):
     monkeypatch.setattr(
-        "yaffo.lib.site_agents.llm_config.get_api_key",
-        lambda provider_id: None,
-    )
-    monkeypatch.setattr(
         "yaffo.lib.site_agents.model_catalog.refresh",
         lambda *args, **kwargs: [],
     )

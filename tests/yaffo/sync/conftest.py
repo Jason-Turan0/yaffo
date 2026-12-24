@@ -18,6 +18,7 @@ from yaffo.lib.db.models import (
 from yaffo.lib.media.exiftool import ExifTool
 from yaffo.lib.sync import folder_target, source_run
 from yaffo.lib.sync.run_common import RunContext
+from yaffo.lib.secrets import FileSecrets
 
 MEDIA_DIR_ID = "6f1c0000-0000-4000-8000-000000000001"
 EXIF_DATETIME_ORIGINAL = 36867
@@ -121,11 +122,11 @@ def no_events(monkeypatch):
 
 
 @pytest.fixture
-def run_context(tmp_path):
+def run_context(tmp_path, secrets):
     indexed: list[list[str]] = []
     reindexed: list[list[int]] = []
     context = RunContext(
-        exiftool=ExifTool(ASSET_DIR),
+        exiftool=ExifTool(ASSET_DIR), secrets=secrets,
         job_id=None,
         index_files=lambda session, paths, automation_id: indexed.append(list(paths)),
         reindex_items=lambda session, ids: reindexed.append(list(ids)),
@@ -145,6 +146,11 @@ def secrets_file(tmp_path, monkeypatch) -> Path:
 
 
 @pytest.fixture
+def secrets(secrets_file) -> FileSecrets:
+    return FileSecrets(secrets_file)
+
+
+@pytest.fixture
 def fake_onedrive(monkeypatch):
     """A fake Microsoft sign-in + Graph on a local port, with Yaffo pointed at it."""
     from scripts.fake_onedrive import FakeOneDrive
@@ -155,7 +161,7 @@ def fake_onedrive(monkeypatch):
 
 
 @pytest.fixture
-def onedrive_sync(session, library, fake_onedrive):
+def onedrive_sync(session, library, fake_onedrive, secrets):
     """A OneDrive source sync, signed in, importing Camera Roll into Imports/OneDrive,
     turned on. Returns a function so tests can adjust the fake first."""
     from yaffo.lib.db.models import SyncAdapter
@@ -165,7 +171,7 @@ def onedrive_sync(session, library, fake_onedrive):
     def make(folder: str = "CAMROLL", label: str = "Camera Roll"):
         ensure_presets(session)
         adapter = session.query(SyncAdapter).filter_by(slug="preset.onedrive_source").one()
-        connections.upsert_after_sign_in(session, "onedrive", "fake-user-1", "jason@example.com",
+        connections.upsert_after_sign_in(session, secrets, "onedrive", "fake-user-1", "jason@example.com",
                                          ["Files.Read", "User.Read"], fake_onedrive.grant_token())
         automation = setup.create_sync(session, "OneDrive", adapter.id)
         setup.set_import_root(session, automation, MEDIA_DIR_ID, "Imports/OneDrive")

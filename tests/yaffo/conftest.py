@@ -1,4 +1,10 @@
+import os
 from dataclasses import dataclass, field
+
+# Some tests build the whole app, or run it in another process, with its usual secret store.
+# An empty keychain keeps them from asking for the keys on this machine. Set before
+# anything imports keyring, which reads it once.
+os.environ.setdefault("PYTHON_KEYRING_BACKEND", "keyring.backends.null.Keyring")
 
 import pytest
 

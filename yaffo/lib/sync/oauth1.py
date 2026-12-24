@@ -35,6 +35,7 @@ from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
 import requests
 from sqlalchemy.orm import Session
 
+from yaffo.lib.secrets import SecretStore
 from yaffo.lib.sync import connections, pending_sign_ins
 from yaffo.lib.sync.oauth import HTTP_TIMEOUT_SECONDS, PENDING_TTL_SECONDS, SignedIn, SignInError, resolve_provider
 from yaffo.lib.sync.pending_sign_ins import PendingSignIn
@@ -89,8 +90,8 @@ def sign(method: str, url: str, consumer_key: str, consumer_secret: str, token: 
     return "OAuth " + ", ".join(f'{_enc(k)}="{_enc(v)}"' for k, v in oauth.items())
 
 
-def _app(provider: ProviderPreset) -> tuple[str, str]:
-    key, secret = provider.client_id(), provider.client_secret()
+def _app(store: SecretStore, provider: ProviderPreset) -> tuple[str, str]:
+    key, secret = provider.app_credentials(store)
     if not key or not secret:
         raise SignInError("app_missing", "the service's app key and secret aren't saved")
     return key, secret
@@ -109,19 +110,19 @@ def _token_call(http: requests.Session, url: str, header: str) -> dict[str, str]
     return values
 
 
-def begin_sign_in(session: Session, provider: ProviderPreset, port: int, return_to: str,
+def begin_sign_in(session: Session, store: SecretStore, provider: ProviderPreset, port: int, return_to: str,
                   automation_slug: str | None = None, http: requests.Session | None = None) -> str:
     """Get a request token and return the authorize page to send the browser to."""
     http = http or requests.Session()
-    consumer_key, consumer_secret = _app(provider)
+    consumer_key, consumer_secret = _app(store, provider)
     callback = f"http://{provider.loopback_host}:{port}"
     values = _token_call(http, provider.request_token_url,
                          sign("POST", provider.request_token_url, consumer_key, consumer_secret,
                               extra={"oauth_callback": callback}))
     if values.get("oauth_callback_confirmed", "true") != "true":
         raise SignInError("token_refused", "the service didn't confirm the return address")
-    pending_sign_ins.purge_expired(session)
-    pending_sign_ins.save(session, PendingSignIn(
+    pending_sign_ins.purge_expired(session, store)
+    pending_sign_ins.save(session, store, PendingSignIn(
         id=values["oauth_token"], kind=KIND_OAUTH1, provider=provider.key, scopes=[],
         automation_slug=automation_slug, return_to=return_to, expires_at=time.time() + PENDING_TTL_SECONDS,
         redirect_uri=callback), values["oauth_token_secret"])
@@ -129,14 +130,14 @@ def begin_sign_in(session: Session, provider: ProviderPreset, port: int, return_
     return f"{outgoing_url(provider.authorize_url)}?{urlencode(params)}"
 
 
-def pending_sign_in(session: Session, request_token: str | None) -> PendingSignIn | None:
-    pending = pending_sign_ins.load(session, request_token)
+def pending_sign_in(session: Session, store: SecretStore, request_token: str | None) -> PendingSignIn | None:
+    pending = pending_sign_ins.load(session, store, request_token)
     return pending if pending is not None and pending.kind == KIND_OAUTH1 else None
 
 
-def finish_sign_in(session: Session, params: dict[str, str], http: requests.Session | None = None) -> SignedIn:
+def finish_sign_in(session: Session, store: SecretStore, params: dict[str, str], http: requests.Session | None = None) -> SignedIn:
     """Complete the sign-in from the return address's `oauth_token` / `oauth_verifier`."""
-    claimed = pending_sign_ins.claim(session, params.get("oauth_token") or "")
+    claimed = pending_sign_ins.claim(session, store, params.get("oauth_token") or "")
     if claimed is None or claimed[0].kind != KIND_OAUTH1:
         raise SignInError("unknown_state")
     pending, request_secret = claimed
@@ -146,14 +147,14 @@ def finish_sign_in(session: Session, params: dict[str, str], http: requests.Sess
     if provider is None:
         raise SignInError("unknown_provider")
     http = http or requests.Session()
-    consumer_key, consumer_secret = _app(provider)
+    consumer_key, consumer_secret = _app(store, provider)
     values = _token_call(http, provider.access_token_url,
                          sign("POST", provider.access_token_url, consumer_key, consumer_secret,
                               token=pending.id, token_secret=request_secret,
                               extra={"oauth_verifier": params["oauth_verifier"]}))
     secret = {"token": values["oauth_token"], "token_secret": values["oauth_token_secret"]}
     account_id, label = _whoami(http, provider, consumer_key, consumer_secret, secret)
-    key = connections.upsert_after_sign_in(session, provider.key, account_id, label, [], secret)
+    key = connections.upsert_after_sign_in(session, store, provider.key, account_id, label, [], secret)
     return SignedIn(connection_key=key, automation_slug=pending.automation_slug, return_to=pending.return_to)
 
 

@@ -453,13 +453,13 @@ def test_a_filtered_import_takes_only_the_matching_files(session, library, peer,
     assert peer.filters_seen and all(f == {"path": "beach"} for f in peer.filters_seen)
 
 
-def test_test_shows_only_the_matching_files(session, library, peer, make_sync):
+def test_test_shows_only_the_matching_files(session, library, peer, make_sync, secrets):
     peer.add("Vacation 2026/beach/a.jpg", color=(10, 20, 30))
     peer.add("Vacation 2026/city/b.jpg", color=(40, 50, 60))
     sync = make_sync()
     setup.set_import_filters(session, sync, {"path": "beach"})
 
-    result = preview_sync(session, sync)
+    result = preview_sync(session, secrets, sync)
 
     assert [r.filename for r in result.records] == ["a.jpg"]
 

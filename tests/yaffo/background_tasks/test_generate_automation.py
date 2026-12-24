@@ -20,15 +20,11 @@ from yaffo.lib.db.models import (
 from yaffo.lib.db.repositories import automation_repository as repo
 from yaffo.taskq import TaskContext
 from tests.yaffo.fakes import ScriptedModelClients, says, uses_tool
+from tests.yaffo.fakes import api_keys_with
 
 pytestmark = pytest.mark.unit
 
 SLUG = "tag-beach-photos"
-
-
-@pytest.fixture(autouse=True)
-def api_key(monkeypatch):
-    monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key")
 
 
 @pytest.fixture
@@ -56,7 +52,8 @@ def test_a_follow_up_sends_the_earlier_turns(session, automation):
     repo.add_message(session, automation.id, CONVERSATION_TYPE_USER, "also lakes")
     clients = ScriptedModelClients(says("Done."))
 
-    task.run_automation_generation(session, SLUG, "also lakes", clients=clients, should_cancel=lambda: False)
+    task.run_automation_generation(session, SLUG, "also lakes", clients=clients, api_keys=api_keys_with("test-key"),
+                                   should_cancel=lambda: False)
 
     assert clients.model.history == [("user", "tag beach photos"), ("assistant", "Done. Skipping videos.")]
     assert repo.get_by_slug(session, SLUG).status == AUTOMATION_STATUS_READY
@@ -68,7 +65,7 @@ def test_the_task_sees_a_cancel_the_web_app_commits_mid_run(session, automation)
         return uses_tool("get_source_schema")
 
     clients = ScriptedModelClients(cancel_meanwhile)
-    services = SimpleNamespace(model_clients=clients)
+    services = SimpleNamespace(model_clients=clients, api_keys=api_keys_with("test-key"))
 
     task.generate_automation_task(SLUG, "go", task=TaskContext("t1", sessionmaker(session.get_bind()), services))
 

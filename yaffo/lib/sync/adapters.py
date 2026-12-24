@@ -21,7 +21,6 @@ from yaffo.lib.db.models import (
 from yaffo.lib.sync import folder_source, folder_target, peer_source
 from yaffo.lib.sync.adapter_static import CURRENT_CONTRACT
 from yaffo.lib.sync.handlers import SourceHandler, TargetHandler
-from yaffo.lib.sync import secrets_store
 from yaffo.lib.sync.preset_seed import ensure_presets
 from yaffo.lib.sync.providers import CUSTOM_PREFIX, ConnectionBlockError, ProviderPreset, get_provider, provider_from_block
 from yaffo.lib.sync.schemas import AdapterVersion, SyncSchemaError, WebGrant
@@ -112,11 +111,10 @@ def grants_hash(grants: list[WebGrant], provider: str, scopes: list[str], connec
 
 def custom_provider(row: SyncAdapter, metadata: dict[str, Any]) -> ProviderPreset:
     """A custom adapter's provider, from its connection block. Its OAuth app (client id
-    and secret) is the user's own, in the keychain under the adapter."""
-    ref = row.app_secret_ref
+    and secret) is the user's own, in the secret store under the adapter."""
     try:
         return provider_from_block(CUSTOM_PREFIX + row.slug, row.name, metadata.get("connection"),
-                                   app_credentials=lambda: (secrets_store.load_secret(ref) or {}) if ref else {})
+                                   app_secret_ref=row.app_secret_ref)
     except ConnectionBlockError as e:
         raise AdapterUnavailable(f"adapter {row.slug!r} has an invalid connection block: {e}") from e
 

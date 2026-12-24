@@ -28,6 +28,7 @@ from sqlalchemy.orm import Session
 from yaffo.lib.db.models import ApplicationSettings, SyncAdapter
 from yaffo.lib.db.repositories import sync_repository
 from yaffo.lib.logging_config import get_logger
+from yaffo.lib.secrets import SecretStore
 from yaffo.lib.sync import secrets_store
 from yaffo.lib.sync.schemas import (
     CONNECTION_NEEDS_SIGN_IN, CONNECTION_READY, SyncConnection, SyncSchemaError,
@@ -112,7 +113,7 @@ def find_for_provider(session: Session, provider: str) -> list[tuple[str, SyncCo
     return found
 
 
-def upsert_after_sign_in(session: Session, provider: str, account_id: str, account_label: str | None,
+def upsert_after_sign_in(session: Session, store: SecretStore, provider: str, account_id: str, account_label: str | None,
                          scopes: list[str], secret: dict, instance: dict | None = None) -> str:
     """Store a fresh sign-in: the token (or key) in the keychain, the row ready.
     Signing in to an account that already has a row updates it in place, so every
@@ -120,7 +121,7 @@ def upsert_after_sign_in(session: Session, provider: str, account_id: str, accou
     Commits."""
     key = connection_key(provider, account_id)
     ref = secret_ref(provider, account_id)
-    secrets_store.store_secret(ref, secret)
+    secrets_store.store_secret(store, ref, secret)
     connection = SyncConnection(provider=provider, account_id=account_id, account_label=account_label,
                                 scopes=sorted(set(scopes)), status=CONNECTION_READY, secret_ref=ref,
                                 instance=dict(instance or {}), refreshing_until=None)
@@ -209,7 +210,7 @@ def references(session: Session, key: str) -> list[int]:
     return found
 
 
-def release_if_unreferenced(session: Session, key: str | None) -> bool:
+def release_if_unreferenced(session: Session, store: SecretStore, key: str | None) -> bool:
     """Delete a connection (row and keychain entry) that no sync and no adapter
     refers to any more. Returns whether it was deleted. Commits."""
     if not key:
@@ -225,6 +226,6 @@ def release_if_unreferenced(session: Session, key: str | None) -> bool:
     session.delete(row)
     session.commit()
     if connection is not None:
-        secrets_store.delete_secret(connection.secret_ref)
+        secrets_store.delete_secret(store, connection.secret_ref)
     logger.info(f"released connection {key}: nothing uses it any more")
     return True

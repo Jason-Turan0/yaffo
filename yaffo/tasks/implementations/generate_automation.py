@@ -33,6 +33,7 @@ from yaffo.lib.sync.schemas import SELECTION_SCRIPT
 from yaffo.lib.i18n import DEFAULT_LOCALE, get_saved_locale
 from yaffo.lib.logging_config import get_logger
 from yaffo.lib.site_agents import llm_config
+from yaffo.lib.site_agents.api_keys import ApiKeys
 from yaffo.lib.site_agents.model_clients import ModelClients
 from yaffo.lib.site_agents.agent import create_automation_builder_agent
 from yaffo.lib.site_agents.common.history import builder_history
@@ -63,6 +64,7 @@ def run_automation_generation(
     message: str,
     *,
     clients: ModelClients,
+    api_keys: ApiKeys,
     should_cancel: Callable[[], bool],
 ) -> None:
     """Run the agent against a custom automation and persist its conversation /
@@ -73,7 +75,7 @@ def run_automation_generation(
         return
 
     model = llm_config.get_model(session)
-    api_key = llm_config.get_api_key(llm_config.selected_model_provider(session))
+    api_key = api_keys.get(llm_config.selected_model_provider(session))
     if not api_key:
         text = f"No API key configured. Add your {llm_config.selected_provider_label(session)} API key in Settings → AI Generation."
         repo.add_message(session, automation.id, CONVERSATION_TYPE_ERROR, text)
@@ -129,5 +131,5 @@ def generate_automation_task(slug: str, message: str, *, task: TaskContext[Worke
         return get_automation_status(task.session_factory, slug) != AUTOMATION_STATUS_IN_PROGRESS
 
     with task.session_factory() as session:
-        run_automation_generation(session, slug, message, clients=task.services.model_clients,
+        run_automation_generation(session, slug, message, clients=task.services.model_clients, api_keys=task.services.api_keys,
                                   should_cancel=should_cancel)

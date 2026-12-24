@@ -106,8 +106,8 @@ def test_chat_without_api_key_rejected(app, client):
     assert "API key" in resp.get_json()["error"]
 
 
-def test_chat_records_the_prompt_and_queues_one_generation(app, client, queued, monkeypatch):
-    monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key")
+def test_chat_records_the_prompt_and_queues_one_generation(app, client, queued, api_keys):
+    api_keys.set("anthropic", "test-key")
     _add(app)
 
     assert client.post("/utilities/automations/a1/chat", json={"message": "tag lakes"}).status_code == 202
@@ -1287,8 +1287,8 @@ def test_cancel_settles_to_accepted(app, client):
     ("COMPLETED", 0, None, False),
 ])
 @pytest.mark.parametrize("suffix", ["", "/runs"])
-def test_run_error_help_on_page_and_polled_fragment(app, client, monkeypatch, status, error_count, error, show_help, suffix):
-    monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: "key")
+def test_run_error_help_on_page_and_polled_fragment(app, client, api_keys, status, error_count, error, show_help, suffix):
+    api_keys.set("anthropic", "key")
     _add(app)
     _add_job(app, id="help-run", status=status, task_count=3,
              completed_count=1, error_count=error_count, error=error)

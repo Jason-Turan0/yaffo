@@ -18,13 +18,6 @@ pytestmark = pytest.mark.unit
 MEDIA_DIR_ID = "6f1c0000-0000-4000-8000-0000000000bb"
 
 
-@pytest.fixture(autouse=True)
-def secrets_file(tmp_path, monkeypatch) -> Path:
-    path = tmp_path / "secrets.json"
-    monkeypatch.setenv("YAFFO_SYNC_SECRETS_FILE", str(path))
-    return path
-
-
 @pytest.fixture
 def fake(monkeypatch):
     from scripts.fake_onedrive import FakeOneDrive
@@ -87,17 +80,17 @@ def test_a_new_onedrive_sync_starts_at_the_account_step(client, library, fake):
     assert "Signing in on another device?" in html
 
 
-def test_onedrive_target_preview_shows_rule_folder(client, library):
+def test_onedrive_target_preview_shows_rule_folder(client, library, secrets):
     from yaffo.lib.sync import setup
     from yaffo.lib.sync.schemas import Selection
 
     client.get("/utilities/automations")  # seed the preset adapters
     adapter = db.session.query(SyncAdapter).filter_by(slug="preset.onedrive_target").one()
     target = setup.create_sync(db.session, "Yearly OneDrive", adapter.id)
-    key = connections.upsert_after_sign_in(db.session, "onedrive", "preview-user", "me@example.com",
+    key = connections.upsert_after_sign_in(db.session, secrets, "onedrive", "preview-user", "me@example.com",
                                            ["Files.ReadWrite"],
                                            {"access_token": "test", "refresh_token": "test"})
-    setup.set_connection(db.session, target, key)
+    setup.set_connection(db.session, secrets, target, key)
     setup.set_options(db.session, target, {"folder": {"id": "root", "label": "Pictures › Saved pictures"}})
     source = library / "photo.jpg"
     source.write_bytes(b"photo")
@@ -138,7 +131,7 @@ def test_onedrive_target_preview_shows_rule_folder(client, library):
     assert result["add_samples"][0]["destination"] == "OneDrive › Pictures › Saved pictures"
 
 
-def test_google_target_can_be_reviewed_without_choosing_an_existing_album(client, library, monkeypatch):
+def test_google_target_can_be_reviewed_without_choosing_an_existing_album(client, library, monkeypatch, secrets):
     from yaffo.lib.sync import setup
     from yaffo.lib.sync.adapters import load_adapter
     from yaffo.lib.db.models import Album
@@ -152,10 +145,10 @@ def test_google_target_can_be_reviewed_without_choosing_an_existing_album(client
     db.session.commit()
     setup.set_selection(db.session, target, Selection(kind="album", album_id=album.id))
     adapter = load_adapter(db.session, adapter_row.id)
-    key = connections.upsert_after_sign_in(db.session, "google_photos", "google-user-1", "me@example.com",
+    key = connections.upsert_after_sign_in(db.session, secrets, "google_photos", "google-user-1", "me@example.com",
                                            adapter.scopes + ["openid", "email"],
                                            {"access_token": "test", "refresh_token": "test"})
-    setup.set_connection(db.session, target, key)
+    setup.set_connection(db.session, secrets, target, key)
 
     from yaffo.lib.sync.web import WebClient
 
@@ -237,7 +230,7 @@ def test_the_root_ignores_states_it_did_not_start(client, library):
     assert resp.status_code != 302 or "sync_error" not in resp.headers.get("Location", "")
 
 
-def test_device_code_sign_in(client, library, fake):
+def test_device_code_sign_in(client, library, fake, secrets):
     automation = create(client)
     start = client.post(f"/utilities/automations/{automation.slug}/sync/device-code").get_json()
     assert start["user_code"] and start["verification_uri"].endswith("/devicelogin")
@@ -245,7 +238,7 @@ def test_device_code_sign_in(client, library, fake):
                        data={"handle": start["handle"]}).get_json()
     assert poll == {"status": "pending"}
     requests.post(start["verification_uri"], data={"code": start["user_code"]}, timeout=10)
-    pending = pending_sign_ins.load(db.session, start["handle"])
+    pending = pending_sign_ins.load(db.session, secrets, start["handle"])
     pending.next_poll = 0
     pending_sign_ins.update(db.session, pending)
     poll = client.post(f"/utilities/automations/{automation.slug}/sync/device-code/poll",
@@ -255,7 +248,7 @@ def test_device_code_sign_in(client, library, fake):
     assert sync_repository.load_sync(automation).config.connection_key == "sync_connection:onedrive:fake-user-1"
 
 
-def test_a_second_sync_reuses_the_account_and_deleting_releases_it_last(client, library, fake, secrets_file):
+def test_a_second_sync_reuses_the_account_and_deleting_releases_it_last(client, library, fake, secrets):
     first = create(client)
     sign_in(client, first)
     client.post("/utilities/automations/create",
@@ -268,7 +261,7 @@ def test_a_second_sync_reuses_the_account_and_deleting_releases_it_last(client, 
     assert connections.get(db.session, "sync_connection:onedrive:fake-user-1") is not None
     client.post(f"/utilities/automations/{second.slug}/delete")
     assert connections.get(db.session, "sync_connection:onedrive:fake-user-1") is None
-    assert "fake-user-1" not in secrets_file.read_text()
+    assert "fake-user-1" not in str(secrets.values)
 
 
 def test_a_revoked_account_asks_to_sign_in_again(client, library, fake):

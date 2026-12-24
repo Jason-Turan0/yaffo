@@ -26,6 +26,7 @@ from yaffo.lib.site_agents import llm_config
 from yaffo.lib.task_queue import task_queue
 from yaffo.lib.task_refs import GENERATE_THEME
 from yaffo.lib.themes import CustomTheme, ThemeAssets
+from yaffo.web.services import web_services
 
 # save_custom_theme caps slugs at 41 chars; leave room for a "-N" uniqueness
 # suffix when two labels slugify identically.
@@ -239,11 +240,11 @@ def init_themes_page_routes(app: Flask):
         message = (payload.get("message") or "").strip()
         if not message:
             return _error(gettext("Message is required."), "message_required", 400)
-        if llm_config.selected_key_missing():
+        if llm_config.selected_key_missing(db.session, web_services().api_keys):
             return _error(
                 gettext(
                     "No API key configured. Add your %(provider)s API key in Settings → AI Generation.",
-                    provider=llm_config.selected_provider_label(),
+                    provider=llm_config.selected_provider_label(db.session),
                 ),
                 "api_key_missing",
                 400,

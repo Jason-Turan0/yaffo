@@ -35,6 +35,7 @@ from yaffo.lib.db.models import (
 from yaffo.lib.i18n import DEFAULT_LOCALE, get_saved_locale
 from yaffo.lib.logging_config import get_logger
 from yaffo.lib.site_agents import llm_config
+from yaffo.lib.site_agents.api_keys import ApiKeys
 from yaffo.lib.site_agents.model_clients import ModelClients
 from yaffo.lib.site_agents.agent import create_theme_builder_agent
 from yaffo.lib.site_agents.common.history import builder_history
@@ -61,6 +62,7 @@ def run_theme_generation(
     message: str,
     *,
     clients: ModelClients,
+    api_keys: ApiKeys,
     should_cancel: Callable[[], bool],
 ) -> None:
     """Run the agent against a custom theme and persist its conversation / status.
@@ -74,7 +76,7 @@ def run_theme_generation(
     # Resolve the model + key here (the worker has no app context, so the agent and
     # client take them explicitly rather than reaching for db.session / a global).
     model = llm_config.get_model(session)
-    api_key = llm_config.get_api_key(llm_config.selected_model_provider(session))
+    api_key = api_keys.get(llm_config.selected_model_provider(session))
     if not api_key:
         message_text = f"No API key configured. Add your {llm_config.selected_provider_label(session)} API key in Settings → AI Generation."
         themes.add_theme_message(slug, CONVERSATION_TYPE_ERROR, message_text, session)
@@ -132,5 +134,5 @@ def generate_theme_task(slug: str, message: str, *, task: TaskContext[WorkerServ
         return get_theme_status(task.session_factory, slug) != PAGE_VERSION_STATUS_IN_PROGRESS
 
     with task.session_factory() as session:
-        run_theme_generation(session, slug, message, clients=task.services.model_clients,
+        run_theme_generation(session, slug, message, clients=task.services.model_clients, api_keys=task.services.api_keys,
                              should_cancel=should_cancel)

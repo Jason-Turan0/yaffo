@@ -33,10 +33,10 @@ def immich():
 
 
 @pytest.fixture
-def signed_in(session, immich):
+def signed_in(session, immich, secrets):
     """The Immich account, signed in with its key at the fake's (http, loopback) address."""
     base_url = normalize_instance_url(immich.base_url, allow_http=True)
-    return credentials.sign_in_with_secret(session, IMMICH, {"api_key": "immich-test-key"},
+    return credentials.sign_in_with_secret(session, secrets, IMMICH, {"api_key": "immich-test-key"},
                                            {"base_url": base_url}, http=requests.Session())
 
 
@@ -46,10 +46,10 @@ def _adapter(session, slug):
 
 
 @pytest.fixture
-def immich_source(session, library, signed_in):
+def immich_source(session, library, signed_in, secrets):
     def make(album_id: str = "album-1", label: str = "Family"):
         automation = setup.create_sync(session, "From Immich", _adapter(session, "preset.immich_source").id)
-        setup.set_connection(session, automation, signed_in)
+        setup.set_connection(session, secrets, automation, signed_in)
         setup.set_import_root(session, automation, MEDIA_DIR_ID, "Imports/Immich")
         setup.set_options(session, automation, {"album": {"id": album_id, "label": label}})
         setup.turn_on(session, automation)
@@ -98,17 +98,17 @@ def test_signing_in_checks_the_key_and_names_the_account_per_server(session, imm
     assert immich.state.counters["calls"] == 1   # the check call
 
 
-def test_a_wrong_key_is_refused_and_nothing_is_stored(session, immich):
+def test_a_wrong_key_is_refused_and_nothing_is_stored(session, immich, secrets):
     with pytest.raises(SignInError) as refused:
-        credentials.sign_in_with_secret(session, IMMICH, {"api_key": "wrong"}, {"base_url": immich.base_url},
+        credentials.sign_in_with_secret(session, secrets, IMMICH, {"api_key": "wrong"}, {"base_url": immich.base_url},
                                         http=requests.Session())
     assert refused.value.code == "rejected"
     assert connections.find_for_provider(session, "immich") == []
 
 
-def test_an_unreachable_server_is_reported(session):
+def test_an_unreachable_server_is_reported(session, secrets):
     with pytest.raises(SignInError) as refused:
-        credentials.sign_in_with_secret(session, IMMICH, {"api_key": "k"}, {"base_url": "http://127.0.0.1:9"},
+        credentials.sign_in_with_secret(session, secrets, IMMICH, {"api_key": "k"}, {"base_url": "http://127.0.0.1:9"},
                                         http=requests.Session())
     assert refused.value.code == "unreachable"
 
@@ -167,18 +167,18 @@ def test_a_photo_the_library_has_is_linked_without_downloading(session, library,
     assert statuses["asset-00001"] == SYNC_ITEM_LINKED_EXISTING and statuses["asset-00002"] == SYNC_ITEM_IMPORTED
 
 
-def test_test_lists_the_album_with_read_only_access(session, immich, immich_source):
+def test_test_lists_the_album_with_read_only_access(session, immich, immich_source, secrets):
     sync = immich_source()
 
-    result = preview_sync(session, sync)
+    result = preview_sync(session, secrets, sync)
 
     assert result.problem is None and result.state_counts == {RECORD_NEW: 5}
 
 
-def test_the_album_picker_offers_the_library_and_the_albums(session, immich, immich_source, run_context):
+def test_the_album_picker_offers_the_library_and_the_albums(session, immich, immich_source, run_context, secrets):
     sync = immich_source()
     adapter = setup.adapter_of(session, sync)
-    access.attach(session, adapter, sync_repository.load_sync(sync).config, read_only=True)
+    access.attach(session, secrets, adapter, sync_repository.load_sync(sync).config, read_only=True)
 
     items = adapter.handler.choices("album", None, None, _ctx(sync, session))["items"]
 
@@ -199,10 +199,10 @@ def test_a_revoked_key_pauses_every_sync_until_signed_in_again(session, immich, 
 
 
 @pytest.fixture
-def immich_target(session, signed_in):
+def immich_target(session, signed_in, secrets):
     def make(album_row):
         automation = setup.create_sync(session, "To Immich", _adapter(session, "preset.immich_target").id)
-        setup.set_connection(session, automation, signed_in)
+        setup.set_connection(session, secrets, automation, signed_in)
         setup.set_selection(session, automation, Selection(kind="album", album_id=album_row.id))
         setup.turn_on(session, automation)
         return automation
@@ -362,7 +362,7 @@ def test_an_address_without_a_scheme_is_https(allow_http):
     assert normalize_instance_url("127.0.0.1:2283", allow_http=allow_http) == "https://127.0.0.1:2283"
 
 
-def test_https_to_an_http_only_server_says_so(session):
+def test_https_to_an_http_only_server_says_so(session, secrets):
     """An http server (Node, Flask) answers a TLS handshake with a plain HTTP 400."""
     import socket
     import threading
@@ -381,7 +381,7 @@ def test_https_to_an_http_only_server_says_so(session):
     https_url = f"https://127.0.0.1:{listener.getsockname()[1]}"
 
     with pytest.raises(SignInError) as refused:
-        credentials.sign_in_with_secret(session, IMMICH, {"api_key": "immich-test-key"}, {"base_url": https_url},
+        credentials.sign_in_with_secret(session, secrets, IMMICH, {"api_key": "immich-test-key"}, {"base_url": https_url},
                                         http=requests.Session())
     listener.close()
     assert refused.value.code == "tls_failed"

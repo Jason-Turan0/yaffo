@@ -224,7 +224,8 @@ class WebDeps:
 def build(db_path: Path, startup_error: Exception | None = None) -> WebDeps:
     """The Flask app, which creates its own engine and per-request sessions
     (`db.session`)."""
-    services = build_web_services(MODEL_CACHE_DIR, ASSET_DIR, FFMPEG_DIR)
+    services = build_web_services(
+        MODEL_CACHE_DIR, ASSET_DIR, FFMPEG_DIR, demo=os.environ.get("YAFFO_DEMO_MODE") == "1")
     return WebDeps(app=create_app(db_path, startup_error=startup_error, services=services), services=services)
 
 
@@ -256,7 +257,7 @@ def main() -> None:
 
     deps = build(DB_PATH)
     app = deps.app
-    start_p2p_service(app)
+    start_p2p_service(app, deps.services.secrets)
 
     if app.config["DEMO_MODE"]:
         logger.info(f"serving Yaffo demo at {url} without task host, watcher, or asset downloads")

@@ -12,6 +12,7 @@ from yaffo.lib.site_agents import llm_config
 from yaffo.lib.site_agents import model_catalog
 from yaffo.lib.site_agents.model_clients import providers
 from yaffo.lib.db import db
+from tests.yaffo.fakes import api_keys_with
 
 pytestmark = pytest.mark.unit
 
@@ -31,7 +32,7 @@ def test_model_change_persists_toasts_and_swaps_key_box(app, client):
     assert 'id="llm-active-model" hx-swap-oob="outerHTML"' in body
     assert "Anthropic · Claude Opus 4.8" in body
     with app.app_context():
-        assert llm_config.get_model() == "claude-opus-4-8"
+        assert llm_config.get_model(db.session) == "claude-opus-4-8"
 
 
 def test_model_change_to_other_vendor_shows_that_vendors_key_box(app, client):
@@ -39,16 +40,16 @@ def test_model_change_to_other_vendor_shows_that_vendors_key_box(app, client):
     assert resp.status_code == 200
     assert "DeepSeek API key" in resp.get_data(as_text=True)
     with app.app_context():
-        assert llm_config.get_model() == "deepseek-chat"
+        assert llm_config.get_model(db.session) == "deepseek-chat"
 
 
 def test_unknown_model_is_rejected(app, client):
     with app.app_context():
-        before = llm_config.get_model()
+        before = llm_config.get_model(db.session)
     resp = client.post("/settings/llm/model", data={"model": "not-a-model"})
     assert resp.status_code == 400
     with app.app_context():
-        assert llm_config.get_model() == before  # invalid id rejected by set_model
+        assert llm_config.get_model(db.session) == before  # invalid id rejected by set_model
 
 
 def test_localized_model_labels_do_not_mutate_shared_status(app, client):
@@ -59,14 +60,14 @@ def test_localized_model_labels_do_not_mutate_shared_status(app, client):
     with app.app_context():
         sonnet = next(
             model
-            for model in llm_config.status()["models"]
+            for model in llm_config.status(db.session, api_keys_with(None))["models"]
             if model["id"] == "claude-sonnet-4-6"
         )
     assert sonnet["label"] == "Claude Sonnet 4.6 — balanced"
 
 
-def test_model_lookup_returns_a_searchable_list_and_saves_a_new_selection(client, monkeypatch):
-    monkeypatch.setattr(llm_config, "get_api_key", lambda provider_id: "key" if provider_id == "openai" else None)
+def test_model_lookup_returns_a_searchable_list_and_saves_a_new_selection(client, monkeypatch, api_keys):
+    api_keys.set("openai", "key")
     monkeypatch.setattr(model_catalog, "discover", lambda provider, key: [
         providers.Model("gpt-new-example", "New OpenAI Model", "openai", None, 32768)])
     response = client.get("/settings/llm/models?provider=openai")
@@ -85,8 +86,8 @@ def test_model_lookup_returns_a_searchable_list_and_saves_a_new_selection(client
     assert llm_config.get_model(db.session) == "openai:gpt-new-example"
 
 
-def test_lookup_failure_keeps_the_selected_model_and_saved_options(client, monkeypatch):
-    monkeypatch.setattr(llm_config, "get_api_key", lambda provider_id: "key" if provider_id == "openai" else None)
+def test_lookup_failure_keeps_the_selected_model_and_saved_options(client, monkeypatch, api_keys):
+    api_keys.set("openai", "key")
     monkeypatch.setattr(model_catalog, "discover", lambda provider, key: [
         providers.Model("gpt-new-example", "New OpenAI Model", "openai", None)])
     client.get("/settings/llm/models?provider=openai")
@@ -113,9 +114,9 @@ def test_provider_starts_empty_and_no_models_are_looked_up_on_page_load(client, 
     assert client.get("/settings/llm/models").status_code == 200 and calls == []
 
 
-def test_provider_selection_looks_up_only_that_providers_models(client, monkeypatch):
+def test_provider_selection_looks_up_only_that_providers_models(client, monkeypatch, api_keys):
     calls = []
-    monkeypatch.setattr(llm_config, "get_api_key", lambda provider_id: "key")
+    api_keys.set("deepseek", "key")
     def discover(provider, key):
         calls.append(provider.id)
         return [providers.Model("new-model", "New Model", provider.id, None)]

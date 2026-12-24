@@ -2,6 +2,7 @@
 a route reads it with `web_services()` and passes plain arguments to shared code."""
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -11,26 +12,34 @@ from yaffo.lib.faces.face_analysis import FaceDetector
 from yaffo.lib.labeling.image_classifier import LabelModel
 from yaffo.lib.media.exiftool import ExifTool
 from yaffo.lib.media.ffmpeg import Ffmpeg
+from yaffo.lib.secrets import NoSecrets, SecretStore, secret_store
+from yaffo.lib.site_agents.api_keys import ApiKeys
 
 _EXTENSION = "yaffo_services"
 
 
 @dataclass(frozen=True)
 class WebServices:
-    """The web process only asks if these are installed, and where. It never loads the
-    models or runs the tools."""
+    """The web process only asks if the models and tools are installed, and where. It never
+    loads the models or runs the tools."""
     faces: FaceDetector
     labels: LabelModel
     exiftool: ExifTool
     ffmpeg: Ffmpeg
+    secrets: SecretStore
+    api_keys: ApiKeys
 
 
-def build_web_services(models_dir: Path, asset_dir: Path, ffmpeg_dir: Path) -> WebServices:
+def build_web_services(models_dir: Path, asset_dir: Path, ffmpeg_dir: Path, *, demo: bool) -> WebServices:
+    """The public demo gets no secrets, not even an API key from the environment."""
+    secrets = NoSecrets() if demo else secret_store(os.environ)
     return WebServices(
         faces=FaceDetector(models_dir),
         labels=LabelModel(models_dir),
         exiftool=ExifTool(asset_dir),
         ffmpeg=Ffmpeg(ffmpeg_dir),
+        secrets=secrets,
+        api_keys=ApiKeys(secrets, {} if demo else os.environ),
     )
 
 

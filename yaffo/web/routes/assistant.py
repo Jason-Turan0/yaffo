@@ -36,6 +36,7 @@ from yaffo.lib.site_agents.assistant.schemas import (
     plan_view,
 )
 from yaffo.web.helpers.context import context
+from yaffo.web.services import web_services
 
 # Pages without contextual "Ask Yaffo" buttons.
 HELP_EXCLUDED_ENDPOINTS = frozenset({"settings_index"})
@@ -53,7 +54,7 @@ def _queue_store():
 
 
 def assistant_available() -> bool:
-    return not demo_mode_enabled() and assistant_settings.is_enabled()
+    return not demo_mode_enabled() and assistant_settings.is_enabled(db.session)
 
 
 def _error(message: str, code: str, status: int):
@@ -95,11 +96,11 @@ def _message_or_error():
             gettext("Messages can be at most %(count)s characters.", count=MESSAGE_MAX_LENGTH),
             "message_too_long", 400,
         )
-    if assistant_settings.api_key() is None:
+    if assistant_settings.api_key(db.session, web_services().api_keys) is None:
         return None, _error(
             gettext(
                 "No API key configured. Add your %(provider)s API key in Settings → AI Generation.",
-                provider=assistant_settings.provider_label(),
+                provider=assistant_settings.provider_label(db.session),
             ),
             "api_key_missing", 400,
         )
@@ -257,7 +258,7 @@ _READ_ONLY_ACTIONS = frozenset({"regenerate_thumbnails"})
 
 
 def action_groups() -> list[ActionGroup]:
-    enabled = assistant_settings.enabled_actions()
+    enabled = assistant_settings.enabled_actions(db.session)
     functions = {fn.name: fn for fn in assistant_settings.action_functions()}
     help_text = switch_help()
     return [
@@ -275,18 +276,18 @@ def action_groups() -> list[ActionGroup]:
 
 def assistant_settings_context() -> dict:
     """The Settings → Assistant section's data."""
-    enabled = assistant_settings.enabled_diagnostics()
+    enabled = assistant_settings.enabled_diagnostics(db.session)
     return {
-        "enabled": assistant_settings.is_enabled(),
+        "enabled": assistant_settings.is_enabled(db.session),
         "web": SettingSwitch(
-            name="web", label=gettext("Read public websites"), on=assistant_settings.web_enabled(),
+            name="web", label=gettext("Read public websites"), on=assistant_settings.web_enabled(db.session),
             help=switch_help()["web"]),
         "diagnostics": [
             SettingSwitch(name=group, label=label, on=group in enabled, help=switch_help().get(group))
             for group, label in diagnostic_labels().items()
         ],
         "action_groups": action_groups(),
-        "confirm_threshold": assistant_settings.confirm_threshold(),
+        "confirm_threshold": assistant_settings.confirm_threshold(db.session),
     }
 
 
@@ -304,15 +305,15 @@ PLAN_ERROR_STATUS = {
 
 
 def _plan_views(conversation_id: int) -> list:
-    threshold = assistant_settings.confirm_threshold()
+    threshold = assistant_settings.confirm_threshold(db.session)
     return [plan_view(plan, threshold) for plan in repo.list_plans(db.session, conversation_id)]
 
 
 def assistant_notice() -> AssistantNotice:
     return AssistantNotice(
-        provider=assistant_settings.provider_label(),
-        model_label=assistant_settings.model_label(),
-        checks_enabled=bool(assistant_settings.enabled_diagnostics()),
+        provider=assistant_settings.provider_label(db.session),
+        model_label=assistant_settings.model_label(db.session),
+        checks_enabled=bool(assistant_settings.enabled_diagnostics(db.session)),
     )
 
 
@@ -328,7 +329,7 @@ def init_assistant_routes(app: Flask):
     @app.context_processor
     def inject_assistant():
         available = assistant_available()
-        ready = available and assistant_settings.api_key() is not None
+        ready = available and assistant_settings.api_key(db.session, web_services().api_keys) is not None
         return {
             "assistant_available": available,
             # The floating button only shows once the assistant can actually answer.
@@ -363,7 +364,7 @@ def init_assistant_routes(app: Flask):
         conversation = repo.create_conversation(db.session, repo.title_from_message(message))
         repo.add_event(db.session, conversation.id, ASSISTANT_EVENT_USER, message,
                        _user_payload(request.get_json(silent=True) or {}))
-        repo.start_run(db.session, conversation.id, assistant_settings.resolve_model())
+        repo.start_run(db.session, conversation.id, assistant_settings.resolve_model(db.session))
         task_queue.enqueue(ASSISTANT_RUN, conversation.id)
         conversation = repo.get_conversation(db.session, conversation.id)
         return jsonify(ConversationStarted(ConversationSummary.from_model(conversation)).to_dict()), 202
@@ -388,7 +389,7 @@ def init_assistant_routes(app: Flask):
         message, error = _message_or_error()
         if error is not None:
             return error
-        if not repo.start_run(db.session, conversation_id, assistant_settings.resolve_model()):
+        if not repo.start_run(db.session, conversation_id, assistant_settings.resolve_model(db.session)):
             return _error(gettext("The assistant is still answering."), "run_in_progress", 409)
         repo.add_event(db.session, conversation_id, ASSISTANT_EVENT_USER, message,
                        _user_payload(request.get_json(silent=True) or {}))
@@ -403,7 +404,7 @@ def init_assistant_routes(app: Flask):
         conversation = _get_conversation_or_404(conversation_id)
         if conversation.status == ASSISTANT_STATUS_RUNNING:
             return _error(gettext("Wait for the assistant to finish answering."), "run_in_progress", 409)
-        if not assistant_settings.web_enabled():
+        if not assistant_settings.web_enabled(db.session):
             return _error(gettext("Web page reads are disabled in Assistant settings."), "web_disabled", 409)
         body = request.get_json(silent=True)
         if not isinstance(body, dict) or body.get("decision") not in ("allow", "deny"):
@@ -412,7 +413,7 @@ def init_assistant_routes(app: Flask):
         if domains is not None and (not isinstance(domains, list)
                                     or any(not isinstance(domain, str) for domain in domains)):
             return _error(gettext("Choose domains from the permission request."), "invalid_domains", 400)
-        if assistant_settings.api_key() is None:
+        if assistant_settings.api_key(db.session, web_services().api_keys) is None:
             return _error(gettext("Configure your AI Generation key before continuing."), "api_key_missing", 400)
         try:
             permission = web_permissions.resolve(db.session, conversation_id, permission_id,
@@ -421,7 +422,7 @@ def init_assistant_routes(app: Flask):
             return _error(gettext("Choose domains from the permission request."), "invalid_domains", 400)
         if permission is None:
             return _error(gettext("That request was already answered."), "permission_not_pending", 409)
-        if not repo.start_run(db.session, conversation_id, assistant_settings.resolve_model(), commit=False):
+        if not repo.start_run(db.session, conversation_id, assistant_settings.resolve_model(db.session), commit=False):
             db.session.rollback()
             return _error(gettext("The assistant is still answering."), "run_in_progress", 409)
         parts = []
@@ -450,7 +451,7 @@ def init_assistant_routes(app: Flask):
         except plans.PlanError as exc:
             db.session.rollback()
             return _error(str(exc), exc.code, PLAN_ERROR_STATUS.get(exc.code, 409))
-        return jsonify(PlanDecided(plan_view(plan, assistant_settings.confirm_threshold())).to_dict())
+        return jsonify(PlanDecided(plan_view(plan, assistant_settings.confirm_threshold(db.session))).to_dict())
 
     @app.route("/assistant/conversations/<int:conversation_id>/plans/<int:plan_id>/approve",
                methods=["POST"])
@@ -506,7 +507,7 @@ def init_assistant_routes(app: Flask):
         if demo_mode_enabled():
             abort(404)
         enabled = request.form.get("enabled") == "on"
-        assistant_settings.set_enabled(enabled)
+        assistant_settings.set_enabled(enabled, db.session)
         message = gettext("Assistant turned on.") if enabled else gettext("Assistant turned off.")
         response = make_response("", 200)
         # The navbar button comes and goes with the setting; reload to apply it.
@@ -517,21 +518,21 @@ def init_assistant_routes(app: Flask):
     def settings_assistant_diagnostics(group: str):
         if demo_mode_enabled() or group not in assistant_settings.DIAGNOSTIC_GROUPS:
             abort(404)
-        assistant_settings.set_diagnostics_enabled(group, request.form.get("enabled") == "on")
+        assistant_settings.set_diagnostics_enabled(group, request.form.get("enabled") == "on", db.session)
         return _toast(make_response("", 200), gettext("Assistant settings saved."))
 
     @app.route("/settings/assistant/web", methods=["POST"])
     def settings_assistant_web():
         if demo_mode_enabled():
             abort(404)
-        assistant_settings.set_web_enabled(request.form.get("enabled") == "on")
+        assistant_settings.set_web_enabled(request.form.get("enabled") == "on", db.session)
         return _toast(make_response("", 200), gettext("Assistant settings saved."))
 
     @app.route("/settings/assistant/actions/<name>", methods=["POST"])
     def settings_assistant_action(name: str):
         if demo_mode_enabled() or name not in {fn.name for fn in assistant_settings.action_functions()}:
             abort(404)
-        assistant_settings.set_action_enabled(name, request.form.get("enabled") == "on")
+        assistant_settings.set_action_enabled(name, request.form.get("enabled") == "on", db.session)
         return _toast(make_response("", 200), gettext("Assistant settings saved."))
 
     @app.route("/settings/assistant/confirm-threshold", methods=["POST"])
@@ -544,7 +545,7 @@ def init_assistant_routes(app: Flask):
             return _error(gettext("Enter a whole number."), "invalid_threshold", 400)
         if count < 1:
             return _error(gettext("Enter a whole number."), "invalid_threshold", 400)
-        assistant_settings.set_confirm_threshold(count)
+        assistant_settings.set_confirm_threshold(count, db.session)
         return _toast(make_response("", 200), gettext("Assistant settings saved."))
 
     @app.route("/assistant/conversations/delete-all", methods=["POST"])

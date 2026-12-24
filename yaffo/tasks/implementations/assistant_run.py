@@ -31,6 +31,7 @@ from yaffo.lib.db.repositories import assistant_repository as repo
 from yaffo.lib.i18n import DEFAULT_LOCALE, get_saved_locale
 from yaffo.lib.logging_config import get_logger
 from yaffo.lib.site_agents.agent import create_assistant_agent
+from yaffo.lib.site_agents.api_keys import ApiKeys
 from yaffo.lib.site_agents.model_clients import ModelClients
 from yaffo.lib.site_agents.assistant import settings as assistant_settings
 from yaffo.lib.site_agents.assistant.call_logs import conversation_log_dir
@@ -76,6 +77,7 @@ def run_assistant_turn(
     conversation_id: int,
     *,
     clients: ModelClients,
+    api_keys: ApiKeys,
     should_cancel: Callable[[], bool],
 ) -> None:
     """Answer the conversation's latest user message. Split out from the task
@@ -93,7 +95,7 @@ def run_assistant_turn(
         return
 
     model = assistant_settings.resolve_model(session)
-    api_key = assistant_settings.api_key(session)
+    api_key = assistant_settings.api_key(session, api_keys)
     if not api_key:
         provider = assistant_settings.provider_label(session)
         _fail(
@@ -151,5 +153,5 @@ def assistant_run_task(conversation_id: int, *, task: TaskContext[WorkerServices
         return get_assistant_status(task.session_factory, conversation_id) != ASSISTANT_STATUS_RUNNING
 
     with task.session_factory() as session:
-        run_assistant_turn(session, conversation_id, clients=task.services.model_clients,
+        run_assistant_turn(session, conversation_id, clients=task.services.model_clients, api_keys=task.services.api_keys,
                            should_cancel=should_cancel)

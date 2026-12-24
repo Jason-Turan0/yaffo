@@ -119,7 +119,8 @@ def cmd_seed(role: str) -> None:
     from yaffo.lib.db import db
     from yaffo.lib.db.models import ApplicationSettings, MediaItem
     from yaffo.lib.db.repositories.media_dir_repository import add_media_dir, get_media_dir_entries
-    from yaffo.p2p.identity import load_or_create_identity
+    from yaffo.lib.secrets import KeychainSecrets
+    from yaffo.p2p.identity import identity_store, load_or_create_identity
     from yaffo.scripts.db.migrate import run_migrations
 
     data_dir = _data_dir()
@@ -178,7 +179,7 @@ def cmd_seed(role: str) -> None:
                 set_shared_download_dir(db.session, RECEIVER_DOWNLOAD_DIR)
                 print(f"  Download directory set: {RECEIVER_DOWNLOAD_DIR}")
 
-        identity = load_or_create_identity()
+        identity = load_or_create_identity(identity_store(KeychainSecrets()))
         IDENTITY_INFO_PATH.write_text(json.dumps({
             "device_id": identity.device_id,
             "pubkey": identity.public_key_b64,

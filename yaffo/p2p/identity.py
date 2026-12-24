@@ -1,9 +1,8 @@
 """This device's p2p identity: an ECDSA P-256 keypair and the values derived
 from it (device ID, self-signed TLS certificate).
 
-The private key lives in the OS keychain via `keyring` (the secrets-storage
-convention — same "yaffo" service as the API keys, never the SQLite settings
-DB and never a file). The certificate and device_id are re-derived from it on
+The private key lives in the app's secret store (the OS keychain), never the
+SQLite settings DB. The certificate and device_id are re-derived from it on
 every startup: peers pin by public-key hash, so a freshly minted cert with the
 same key is the same identity.
 """
@@ -18,14 +17,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional, Protocol
 
-import keyring
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
-from keyring.errors import KeyringError
 
 from yaffo.lib.common import ROOT_DIR
+from yaffo.lib.secrets import SecretStore
 
 # ECDSA P-256, not Ed25519: Chrome/BoringSSL rejects Ed25519 as a certificate
 # signature algorithm (the POC captured the ClientHello — see the design doc's
@@ -33,41 +31,39 @@ from yaffo.lib.common import ROOT_DIR
 # is what Syncthing uses for its device certs.
 CURVE = ec.SECP256R1()
 
-_KEYRING_SERVICE = "yaffo"
-
-
-def _keyring_key() -> str:
-    """Keychain account name for this install's device key. Scoped to the
+def _secret_name() -> str:
+    """Secret name for this install's device key. Scoped to the
     data dir (not a fixed name) because identity is per-install: two Yaffo
     instances on one machine — e.g. a second dev instance under a different
     YAFFO_DATA_DIR — must be distinct devices that can pair with each other."""
     return f"p2p_device_key:{ROOT_DIR}"
 
 
-class SecretStore(Protocol):
-    """Where the private-key PEM lives. Production uses the OS keychain;
-    tests inject an in-memory store so they never touch (or prompt for) the
-    real keychain."""
+class IdentityStore(Protocol):
+    """Where the private-key PEM lives."""
 
     def get(self) -> Optional[str]: ...
 
     def set(self, value: str) -> None: ...
 
 
-class KeyringSecretStore:
+class StoredIdentity:
+    """This install's entry in the app's secret store. A store that can't be read raises,
+    so sharing stays off: a new key in place of the unread one would make this a different
+    device to every paired peer."""
+
+    def __init__(self, secrets: SecretStore) -> None:
+        self._secrets = secrets
+
     def get(self) -> Optional[str]:
-        try:
-            return keyring.get_password(_KEYRING_SERVICE, _keyring_key())
-        except KeyringError:
-            return None
+        return self._secrets.get(_secret_name())
 
     def set(self, value: str) -> None:
-        keyring.set_password(_KEYRING_SERVICE, _keyring_key(), value)
+        self._secrets.set(_secret_name(), value)
 
 
 class InMemorySecretStore:
-    """Test double; also the honest fallback if the keychain is unavailable
-    (the identity then lasts one process lifetime instead of crashing p2p)."""
+    """For tests and throwaway instances: the identity lasts as long as the process."""
 
     def __init__(self) -> None:
         self._value: Optional[str] = None
@@ -165,21 +161,24 @@ def fingerprint_of_x509_cert(cert: x509.Certificate) -> str:
     return _device_id_from_pubkey(_raw_public_bytes(cert.public_key()))
 
 
-def load_or_create_identity(secret_store: Optional[SecretStore] = None) -> DeviceIdentity:
+def identity_store(secrets: SecretStore) -> IdentityStore:
+    """Where this install keeps its key: the secret store, unless the environment says
+    otherwise. The UI-test sandbox keeps it in memory, because every run is a new data dir
+    and would leave an entry behind. A headless container names a file."""
+    if os.environ.get("YAFFO_P2P_EPHEMERAL_IDENTITY") == "1":
+        return InMemorySecretStore()
+    if key_file := os.environ.get("YAFFO_P2P_KEY_FILE"):
+        return FileSecretStore(key_file)
+    return StoredIdentity(secrets)
+
+
+def load_or_create_identity(store: IdentityStore) -> DeviceIdentity:
     """Load this device's persistent identity, generating one on first run.
 
     The keypair is generated once and kept for the life of the install, not
     re-issued per connection. The certificate is minted fresh each call —
     pinning is by public-key hash, so its serial/validity don't matter.
     """
-    # YAFFO_P2P_EPHEMERAL_IDENTITY=1 (the UI-test sandbox) keeps the key in
-    # memory: throwaway temp-dir instances would otherwise leave one keychain
-    # entry behind per run, since the account name is scoped to the data dir.
-    if secret_store is None and os.environ.get("YAFFO_P2P_EPHEMERAL_IDENTITY") == "1":
-        secret_store = InMemorySecretStore()
-    if secret_store is None and os.environ.get("YAFFO_P2P_KEY_FILE"):
-        secret_store = FileSecretStore(os.environ["YAFFO_P2P_KEY_FILE"])
-    store = secret_store or KeyringSecretStore()
     pem = store.get()
     if pem:
         private_key = serialization.load_pem_private_key(pem.encode("ascii"), password=None)

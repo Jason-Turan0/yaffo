@@ -45,6 +45,7 @@ from yaffo.lib.sync.options import OPTION_REMOTE_COLLECTION, OPTION_REMOTE_FOLDE
 from yaffo.lib.sync.providers import AUTH_OAUTH1, AUTH_OAUTH2, InstanceUrlError, normalize_instance_url
 from yaffo.lib.task_queue import task_queue
 from yaffo.lib.task_refs import GENERATE_ADAPTER
+from yaffo.web.services import web_services
 
 logger = get_logger(__name__, 'webapp')
 
@@ -272,9 +273,9 @@ def init_sync_service_routes(app: Flask) -> None:
         message = ((request.get_json(silent=True) or {}).get("message") or "").strip()
         if not message:
             return jsonify({"error": gettext("Message is required."), "code": "message_required"}), 400
-        if llm_config.selected_key_missing():
+        if llm_config.selected_key_missing(db.session, web_services().api_keys):
             return jsonify({"error": gettext("No API key configured. Add your %(provider)s API key in Settings → AI Generation.",
-                                             provider=llm_config.selected_provider_label()),
+                                             provider=llm_config.selected_provider_label(db.session)),
                             "code": "api_key_missing"}), 400
         _start(row, message)
         return jsonify({"slug": slug}), 202
@@ -303,7 +304,7 @@ def init_sync_service_routes(app: Flask) -> None:
         result is kept on the conversation, so the builder sees it next time."""
         row = _require_service(slug)
         page = build_service_page(db.session, row)
-        report = run_adapter_test(db.session, row.id, _test_options(page, request.form), live=True)
+        report = run_adapter_test(db.session, web_services().secrets, row.id, _test_options(page, request.form), live=True)
         services.add_message(db.session, row.id, CONVERSATION_TYPE_TEST, report.model_text())
         return render_template("utilities/_service_test_result.html", report=report)
 
@@ -317,7 +318,7 @@ def init_sync_service_routes(app: Flask) -> None:
         if not client_id:
             return _back(row, "account", service_error="client_id_missing")
         ref = row.app_secret_ref or f"sync.app.{row.slug}"
-        secrets_store.store_secret(ref, {"client_id": client_id, "client_secret": client_secret or None})
+        secrets_store.store_secret(web_services().secrets, ref, {"client_id": client_id, "client_secret": client_secret or None})
         row.app_secret_ref = ref
         db.session.commit()
         return _back(row, "account", notice="app_saved")
@@ -337,11 +338,11 @@ def init_sync_service_routes(app: Flask) -> None:
             return_to = request.host_url.rstrip("/") + url_for("sync_service", slug=row.slug, tab="account")
             if not provider.is_oauth2:
                 try:
-                    return redirect(oauth1.begin_sign_in(db.session, provider, _port(), return_to,
+                    return redirect(oauth1.begin_sign_in(db.session, web_services().secrets, provider, _port(), return_to,
                                                          TEST_ACCOUNT_MARKER + row.slug, http=access.make_http()))
                 except oauth.SignInError as e:
                     return _back(row, "account", service_error=e.code)
-            return redirect(oauth.begin_sign_in(db.session, provider, list(provider.base_scopes), _port(), return_to,
+            return redirect(oauth.begin_sign_in(db.session, web_services().secrets, provider, list(provider.base_scopes), _port(), return_to,
                                                 TEST_ACCOUNT_MARKER + row.slug))
         instance = None
         if provider.instance:
@@ -352,7 +353,7 @@ def init_sync_service_routes(app: Flask) -> None:
                 return _back(row, "account", service_error=e.code)
         try:
             secret = credentials.secret_from_form(provider, request.form)
-            key = credentials.sign_in_with_secret(db.session, provider, secret, instance, http=access.make_http())
+            key = credentials.sign_in_with_secret(db.session, web_services().secrets, provider, secret, instance, http=access.make_http())
         except oauth.SignInError as e:
             return _back(row, "account", service_error=e.code)
         row.test_connection_key = key
@@ -370,7 +371,7 @@ def init_sync_service_routes(app: Flask) -> None:
                                                [d for d in domains if isinstance(d, str)] if isinstance(domains, list) else None)
         if sentence is None:
             return jsonify({"error": gettext("That request was already answered."), "code": "permission_not_pending"}), 409
-        started = row.builder_status != AUTOMATION_STATUS_IN_PROGRESS and not llm_config.selected_key_missing()
+        started = row.builder_status != AUTOMATION_STATUS_IN_PROGRESS and not llm_config.selected_key_missing(db.session, web_services().api_keys)
         if started:
             _start(row, sentence)
         return jsonify({"started": started})
@@ -409,8 +410,8 @@ def init_sync_service_routes(app: Flask) -> None:
             return _back(row, service_error="service_in_use")
         test_key = row.test_connection_key
         if row.app_secret_ref:
-            secrets_store.delete_secret(row.app_secret_ref)
+            secrets_store.delete_secret(web_services().secrets, row.app_secret_ref)
         db.session.delete(row)
         db.session.commit()
-        connections.release_if_unreferenced(db.session, test_key)
+        connections.release_if_unreferenced(db.session, web_services().secrets, test_key)
         return redirect(url_for("automations_index"))

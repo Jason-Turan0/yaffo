@@ -6,8 +6,8 @@ minutes, and the web app may restart in between (an update, a crash, the dev
 reloader). Each pending sign-in is one `application_settings` row named
 `sync_pending_sign_in:<id>` with what isn't secret (provider, scopes, where to return,
 the code shown to the user, when to poll next, when it expires). The secret half (the
-PKCE verifier, or the device code that redeems the sign-in) is in the keychain, like
-every other credential (secrets_store), and is removed with the row.
+PKCE verifier, or the device code that redeems the sign-in) is in the secret
+store, like every other credential, and is removed with the row.
 
 The id is the OAuth `state` (browser) or the polling handle (device code): random
 and single-use. `claim` takes a pending sign-in exactly once, so a repeated return
@@ -24,6 +24,7 @@ from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from yaffo.lib.db.models import ApplicationSettings
+from yaffo.lib.secrets import SecretStore
 from yaffo.lib.sync import secrets_store
 
 PREFIX = "sync_pending_sign_in:"
@@ -69,28 +70,28 @@ def _decode(row: ApplicationSettings) -> PendingSignIn | None:
         return None
 
 
-def save(session: Session, pending: PendingSignIn, secret: str) -> None:
+def save(session: Session, store: SecretStore, pending: PendingSignIn, secret: str) -> None:
     """Store a new pending sign-in and its secret. Commits."""
-    secrets_store.store_secret(_secret_ref(pending.id), {"value": secret})
+    secrets_store.store_secret(store, _secret_ref(pending.id), {"value": secret})
     session.add(ApplicationSettings(name=_name(pending.id), type=SETTING_TYPE, value=json.dumps(asdict(pending))))
     session.commit()
 
 
-def load(session: Session, pending_id: str | None) -> PendingSignIn | None:
+def load(session: Session, store: SecretStore, pending_id: str | None) -> PendingSignIn | None:
     """The pending sign-in, or None if there's none (or it expired, which removes it)."""
     if not pending_id:
         return None
     row = session.query(ApplicationSettings).filter(ApplicationSettings.name == _name(pending_id)).first()
     pending = _decode(row) if row is not None else None
     if row is not None and (pending is None or pending.expired):
-        discard(session, pending_id)
+        discard(session, store, pending_id)
         return None
     return pending
 
 
-def device_code(pending_id: str) -> str | None:
+def device_code(store: SecretStore, pending_id: str) -> str | None:
     """A device-code sign-in's secret, without taking it (polling needs it many times)."""
-    return (secrets_store.load_secret(_secret_ref(pending_id)) or {}).get("value")
+    return (secrets_store.load_secret(store, _secret_ref(pending_id)) or {}).get("value")
 
 
 def update(session: Session, pending: PendingSignIn) -> None:
@@ -101,33 +102,33 @@ def update(session: Session, pending: PendingSignIn) -> None:
         session.commit()
 
 
-def claim(session: Session, pending_id: str) -> tuple[PendingSignIn, str] | None:
+def claim(session: Session, store: SecretStore, pending_id: str) -> tuple[PendingSignIn, str] | None:
     """Take a pending sign-in and its secret, once: the row is deleted by a
     conditional DELETE, so only one caller gets it. None if it's gone or expired.
     Commits."""
-    pending = load(session, pending_id)
+    pending = load(session, store, pending_id)
     if pending is None:
         return None
-    secret = (secrets_store.load_secret(_secret_ref(pending_id)) or {}).get("value")
+    secret = (secrets_store.load_secret(store, _secret_ref(pending_id)) or {}).get("value")
     result = session.execute(delete(ApplicationSettings).where(ApplicationSettings.name == _name(pending_id)))
     session.commit()
-    secrets_store.delete_secret(_secret_ref(pending_id))
+    secrets_store.delete_secret(store, _secret_ref(pending_id))
     if not result.rowcount or not secret:
         return None
     return pending, secret
 
 
-def discard(session: Session, pending_id: str) -> None:
+def discard(session: Session, store: SecretStore, pending_id: str) -> None:
     """Forget a pending sign-in (refused, expired, or finished). Commits."""
     session.execute(delete(ApplicationSettings).where(ApplicationSettings.name == _name(pending_id)))
     session.commit()
-    secrets_store.delete_secret(_secret_ref(pending_id))
+    secrets_store.delete_secret(store, _secret_ref(pending_id))
 
 
-def purge_expired(session: Session) -> int:
+def purge_expired(session: Session, store: SecretStore) -> int:
     """Remove pending sign-ins that ran out of time. Returns how many."""
     rows = session.query(ApplicationSettings).filter(ApplicationSettings.name.like(f"{PREFIX}%")).all()
     expired = [row.name[len(PREFIX):] for row in rows if (_decode(row) is None or _decode(row).expired)]
     for pending_id in expired:
-        discard(session, pending_id)
+        discard(session, store, pending_id)
     return len(expired)

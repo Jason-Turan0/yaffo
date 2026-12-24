@@ -345,10 +345,10 @@ class TestWidgetState:
 # --- POST /pages/<id>/chat : enqueue async generation ----------------------
 
 @pytest.fixture
-def with_key_and_task(monkeypatch, queued):
+def with_key_and_task(api_keys, queued):
     """Configure an API key and record queued generations instead of handing them to the
     task queue, so the route's fork + enqueue is exercised without a worker."""
-    monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key")
+    api_keys.set("anthropic", "test-key")
     return queued
 
 

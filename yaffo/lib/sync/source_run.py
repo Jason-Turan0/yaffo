@@ -524,7 +524,7 @@ class SourceRun:
         # Dedupe needs every library photo's hash; photos indexed before hashes
         # existed get theirs now (the rest of the budget is left for importing).
         backfill_sha1(self.session, self.run.time_budget_seconds / 3)
-        self.client = access.attach(self.session, self.adapter, self.config, vouched=self.runtime.followups,
+        self.client = access.attach(self.session, self.run.secrets, self.adapter, self.config, vouched=self.runtime.followups,
                                     should_cancel=self.run.should_cancel)
 
         cursor = self.runtime.cursor(CURSOR_LIST)

@@ -16,13 +16,6 @@ pytestmark = pytest.mark.unit
 MEDIA_DIR_ID = "6f1c0000-0000-4000-8000-0000000000cc"
 
 
-@pytest.fixture(autouse=True)
-def secrets_file(tmp_path, monkeypatch) -> Path:
-    path = tmp_path / "secrets.json"
-    monkeypatch.setenv("YAFFO_SYNC_SECRETS_FILE", str(path))
-    return path
-
-
 @pytest.fixture
 def immich():
     from scripts.fake_immich import FakeImmich

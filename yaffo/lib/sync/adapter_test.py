@@ -26,6 +26,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from yaffo.lib.db.models import MediaItem, SyncAdapter, SYNC_ROLE_SOURCE
+from yaffo.lib.secrets import SecretStore
 from yaffo.lib.sync import access, connections, credentials
 from yaffo.lib.sync.adapters import AdapterUnavailable, LoadedAdapter, load_working
 from yaffo.lib.sync.handlers import HookContext
@@ -183,7 +184,7 @@ def _sample_batch(session: Session) -> list[dict]:
     return batch
 
 
-def _client(session: Session, row: SyncAdapter, adapter: LoadedAdapter, live: bool) -> TestWebClient:
+def _client(session: Session, store: SecretStore, row: SyncAdapter, adapter: LoadedAdapter, live: bool) -> TestWebClient:
     assert adapter.preset is not None and adapter.published_code_hash is not None
     http = access.make_http()
     connection = connections.get(session, row.test_connection_key) if row.test_connection_key else None
@@ -192,14 +193,14 @@ def _client(session: Session, row: SyncAdapter, adapter: LoadedAdapter, live: bo
     instance = connection.instance if usable else {}
     base_url = instance.get("base_url") or (PLACEHOLDER_SERVER if adapter.preset.instance else None)
     provider = bind_instance(adapter.preset, {"base_url": base_url} if adapter.preset.instance else None)
-    creds = credentials.for_connection(session.get_bind(), row.test_connection_key, adapter.preset, http) \
+    creds = credentials.for_connection(session.get_bind(), store, row.test_connection_key, adapter.preset, http) \
         if usable and live else None
     return TestWebClient(provider=provider, grants=list(adapter.grants), code_hash=adapter.published_code_hash,
                          tokens=None, credentials=creds, base_url=base_url if adapter.preset.instance else None,
                          http=http, live_reads=bool(usable and live))
 
 
-def run_adapter_test(session: Session, adapter_id: int, options: dict[str, Any] | None = None,
+def run_adapter_test(session: Session, store: SecretStore, adapter_id: int, options: dict[str, Any] | None = None,
                      live: bool = False) -> AdapterTestReport:
     """Run the draft's hooks once each. `live`: reads may go out (the user's Test)."""
     report = AdapterTestReport()
@@ -210,7 +211,7 @@ def run_adapter_test(session: Session, adapter_id: int, options: dict[str, Any] 
         report.problems.append(f"the draft can't run: {e}")
         return report
     report.role = adapter.role
-    client = _client(session, row, adapter, live)
+    client = _client(session, store, row, adapter, live)
     report.live = client.live_reads
     handler = adapter.handler
     handler.attach(client)

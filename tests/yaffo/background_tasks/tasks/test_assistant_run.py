@@ -22,6 +22,7 @@ from yaffo.lib.site_agents.assistant.tool_providers.diagnostics.diagnostics impo
 from yaffo.taskq import TaskContext
 from yaffo.taskq.store import Store
 from tests.yaffo.fakes import ScriptedModelClients, says, uses_tool
+from tests.yaffo.fakes import api_keys_with
 
 pytestmark = pytest.mark.unit
 
@@ -35,13 +36,9 @@ def session(tmp_path, monkeypatch):
         yield sess
 
 
-@pytest.fixture(autouse=True)
-def api_key(monkeypatch):
-    monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key")
-
-
-def _run(session, conversation_id, clients, should_cancel=lambda: False):
-    run_module.run_assistant_turn(session, conversation_id, clients=clients, should_cancel=should_cancel)
+def _run(session, conversation_id, clients, should_cancel=lambda: False, api_keys=api_keys_with("test-key")):
+    run_module.run_assistant_turn(session, conversation_id, clients=clients, api_keys=api_keys,
+                                  should_cancel=should_cancel)
 
 
 def _provider(clients, kind):
@@ -87,12 +84,11 @@ def test_earlier_turns_are_replayed_as_history(session):
     assert clients.model.history == [("user", "first"), ("assistant", "answer")]
 
 
-def test_missing_api_key_fails_with_a_code(session, monkeypatch):
-    monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: None)
+def test_missing_api_key_fails_with_a_code(session):
     clients = ScriptedModelClients()
     conversation_id = _conversation(session, ("user", "hi"))
 
-    _run(session, conversation_id, clients)
+    _run(session, conversation_id, clients, api_keys=api_keys_with(None))
 
     kind, _text, payload = _events(session, conversation_id)[-1]
     assert clients.created == []
@@ -244,7 +240,7 @@ def test_the_task_drops_an_answer_the_user_cancelled(session):
         return says("more")
 
     clients = ScriptedModelClients(uses_tool("search_docs", {"query": "x"}, text="partial"), cancel_meanwhile)
-    services = SimpleNamespace(model_clients=clients)
+    services = SimpleNamespace(model_clients=clients, api_keys=api_keys_with("test-key"))
 
     run_module.assistant_run_task(conversation_id, task=TaskContext("t1", sessionmaker(session.get_bind()), services))
 

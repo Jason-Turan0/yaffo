@@ -29,15 +29,15 @@ GRANTS = [
 
 
 @pytest.fixture
-def connection_key(session, fake_onedrive):
-    return connections.upsert_after_sign_in(session, "onedrive", "fake-user-1", "jason@example.com",
+def connection_key(session, fake_onedrive, secrets):
+    return connections.upsert_after_sign_in(session, secrets, "onedrive", "fake-user-1", "jason@example.com",
                                             ["Files.Read", "User.Read"], fake_onedrive.grant_token())
 
 
 @pytest.fixture
-def client(session, connection_key):
+def client(session, connection_key, secrets):
     def make(grants=GRANTS, read_only=False, vouched=()):
-        tokens = TokenSource(session.get_bind(), connection_key, ONEDRIVE)
+        tokens = TokenSource(session.get_bind(), secrets, connection_key, ONEDRIVE)
         return WebClient(provider=ONEDRIVE, grants=list(grants), code_hash=CODE, tokens=tokens,
                          read_only=read_only, vouched_hashes=set(vouched), http=requests.Session())
     return make

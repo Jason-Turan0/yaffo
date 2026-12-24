@@ -35,6 +35,7 @@ from yaffo.lib.sync.adapters import LoadedAdapter
 from yaffo.lib.sync.handlers import ChoicesUnavailable, HookContext
 from yaffo.lib.sync.schemas import PASS_INCREMENTAL, SyncConfig
 from yaffo.lib.sync.starlark_adapter import HookFailed, StarlarkSourceHandler, StarlarkTargetHandler
+from yaffo.web.services import web_services
 
 logger = get_logger(__name__, 'webapp')
 
@@ -181,16 +182,16 @@ def init_sync_account_routes(app: Flask) -> None:
             return None
         state = request.args.get("state")
         request_token = request.args.get("oauth_token")
-        pending = oauth.pending_sign_in(db.session, state) if state else \
-            oauth1.pending_sign_in(db.session, request_token) if request_token else None
+        pending = oauth.pending_sign_in(db.session, web_services().secrets, state) if state else \
+            oauth1.pending_sign_in(db.session, web_services().secrets, request_token) if request_token else None
         if pending is None:
             return None
         return_to = pending.return_to
         try:
             if state:
-                signed_in = oauth.finish_sign_in(db.session, state, request.args.to_dict(), http=access.make_http())
+                signed_in = oauth.finish_sign_in(db.session, web_services().secrets, state, request.args.to_dict(), http=access.make_http())
             else:
-                signed_in = oauth1.finish_sign_in(db.session, request.args.to_dict(), http=access.make_http())
+                signed_in = oauth1.finish_sign_in(db.session, web_services().secrets, request.args.to_dict(), http=access.make_http())
         except oauth.SignInError as e:
             logger.warning(f"sign-in failed: {e.code} {e}")
             joiner = "&" if "?" in return_to else "?"
@@ -207,7 +208,7 @@ def init_sync_account_routes(app: Flask) -> None:
             automation = repo.get_by_slug(db.session, signed_in.automation_slug)
             if automation is not None and automation.is_sync:
                 try:
-                    setup.set_connection(db.session, automation, signed_in.connection_key)
+                    setup.set_connection(db.session, web_services().secrets, automation, signed_in.connection_key)
                 except ValueError:
                     pass
         return redirect(signed_in.return_to)
@@ -222,14 +223,14 @@ def init_sync_account_routes(app: Flask) -> None:
         return_to = request.host_url.rstrip("/") + url_for("automations_show", slug=automation.slug)
         if not adapter.preset.is_oauth2:
             try:
-                return redirect(oauth1.begin_sign_in(db.session, adapter.preset, _server_port(), return_to,
+                return redirect(oauth1.begin_sign_in(db.session, web_services().secrets, adapter.preset, _server_port(), return_to,
                                                      automation.slug, http=access.make_http()))
             except oauth.SignInError as e:
                 logger.warning(f"OAuth 1 sign-in for '{automation.slug}' didn't start: {e.code} {e}")
                 return _back(automation, sync_error=e.code if e.code == "app_missing" else "sign_in_failed")
         fresh = request.form.get("fresh") == "1"
         scopes = _sign_in_scopes(db.session, adapter, config, fresh)
-        url = oauth.begin_sign_in(db.session, adapter.preset, scopes, _server_port(), return_to, automation.slug)
+        url = oauth.begin_sign_in(db.session, web_services().secrets, adapter.preset, scopes, _server_port(), return_to, automation.slug)
         return redirect(url)
 
     @app.route("/utilities/automations/<slug>/sync/credentials", methods=["POST"])
@@ -250,12 +251,12 @@ def init_sync_account_routes(app: Flask) -> None:
                 return _back(automation, sync_error=e.code)
         try:
             secret = credentials.secret_from_form(provider, request.form)
-            key = credentials.sign_in_with_secret(db.session, provider, secret, instance, http=access.make_http())
+            key = credentials.sign_in_with_secret(db.session, web_services().secrets, provider, secret, instance, http=access.make_http())
         except oauth.SignInError as e:
             logger.warning(f"{provider.key} sign-in for '{automation.slug}' failed: {e.code} {e}")
             return _back(automation, sync_error=e.code)
         logger.info(f"{provider.key} sign-in completed: {key} for '{automation.slug}'")
-        setup.set_connection(db.session, automation, key)
+        setup.set_connection(db.session, web_services().secrets, automation, key)
         return _back(automation)
 
     @app.route("/utilities/automations/<slug>/sync/device-code", methods=["POST"])
@@ -267,7 +268,7 @@ def init_sync_account_routes(app: Flask) -> None:
             abort(400)
         scopes = _sign_in_scopes(db.session, adapter, config, request.form.get("fresh") == "1")
         try:
-            handle, pending = oauth.begin_device_code(db.session, adapter.preset, scopes, automation.slug,
+            handle, pending = oauth.begin_device_code(db.session, web_services().secrets, adapter.preset, scopes, automation.slug,
                                                       http=access.make_http())
         except oauth.SignInError as e:
             logger.warning(f"device-code sign-in failed to start: {e.code} {e}")
@@ -281,7 +282,7 @@ def init_sync_account_routes(app: Flask) -> None:
         automation = _require_sync(slug)
         handle = request.form.get("handle") or (request.get_json(silent=True) or {}).get("handle") or ""
         try:
-            status, signed_in = oauth.poll_device_code(db.session, handle, http=access.make_http())
+            status, signed_in = oauth.poll_device_code(db.session, web_services().secrets, handle, http=access.make_http())
         except oauth.SignInError as e:
             logger.warning(f"device-code sign-in for '{automation.slug}' failed: {e.code} {e}")
             text = (gettext("The code expired. Start again.") if e.code == "expired_token"
@@ -289,7 +290,7 @@ def init_sync_account_routes(app: Flask) -> None:
             return jsonify({"status": "failed", "error": text})
         if status == oauth.DEVICE_DONE and signed_in is not None:
             logger.info(f"device-code sign-in completed: {signed_in.connection_key} for '{automation.slug}'")
-            setup.set_connection(db.session, automation, signed_in.connection_key)
+            setup.set_connection(db.session, web_services().secrets, automation, signed_in.connection_key)
             return jsonify({"status": "done"})
         return jsonify({"status": "pending"})
 
@@ -298,7 +299,7 @@ def init_sync_account_routes(app: Flask) -> None:
         automation = _require_sync(slug)
         key = request.form.get("connection_key") or ""
         try:
-            setup.set_connection(db.session, automation, key)
+            setup.set_connection(db.session, web_services().secrets, automation, key)
         except ValueError:
             return _back(automation, sync_error="account_unknown")
         return _back(automation)
@@ -317,7 +318,7 @@ def init_sync_account_routes(app: Flask) -> None:
             return _builtin_choices(adapter, option, config)
         if access.account_problem(db.session, adapter, config):
             return jsonify({"error": gettext("Sign in first.")}), 409
-        client = access.attach(db.session, adapter, config, read_only=True)
+        client = access.attach(db.session, web_services().secrets, adapter, config, read_only=True)
         handler = adapter.handler
         assert isinstance(handler, (StarlarkSourceHandler, StarlarkTargetHandler)) and client is not None
         try:

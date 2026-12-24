@@ -23,6 +23,7 @@ import threading
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, Optional
 
+from yaffo.lib.secrets import SecretStore
 from yaffo.lib.db import db
 from yaffo.lib.db.repositories import p2p_repository
 from yaffo.lib.logging_config import get_logger
@@ -36,7 +37,8 @@ from yaffo.p2p.handlers.pull_file import PullFileEndpoint
 from yaffo.p2p.handlers.pull_preview import PullPreviewEndpoint
 from yaffo.p2p.identity import (
     DeviceIdentity,
-    SecretStore,
+    IdentityStore,
+    identity_store,
     load_or_create_identity,
 )
 from yaffo.p2p.lan_discovery import create_lan_discovery
@@ -84,7 +86,7 @@ def resolve_quic_port() -> int:
         return DEFAULT_QUIC_PORT
 
 
-def start_p2p_service(flask_app) -> Optional["P2PService"]:
+def start_p2p_service(flask_app, secrets: SecretStore) -> Optional["P2PService"]:
     """Start the sharing engine inside this web process and expose it to the
     routes as app.extensions["p2p_service"]. Failure (port in use, no
     keychain, …) disables sharing for the session but never blocks the app.
@@ -92,7 +94,7 @@ def start_p2p_service(flask_app) -> Optional["P2PService"]:
     YAFFO_P2P_ENABLED=1 (the `inv app-local` / `inv start-app` dev flow,
     where there is no __main__ to do it)."""
     try:
-        service = P2PService(flask_app)
+        service = P2PService(flask_app, identity_store(secrets))
         service.start()
         flask_app.extensions["p2p_service"] = service
         atexit.register(service.stop)
@@ -108,10 +110,10 @@ class P2PService:
     def __init__(
         self,
         flask_app,
+        identity_store: IdentityStore,
         hub_url: Optional[str] = None,
         quic_port: Optional[int] = None,
         bind_host: str = "0.0.0.0",
-        secret_store: Optional[SecretStore] = None,
         lan_discovery_factory=None,
     ) -> None:
         self._app = flask_app
@@ -119,7 +121,7 @@ class P2PService:
         self._quic_port = quic_port if quic_port is not None else resolve_quic_port()
         logger.info(f"Starting p2p service on {self._quic_port}")
         self._bind_host = bind_host
-        self._secret_store = secret_store
+        self._identity_store = identity_store
         self._lan_discovery_factory = lan_discovery_factory or create_lan_discovery
         self._lan_discovery = None
         self._lan_discovery_task: Optional[asyncio.Task] = None
@@ -151,7 +153,7 @@ class P2PService:
         """Load the identity (keychain access happens here, on the caller's
         thread — in the interactive web process, where a macOS prompt is
         answerable), then start the engine loop and wait for its sockets."""
-        self.identity = load_or_create_identity(self._secret_store)
+        self.identity = load_or_create_identity(self._identity_store)
         self._thread = threading.Thread(target=self._run_loop, name="p2p-engine", daemon=True)
         self._thread.start()
         if not self._ready.wait(timeout):

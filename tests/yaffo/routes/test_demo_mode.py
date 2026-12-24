@@ -31,14 +31,17 @@ from yaffo.web.demo import (
 )
 from yaffo.p2p.pairing import new_pairing_code
 from yaffo.lib.runtime_mode import DemoModeOperationBlocked
+from yaffo.lib.secrets import SecretUnavailable
 from yaffo.taskq import TaskQueue, TaskRef
+from yaffo.web.services import web_services
 from yaffo.web.helpers.file_system import list_directory
 
 pytestmark = pytest.mark.unit
 
 
 @pytest.fixture(params=[DEMO_ROLE_SOURCE, DEMO_ROLE_RECEIVER])
-def demo_app(tmp_path, request) -> Iterator[Flask]:
+def demo_app(tmp_path, request, monkeypatch) -> Iterator[Flask]:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "must-not-be-visible")
     application = create_app(
         db_path=tmp_path / f"demo-{request.param}.db",
         config={
@@ -468,18 +471,11 @@ def test_demo_media_byte_budget_counts_ranges_but_not_head_requests(demo_app, tm
     assert blocked_range.get_json()["code"] == "demo_rate_limit_exceeded"
 
 
-def test_service_layer_blocks_tasks_filesystem_pairing_and_paid_keys(
-    demo_app,
-    monkeypatch,
-    tmp_path,
-):
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "must-not-be-visible")
-    from yaffo.lib.site_agents import llm_config
-
+def test_service_layer_blocks_tasks_filesystem_pairing_and_paid_keys(demo_app, tmp_path):
     with demo_app.app_context():
-        assert llm_config.get_api_key("anthropic") is None
-        with pytest.raises(DemoModeOperationBlocked):
-            llm_config.set_api_key("anthropic", "visitor-secret")
+        assert web_services().api_keys.get("anthropic") is None
+        with pytest.raises(SecretUnavailable):
+            web_services().api_keys.set("anthropic", "visitor-secret")
         with pytest.raises(DemoModeOperationBlocked):
             list_directory(str(tmp_path))
         with pytest.raises(DemoModeOperationBlocked):

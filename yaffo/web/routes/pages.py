@@ -33,6 +33,7 @@ from yaffo.lib.task_queue import task_queue
 from yaffo.lib.task_refs import GENERATE_PAGE
 from yaffo.web.helpers.context import context
 from yaffo.lib.app_settings import get_show_pages_bar, set_show_pages_bar
+from yaffo.web.services import web_services
 
 logger = get_logger(__name__)
 
@@ -261,11 +262,11 @@ def init_pages_routes(app: Flask):
         message = (payload.get("message") or "").strip()
         if not message:
             return _error(gettext("Message is required."), "message_required", 400)
-        if llm_config.selected_key_missing():
+        if llm_config.selected_key_missing(db.session, web_services().api_keys):
             return _error(
                 gettext(
                     "No API key configured. Add your %(provider)s API key in Settings → AI Generation.",
-                    provider=llm_config.selected_provider_label(),
+                    provider=llm_config.selected_provider_label(db.session),
                 ),
                 "api_key_missing",
                 400,

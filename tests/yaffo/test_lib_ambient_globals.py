@@ -20,8 +20,6 @@ KNOWN_EXCEPTIONS = {
     "distance_units.py": {"db.session"},
     "i18n.py": {"db.session", "flask.has_request_context", "flask.request"},
     "runtime_mode.py": {"flask.current_app", "flask.has_app_context"},
-    "site_agents/assistant/settings.py": {"db.session"},
-    "site_agents/llm_config.py": {"db.session"},
     "sync/peer_client.py": {"flask.current_app", "flask.has_app_context"},
 }
 

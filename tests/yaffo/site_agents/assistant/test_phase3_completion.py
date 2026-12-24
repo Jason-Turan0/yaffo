@@ -34,11 +34,11 @@ def test_process_status_is_validated_and_reports_stale_data(tmp_path):
 
 
 def test_metadata_is_opt_in(app):
-    assert "metadata" not in settings.enabled_diagnostics()
-    settings.set_diagnostics_enabled("metadata", True)
-    assert "metadata" in settings.enabled_diagnostics()
-    settings.set_diagnostics_enabled("metadata", False)
-    assert "metadata" not in settings.enabled_diagnostics()
+    assert "metadata" not in settings.enabled_diagnostics(db.session)
+    settings.set_diagnostics_enabled("metadata", True, db.session)
+    assert "metadata" in settings.enabled_diagnostics(db.session)
+    settings.set_diagnostics_enabled("metadata", False, db.session)
+    assert "metadata" not in settings.enabled_diagnostics(db.session)
 
 
 def test_metadata_date_is_bounded_and_does_not_decode_pixels(tmp_path):

@@ -4,6 +4,7 @@ base.html, so it carries the active theme and navigation like any other page."""
 import pytest
 from flask import abort
 
+from yaffo.lib.db import db
 from yaffo.lib.site_agents.assistant import settings as assistant_settings
 
 
@@ -192,8 +193,8 @@ def test_unreadable_database_still_gets_a_page_not_a_traceback(tmp_path):
 
 
 @pytest.mark.parametrize("unhandled", [False, True])
-def test_500_offers_assistant_help_with_safe_context(app, client, monkeypatch, unhandled):
-    monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key")
+def test_500_offers_assistant_help_with_safe_context(app, client, api_keys, unhandled):
+    api_keys.set("anthropic", "test-key")
 
     @app.route("/_assistant_error")
     def assistant_error():
@@ -213,9 +214,10 @@ def test_500_offers_assistant_help_with_safe_context(app, client, monkeypatch, u
 
 
 @pytest.mark.parametrize("has_key,enabled", [(False, True), (True, False)])
-def test_500_hides_assistant_help_when_unavailable(app, client, monkeypatch, has_key, enabled):
-    monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key" if has_key else None)
-    assistant_settings.set_enabled(enabled)
+def test_500_hides_assistant_help_when_unavailable(app, client, api_keys, has_key, enabled):
+    if has_key:
+        api_keys.set("anthropic", "test-key")
+    assistant_settings.set_enabled(enabled, db.session)
 
     @app.route("/_assistant_unavailable_error")
     def assistant_unavailable_error():
@@ -226,8 +228,8 @@ def test_500_hides_assistant_help_when_unavailable(app, client, monkeypatch, has
     assert 'data-error-code="internal_server_error"' not in response.get_data(as_text=True)
 
 
-def test_404_does_not_gain_internal_error_help(client, monkeypatch):
-    monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key")
+def test_404_does_not_gain_internal_error_help(client, api_keys):
+    api_keys.set("anthropic", "test-key")
     response = client.get("/_missing_assistant_page")
     assert response.status_code == 404
     assert 'data-error-code="internal_server_error"' not in response.get_data(as_text=True)

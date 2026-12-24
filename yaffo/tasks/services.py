@@ -11,6 +11,8 @@ from yaffo.lib.faces.face_analysis import FaceDetector
 from yaffo.lib.labeling.image_classifier import LabelModel
 from yaffo.lib.media.exiftool import ExifTool
 from yaffo.lib.media.ffmpeg import Ffmpeg
+from yaffo.lib.secrets import SecretStore
+from yaffo.lib.site_agents.api_keys import ApiKeys
 from yaffo.lib.site_agents.model_clients import ModelClients
 
 
@@ -21,3 +23,5 @@ class WorkerServices:
     exiftool: ExifTool
     ffmpeg: Ffmpeg
     model_clients: ModelClients
+    api_keys: ApiKeys
+    secrets: SecretStore

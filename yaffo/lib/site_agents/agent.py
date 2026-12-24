@@ -14,6 +14,7 @@ from typing import Callable, Iterator, Optional, Sequence
 
 from sqlalchemy.orm import Session
 
+from yaffo.lib.secrets import SecretStore
 from yaffo.lib.site_agents.model_clients import (
     ModelAlias,
     ModelClient,
@@ -207,7 +208,7 @@ def create_page_builder_agent(
     """Wire the agent for a working version: data-query + widget tools, the stable
     system prompt, and an Anthropic client. The widget tool persists directly into
     `version_id`. `model` and `api_key` are required — the caller resolves them
-    (llm_config.get_model(session) / get_api_key()), so neither this nor the client
+    (llm_config.get_model(session) / ApiKeys.get()), so neither this nor the client
     falls through to db.session or a global key lookup. `session` is the DB session
     the tools read/write under (a request's db.session or a task's own session)."""
     providers: list[ToolProvider] = [
@@ -299,12 +300,13 @@ def create_adapter_builder_agent(
     api_key: str,
     clients: ModelClients,
     session: Session,
+    secrets: SecretStore,
     history: Sequence[tuple[str, str]] = (),
 ) -> Agent:
     """Wire the service builder for one custom adapter: write_adapter_code and
     test_adapter, scoped to `adapter_id`, and the adapter contract as the system
     prompt. No data-query tool: an adapter never reads the library."""
-    providers: list[ToolProvider] = [AdapterToolProvider(adapter_id, session=session)]
+    providers: list[ToolProvider] = [AdapterToolProvider(adapter_id, session=session, secrets=secrets)]
     client = clients.create(
         model=model,
         system_prompt=build_adapter_builder_system_prompt(),

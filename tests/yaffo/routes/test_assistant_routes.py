@@ -24,8 +24,8 @@ def runs(queued):
 
 
 @pytest.fixture
-def with_key(monkeypatch):
-    monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: "key")
+def with_key(api_keys):
+    api_keys.set("anthropic", "key")
 
 
 def _start(client, message="How do I add folders?"):
@@ -135,7 +135,7 @@ def test_delete_all(client, runs, with_key):
 
 
 def test_turned_off_hides_everything(client, runs, with_key):
-    assistant_settings.set_enabled(False)
+    assistant_settings.set_enabled(False, db.session)
 
     assert _start(client).status_code == 404
     assert client.get("/assistant/conversations").status_code == 404
@@ -154,13 +154,13 @@ def test_navbar_button_and_panel_render_when_on(client, with_key):
     assert 'data-assistant-mode="page"' in page
 
 
-def test_floating_button_needs_an_api_key(client, monkeypatch):
+def test_floating_button_needs_an_api_key(client, api_keys):
     # No key (the route-test default): neither entry point is shown.
     html = client.get("/settings").get_data(as_text=True)
     assert 'id="assistant-open"' not in html
     assert 'id="assistant-fab"' not in html
 
-    monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: "key")
+    api_keys.set("anthropic", "key")
     html = client.get("/settings").get_data(as_text=True)
     assert 'id="assistant-fab"' in html
     assert 'class="nav-assistant-item"' in html
@@ -175,13 +175,13 @@ def test_settings_section_and_switches(client):
 
     off = client.post("/settings/assistant/enabled", data={})
     assert off.headers["HX-Refresh"] == "true"
-    assert assistant_settings.is_enabled() is False
+    assert assistant_settings.is_enabled(db.session) is False
     client.post("/settings/assistant/enabled", data={"enabled": "on"})
-    assert assistant_settings.is_enabled() is True
+    assert assistant_settings.is_enabled(db.session) is True
 
     model = client.post("/settings/assistant/model", data={"model": "claude-haiku-4-5-20251001"})
     assert model.status_code == 404
-    assert assistant_settings.resolve_model() == llm_config.DEFAULT_MODEL
+    assert assistant_settings.resolve_model(db.session) == llm_config.DEFAULT_MODEL
 
 
 def test_demo_mode_hides_the_assistant(app, client, runs, with_key):
@@ -200,7 +200,7 @@ def test_empty_conversation_notice_links_to_settings(client, with_key):
     assert 'href="/settings#assistant-section"' in html
 
     for group in assistant_settings.DIAGNOSTIC_GROUPS:
-        assistant_settings.set_diagnostics_enabled(group, False)
+        assistant_settings.set_diagnostics_enabled(group, False, db.session)
     html = client.get("/").get_data(as_text=True)
     assert "documentation only. Nothing from this computer is sent." in html
     assert "it can check this computer" not in html
@@ -228,22 +228,22 @@ def test_diagnostics_switches(client):
     assert client.post("/settings/assistant/redact-people", data={"enabled": "on"}).status_code in (404, 405)
 
     client.post("/settings/assistant/diagnostics/files", data={})
-    assert "files" not in assistant_settings.enabled_diagnostics()
+    assert "files" not in assistant_settings.enabled_diagnostics(db.session)
     client.post("/settings/assistant/diagnostics/files", data={"enabled": "on"})
-    assert "files" in assistant_settings.enabled_diagnostics()
+    assert "files" in assistant_settings.enabled_diagnostics(db.session)
     assert client.post("/settings/assistant/diagnostics/bogus", data={}).status_code == 404
 
 
 
-def test_flash_help_escapes_context_and_requires_ready_assistant(client, with_key, monkeypatch):
+def test_flash_help_escapes_context_and_requires_ready_assistant(client, with_key, api_keys):
     with client.session_transaction() as session:
         session["_flashes"] = [("error", '<img src=x onerror=alert(1)>')]
     html = client.get("/assistant").get_data(as_text=True)
     assert 'data-assistant-help' in html
     assert 'class="message-action" data-icon="assistant"' in html
     assert 'data-error="&lt;img src=x onerror=alert(1)&gt;"' in html
-    assert "metadata" not in assistant_settings.enabled_diagnostics()
-    monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: None)
+    assert "metadata" not in assistant_settings.enabled_diagnostics(db.session)
+    api_keys.clear("anthropic")
     with client.session_transaction() as session:
         session["_flashes"] = [("error", "Failed")]
     html = client.get("/settings").get_data(as_text=True)
@@ -251,11 +251,11 @@ def test_flash_help_escapes_context_and_requires_ready_assistant(client, with_ke
 
 
 def test_metadata_switch_is_independent_and_opt_in(client):
-    assert "metadata" not in assistant_settings.enabled_diagnostics()
+    assert "metadata" not in assistant_settings.enabled_diagnostics(db.session)
     assert client.post("/settings/assistant/diagnostics/metadata", data={"enabled": "on"}).status_code == 200
-    assert "metadata" in assistant_settings.enabled_diagnostics()
+    assert "metadata" in assistant_settings.enabled_diagnostics(db.session)
     client.post("/settings/assistant/diagnostics/metadata", data={})
-    assert "metadata" not in assistant_settings.enabled_diagnostics()
+    assert "metadata" not in assistant_settings.enabled_diagnostics(db.session)
 
 
 def test_settings_has_no_contextual_help_even_for_errors(client, with_key):
@@ -327,7 +327,7 @@ def no_events(monkeypatch):
 def _plan(conversation_id, code='tag_media_items([{"media_item_id": 1, "name": "beach"}])'):
     """Record a plan the way a run does: a run_script tool call, then its tool event."""
     provider = ScriptToolProvider(db.session, conversation_id=conversation_id,
-                                  actions=assistant_settings.enabled_actions())
+                                  actions=assistant_settings.enabled_actions(db.session))
     result = provider.call_tool(RUN_SCRIPT, {"code": code, "purpose": "Tag it"})
     repo.add_event(db.session, conversation_id, "tool", "", result.host_data)
     repo.set_status(db.session, conversation_id, ASSISTANT_STATUS_IDLE)
@@ -416,19 +416,19 @@ def test_action_switches_and_threshold(client):
     assert 'id="assistant-action-tag_media_items"' in page
     assert 'id="assistant-action-delete_media_items"' in page
     assert 'id="assistant-confirm-threshold"' in page and 'value="500"' in page
-    assert "delete_media_items" not in assistant_settings.enabled_actions()
+    assert "delete_media_items" not in assistant_settings.enabled_actions(db.session)
 
     assert client.post("/settings/assistant/actions/delete_media_items", data={"enabled": "on"}).status_code == 200
     assert client.post("/settings/assistant/actions/tag_media_items", data={}).status_code == 200
-    enabled = assistant_settings.enabled_actions()
+    enabled = assistant_settings.enabled_actions(db.session)
     assert "delete_media_items" in enabled and "tag_media_items" not in enabled
     assert client.post("/settings/assistant/actions/set_media_dirs", data={"enabled": "on"}).status_code == 404
 
     assert client.post("/settings/assistant/confirm-threshold", data={"confirm_threshold": "25"}).status_code == 200
-    assert assistant_settings.confirm_threshold() == 25
+    assert assistant_settings.confirm_threshold(db.session) == 25
     assert client.post("/settings/assistant/confirm-threshold", data={"confirm_threshold": "0"}).status_code == 400
     assert client.post("/settings/assistant/confirm-threshold", data={"confirm_threshold": "x"}).status_code == 400
-    assert assistant_settings.confirm_threshold() == 25
+    assert assistant_settings.confirm_threshold(db.session) == 25
 
 
 def _settings_section(client) -> str:

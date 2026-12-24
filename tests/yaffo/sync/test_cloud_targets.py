@@ -243,7 +243,7 @@ def test_google_target_run_recovers_pending_upload_without_duplicate(
     adapter = load_adapter(session, adapter_row.id)
     service = GoogleService()
 
-    def attach(_session, loaded, _config, **_kwargs):
+    def attach(_session, _secrets, loaded, _config, **_kwargs):
         loaded.handler.attach(service)
         return service
 
@@ -282,7 +282,7 @@ def test_google_target_reconciles_an_uncertain_batch_response(
     service = GoogleService()
     service.lose_create_reply = True
 
-    def attach(_session, loaded, _config, **_kwargs):
+    def attach(_session, _secrets, loaded, _config, **_kwargs):
         loaded.handler.attach(service)
         return service
 
@@ -309,7 +309,7 @@ def test_google_target_removes_old_copy_with_missing_album_state(
     adapter = load_adapter(session, adapter_row.id)
     service = GoogleService()
 
-    def attach(_session, loaded, _config, **_kwargs):
+    def attach(_session, _secrets, loaded, _config, **_kwargs):
         loaded.handler.attach(service)
         return service
 
@@ -339,7 +339,7 @@ def test_google_target_marks_remote_deletion_without_reupload(
     adapter = load_adapter(session, adapter_row.id)
     service = GoogleService()
 
-    def attach(_session, loaded, _config, **_kwargs):
+    def attach(_session, _secrets, loaded, _config, **_kwargs):
         loaded.handler.attach(service)
         return service
 
@@ -378,6 +378,7 @@ from yaffo.lib.sync import access
 from yaffo.lib.sync.adapters import load_adapter
 from yaffo.lib.sync.run_common import RunContext
 from yaffo.lib.common import ASSET_DIR
+from yaffo.lib.secrets import InMemorySecrets
 from yaffo.lib.media.exiftool import ExifTool
 from yaffo.lib.sync.target_run import run_target
 
@@ -407,13 +408,13 @@ with Session(engine) as session:
     automation = session.get(Automation, int(sys.argv[3]))
     column = sync_repository.load_sync(automation)
     adapter = load_adapter(session, column.config.adapter_id)
-    def attach(_session, loaded, _config, **kwargs):
+    def attach(_session, _secrets, loaded, _config, **kwargs):
         remote = Remote()
         loaded.handler.attach(remote)
         return remote
     access.attach = attach
     run_target(session, automation, column, adapter,
-               RunContext(exiftool=ExifTool(ASSET_DIR), scratch_dir=Path(sys.argv[2]).parent))
+               RunContext(exiftool=ExifTool(ASSET_DIR), secrets=InMemorySecrets(), scratch_dir=Path(sys.argv[2]).parent))
 """
     env = {**os.environ, "YAFFO_DATA_DIR": str(tmp_path), "PYTHONPATH": str(PRESETS.parents[2])}
     child = subprocess.run([sys.executable, "-c", child_code, str(session.bind.url.database),
@@ -429,7 +430,7 @@ with Session(engine) as session:
     service.albums["Family"] = "album-1"
     service.media = [{**item, "album_id": "album-1"} for item in json.loads(remote_file.read_text())]
 
-    def attach(_session, loaded, _config, **_kwargs):
+    def attach(_session, _secrets, loaded, _config, **_kwargs):
         loaded.handler.attach(service)
         return service
 

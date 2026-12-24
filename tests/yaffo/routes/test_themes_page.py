@@ -165,10 +165,10 @@ def test_settings_page_no_longer_has_theme_control(client):
 # --- async theme-design conversation: chat / status / cancel -----------------
 
 @pytest.fixture
-def with_key_and_task(monkeypatch, queued):
+def with_key_and_task(api_keys, queued):
     """Configure an API key and record the queued generation instead of handing it to the
     task queue, so the route's record-prompt + enqueue is exercised without a worker."""
-    monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key")
+    api_keys.set("anthropic", "test-key")
     return queued
 
 

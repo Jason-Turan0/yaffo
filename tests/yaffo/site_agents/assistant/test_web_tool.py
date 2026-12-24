@@ -36,7 +36,7 @@ class FakeHTTP:
 
 @pytest.fixture
 def web(app, monkeypatch):
-    settings.set_web_enabled(True)
+    settings.set_web_enabled(True, db.session)
     conversation = conversations.create_conversation(db.session, "Read the API docs")
     http = FakeHTTP()
     monkeypatch.setattr(docs.requests, "Session", lambda: http)
@@ -108,7 +108,7 @@ def test_disabling_web_blocks_an_existing_tool_and_its_historical_results(web):
     conversations.add_event(db.session, conversation_id, "user", "What did they say?")
     events = conversations.list_events(db.session, conversation_id)
     assert any("Web evidence" in text for _, text in transcript_turns(events, frozenset(), str, web=True))
-    settings.set_web_enabled(False)
+    settings.set_web_enabled(False, db.session)
     assert provider.call_tool(FETCH_DOCS, {"urls": [url]}).host_data["error"]
     assert http.requested == []
     assert not any("Web evidence" in text for _, text in transcript_turns(events, frozenset(), str, web=False))

@@ -20,6 +20,7 @@ from yaffo.lib.db.models import (
     SYNC_ITEM_REMOVED_REMOTELY, SYNC_ITEM_REMOVING, SYNC_ITEM_SENT, SYNC_ROLE_SOURCE,
 )
 from yaffo.lib.db.repositories import sync_repository
+from yaffo.lib.secrets import SecretStore
 from yaffo.lib.sync import access, setup
 from yaffo.lib.sync.adapters import AdapterUnavailable, LoadedAdapter, load_adapter, source_handler, target_handler
 from yaffo.lib.sync.convert import UnsupportedFormat, needs_conversion
@@ -219,7 +220,7 @@ def _classify(session: Session, automation: Automation, records: list[dict],
     return previews
 
 
-def _source(session: Session, automation: Automation, column: SyncColumn, adapter: LoadedAdapter,
+def _source(session: Session, store: SecretStore, automation: Automation, column: SyncColumn, adapter: LoadedAdapter,
             page_number: int, page_size: int) -> SyncTestResult:
     """Every page the source lists within SOURCE_LIST_BUDGET_SECONDS, live. A web
     source reads through the sync's account with read grants only; nothing is
@@ -231,7 +232,7 @@ def _source(session: Session, automation: Automation, column: SyncColumn, adapte
     if result.problem:
         return result
     cursor = column.runtime.cursor("list")
-    client = access.attach(session, adapter, column.config, read_only=True, vouched=column.runtime.followups)
+    client = access.attach(session, store, adapter, column.config, read_only=True, vouched=column.runtime.followups)
     ctx = HookContext(options=options, state={**column.runtime.state, "checkpoint": cursor.checkpoint},
                       run_id=None, pass_kind=PASS_INCREMENTAL, preview=True, automation_id=automation.id,
                       filters=column.config.source_filters)
@@ -272,7 +273,7 @@ def _source(session: Session, automation: Automation, column: SyncColumn, adapte
     return result
 
 
-def preview_sync(session: Session, automation: Automation, page: int = 0,
+def preview_sync(session: Session, store: SecretStore, automation: Automation, page: int = 0,
                  page_size: int = PREVIEW_PAGE_SIZE) -> SyncTestResult:
     page = max(0, page)
     if page_size not in PREVIEW_PAGE_SIZES:
@@ -288,7 +289,7 @@ def preview_sync(session: Session, automation: Automation, page: int = 0,
     if any(code.startswith("option:") for code in missing):
         return SyncTestResult(role=column.config.role, problem="setup_incomplete")
     if column.config.role == SYNC_ROLE_SOURCE:
-        return _source(session, automation, column, adapter, page, page_size)
+        return _source(session, store, automation, column, adapter, page, page_size)
     if column.config.selection is None:
         return SyncTestResult(role=column.config.role, problem="setup_incomplete")
     return _target(session, automation, column, adapter, page, page_size)

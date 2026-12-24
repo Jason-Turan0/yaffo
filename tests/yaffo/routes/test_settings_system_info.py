@@ -1,15 +1,16 @@
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
 
-from yaffo.web.services import init_web_services
+from yaffo.web.services import init_web_services, web_services
 
 pytestmark = pytest.mark.unit
 
 
 def _installed_at(app, *, exiftool=None, ffmpeg=None, labels=None, faces=None):
-    init_web_services(app, SimpleNamespace(
-        exiftool=SimpleNamespace(path=exiftool), ffmpeg=SimpleNamespace(path=ffmpeg),
+    init_web_services(app, replace(
+        web_services(), exiftool=SimpleNamespace(path=exiftool), ffmpeg=SimpleNamespace(path=ffmpeg),
         labels=SimpleNamespace(path=labels), faces=SimpleNamespace(path=faces)))
 
 

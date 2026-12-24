@@ -38,7 +38,6 @@ def create_app(db_path: Path = DB_PATH, config: Optional[dict] = None,
     `services` is what routes get from `web_services()`; by default, the installed app's.
     """
     app = Flask(__name__)
-    init_web_services(app, services or build_web_services(MODEL_CACHE_DIR, ASSET_DIR, FFMPEG_DIR))
 
     # Configure werkzeug logger to use our logging system
     werkzeug_logger = logging.getLogger('werkzeug')
@@ -66,6 +65,9 @@ def create_app(db_path: Path = DB_PATH, config: Optional[dict] = None,
         app.config.update(config)
 
     configure_demo(app)
+    app_services = services or build_web_services(
+        MODEL_CACHE_DIR, ASSET_DIR, FFMPEG_DIR, demo=app.config["DEMO_MODE"])
+    init_web_services(app, app_services)
     trusted_hosts = os.environ.get("YAFFO_TRUSTED_HOSTS", "").split(",")
     trusted_hosts = [host.strip() for host in trusted_hosts if host.strip()]
     if trusted_hosts:
@@ -142,7 +144,7 @@ def create_app(db_path: Path = DB_PATH, config: Optional[dict] = None,
         os.environ.get("FLASK_DEBUG") == "1" and os.environ.get("WERKZEUG_RUN_MAIN") != "true"
     )
     if os.environ.get("YAFFO_P2P_ENABLED") == "1" and not app.config.get("TESTING") and not reloader_parent:
-        start_p2p_service(app)
+        start_p2p_service(app, app_services.secrets)
 
     if not app.config.get("TESTING") and not reloader_parent:
         status_lock = threading.Lock()

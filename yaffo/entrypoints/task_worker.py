@@ -7,6 +7,7 @@ never when this module is imported: the host imports it too, to pass `main` on.
 from __future__ import annotations
 
 import multiprocessing as mp
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -39,9 +40,12 @@ def build(db_path: Path, models_dir: Path, asset_dir: Path, ffmpeg_dir: Path,
     from yaffo.lib.labeling.image_classifier import LabelModel  # noqa: PLC0415
     from yaffo.lib.media.exiftool import ExifTool  # noqa: PLC0415
     from yaffo.lib.media.ffmpeg import Ffmpeg  # noqa: PLC0415
+    from yaffo.lib.secrets import secret_store  # noqa: PLC0415
+    from yaffo.lib.site_agents.api_keys import ApiKeys  # noqa: PLC0415
     from yaffo.lib.site_agents.model_clients import AgentLimits, ModelClients  # noqa: PLC0415
     from yaffo.tasks.services import WorkerServices  # noqa: PLC0415
 
+    secrets = secret_store(os.environ)
     return TaskWorkerDeps(
         session_factory=create_session_factory(db_path, logger),
         services=WorkerServices(
@@ -58,6 +62,8 @@ def build(db_path: Path, models_dir: Path, asset_dir: Path, ffmpeg_dir: Path,
                 ),
                 model_log_dir,
             ),
+            api_keys=ApiKeys(secrets, os.environ),
+            secrets=secrets,
         ),
     )
 

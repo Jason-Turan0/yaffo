@@ -323,7 +323,7 @@ def test_a_refusal_holds_until_a_new_version_of_the_service_is_live(session, add
 
 
 def test_the_builder_reads_real_failures_without_filenames(session, add_photo, album, make_target, run_context,
-                                                          monkeypatch):
+                                                          monkeypatch, secrets):
     from yaffo.lib.site_agents.adapter.tool_providers.adapter_tool import AdapterToolProvider
     from yaffo.lib.sync import adapters
     target = make_target(album("For Mom", [add_photo("Secret-Name.jpg"),
@@ -336,7 +336,7 @@ def test_the_builder_reads_real_failures_without_filenames(session, add_photo, a
                     job_data='{"outcome": "sync_sent", "sent": 0, "failed": 2}'))
     session.commit()
 
-    result = AdapterToolProvider(2, session).call_tool("read_sync_failures", {})
+    result = AdapterToolProvider(2, session, secrets).call_tool("read_sync_failures", {})
 
     text = result.model_text
     assert "For Mom to folder" in text and '"status": "COMPLETED"' in text and '"outcome": "sync_sent"' in text
@@ -346,9 +346,9 @@ def test_the_builder_reads_real_failures_without_filenames(session, add_photo, a
     assert "Secret-Name" not in text and "undated.jpg" not in text and "__yaffo_" not in text
 
 
-def test_the_builder_is_told_when_no_sync_uses_the_service(session):
+def test_the_builder_is_told_when_no_sync_uses_the_service(session, secrets):
     from yaffo.lib.site_agents.adapter.tool_providers.adapter_tool import AdapterToolProvider
-    assert "No sync uses this service yet" in AdapterToolProvider(2, session).call_tool(
+    assert "No sync uses this service yet" in AdapterToolProvider(2, session, secrets).call_tool(
         "read_sync_failures", {}).model_text
 
 

@@ -21,6 +21,7 @@ from __future__ import annotations
 from sqlalchemy.orm import Session
 
 from yaffo.lib.db.repositories import service_builder_repository as services
+from yaffo.lib.secrets import SecretStore
 from yaffo.lib.site_agents.common.tool_providers.tool_provider_types import (
     CallToolReturn,
     RawToolDefinition,
@@ -44,9 +45,10 @@ class AdapterToolProvider(ToolProvider):
     DOCS = "fetch_docs"
     FAILURES = "read_sync_failures"
 
-    def __init__(self, adapter_id: int, session: Session):
+    def __init__(self, adapter_id: int, session: Session, secrets: SecretStore):
         self.adapter_id = adapter_id
         self.session = session
+        self.secrets = secrets
 
     def get_tools(self) -> list[RawToolDefinition]:
         return [
@@ -129,7 +131,7 @@ class AdapterToolProvider(ToolProvider):
             return "Not tested: `options` must be an object."
         row = self.session.get(SyncAdapter, self.adapter_id)
         live = services.live_reads_allowed(row)
-        report = run_adapter_test(self.session, self.adapter_id, options, live=live)
+        report = run_adapter_test(self.session, self.secrets, self.adapter_id, options, live=live)
         text = report.model_text()
         connection = connections.get(self.session, row.test_connection_key) if row.test_connection_key else None
         if not live and connection is not None:

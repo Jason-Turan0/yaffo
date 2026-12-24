@@ -59,6 +59,7 @@ from yaffo.lib.sync.schemas import (
 )
 from yaffo.lib.sync.target_run import ITEM_NOT_SENT
 from yaffo.lib import job_codes as codes
+from yaffo.web.services import web_services
 
 ITEMS_PAGE_SIZE = 25
 ITEMS_PAGE_SIZES = (25, 50, 100, 250)
@@ -892,7 +893,7 @@ def init_sync_routes(app: Flask) -> None:
         page_size = params.get("page_size", PREVIEW_PAGE_SIZE)
         page = page if isinstance(page, int) and not isinstance(page, bool) else 0
         page_size = page_size if isinstance(page_size, int) and not isinstance(page_size, bool) else PREVIEW_PAGE_SIZE
-        preview = preview_sync(db.session, automation, page, page_size)
+        preview = preview_sync(db.session, web_services().secrets, automation, page, page_size)
         payload = asdict(preview)
         payload["problem_text"] = _preview_problem_text(payload["problem"])
         payload["pagination_html"] = render_template("utilities/sync_test_pager.html", pagination={

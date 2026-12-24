@@ -1,30 +1,31 @@
-"""Per-provider key resolution + selected-model wiring that the generation routes and
-the agent factory depend on. The selected model (DB-backed) and the keychain are
-stubbed so this stays a pure unit test; keys are read from env vars, which win over
-the keychain anyway."""
+"""What the Settings page and the generation routes ask about the selected model."""
 import pytest
 
+from yaffo.lib.db import db
+from yaffo.lib.secrets import InMemorySecrets
 from yaffo.lib.site_agents import llm_config
-from yaffo.lib.site_agents import model_catalog
-from yaffo.lib.site_agents.model_clients import providers
+from yaffo.lib.site_agents.api_keys import ApiKeys
 
 pytestmark = pytest.mark.unit
 
-
-@pytest.fixture(autouse=True)
-def _no_keychain(monkeypatch):
-    # Never touch the real keyring (would prompt / vary by machine); env vars still win.
-    monkeypatch.setattr(llm_config, "_read_keychain_key", lambda keychain_key: None)
-    monkeypatch.setattr(model_catalog, "cached_models", lambda session: providers.models())
+NO_KEYS = ApiKeys(InMemorySecrets(), {})
 
 
-def _select(monkeypatch, model_id):
-    monkeypatch.setattr(llm_config, "get_model", lambda session=None: model_id)
+@pytest.fixture
+def session(tmp_path):
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'test.db'}")
+    db.metadata.create_all(engine)
+    with Session(engine) as sess:
+        assert llm_config.set_model("deepseek-chat", sess)
+        yield sess
+    engine.dispose()
 
 
-def test_status_lists_every_provider_and_the_model_list(monkeypatch):
-    _select(monkeypatch, "deepseek-chat")
-    status = llm_config.status()
+def test_status_lists_every_provider_and_the_model_list(session):
+    status = llm_config.status(session, NO_KEYS)
     provider_ids = {p["id"] for p in status["providers"]}
     assert {"anthropic", "openai", "grok", "gemini", "kimi", "deepseek"} <= provider_ids
     # Each model entry carries the provider that the grouped dropdown groups by.
@@ -32,23 +33,21 @@ def test_status_lists_every_provider_and_the_model_list(monkeypatch):
     assert status["selected_provider"] == "deepseek"
 
 
-def test_selected_provider_follows_the_model(monkeypatch):
-    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
-    _select(monkeypatch, "deepseek-chat")
-    assert llm_config.selected_model_provider() == "deepseek"
-    assert llm_config.selected_provider_label() == "DeepSeek"
-    assert llm_config.selected_key_missing() is True  # no key for that provider
+def test_selected_provider_follows_the_model(session):
+    assert llm_config.selected_model_provider(session) == "deepseek"
+    assert llm_config.selected_provider_label(session) == "DeepSeek"
+    assert llm_config.selected_key_missing(session, NO_KEYS) is True
 
 
-def test_env_var_key_satisfies_the_gate(monkeypatch):
-    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-test")
-    _select(monkeypatch, "deepseek-chat")
-    assert llm_config.get_api_key("deepseek") == "sk-test"
-    assert llm_config.selected_key_missing() is False
-    # A different provider's key is independent (and unset here).
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
-    assert llm_config.get_api_key("openai") is None
+def test_only_the_selected_providers_key_satisfies_the_gate(session):
+    assert llm_config.selected_key_missing(session, ApiKeys(InMemorySecrets(), {"OPENAI_API_KEY": "k"})) is True
+    assert llm_config.selected_key_missing(session, ApiKeys(InMemorySecrets(), {"DEEPSEEK_API_KEY": "k"})) is False
 
 
-def test_unknown_provider_key_is_none():
-    assert llm_config.get_api_key("nope") is None
+def test_provider_status_says_where_the_key_comes_from(session):
+    keys = ApiKeys(InMemorySecrets(), {"DEEPSEEK_API_KEY": "k"})
+    keys.set("openai", "saved")
+    assert llm_config.provider_status("deepseek", keys)["source"] == "environment"
+    assert llm_config.provider_status("openai", keys)["source"] == "keychain"
+    assert llm_config.provider_status("anthropic", keys)["configured"] is False
+    assert llm_config.provider_status("nope", keys) is None

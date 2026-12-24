@@ -30,6 +30,7 @@ from yaffo.lib.db.repositories import custom_page_repository as page_repo
 from yaffo.lib.i18n import DEFAULT_LOCALE, get_saved_locale
 from yaffo.lib.logging_config import get_logger
 from yaffo.lib.site_agents import llm_config
+from yaffo.lib.site_agents.api_keys import ApiKeys
 from yaffo.lib.site_agents.model_clients import ModelClients
 from yaffo.lib.site_agents.agent import create_page_builder_agent
 from yaffo.lib.site_agents.common.history import builder_history
@@ -61,6 +62,7 @@ def run_generation(
     widget_errors: Optional[dict] = None,
     *,
     clients: ModelClients,
+    api_keys: ApiKeys,
     should_cancel: Callable[[], bool],
 ) -> None:
     """Run the agent against a version and persist its widgets / conversation /
@@ -76,7 +78,7 @@ def run_generation(
     # Resolve the model + key here (the worker has no app context, so the agent and
     # client take them explicitly rather than reaching for db.session / a global).
     model = llm_config.get_model(session)
-    api_key = llm_config.get_api_key(llm_config.selected_model_provider(session))
+    api_key = api_keys.get(llm_config.selected_model_provider(session))
     if not api_key:
         message_text = f"No API key configured. Add your {llm_config.selected_provider_label(session)} API key in Settings → AI Generation."
         page_repo.add_version_message(session, version_id, CONVERSATION_TYPE_ERROR, message_text)
@@ -136,5 +138,5 @@ def generate_page_task(version_id: int, message: str, widget_errors: Optional[di
         return get_version_status(task.session_factory, version_id) == PAGE_VERSION_STATUS_CANCELLED
 
     with task.session_factory() as session:
-        run_generation(session, version_id, message, widget_errors, clients=task.services.model_clients,
+        run_generation(session, version_id, message, widget_errors, clients=task.services.model_clients, api_keys=task.services.api_keys,
                        should_cancel=should_cancel)

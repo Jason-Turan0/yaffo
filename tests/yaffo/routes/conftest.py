@@ -2,19 +2,38 @@
 
 Each test gets the real application wired up by `create_app()` but pointed at a
 fresh, throwaway SQLite database (create_app otherwise targets the production
-app.db), so route tests are isolated and order-independent. Generation is gated on
-an Anthropic API key that may live in the dev machine's keychain, so by default we
-neutralise it — the chat route is deterministic unless a test opts in.
+app.db), so route tests are isolated and order-independent. Secrets and API keys are
+in memory: a test never sees the ones on this machine.
 """
+from dataclasses import replace
+
 import pytest
 
 from yaffo.web.app import create_app
 from yaffo.lib.db import db
+from yaffo.lib.common import ASSET_DIR, FFMPEG_DIR, MODEL_CACHE_DIR
+from yaffo.lib.secrets import InMemorySecrets
+from yaffo.lib.site_agents.api_keys import ApiKeys
+from yaffo.web.services import build_web_services
 
 
 @pytest.fixture
-def app(tmp_path):
-    application = create_app(db_path=tmp_path / "test.db", config={"TESTING": True})
+def secrets() -> InMemorySecrets:
+    """What the app keeps its secrets in, instead of the keychain."""
+    return InMemorySecrets()
+
+
+@pytest.fixture
+def api_keys(secrets) -> ApiKeys:
+    """No keys, so a route never starts a generation. A test that needs one sets it."""
+    return ApiKeys(secrets, {})
+
+
+@pytest.fixture
+def app(tmp_path, secrets, api_keys):
+    services = replace(build_web_services(MODEL_CACHE_DIR, ASSET_DIR, FFMPEG_DIR, demo=False),
+                       secrets=secrets, api_keys=api_keys)
+    application = create_app(db_path=tmp_path / "test.db", config={"TESTING": True}, services=services)
     with application.app_context():
         db.create_all()
         yield application
@@ -36,10 +55,3 @@ def queue_store(tmp_path, monkeypatch):
 @pytest.fixture
 def client(app):
     return app.test_client()
-
-
-@pytest.fixture(autouse=True)
-def no_api_key(monkeypatch):
-    """Default every route test to 'no API key' so the chat route never reaches a
-    real model. Tests that exercise generation override get_api_key + create_agent."""
-    monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: None)

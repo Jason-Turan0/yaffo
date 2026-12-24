@@ -31,7 +31,8 @@ from dataclasses import dataclass, field, replace
 from typing import Callable
 from urllib.parse import urlsplit, urlunsplit
 
-from yaffo.lib.sync import oauth_clients
+from yaffo.lib.secrets import SecretStore
+from yaffo.lib.sync import oauth_clients, secrets_store
 
 AUTH_OAUTH2 = "oauth2"
 AUTH_OAUTH1 = "oauth1a"
@@ -86,6 +87,9 @@ class ProviderPreset:
     # clients the 127.0.0.1 literal. The return address has no path.
     loopback_host: str = "127.0.0.1"
     client_secret: Callable[[], str | None] = lambda: None
+    # A custom service's app is the user's own, stored under this name in place of the two
+    # above.
+    app_secret_ref: str | None = None
     # oauth1a only: the temporary-credentials and token URLs (authorize_url is shared),
     # and whether a multipart upload's form fields are part of the signature (Flickr
     # signs every field but the file; RFC 5849 signs only url-encoded bodies).
@@ -106,6 +110,13 @@ class ProviderPreset:
     scope_prefixes: tuple[str, ...] = ()
     # Scopes that are only requested, never reported back as granted.
     implicit_scopes: tuple[str, ...] = field(default=())
+
+    def app_credentials(self, store: SecretStore) -> tuple[str, str | None]:
+        """The OAuth app's client id and secret. The id is empty when the user hasn't saved one."""
+        if self.app_secret_ref is None:
+            return self.client_id(), self.client_secret()
+        saved = secrets_store.load_secret(store, self.app_secret_ref) or {}
+        return str(saved.get("client_id") or ""), saved.get("client_secret")
 
     def normalize_scope(self, scope: str) -> str:
         for prefix in self.scope_prefixes:
@@ -348,10 +359,10 @@ def _https_url(value: object, what: str) -> str:
 
 
 def provider_from_block(key: str, label: str, block: object,
-                        app_credentials: Callable[[], dict] | None = None) -> ProviderPreset:
+                        app_secret_ref: str | None = None) -> ProviderPreset:
     """The provider a custom adapter declares in ADAPTER["connection"]. Raises
-    ConnectionBlockError naming the first rule it breaks. `app_credentials` returns the
-    user's own OAuth app (client id and secret), kept in the keychain under the adapter."""
+    ConnectionBlockError naming the first rule it breaks. `app_secret_ref` names the
+    user's own OAuth app (client id and secret) in the secret store."""
     if not isinstance(block, dict):
         raise ConnectionBlockError("connection must be a dict")
     unknown = sorted(set(block) - _BLOCK_KEYS)
@@ -411,7 +422,6 @@ def provider_from_block(key: str, label: str, block: object,
     if kind == AUTH_BASIC:
         return ProviderPreset(auth_kind=AUTH_BASIC, **common)
     auth = block.get("auth")
-    credentials_of = app_credentials or (lambda: {})
     if kind == AUTH_OAUTH1:
         if not isinstance(auth, dict):
             raise ConnectionBlockError("an oauth1a connection needs auth: {request_token_url, authorize_url, "
@@ -427,8 +437,7 @@ def provider_from_block(key: str, label: str, block: object,
                               access_token_url=_https_url(auth.get("access_token_url"), "auth.access_token_url"),
                               extra_authorize_params=tuple(sorted(params.items())),
                               sign_multipart_fields=bool(auth.get("sign_multipart_fields")),
-                              client_id=lambda: str(credentials_of().get("client_id") or ""),
-                              client_secret=lambda: credentials_of().get("client_secret"))
+                              app_secret_ref=app_secret_ref)
     if not isinstance(auth, dict):
         raise ConnectionBlockError("an oauth2 connection needs auth: {authorize_url, token_url, scopes}")
     if block.get("redirect") not in REDIRECT_KINDS:
@@ -442,8 +451,7 @@ def provider_from_block(key: str, label: str, block: object,
                           token_url=_https_url(auth.get("token_url"), "auth.token_url"),
                           device_code_url=_https_url(device, "auth.device_code_url") if device else None,
                           base_scopes=tuple(scopes),
-                          client_id=lambda: str(credentials_of().get("client_id") or ""),
-                          client_secret=lambda: credentials_of().get("client_secret"))
+                          app_secret_ref=app_secret_ref)
 
 
 def field_at(body: object, path: str) -> object:

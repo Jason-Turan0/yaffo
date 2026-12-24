@@ -29,8 +29,8 @@ def source(session, library, card, monkeypatch):
     return automation
 
 
-def test_counts_every_page_of_the_source_and_pages_through_them(session, source):
-    result = preview_sync(session, source, page=1, page_size=10)
+def test_counts_every_page_of_the_source_and_pages_through_them(session, source, secrets):
+    result = preview_sync(session, secrets, source, page=1, page_size=10)
 
     assert result.problem is None
     assert result.total_items == 12 and result.state_counts == {RECORD_NEW: 12} and result.would_add == 12
@@ -39,16 +39,16 @@ def test_counts_every_page_of_the_source_and_pages_through_them(session, source)
     assert [r.filename for r in result.records] == ["IMG_0010.JPG", "IMG_0011.JPG"]
 
 
-def test_stops_listing_when_the_time_budget_runs_out(session, source, monkeypatch):
+def test_stops_listing_when_the_time_budget_runs_out(session, source, monkeypatch, secrets):
     monkeypatch.setattr(preview, "SOURCE_LIST_BUDGET_SECONDS", 0)
 
-    result = preview_sync(session, source)
+    result = preview_sync(session, secrets, source)
 
     assert result.total_items == 1 and result.would_add == 1
     assert result.more is True
 
 
-def test_reports_the_total_the_source_gives(session, source, monkeypatch):
+def test_reports_the_total_the_source_gives(session, source, monkeypatch, secrets):
     monkeypatch.setattr(preview, "SOURCE_LIST_BUDGET_SECONDS", 0)
     list_page = folder_source.FolderSource.list_page
 
@@ -57,6 +57,6 @@ def test_reports_the_total_the_source_gives(session, source, monkeypatch):
 
     monkeypatch.setattr(folder_source.FolderSource, "list_page", with_total)
 
-    result = preview_sync(session, source)
+    result = preview_sync(session, secrets, source)
 
     assert result.total_items == 1 and result.more is True and result.source_total == 3
