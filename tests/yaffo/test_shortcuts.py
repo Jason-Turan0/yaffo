@@ -1,8 +1,9 @@
+import importlib.util
 from pathlib import Path
 
 import pytest
 
-from yaffo import shortcuts
+from yaffo.install import shortcuts
 
 pytestmark = pytest.mark.unit
 
@@ -99,3 +100,10 @@ def test_uninstall_shortcut_reports_missing(monkeypatch, tmp_path):
 
     assert result.removed is False
     assert result.path == tmp_path / "Desktop" / "Yaffo.app"
+
+
+def test_the_launcher_name_in_shortcuts_still_exists():
+    assert shortcuts._launcher_command()[1:] == ["-m", "yaffo.launcher"]
+    spec = importlib.util.find_spec("yaffo.launcher")
+    assert spec is not None and spec.origin is not None
+    assert 'if __name__ == "__main__":\n    main()' in Path(spec.origin).read_text(encoding="utf-8")

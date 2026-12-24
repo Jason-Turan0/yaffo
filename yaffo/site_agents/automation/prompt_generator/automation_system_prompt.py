@@ -9,8 +9,8 @@ can't drift from what the sandbox and resolver actually provide.
 """
 from __future__ import annotations
 
-from yaffo.background_tasks.automation_sandbox.automation_host import render_host_api
-from yaffo.background_tasks.automation_sandbox.executor import context_globals
+from yaffo.automation.sandbox.automation_host import render_host_api
+from yaffo.automation.sandbox.executor import context_globals
 from yaffo.db.models import EVENTS
 from yaffo.db.repositories.data_query_repository import FIELDS_BY_SOURCE
 from yaffo.site_agents.common.prompt_generator.source_catalog import (

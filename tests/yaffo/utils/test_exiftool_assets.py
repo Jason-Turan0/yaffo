@@ -3,8 +3,8 @@ import zipfile
 
 import pytest
 
-from yaffo import download_assets
 from yaffo.media import exiftool_path
+from yaffo.install import download_assets
 
 pytestmark = pytest.mark.unit
 

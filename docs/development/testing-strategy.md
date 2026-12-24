@@ -250,7 +250,7 @@ The checker's counterexample, found in about 20 ms:
 | End | No callback. The sweeper skips the Job because `open_references` treats a group with `finished < total` as still waiting | Stalled forever |
 
 - **What a stall breaks:** chords drive indexing and import
-  (`background_tasks/tasks/index_stage.py`, `indexing/index_jobs.py`). A stall
+  (`tasks/implementations/index_stage.py`, `indexing/index_jobs.py`). A stall
   leaves the Job "running" for ever. After an import stall, the chained index
   stage never starts.
 - **What the sweeper already covers:** a crash between commits 2 and 3. The group

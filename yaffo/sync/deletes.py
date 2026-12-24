@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from sqlalchemy.orm import Session
 
-from yaffo.background_tasks.events import emit_event
+from yaffo.automation.events import emit_event
 from yaffo.db.models import EVENT_MEDIA_DELETED
 from yaffo.db.repositories import sync_repository
 

@@ -24,7 +24,7 @@ from yaffo.site_agents.model_clients import (
 from yaffo.site_agents.page.prompt_generator import build_system_prompt
 from yaffo.site_agents.theme.prompt_generator.theme_system_prompt import build_template_builder_system_prompt
 from yaffo.site_agents.automation.prompt_generator.automation_system_prompt import build_automation_builder_system_prompt
-from yaffo.background_tasks.automation_sandbox.automation_host import render_host_api
+from yaffo.automation.sandbox.automation_host import render_host_api
 from yaffo.site_agents.assistant.prompt_generator.prompt import build_assistant_system_prompt
 from yaffo.site_agents.assistant.tool_providers.diagnostics.diagnostics import DiagnosticsToolProvider
 from yaffo.site_agents.assistant.tool_providers.links import LinkToolProvider

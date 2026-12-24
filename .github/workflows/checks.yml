@@ -146,7 +146,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ env.YAFFO_ASSET_DIR }}
-          key: exiftool-${{ runner.os }}-${{ hashFiles('yaffo/download_assets.py') }}
+          key: exiftool-${{ runner.os }}-${{ hashFiles('yaffo/install/download_assets.py') }}
 
       - name: Install ExifTool
         if: steps.exiftool.outputs.cache-hit != 'true'

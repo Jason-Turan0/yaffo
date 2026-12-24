@@ -29,14 +29,14 @@ from typing import Any, Optional
 
 from sqlalchemy.orm import Session
 
-from yaffo.background_tasks.automation_sandbox.automation_host import (
+from yaffo.automation.sandbox.automation_host import (
     build_host_functions,
     host_function,
     summarize_call,
 )
-from yaffo.background_tasks.automation_sandbox import maintenance_actions as maintenance
-from yaffo.background_tasks.automation_sandbox.host_types import HostCall, resolve_references
-from yaffo.background_tasks.automation_sandbox.undo import resolve_undo_result
+from yaffo.automation.sandbox import maintenance_actions as maintenance
+from yaffo.automation.sandbox.host_types import HostCall, resolve_references
+from yaffo.automation.sandbox.undo import resolve_undo_result
 from yaffo.db.models import (
     ASSISTANT_EVENT_PLAN,
     PLAN_STATUS_APPROVED,

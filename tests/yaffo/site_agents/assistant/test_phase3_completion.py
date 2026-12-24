@@ -10,7 +10,6 @@ from sqlalchemy.orm import sessionmaker
 
 from yaffo import process_status
 from yaffo.web.app import create_app
-from yaffo.background_tasks import watcher
 from yaffo.db import db
 from yaffo.db.models import AssistantEvent
 from yaffo.site_agents.assistant import call_logs, settings
@@ -19,6 +18,7 @@ from yaffo.site_agents.assistant.redact import Redactor
 from yaffo.site_agents.assistant.tool_providers.diagnostics import file_details, health
 from yaffo.site_agents.assistant.tool_providers.diagnostics.fs import AssistantFS, FsError
 from yaffo.site_agents.model_clients import call_log
+from yaffo.tasks import watcher
 
 
 def test_process_status_is_validated_and_reports_stale_data(tmp_path):

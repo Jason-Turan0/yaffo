@@ -1,9 +1,9 @@
 """Move Yaffo's modules to the layout in docs/development/dependency-injection-refactor.md.
 
-    uvx --python 3.13 --with rope python scripts/refactor/move_packages.py web packages
-    uvx --python 3.13 --with rope python scripts/refactor/move_packages.py web packages --apply
+    uvx --python 3.13 --with rope python scripts/refactor/move_packages.py finish
+    uvx --python 3.13 --with rope python scripts/refactor/move_packages.py finish --apply
 
-There are two plans: `web`, then `packages`. They can run together, or separately with a
+There are three plans: `web`, `packages`, then `finish`. All three are done. They can run together, or separately with a
 commit in between. The default is a dry run, which does the whole job on a temporary copy
 and reports the result. `--apply` changes this checkout, refuses to start unless it is
 clean, and stages (but does not commit) the result.
@@ -75,14 +75,38 @@ PLANS: dict[str, dict[str, str]] = {
         "yaffo/domain/life_stages.py": "yaffo/faces/life_stages.py",
         "yaffo/domain/media_filter_params.py": "yaffo/filters/media_filter_params.py",
     },
+    "finish": {
+        "yaffo/background_tasks/automation_sandbox": "yaffo/automation/sandbox",
+        **{f"yaffo/background_tasks/{name}.py": f"yaffo/automation/{name}.py"
+           for name in ("automation_config", "automation_dispatch", "automation_runs", "events",
+                        "progress_reporter", "registry", "schedule", "schedule_scope",
+                        "watcher_suppression")},
+        # Importing this package registers every task, so the host must not load it by
+        # importing yaffo.tasks.periodic. Hence a subpackage.
+        "yaffo/background_tasks/tasks": "yaffo/tasks/implementations",
+        **{f"yaffo/background_tasks/{name}.py": f"yaffo/tasks/{name}.py"
+           for name in ("event_filters", "job_completion", "periodic", "task_failures",
+                        "task_reads", "watcher")},
+        **{f"yaffo/{name}.py": f"yaffo/install/{name}.py"
+           for name in ("download_assets", "launcher", "setup", "shortcuts")},
+    },
 }
-PLAN_ORDER = ["web", "packages"]
+PLAN_ORDER = ["web", "packages", "finish"]
+GONE_FOLDERS = ("yaffo/utils", "yaffo/domain", "yaffo/background_tasks")
 # In yaffo/utils, rope takes `import time` for the sibling time.py, and would point the
 # standard library's users at the new module. Moved with an exact replace instead.
 WITHOUT_ROPE = {"yaffo/utils/time.py"}
 DATA_FOLDERS = {"yaffo/templates", "yaffo/static"}  # moved as files, not as Python
-REMOVED_FOLDERS = {"web": [], "packages": ["yaffo/utils", "yaffo/domain"]}  # must end up gone
+REMOVED_FOLDERS = {"web": [], "packages": ["yaffo/utils", "yaffo/domain"],
+                   "finish": ["yaffo/background_tasks"]}  # must end up gone
 APP_SHIM = "from yaffo.web.app import create_app as create_app  # kept for `yaffo.app:create_app` users\n"
+
+LAUNCHER_SHIM = '''"""The name that installed desktop shortcuts run: `python -m yaffo.launcher`."""
+from yaffo.install.launcher import main
+
+if __name__ == "__main__":
+    main()
+'''
 
 # --- What is left alone -----------------------------------------------------------------
 
@@ -271,7 +295,7 @@ class Replacer:
 
     def __init__(self, moves: dict[str, str]) -> None:
         # Modules in utils and domain are also written without .py: utils/geo.haversine_meters.
-        gone = {s: d for s, d in moves.items() if s.startswith(("yaffo/utils/", "yaffo/domain/"))}
+        gone = {s: d for s, d in moves.items() if s.startswith(tuple(f"{f}/" for f in GONE_FOLDERS))}
         bare = {s.removesuffix(".py"): d.removesuffix(".py") for s, d in gone.items()}
         self.paths = {**moves, **bare}
         self.modules = {module_name(s): module_name(d) for s, d in moves.items() if is_python_move(s)}
@@ -398,7 +422,12 @@ def special_edits_packages(root: Path, report: Report) -> None:
     edit(root, "pyproject.toml", r'(?m)^(    ")utils/clip_tokenizer/', r"\1labeling/clip_tokenizer/", report)
 
 
-SPECIAL_EDITS = {"web": special_edits_web, "packages": special_edits_packages}
+def special_edits_finish(root: Path, report: Report) -> None:
+    """Nothing beyond the renames."""
+
+
+SPECIAL_EDITS = {"web": special_edits_web, "packages": special_edits_packages,
+                 "finish": special_edits_finish}
 HANDLED_FILE_PATHS = {"yaffo/web/doc_observer.py", "yaffo/labeling/clip_tokenizer/tokenizer.py"}
 
 
@@ -504,6 +533,8 @@ def run_plan(root: Path, plan: str, report: Report) -> None:
     check_same_imports(root, moves, imports)
     if plan == "web":
         (root / "yaffo/app.py").write_text(APP_SHIM)
+    if plan == "finish":
+        (root / "yaffo/launcher.py").write_text(LAUNCHER_SHIM)
     update_locks(root, moves, fresh, report)
 
     for name in moved_files:
@@ -551,7 +582,7 @@ def check_same_imports(root: Path, moves: dict[str, str], before: dict[str, set[
     after = import_table(root)
     problems = []
     for name, imports in before.items():
-        if name in {f"{folder}/__init__.py" for folder in ("yaffo/utils", "yaffo/domain")}:
+        if name in {f"{folder}/__init__.py" for folder in GONE_FOLDERS}:
             continue
         expected = {(renamed(target), local) for target, local in imports}
         actual = after.get(new_path(name, moves), set())
@@ -565,7 +596,7 @@ def check_same_imports(root: Path, moves: dict[str, str], before: dict[str, set[
 def check_imports(root: Path, moves: dict[str, str]) -> None:
     """Fail if any import still names an old module."""
     old = {module_name(s) for s in moves if is_python_move(s)} - {"yaffo.app"}
-    old |= {f.replace("/", ".") for f in ("yaffo/utils", "yaffo/domain") if not (root / f).exists()}
+    old |= {f.replace("/", ".") for f in GONE_FOLDERS if not (root / f).exists()}
     stale = []
     for name in project_files(root):
         if not name.endswith(".py"):
@@ -593,6 +624,8 @@ def leftovers(root: Path, plans: list[str]) -> tuple[dict[str, list[str]], dict[
     tops = {s.split("/")[1].removesuffix(".py") for s in moves if s.count("/") == 1} - {"app"}
     if "packages" in plans:
         tops |= {"utils", "domain"}
+    if "finish" in plans:
+        tops |= {"background_tasks"}
     folders = sorted(t for t in tops if f"yaffo/{t}.py" not in moves)
     names = any_of(sorted(tops))
     full = re.compile(

@@ -23,8 +23,8 @@ from yaffo.db.models import (
     AUTOMATION_HANDLER_FILE_SYNC, AUTOMATION_STATUS_READY, Automation, Face, Job, MediaItem,
     JOB_STATUS_RUNNING, MEDIA_STATUS_INDEXED,
 )
-import yaffo.background_tasks.tasks.index_photo as index_photo_mod
-from yaffo.background_tasks.tasks.index_photo import index_photo_task
+import yaffo.tasks.implementations.index_photo as index_photo_mod
+from yaffo.tasks.implementations.index_photo import index_photo_task
 from yaffo.faces.face_analysis import DetectionSettings
 from yaffo.indexing.index_errors import IndexFailure
 from yaffo.taskq import TaskContext

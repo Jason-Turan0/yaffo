@@ -19,8 +19,8 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from yaffo.background_tasks.automation_sandbox import automation_actions, maintenance_actions
-from yaffo.background_tasks.automation_sandbox.automation_host import host_api
+from yaffo.automation.sandbox import automation_actions, maintenance_actions
+from yaffo.automation.sandbox.automation_host import host_api
 from yaffo import themes
 from yaffo.db import db
 from yaffo.db.models import (

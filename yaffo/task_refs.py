@@ -6,7 +6,7 @@ Each one is a `TaskRef` constant with the task's name, priority and lock:
 
 A person is waiting on `PRIORITY_INTERACTIVE` work, so it runs ahead of queued bulk work.
 Queue it with `task_queue.enqueue(GENERATE_PAGE, ...)`. The code that runs it is in
-yaffo/background_tasks/tasks/, under `@task_queue.implements(GENERATE_PAGE)`. This module
+yaffo/tasks/implementations/, under `@task_queue.implements(GENERATE_PAGE)`. This module
 imports only yaffo.taskq, so using a declaration never loads a task's code.
 
 Queued work is stored under the name, so keep it when the function is renamed or moved.
@@ -44,6 +44,6 @@ DUPLICATE_SCAN = TaskRef("duplicate_scan_task")
 SYNC_RUN = TaskRef("sync_run_task")  # Queued under a lock per automation: see enqueue_sync_run.
 RUN_AUTOMATION_CODE = TaskRef("run_automation_code_task")
 DISPATCH_EVENT = TaskRef("dispatch_event_task")
-# The host queues these two every minute (background_tasks/periodic.py).
+# The host queues these two every minute (tasks/periodic.py).
 DISPATCH_SCHEDULED_TASKS = TaskRef("dispatch_scheduled_tasks", priority=PRIORITY_INTERACTIVE)
 SWEEP_ORPHANED_JOBS = TaskRef("sweep_orphaned_jobs", priority=PRIORITY_INTERACTIVE)

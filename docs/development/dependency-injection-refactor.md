@@ -1,12 +1,14 @@
 # Dependency Injection and Package Layout Refactor
 
-Status: **proposal** (December 2026). Nothing here is built yet.
+Status: **stages A to E are done** (December 2026). Stage F is planned.
 
 It covers two related changes:
 
 1. Give each process one entry point that creates its dependencies and passes them in.
 2. Group the code by who uses it: shared, tasks, or web. Web-only code moves under
    `yaffo.web`, and `utils` and `domain` are replaced by packages named for what they do.
+   Shared code ends up in `yaffo.lib`, where being in the folder means it loads in every
+   process and is handed what it needs.
 
 The everyday rules (pass dependencies as parameters, never look them up) are in
 [Coding Standards](coding-standards.md#dependency-injection-refactor-goal) and apply now.
@@ -114,7 +116,7 @@ GENERATE_PAGE = TaskRef("generate_page_task", priority=PRIORITY_INTERACTIVE)
 # routes: queue the work
 queue.enqueue(GENERATE_PAGE, version.id, message)
 
-# yaffo/background_tasks/tasks/generate_page.py: loaded only by workers
+# yaffo/tasks/implementations/generate_page.py: loaded only by workers
 @task_queue.implements(GENERATE_PAGE)
 def generate_page_task(version_id: int, message: str, *, task: TaskContext) -> None: ...
 ```
@@ -133,6 +135,8 @@ Other heavy imports in the web process are worth measuring afterwards: scikit-le
 Anthropic clients, which `llm_config` loads.
 
 ## Package inventory
+
+This is how the code was laid out before stage A, under the old names.
 
 Built from the import graph, including imports inside functions, and then checked against
 what each module does. Sizes are Python files and lines. "Tasks" covers everything that
@@ -353,7 +357,7 @@ both are shared code but import tasks to start them.
 
 ## Order
 
-The work is done in five stages, one after another. Each stage is a single commit on
+The work is done in six stages, one after another. Each stage is a single commit on
 `feature/coreml-face-recognition`. Pieces within a stage can be built in parallel, each in
 its own git worktree, and are combined before the commit.
 
@@ -363,7 +367,8 @@ its own git worktree, and are combined before the commit.
 | **B. Move files** | 1. Web code to `yaffo.web`<br>2. `utils` and `domain` to the named packages | No, in this order | Medium: many files, and the packaged app needs a check |
 | **C. Foundations** | 1. `bootstrap.py` and the four entry points, then the watcher<br>2. Queue support for `TaskRef` and for passing every task a `TaskContext` with a `session_factory`, and the queue object in `yaffo/task_queue.py` | Yes, both | Medium |
 | **D. Convert tasks** | The four task groups below | Yes, all 4 | Medium |
-| **E. Finish** | 1. Shared parts of `background_tasks` to `yaffo/automation/`<br>2. Move the startup code that shared code uses | No, in this order | Medium |
+| **E. Finish** | 1. Move the startup code that shared code uses<br>2. Split `background_tasks` into `yaffo/automation/` and `yaffo/tasks/`<br>3. Installing and launching code to `yaffo/install/` | No, in this order | Medium |
+| **F. `lib`** | 1. Shared code to `yaffo/lib/`<br>2. A test that keeps ambient globals out of it | No, in this order | Medium: about 450 Python files import shared code |
 
 **Stage B** can't be split, because both moves rewrite import lines in many of the same
 files. It contains only moves and the path changes they need, with no behavior changes.
@@ -389,23 +394,59 @@ declarations, and updates the routes and shared code that queue them. A few file
 small merges. The old way of declaring tasks is removed at the end of the stage, along with
 the global `SessionFactory`, which nothing uses by then.
 
-**Stage E** also fixes two shared modules that import startup code: `face_analysis` uses
-`download_assets`, and the assistant's diagnostics use `scripts.db.migrate`. The parts they
-need move into shared code.
+**Stage E** removes `background_tasks` and the last two import exceptions:
+
+- `yaffo/automation/` holds the shared parts: events, schedules, dispatch, runs, and the
+  script sandbox (`automation/sandbox/`). It also has `watcher_suppression`, which `sync`
+  uses.
+- `yaffo/tasks/` holds what only the background processes load: the watcher, the periodic
+  task list and helpers. The task functions are one level down, in
+  `yaffo/tasks/implementations/`. Importing that package registers every task, so the
+  host must be able to import `yaffo.tasks.periodic` without loading it.
+- `yaffo/install/` holds `setup`, `shortcuts`, `launcher` and `download_assets`.
+  `yaffo/launcher.py` stays as a forwarder, because desktop shortcuts that people have
+  already installed run `python -m yaffo.launcher`.
+- `scripts.db.migrate` and the assistant's diagnostics now share
+  `yaffo/db/migration_files.py`. `face_analysis` imported `download_assets` only for a
+  function that nothing called, so that function is gone.
+
+**Stage F** moves the shared packages and modules into `yaffo/lib/`. `lib` states a rule:
+code in it loads in every process and is handed its dependencies. It is not a place for
+leftovers, so everything in it still belongs to a named package or module. These stay
+outside:
+
+| Stays outside | Why |
+|---|---|
+| `taskq` | It contains the host and the worker, which are processes of their own |
+| `p2p` | It runs only in the web process |
+| `bootstrap.py` | Only the entry points create engines |
+| `scripts` | Migrations are loaded by file path, and `yaffo.spec` names them |
+| `task_queue.py`, `task_refs.py` | To be decided: shared code queues work through both, so they probably belong in `lib` |
+
+A test then fails when code in `lib` uses `db.session`, `current_app` or
+`has_app_context`. Seven modules do today, and start as exceptions that can only shrink:
+
+| Module | Uses |
+|---|---|
+| `themes`, `i18n`, `distance_units`, `site_agents/llm_config`, `site_agents/assistant/settings` | `db.session`, always or when no session is passed |
+| `runtime_mode`, `sync/peer_client` | Whether there is a Flask app, and behave differently if so |
+
+Fixing those changes behavior, so it comes after the move. The
+[settings repository](#follow-up-one-repository-for-settings) covers most of the first row.
 
 ### Checks before each commit
 
 - The full Python suite passes, along with Ruff and the import rules test. The test's list
   of exceptions only gets shorter.
 - After stages B and D, the Vitest and Playwright suites pass too.
-- After stages B and E, build the macOS app, open it, index a few photos and label one. A
+- After stages B, E and F, build the macOS app, open it, index a few photos and label one. A
   missed data path in `yaffo.spec` shows up only there.
 - Development docs that name moved files are updated, and the assistant's bundle is
   rebuilt.
 
 ## Follow-up: one repository for settings
 
-Not part of the stages, because it changes how code works. Do it after stage E.
+Not part of the stages, because it changes how code works. Do it after stage F.
 
 `db/repositories/settings_repository.py` reads and writes any `ApplicationSettings` row.
 Each package declares its settings as a typed `Setting` (name, default, and how to convert

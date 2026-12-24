@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from yaffo.background_tasks.tasks.file_sync import file_sync_task
+from yaffo.tasks.implementations.file_sync import file_sync_task
 from yaffo.db import db
 from yaffo.db.models import ApplicationSettings, Job, JOB_STATUS_FAILED
 from yaffo.indexing.file_sync import FILE_SYNC_JOB

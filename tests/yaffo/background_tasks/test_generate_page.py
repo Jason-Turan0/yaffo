@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from yaffo.background_tasks.tasks import generate_page as task
+from yaffo.tasks.implementations import generate_page as task
 from yaffo.db import db
 from yaffo.db.models import (
     Conversation,

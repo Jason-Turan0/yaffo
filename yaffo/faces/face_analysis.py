@@ -79,12 +79,6 @@ def get_model_location() -> ModelLocation:
     return ModelLocation(path=None, source="pending")
 
 
-def download_model():
-    from yaffo.download_assets import download_insightface
-
-    download_insightface()
-
-
 def _preset(value, default: str, supported: dict) -> str:
     return value if isinstance(value, str) and value in supported else default
 

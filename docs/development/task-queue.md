@@ -44,11 +44,11 @@ Key modules:
 - `yaffo/taskq/cron.py` — minute-granularity cron spec used by periodic tasks.
 - `yaffo/task_queue.py` — process-wide `task_queue` object.
 - `yaffo/task_refs.py` — task declarations.
-- `yaffo/background_tasks/tasks/` — task implementations.
-- `yaffo/background_tasks/periodic.py` — declarative periodic task list the host
+- `yaffo/tasks/implementations/` — task implementations.
+- `yaffo/tasks/periodic.py` — declarative periodic task list the host
   reads without importing task modules.
 
-The host does not run task code and must not import `yaffo.background_tasks.tasks`.
+The host does not run task code and must not import `yaffo.tasks.implementations`.
 Only worker children import the task registry. This keeps native ML libraries out
 of the supervisor process, so a worker crash can be recorded and recovered without
 killing the host.
@@ -141,7 +141,7 @@ from yaffo.taskq import TaskRef
 GENERATE_EXAMPLE = TaskRef("generate_example_task")
 ```
 
-**Implement it** in a module under `yaffo/background_tasks/tasks/`:
+**Implement it** in a module under `yaffo/tasks/implementations/`:
 
 ```python
 from yaffo.task_queue import task_queue
@@ -221,10 +221,10 @@ immediately after task execution. Violations are task errors, not host crashes.
 ## Registering Tasks
 
 Every task module that should run in workers must be imported by
-`yaffo/background_tasks/tasks/__init__.py`. Worker children import that package
+`yaffo/tasks/implementations/__init__.py`. Worker children import that package
 at startup for registration side effects.
 
-The host uses `yaffo/background_tasks/periodic.py` for periodic scheduling and
+The host uses `yaffo/tasks/periodic.py` for periodic scheduling and
 must not import the task registry. When adding a periodic task, add both:
 
 1. the declaration and implementation, like any other task;
@@ -390,7 +390,7 @@ Worker behavior:
 - native crashes kill only the child process.
 - an errored task is never retried. The host then calls its `on_task_failed`
   hook, which `entrypoints/task_host.py` binds to
-  `background_tasks/task_failures.py`: the Job keyed
+  `tasks/task_failures.py`: the Job keyed
   by that task's id (a run Job, its `task.id`) is marked FAILED,
   or just stopped if it was cancelled, so it doesn't read RUNNING forever. Chord
   batches are accounted for by their chord's callback instead (`finalize_job`).

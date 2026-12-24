@@ -10,10 +10,10 @@ from pathlib import Path
 import pytest
 from watchdog.events import FileDeletedEvent
 
-from yaffo.background_tasks import watcher
 from yaffo.db import db
 from yaffo.db.models import ApplicationSettings, MEDIA_STATUS_INDEXED, MediaItem
 from yaffo.entrypoints.watcher import build
+from yaffo.tasks import watcher
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -80,7 +80,7 @@ def test_the_watcher_reads_and_updates_the_database_it_was_built_with(tmp_path, 
 
 @pytest.mark.integration
 @pytest.mark.slow
-@pytest.mark.parametrize("module, role", [("yaffo.background_tasks.watcher", None), ("yaffo", "watcher")])
+@pytest.mark.parametrize("module, role", [("yaffo.tasks.watcher", None), ("yaffo", "watcher")])
 def test_each_command_starts_the_watcher(tmp_path, module, role):
     app_engine = build(tmp_path / "yaffo.db").session_factory.kw["bind"]
     db.metadata.create_all(app_engine)

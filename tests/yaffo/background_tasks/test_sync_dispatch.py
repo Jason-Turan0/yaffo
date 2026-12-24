@@ -7,11 +7,10 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from yaffo.background_tasks import automation_dispatch, events
-from yaffo.background_tasks.event_filters import trigger_matches
-from yaffo.background_tasks.events import EventContext
-from yaffo.background_tasks.tasks import dispatch_event as de
-from yaffo.background_tasks.tasks import dispatcher as sched
+from yaffo.tasks.event_filters import trigger_matches
+from yaffo.automation.events import EventContext
+from yaffo.tasks.implementations import dispatch_event as de
+from yaffo.tasks.implementations import dispatcher as sched
 from yaffo.db import db
 from yaffo.db.models import (
     Automation, AutomationTrigger, Job,
@@ -20,6 +19,7 @@ from yaffo.db.models import (
 )
 from yaffo.clock import utcnow
 from yaffo.taskq import TaskContext
+from yaffo.automation import automation_dispatch, events
 
 pytestmark = pytest.mark.unit
 

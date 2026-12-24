@@ -5,7 +5,7 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from yaffo.background_tasks.automation_sandbox.starlark_runner import RunLimits
+from yaffo.automation.sandbox.starlark_runner import RunLimits
 from yaffo.db import db
 from yaffo.db.models import FACE_STATUS_ASSIGNED, FACE_STATUS_UNASSIGNED, Face, MediaItem, Person, PersonFace, Tag
 from yaffo.site_agents.assistant.prompt_generator.prompt import ONLY_PERSON_EXAMPLE

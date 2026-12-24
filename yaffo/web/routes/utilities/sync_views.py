@@ -17,7 +17,7 @@ from flask import Flask, abort, current_app, jsonify, redirect, render_template,
 from flask_babel import format_number, gettext, ngettext
 from sqlalchemy.orm import Session
 
-from yaffo.background_tasks.automation_dispatch import invoke_automation
+from yaffo.automation.automation_dispatch import invoke_automation
 from yaffo.db import db
 from yaffo.db.models import (
     Album, Automation, MediaItem, SyncItem,

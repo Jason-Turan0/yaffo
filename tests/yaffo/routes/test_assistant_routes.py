@@ -320,7 +320,7 @@ def test_job_help_is_shown_for_partial_errors(client, with_key):
 
 @pytest.fixture
 def no_events(monkeypatch):
-    monkeypatch.setattr("yaffo.background_tasks.automation_sandbox.automation_actions.emit_event",
+    monkeypatch.setattr("yaffo.automation.sandbox.automation_actions.emit_event",
                         lambda *args: None)
 
 

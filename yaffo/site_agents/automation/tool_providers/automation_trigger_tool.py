@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from sqlalchemy.orm import Session
 
-from yaffo.background_tasks.schedule import is_valid_cron
+from yaffo.automation.schedule import is_valid_cron
 from yaffo.db.models import EVENTS, TRIGGER_TYPE_EVENT, TRIGGER_TYPE_SCHEDULE
 from yaffo.db.repositories import automation_repository as repo
 from yaffo.site_agents.common.tool_providers.tool_provider_types import (

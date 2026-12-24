@@ -14,13 +14,13 @@ from datetime import timezone
 from flask import Flask, abort, jsonify, make_response, redirect, render_template, request, url_for
 from flask_babel import gettext
 
-from yaffo.background_tasks.automation_config import config_fields_for, config_value
-from yaffo.background_tasks.automation_dispatch import invoke_automation
+from yaffo.automation.automation_config import config_fields_for, config_value
+from yaffo.automation.automation_dispatch import invoke_automation
 from yaffo.task_queue import task_queue
 from yaffo.task_refs import FILE_SYNC, GENERATE_AUTOMATION
-from yaffo.background_tasks.automation_sandbox.preview import preview_automation
-from yaffo.background_tasks.events import EventContext, MANUAL_RUN_EVENT_TYPE
-from yaffo.background_tasks.schedule import is_valid_cron
+from yaffo.automation.sandbox.preview import preview_automation
+from yaffo.automation.events import EventContext, MANUAL_RUN_EVENT_TYPE
+from yaffo.automation.schedule import is_valid_cron
 from yaffo.db import db
 from yaffo.taskq.store import STATUS_READY, STATUS_RUNNING
 from yaffo.db.models import (

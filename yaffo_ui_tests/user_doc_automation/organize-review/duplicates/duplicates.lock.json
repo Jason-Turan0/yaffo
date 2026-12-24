@@ -122,12 +122,12 @@
         "serverObserver": "recorded"
     },
     "dependencyHashes": {
-        "yaffo/background_tasks/tasks/find_duplicates.py": "06f734abce9b90db435521a6cf1a2a8674d021c1cc26925aa0decc31b24ee5f7",
-        "yaffo/background_tasks/tasks/remove_duplicates.py": "434e85a44f3d5af31e0646d66b1aac44045bbedd17de437d56d7594f6da759e1",
+        "yaffo/tasks/implementations/find_duplicates.py": "06f734abce9b90db435521a6cf1a2a8674d021c1cc26925aa0decc31b24ee5f7",
+        "yaffo/tasks/implementations/remove_duplicates.py": "434e85a44f3d5af31e0646d66b1aac44045bbedd17de437d56d7594f6da759e1",
         "yaffo/web/routes/assistant.py": "d6e2723e846b0764d1e860aa8d209e0f88e61b0c429064b65791b8763413247a",
         "yaffo/web/routes/base.py": "65e520913960adb59e9d9c2f126a0afc09d79bf5d27d917cc0cc74a112698289",
         "yaffo/web/routes/jobs.py": "d69e961d6f144e1a26bea57668a26000e9896c83a4440ebb9785e53c60925ac0",
-        "yaffo/web/routes/media.py": "17dd222cab710b4ce9eb5d70b57dd9c894834b251e75b685815306a5b9092544",
+        "yaffo/web/routes/media.py": "0340e6d3148e670b1cc8cdc1b3422d4654838f2537d3f1e5c24c030c7cabf6e3",
         "yaffo/web/routes/utilities/remove_duplicates.py": "41d1bee9dc4151bd707f5aceab45e557398f8d1f9db1631b911854aad6e2626c",
         "yaffo/web/static/action-links.css": "fb3fd8e47c18993d826f7d34f8ccb24dc1aeb18a9aacb45c3a4fc41a901a4300",
         "yaffo/web/static/app.js": "0528b79fdc7d6be60af1e15f34314204a2f553a897b33e59d99593b5d31c593b",

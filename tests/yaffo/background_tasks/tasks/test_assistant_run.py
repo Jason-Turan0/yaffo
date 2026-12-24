@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from yaffo.background_tasks.tasks import assistant_run as run_module
+from yaffo.tasks.implementations import assistant_run as run_module
 from yaffo.db import db
 from yaffo.db.models import (
     ASSISTANT_STATUS_FAILED, ASSISTANT_STATUS_IDLE, ASSISTANT_STATUS_RUNNING, JOB_STATUS_FAILED, ApplicationSettings,

@@ -5,7 +5,7 @@ import json
 import pytest
 from sqlalchemy.orm import sessionmaker
 
-from yaffo.background_tasks.tasks import sync_run
+from yaffo.tasks.implementations import sync_run
 from yaffo.db.models import (
     Job, SyncItem, EVENT_MEDIA_DELETED, JOB_STATUS_COMPLETED, JOB_STATUS_FAILED, SYNC_ITEM_REMOVING,
 )

@@ -15,7 +15,7 @@ import requests
 from flask import Blueprint, Response, current_app, jsonify, request
 from flask_babel import gettext, ngettext
 
-from yaffo.background_tasks.events import emit_event
+from yaffo.automation.events import emit_event
 from yaffo.db import db
 from yaffo.db.models import (
     EVENT_MEDIA_MODIFIED,

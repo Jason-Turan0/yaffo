@@ -16,48 +16,16 @@ with the next number and a `def migrate(conn): ...`. Do not commit inside it.
 from __future__ import annotations
 
 import importlib.util
-import re
 import shutil
 import sqlite3
-import sys
 from datetime import datetime
 from pathlib import Path
 
-from yaffo.common import BUNDLE_ROOT, DB_PATH, ROOT_DIR
+from yaffo.common import DB_PATH, ROOT_DIR
+from yaffo.db.migration_files import discover_migrations, migration_number
 from yaffo.logging_config import get_logger
 
 logger = get_logger(__name__)
-
-# Frozen by PyInstaller the migrations are shipped as data under sys._MEIPASS (the
-# spec adds them there); in dev they sit beside this module. They're loaded by file
-# path, not imported as modules — so they ship as data and the digit-prefixed
-# filenames (illegal module names) don't matter.
-if getattr(sys, "frozen", False):
-    MIGRATIONS_DIR = BUNDLE_ROOT / "yaffo" / "scripts" / "db" / "migrations"
-else:
-    MIGRATIONS_DIR = Path(__file__).resolve().parent / "migrations"
-_NAME_RE = re.compile(r"^(\d+)_.*\.py$")
-
-
-def _discover() -> list[tuple[int, Path]]:
-    """All migrations as (number, path), ordered by their numeric prefix."""
-    found = []
-    for path in MIGRATIONS_DIR.glob("*.py"):
-        match = _NAME_RE.match(path.name)
-        if match:
-            found.append((int(match.group(1)), path))
-    found.sort(key=lambda item: item[0])
-    return found
-
-
-def bundled_migrations() -> list[tuple[int, str]]:
-    """(number, name) of every migration shipped with this build, in order."""
-    return [(number, path.stem) for number, path in _discover()]
-
-
-def migration_number(name: str) -> int | None:
-    match = _NAME_RE.match(f"{name}.py")
-    return int(match.group(1)) if match else None
 
 
 def _load_migration(path: Path):
@@ -76,9 +44,9 @@ def _applied_numbers(conn: sqlite3.Connection) -> set[int]:
     conn.commit()
     applied = set()
     for name, in conn.execute("SELECT name FROM schema_migrations"):
-        match = _NAME_RE.match(f"{name}.py")
-        if match:
-            applied.add(int(match.group(1)))
+        number = migration_number(name)
+        if number is not None:
+            applied.add(number)
     return applied
 
 
@@ -100,7 +68,7 @@ def run_migrations() -> None:
     conn = sqlite3.connect(DB_PATH, autocommit=False)
     try:
         applied_numbers = _applied_numbers(conn)
-        pending = [(number, path) for number, path in _discover() if number not in applied_numbers]
+        pending = [(number, path) for number, path in discover_migrations() if number not in applied_numbers]
         if not pending:
             logger.info("database schema up to date")
             return

@@ -43,7 +43,7 @@ RUN python -m pip install --no-index --find-links=/wheels yaffo \
 
 # Fetch model/binary assets while building. Demo startup deliberately performs
 # no downloads, so the runtime can use a read-only root filesystem.
-RUN YAFFO_DATA_DIR=/tmp/asset-build python -m yaffo.download_assets \
+RUN YAFFO_DATA_DIR=/tmp/asset-build python -m yaffo.install.download_assets \
     && rm -rf /tmp/asset-build
 
 COPY deploy/demo/container-entrypoint.sh /usr/local/bin/yaffo-demo-entrypoint

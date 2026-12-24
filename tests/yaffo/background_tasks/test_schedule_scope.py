@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from yaffo.background_tasks.schedule_scope import media_item_ids, selected_paths
+from yaffo.automation.schedule_scope import media_item_ids, selected_paths
 from yaffo.db import db
 from yaffo.db.models import Automation, AutomationTrigger, Job, MediaItem, JOB_STATUS_FAILED, TRIGGER_TYPE_SCHEDULE
 from yaffo.db.repositories import media_dir_repository
@@ -16,7 +16,7 @@ pytestmark = pytest.mark.unit
 
 
 def test_schedule_resolves_media_dirs_and_folders(tmp_path, monkeypatch):
-    from yaffo.background_tasks.tasks import dispatcher
+    from yaffo.tasks.implementations import dispatcher
 
     engine = create_engine(f"sqlite:///{tmp_path / 'schedule.db'}")
     db.metadata.create_all(engine)

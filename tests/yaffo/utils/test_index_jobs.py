@@ -18,8 +18,7 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from yaffo.background_tasks import job_completion
-from yaffo.background_tasks.tasks import index_stage  # importing the package registers every task
+from yaffo.tasks.implementations import index_stage  # importing the package registers every task
 from yaffo.db import db
 from yaffo.db.models import (
     MediaItem, Job,
@@ -28,6 +27,7 @@ from yaffo.db.models import (
 from yaffo.indexing.index_jobs import IMPORT_BATCH_SIZE, INDEX_BATCH_SIZE, enqueue_index_jobs
 from yaffo.task_queue import task_queue
 from yaffo.taskq import TaskContext
+from yaffo.tasks import job_completion
 
 pytestmark = pytest.mark.unit
 
@@ -63,7 +63,7 @@ def immediate_db(tmp_path, monkeypatch):
     task_queue.immediate_session_factory = sessionmaker(engine)
 
     monkeypatch.setattr(
-        "yaffo.background_tasks.tasks.index_photo.index_photo",
+        "yaffo.tasks.implementations.index_photo.index_photo",
         lambda path, thumb_dir, detection, exif: dict(_EMPTY_INDEX_RESULT),
     )
     completed_events: list[str] = []
@@ -241,7 +241,7 @@ def test_a_pipeline_cancelled_before_it_runs_ends_cancelled_not_stopping(immedia
     """Scenario 23: cancel both Jobs as the pipeline starts. Every batch bails out,
     each chord's callback still fires, and both Jobs end CANCELLED with completed_at,
     so their rows read Cancelled, not Stopping."""
-    import yaffo.background_tasks.tasks.import_photo as import_photo_mod
+    import yaffo.tasks.implementations.import_photo as import_photo_mod
     from yaffo.db.models import JOB_STATUS_CANCELLED
     from yaffo.web.routes.utilities.run_history import run_view
     engine, _ = immediate_db

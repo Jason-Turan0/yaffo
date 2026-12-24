@@ -31,7 +31,7 @@ PATH_LAN = "lan"
 
 
 def emit_device_online(device_id: str, path: str) -> None:
-    from yaffo.background_tasks.events import emit_event
+    from yaffo.automation.events import emit_event
 
     emit_event(EVENT_DEVICE_ONLINE, {"device_id": device_id, "path": path})
 

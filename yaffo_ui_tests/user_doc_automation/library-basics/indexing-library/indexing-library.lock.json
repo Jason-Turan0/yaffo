@@ -141,12 +141,12 @@
         "serverObserver": "recorded"
     },
     "dependencyHashes": {
-        "yaffo/background_tasks/tasks/file_sync.py": "0de036293bd1a34ab1e0ea976617621f7ede8ad5cd4b9e72f562401f95f46714",
-        "yaffo/background_tasks/watcher.py": "ac4e4c8acc10fccd133a74dab67d67011ec3aeaedacced1247ff77e82406a5d7",
         "yaffo/common.py": "f2e8ad6e8b934b4e1334daf77ff715fdf060b5eaa734494b4ad88e42f1d7cbf8",
         "yaffo/indexing/file_sync.py": "c86d410a27a83a71913e1e40c37c4e2a6b25fa7d8434606f9ed54feffcebc626",
         "yaffo/indexing/index_jobs.py": "1f0f9e8739fe76985134747469e4b15bc59ae809736c76b86c758a9a92f87fa9",
         "yaffo/scripts/db/migrations/000_MIGRATION_20260620_INIT.py": "16d33b9d6167ec011e7f97a29bc1f35896674478c831beacb1846cecc0ca1763",
+        "yaffo/tasks/implementations/file_sync.py": "0de036293bd1a34ab1e0ea976617621f7ede8ad5cd4b9e72f562401f95f46714",
+        "yaffo/tasks/watcher.py": "ac4e4c8acc10fccd133a74dab67d67011ec3aeaedacced1247ff77e82406a5d7",
         "yaffo/web/routes/assistant.py": "d6e2723e846b0764d1e860aa8d209e0f88e61b0c429064b65791b8763413247a",
         "yaffo/web/routes/base.py": "65e520913960adb59e9d9c2f126a0afc09d79bf5d27d917cc0cc74a112698289",
         "yaffo/web/routes/jobs.py": "d69e961d6f144e1a26bea57668a26000e9896c83a4440ebb9785e53c60925ac0",

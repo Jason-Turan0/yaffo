@@ -10,7 +10,7 @@ first-class parts of the query language even though they aren't SQLAlchemy table
 - `media_dirs` and `folders` are *virtual sources*: their rows are computed from the
   media-dir registry + indexed paths, not selected from a table.
 
-Kept in the db layer (no background_tasks dependency) so data_query_repository can
+Kept in the db layer (no yaffo.automation dependency) so data_query_repository can
 import it without inverting the layering.
 """
 from __future__ import annotations

@@ -19,7 +19,7 @@ from typing import Optional
 
 from sqlalchemy.orm import Session
 
-from yaffo.background_tasks.automation_sandbox.automation_host import HostFunction, host_api
+from yaffo.automation.sandbox.automation_host import HostFunction, host_api
 from yaffo.db import db
 from yaffo.db.models import ApplicationSettings
 from yaffo.runtime_mode import reject_in_demo

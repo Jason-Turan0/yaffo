@@ -12,8 +12,8 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from yaffo.background_tasks.progress_reporter import ProgressReporter
-from yaffo.background_tasks.tasks import assign_location_name_automation as mod
+from yaffo.automation.progress_reporter import ProgressReporter
+from yaffo.tasks.implementations import assign_location_name_automation as mod
 from yaffo.db import db
 from yaffo.db.models import Job, JOB_STATUS_RUNNING, MediaItem
 

@@ -5,10 +5,10 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from yaffo.background_tasks.job_completion import finalize_job
-from yaffo.background_tasks.tasks import duplicate_scan
-from yaffo.background_tasks.tasks import find_duplicates as find_mod
-from yaffo.background_tasks.tasks import remove_duplicates as remove_mod
+from yaffo.tasks.job_completion import finalize_job
+from yaffo.tasks.implementations import duplicate_scan
+from yaffo.tasks.implementations import find_duplicates as find_mod
+from yaffo.tasks.implementations import remove_duplicates as remove_mod
 from yaffo.db import db
 from yaffo.db.models import Job, JOB_STATUS_CANCELLED, JOB_STATUS_RUNNING
 from yaffo.taskq import TaskContext

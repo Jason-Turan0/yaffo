@@ -6,8 +6,8 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from yaffo.background_tasks.automation_sandbox import automation_actions
-from yaffo.background_tasks.automation_sandbox import maintenance_actions as maintenance
+from yaffo.automation.sandbox import automation_actions
+from yaffo.automation.sandbox import maintenance_actions as maintenance
 from yaffo.db import db
 from yaffo.db.models import (
     FACE_STATUS_ASSIGNED,

@@ -8,7 +8,7 @@ exception back on the shared outbox. After `max_tasks` it exits cleanly so the h
 recycles it, capping native memory growth.
 
 `bootstrap` is the module the child imports to register every task (the app's is
-`yaffo.background_tasks.tasks`); `queue_ref` (``module:attr``) locates the shared
+`yaffo.tasks.implementations`); `queue_ref` (``module:attr``) locates the shared
 TaskQueue object. Both are parameters so the pool can be exercised in tests with a
 throwaway registry. `session_factory` opens the app's database sessions; the child's
 entry point builds it, and every task gets it in its `TaskContext`.
@@ -29,7 +29,7 @@ if TYPE_CHECKING:
 DONE = "done"
 ERROR = "error"
 
-DEFAULT_BOOTSTRAP = "yaffo.background_tasks.tasks"
+DEFAULT_BOOTSTRAP = "yaffo.tasks.implementations"
 DEFAULT_QUEUE_REF = "yaffo.task_queue:task_queue"
 
 

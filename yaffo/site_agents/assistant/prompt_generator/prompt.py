@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import Optional, Sequence
 
-from yaffo.background_tasks.automation_sandbox.automation_host import render_host_api
+from yaffo.automation.sandbox.automation_host import render_host_api
 from yaffo.db.repositories.data_query_repository import FIELDS_BY_SOURCE
 from yaffo.site_agents.assistant.settings import DIAG_FILES, DIAG_JOBS, DIAG_LIBRARY, DIAG_LOGS, DIAG_METADATA
 from yaffo.site_agents.common.prompt_generator.source_catalog import (

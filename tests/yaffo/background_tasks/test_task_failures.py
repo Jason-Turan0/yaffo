@@ -1,11 +1,11 @@
-"""The task-queue host's failure hook (background_tasks/task_failures): a task that
+"""The task-queue host's failure hook (tasks/task_failures): a task that
 errored without finishing its run Job gets that Job ended, with the useful line of
 the error kept."""
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from yaffo.background_tasks.task_failures import MAX_ERROR_CHARS, _summary, record_task_failure
+from yaffo.tasks.task_failures import MAX_ERROR_CHARS, _summary, record_task_failure
 from yaffo.db import db
 from yaffo.db.models import Job
 

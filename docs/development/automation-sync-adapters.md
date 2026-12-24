@@ -71,8 +71,8 @@ and custom code.
 | Format conversion, file writes, guards | `yaffo/sync/convert.py`, `files.py`, `target_layout.py`, `guards.py` |
 | Photos deleted from Yaffo | `yaffo/sync/deletes.py` |
 | Builder web access (`fetch_docs`, domain rules) | `yaffo/sync/fetch_docs.py`, `doc_domains.py`, `data/public_suffix_list.dat` |
-| Run task, event filters, settle window | `yaffo/background_tasks/tasks/sync_run.py`, `event_filters.py` |
-| Builder agent and adapter generation task | `yaffo/site_agents/adapter/`, `background_tasks/tasks/generate_adapter.py` |
+| Run task, event filters, settle window | `yaffo/tasks/implementations/sync_run.py`, `event_filters.py` |
+| Builder agent and adapter generation task | `yaffo/site_agents/adapter/`, `tasks/implementations/generate_adapter.py` |
 | Peer sync (web process side) | `yaffo/p2p/peer_api.py`, `puller.py`, `presence.py`, `rate_limits.py`, `routes/internal_p2p.py`; client `yaffo/sync/peer_client.py` |
 | Pages and code-to-text | `yaffo/web/routes/utilities/sync_views.py`, `sync_account.py`, `sync_services.py`, `sync_text.py` |
 | Ledger and adapter repositories | `yaffo/db/repositories/sync_repository.py`, `service_builder_repository.py` |

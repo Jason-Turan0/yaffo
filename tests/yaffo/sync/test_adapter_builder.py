@@ -8,7 +8,7 @@ import pytest
 import requests
 from sqlalchemy.orm import sessionmaker
 
-from yaffo.background_tasks.tasks import generate_adapter as task
+from yaffo.tasks.implementations import generate_adapter as task
 from yaffo.db.models import (
     AUTOMATION_STATUS_IN_PROGRESS, AUTOMATION_STATUS_READY, CONVERSATION_TYPE_ASSISTANT, CONVERSATION_TYPE_STATUS,
     CONVERSATION_TYPE_TEST, CONVERSATION_TYPE_USER, SyncAdapter,

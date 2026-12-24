@@ -106,7 +106,7 @@
     },
     "dependencyHashes": {
         "yaffo/db/repositories/llm_model_repository.py": "51bd7dc0753b0ba82a741e0d1673316b37a9a5d9ec229ff9f1933792a2187101",
-        "yaffo/site_agents/assistant/settings.py": "486dc649e328dafb77d27797e4e805e465a46ced32f11c95391652d75031c354",
+        "yaffo/site_agents/assistant/settings.py": "486b556d92d1274d9da569bd448630932764df805c23d36e2ef3668781330782",
         "yaffo/site_agents/llm_config.py": "76ea083f0cf08a3773488b8108bd2d977a181fc679c4e3bac85d4920ec4f2e20",
         "yaffo/site_agents/model_catalog.py": "a3ca45a037fec6076baacb56688b497a0bff233033662e41ca8214a7ed58c2ad",
         "yaffo/site_agents/model_clients/providers.py": "4cfea990c26d5db994bd7b1fa2fb9a1050adab97be87bca137325477d5bd1869",

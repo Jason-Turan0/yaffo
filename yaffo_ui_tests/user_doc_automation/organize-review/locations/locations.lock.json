@@ -121,13 +121,13 @@
         "serverObserver": "recorded"
     },
     "dependencyHashes": {
-        "yaffo/background_tasks/automation_config.py": "37182f112f5421b82aa00a913783b24223b97a02acdac6ee50bb30dbf6f0b455",
+        "yaffo/automation/automation_config.py": "37182f112f5421b82aa00a913783b24223b97a02acdac6ee50bb30dbf6f0b455",
         "yaffo/geo/reverse_geocode.py": "bfc9ec266ae7bd798ba59a22677c39f3e0b13e9345fe945f1117c7395b8e2b40",
         "yaffo/web/routes/assistant.py": "d6e2723e846b0764d1e860aa8d209e0f88e61b0c429064b65791b8763413247a",
         "yaffo/web/routes/base.py": "65e520913960adb59e9d9c2f126a0afc09d79bf5d27d917cc0cc74a112698289",
         "yaffo/web/routes/filter_config.py": "ad2599ef3f12e8643a4977f9c70a44f5a9d4525ccd403cef20af5b62d16602ba",
         "yaffo/web/routes/locations.py": "381f47e853a7440afb85ae723c3daf24793e845570f62cebd69006887dffaaca",
-        "yaffo/web/routes/media.py": "17dd222cab710b4ce9eb5d70b57dd9c894834b251e75b685815306a5b9092544",
+        "yaffo/web/routes/media.py": "0340e6d3148e670b1cc8cdc1b3422d4654838f2537d3f1e5c24c030c7cabf6e3",
         "yaffo/web/static/action-links.css": "fb3fd8e47c18993d826f7d34f8ccb24dc1aeb18a9aacb45c3a4fc41a901a4300",
         "yaffo/web/static/app.js": "0528b79fdc7d6be60af1e15f34314204a2f553a897b33e59d99593b5d31c593b",
         "yaffo/web/static/assistant/assistant.css": "51af784b2881e1c3f119d97f2e88227a17e5fe28a88e67a63e9de83d711a46ca",

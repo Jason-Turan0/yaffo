@@ -3,7 +3,7 @@ from flask import Flask, render_template, jsonify, request
 from flask_babel import gettext
 from sqlalchemy.orm import selectinload
 
-from yaffo.background_tasks.automation_config import AUTOMATION_CONFIG
+from yaffo.automation.automation_config import AUTOMATION_CONFIG
 from yaffo.common import shape_for_dimensions
 from yaffo.db import db
 from yaffo.db.models import (
@@ -14,7 +14,7 @@ from yaffo.db.models import (
     EVENT_MEDIA_MODIFIED,
     AUTOMATION_HANDLER_ASSIGN_LOCATION_NAME,
 )
-from yaffo.background_tasks.events import emit_event
+from yaffo.automation.events import emit_event
 from yaffo.db.repositories import settings_repository
 from yaffo.filters.layout import FILTER_LAYOUT, control_params, default_keys, merge_layout
 from yaffo.filters.media_filter_params import client_filter_config, parse_filter_params

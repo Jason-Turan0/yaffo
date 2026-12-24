@@ -123,7 +123,9 @@ yaffo/
 │   ├── labeling/            # Automatic photo labels
 │   ├── filters/             # Library filters
 │   ├── geo/                 # Distances and place names
-│   ├── background_tasks/    # Background task definitions
+│   ├── automation/          # Automations: events, schedules and the script sandbox
+│   ├── tasks/               # Background tasks and the file watcher
+│   ├── install/             # Installing, launching and downloading models
 │   ├── taskq/               # SQLite-backed task queue + spawn worker host
 │   ├── site_agents/         # AI page builder: agent, model clients, tools, schemas
 │   └── scripts/             # CLI tools + db/ (init_db, dev migrations)

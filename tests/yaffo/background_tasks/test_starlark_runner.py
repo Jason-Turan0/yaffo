@@ -1,4 +1,4 @@
-"""Unit tests for the Starlark sandbox wrapper (background_tasks/starlark_runner).
+"""Unit tests for the Starlark sandbox wrapper (automation/sandbox/starlark_runner).
 
 These run real Starlark through the wrapper -- no mocking of the interpreter. They
 pin the two things the automation executor relies on: the happy-path contract
@@ -9,7 +9,7 @@ import time
 
 import pytest
 
-from yaffo.background_tasks.automation_sandbox.starlark_runner import (
+from yaffo.automation.sandbox.starlark_runner import (
     TIMEOUT_ERROR, RunLimits, StarlarkResult, run_starlark,
 )
 

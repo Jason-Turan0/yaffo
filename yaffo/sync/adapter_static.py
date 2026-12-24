@@ -34,7 +34,7 @@ from urllib.parse import urlsplit
 
 from jsonschema import Draft202012Validator
 
-from yaffo.background_tasks.automation_sandbox.starlark_runner import validate_starlark
+from yaffo.automation.sandbox.starlark_runner import validate_starlark
 from yaffo.db.models import SYNC_ROLE_SOURCE, SYNC_ROLE_TARGET
 from yaffo.sync.options import OPTION_REMOTE_COLLECTION, OPTION_REMOTE_FOLDER, OPTION_TYPES
 from yaffo.sync.providers import (

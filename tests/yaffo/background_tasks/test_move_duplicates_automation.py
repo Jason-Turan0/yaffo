@@ -9,8 +9,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from yaffo.background_tasks.automation_sandbox.starlark_runner import run_starlark
-from yaffo.background_tasks.tasks.find_duplicates import _resolve_group_media_item_ids
+from yaffo.automation.sandbox.starlark_runner import run_starlark
+from yaffo.tasks.implementations.find_duplicates import _resolve_group_media_item_ids
 
 pytestmark = pytest.mark.unit
 

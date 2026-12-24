@@ -108,10 +108,10 @@ docs = [
 ]
 
 [project.scripts]
-yaffo = "yaffo.launcher:main"
+yaffo = "yaffo.install.launcher:main"
 
 [project.gui-scripts]
-yaffo-gui = "yaffo.launcher:main"
+yaffo-gui = "yaffo.install.launcher:main"
 
 [project.urls]
 Homepage = "https://github.com/Jason-Turan0/yaffo"

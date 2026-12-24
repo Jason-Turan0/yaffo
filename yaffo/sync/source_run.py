@@ -35,8 +35,8 @@ from urllib.parse import unquote
 import send2trash
 from sqlalchemy.orm import Session
 
-from yaffo.background_tasks.events import emit_event
-from yaffo.background_tasks.watcher_suppression import record_self_write
+from yaffo.automation.events import emit_event
+from yaffo.automation.watcher_suppression import record_self_write
 from yaffo.common import media_type_for_path
 from yaffo.db.models import (
     Automation, MediaItem, SyncItem, EVENT_MEDIA_MODIFIED, MEDIA_STATUS_IMPORTED,

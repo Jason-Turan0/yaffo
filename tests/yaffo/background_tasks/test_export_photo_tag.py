@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from yaffo.background_tasks.tasks import export_photo_tag as mod
+from yaffo.tasks.implementations import export_photo_tag as mod
 
 pytestmark = pytest.mark.unit
 

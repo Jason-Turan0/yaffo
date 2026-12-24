@@ -7,10 +7,10 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from yaffo.background_tasks.automation_sandbox import automation_actions as actions
-from yaffo.background_tasks.automation_sandbox import automation_compare as compare
+from yaffo.automation.sandbox import automation_actions as actions
+from yaffo.automation.sandbox import automation_compare as compare
 from yaffo import themes
-from yaffo.background_tasks.automation_sandbox import duplicates, location_suggestions, preferences, undo
+from yaffo.automation.sandbox import duplicates, location_suggestions, preferences, undo
 from yaffo.db import db
 from yaffo.distance_units import get_saved_distance_unit
 from yaffo.i18n import get_saved_locale

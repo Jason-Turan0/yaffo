@@ -14,7 +14,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from yaffo.background_tasks.automation_sandbox.media_dirs import enrich_media_rows
+from yaffo.automation.sandbox.media_dirs import enrich_media_rows
 from yaffo.db.repositories.data_query_repository import (
     AGGREGATE_OPS,
     SORT_DIRECTIONS,

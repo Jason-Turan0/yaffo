@@ -48,10 +48,10 @@ def _host_command(workers, recycle):
 
 
 def _watcher_command():
-    return "python -m yaffo.background_tasks.watcher"
+    return "python -m yaffo.tasks.watcher"
 
 def _download_assets_command():
-    return "python -m yaffo.download_assets"
+    return "python -m yaffo.install.download_assets"
 
 def _open_chrome(url, delay=2):
     system = platform.system()
@@ -243,7 +243,7 @@ def download_exiftool(c):
         inv download-exiftool
     """
     env = {} if os.environ.get("YAFFO_ASSET_DIR") else _data_env()
-    c.run('python -c "from yaffo.download_assets import download_exiftool; download_exiftool()"', env=env)
+    c.run('python -c "from yaffo.install.download_assets import download_exiftool; download_exiftool()"', env=env)
 
 
 @task

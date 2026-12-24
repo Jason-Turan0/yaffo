@@ -2,7 +2,7 @@ import subprocess
 
 import pytest
 
-from yaffo import launcher
+from yaffo.install import launcher
 
 pytestmark = pytest.mark.unit
 

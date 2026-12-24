@@ -307,7 +307,7 @@ class ApplicationSettings(db.Model):
 # Automations: a named unit of functionality that runs on a schedule or in
 # response to events. Two tiers (mirrors the theme registry): **system** ones
 # ship with the app, are code-backed (a `handler` key into
-# background_tasks.registry.HANDLERS) and route-locked against edit/delete;
+# automation.registry.HANDLERS) and route-locked against edit/delete;
 # **custom** ones are AI-generated at runtime, carry their logic in `code`, and
 # move through a generation status like themes/page_versions. A *run* of an
 # automation reuses the Job table (jobs.automation_id), so the existing job UI /
@@ -350,7 +350,7 @@ ALBUM_CHANGE_REMOVED = "removed"
 ALBUM_CHANGE_RENAMED = "renamed"
 ALBUM_CHANGE_DELETED = "deleted"
 
-# Handler keys for system automations (registry in background_tasks.registry).
+# Handler keys for system automations (registry in automation.registry).
 AUTOMATION_HANDLER_FILE_SYNC = "file_sync"
 AUTOMATION_HANDLER_AUTO_ASSIGN_FACES = "auto_assign_faces"
 AUTOMATION_HANDLER_DUPLICATE_SCAN = "duplicate_scan"

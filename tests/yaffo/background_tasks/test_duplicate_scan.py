@@ -10,7 +10,7 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from yaffo.background_tasks.tasks import duplicate_scan as mod
+from yaffo.tasks.implementations import duplicate_scan as mod
 from yaffo.db import db
 from yaffo.db.models import JOB_STATUS_PENDING, Automation, Job, MediaItem
 from yaffo.taskq import TaskContext

@@ -3,7 +3,7 @@ at once."""
 from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.orm import Session, joinedload
 
-from yaffo.background_tasks.events import emit_event
+from yaffo.automation.events import emit_event
 from yaffo.db.models import EVENT_MEDIA_MODIFIED, FACE_STATUS_ASSIGNED, Face, Person, PersonFace
 from yaffo.db.repositories.person_repository import update_person_embedding
 from yaffo.task_refs import ASSIGN_FACES_TO_PERSON, AUTO_ASSIGN_FACES

@@ -20,12 +20,12 @@ from typing import Any, Optional
 
 from sqlalchemy.orm import Session
 
-from yaffo.background_tasks.automation_sandbox.automation_host import (
+from yaffo.automation.sandbox.automation_host import (
     build_host_functions,
     build_recording_host_functions,
     host_function,
 )
-from yaffo.background_tasks.automation_sandbox.starlark_runner import RunLimits, run_starlark
+from yaffo.automation.sandbox.starlark_runner import RunLimits, run_starlark
 from yaffo.db.repositories.data_query_repository import AGGREGATE_OPS, SOURCES, source_schema
 from yaffo.site_agents.assistant import plans
 from yaffo.site_agents.assistant.redact import Redactor

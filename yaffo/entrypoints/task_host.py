@@ -13,8 +13,8 @@ from pathlib import Path
 
 from sqlalchemy.orm import Session, sessionmaker
 
-from yaffo.background_tasks.periodic import PERIODIC_TASKS
-from yaffo.background_tasks.task_failures import record_task_failure
+from yaffo.tasks.periodic import PERIODIC_TASKS
+from yaffo.tasks.task_failures import record_task_failure
 from yaffo.bootstrap import create_session_factory
 from yaffo.common import DB_PATH, QUEUE_DB_PATH
 from yaffo.config import get_int as get_config_int

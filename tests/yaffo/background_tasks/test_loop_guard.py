@@ -15,9 +15,9 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from yaffo.task_queue import task_queue
-from yaffo.background_tasks.events import emit_event, event_chain_scope
-from yaffo.background_tasks.registry import HANDLERS
-from yaffo.background_tasks.tasks import dispatch_event as de
+from yaffo.automation.events import emit_event, event_chain_scope
+from yaffo.automation.registry import HANDLERS
+from yaffo.tasks.implementations import dispatch_event as de
 from yaffo.db import db
 from yaffo.db.models import (
     Automation,

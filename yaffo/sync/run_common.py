@@ -10,7 +10,7 @@ from typing import Any, Callable
 
 from sqlalchemy.orm import Session
 
-from yaffo.background_tasks.automation_runs import RunOutcome
+from yaffo.automation.automation_runs import RunOutcome
 from yaffo.db.models import Automation, AutomationTrigger, SyncItem, TRIGGER_TYPE_SCHEDULE
 from yaffo.db.repositories import sync_repository
 from yaffo.logging_config import get_logger

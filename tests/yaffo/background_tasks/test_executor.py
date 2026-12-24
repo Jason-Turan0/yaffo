@@ -1,4 +1,4 @@
-"""Unit tests for the custom-automation executor (automation_sandbox/executor).
+"""Unit tests for the custom-automation executor (automation/sandbox/executor).
 
 Runs real Starlark through run_automation with a fake host (resolve_query
 monkeypatched), asserting: the script reads its trigger `ctx`, reaches the host
@@ -7,8 +7,8 @@ StarlarkResult rather than raising.
 """
 import pytest
 
-from yaffo.background_tasks.automation_sandbox.executor import run_automation
-from yaffo.background_tasks.events import EventContext
+from yaffo.automation.sandbox.executor import run_automation
+from yaffo.automation.events import EventContext
 
 pytestmark = pytest.mark.unit
 
@@ -27,11 +27,11 @@ def test_script_reads_ctx_and_calls_host_api(monkeypatch):
         return [{"id": 7}]
 
     monkeypatch.setattr(
-        "yaffo.background_tasks.automation_sandbox.automation_actions.resolve_query",
+        "yaffo.automation.sandbox.automation_actions.resolve_query",
         fake_resolve_query,
     )
     monkeypatch.setattr(
-        "yaffo.background_tasks.automation_sandbox.automation_actions.enrich_media_rows",
+        "yaffo.automation.sandbox.automation_actions.enrich_media_rows",
         lambda session, rows: rows,  # enrichment tested separately
     )
 
@@ -53,7 +53,7 @@ def test_script_reads_ctx_and_calls_host_api(monkeypatch):
 def test_schedule_run_has_empty_ctx(monkeypatch):
     captured = {}
     monkeypatch.setattr(
-        "yaffo.background_tasks.automation_sandbox.automation_actions.resolve_query",
+        "yaffo.automation.sandbox.automation_actions.resolve_query",
         lambda session, query: query,
     )
     # context=None (a schedule trigger) -> ctx fields are empty/None

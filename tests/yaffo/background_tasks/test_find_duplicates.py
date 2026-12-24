@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from yaffo.background_tasks.tasks import find_duplicates as mod
+from yaffo.tasks.implementations import find_duplicates as mod
 from yaffo.media.ffmpeg_path import is_ffmpeg_available
 
 pytestmark = pytest.mark.unit

@@ -26,7 +26,7 @@ context:
     path: web/templates/media/view.html
     description: Photo details page — the Labels section renders assigned labels as chips with a confidence tooltip
   - tag: classify-labels-task
-    path: background_tasks/tasks/classify_labels_automation.py
+    path: tasks/implementations/classify_labels_automation.py
     description: The classify_labels system automation task — zero-shot CLIP scoring against the enabled vocabulary
 
 data:

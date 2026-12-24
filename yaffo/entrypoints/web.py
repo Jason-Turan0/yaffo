@@ -20,7 +20,7 @@ from waitress import serve
 from yaffo.common import DB_PATH, RESOURCES_DIR
 from yaffo.config import get as get_config
 from yaffo.config import get_int as get_config_int
-from yaffo.download_assets import (
+from yaffo.install.download_assets import (
     download_clip,
     download_exiftool,
     download_ffmpeg,

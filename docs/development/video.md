@@ -253,12 +253,12 @@ to avoid shipping a decoder. **What shipped is a bundled ffmpeg** — one
 cross-platform code path instead of a per-OS implementation, and the same binary
 serves posters, sampled frames, and the dedup fallback.
 
-`yaffo/download_assets.py::download_ffmpeg()` fetches a static build from
+`yaffo/install/download_assets.py::download_ffmpeg()` fetches a static build from
 `eugeneware/ffmpeg-static` (pinned at release `b6.1.1`) for the current
 platform/arch into `FFMPEG_DIR`, alongside its `ffmpeg.LICENSE`. Platforms are
 mapped explicitly (darwin arm64/x64, win32 x64, linux x64/arm64); an unmapped
 platform logs a warning and skips, and the app degrades to metadata-only indexing.
-It is one of the assets `yaffo/setup.py` and `__main__.py` provision, and the
+It is one of the assets `yaffo/install/setup.py` and `__main__.py` provision, and the
 Settings page reports its path and flags a failed asset download.
 
 Two separate concerns, kept apart:

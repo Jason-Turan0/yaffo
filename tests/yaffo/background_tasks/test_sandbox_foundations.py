@@ -8,14 +8,14 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from yaffo.background_tasks.automation_sandbox import automation_actions as actions
-from yaffo.background_tasks.automation_sandbox import undo
-from yaffo.background_tasks.automation_sandbox.automation_host import (
+from yaffo.automation.sandbox import automation_actions as actions
+from yaffo.automation.sandbox import undo
+from yaffo.automation.sandbox.automation_host import (
     HOST_API, HostCall, HostFunction, build_host_functions,
     build_recording_host_functions, host_api, render_host_api, summarize_call,
 )
-from yaffo.background_tasks.automation_sandbox.host_types import resolve_references
-from yaffo.background_tasks.automation_sandbox.starlark_runner import RunLimits, run_starlark
+from yaffo.automation.sandbox.host_types import resolve_references
+from yaffo.automation.sandbox.starlark_runner import RunLimits, run_starlark
 from yaffo.db import db
 from yaffo.db.models import Album, ApplicationSettings, Face, MediaItem, Person, PersonFace, Tag, FACE_STATUS_UNASSIGNED
 from yaffo.db.repositories import album_repository

@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from yaffo.background_tasks.tasks import sync_run
+from yaffo.tasks.implementations import sync_run
 from yaffo.db import db
 from yaffo.db.models import (
     Album, AlbumItem, ApplicationSettings, Automation, AutomationTrigger, Job, KnownDevice, MediaItem, SyncAdapter,

@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from yaffo.background_tasks.tasks import generate_automation as task
+from yaffo.tasks.implementations import generate_automation as task
 from yaffo.db import db
 from yaffo.db.models import (
     AUTOMATION_STATUS_ACCEPTED,

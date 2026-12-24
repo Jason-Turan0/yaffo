@@ -6,10 +6,10 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from yaffo.background_tasks.automation_sandbox import automation_actions as actions
-from yaffo.background_tasks.automation_sandbox import maintenance_actions as maintenance
-from yaffo.background_tasks.automation_sandbox.automation_host import HOST_API, host_api
-from yaffo.background_tasks.automation_sandbox.starlark_runner import RunLimits
+from yaffo.automation.sandbox import automation_actions as actions
+from yaffo.automation.sandbox import maintenance_actions as maintenance
+from yaffo.automation.sandbox.automation_host import HOST_API, host_api
+from yaffo.automation.sandbox.starlark_runner import RunLimits
 from yaffo import themes
 from yaffo.db import db
 from yaffo.db.models import (

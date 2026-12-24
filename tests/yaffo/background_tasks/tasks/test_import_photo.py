@@ -17,8 +17,8 @@ from yaffo.db.models import (
     Job, MediaItem,
     JOB_STATUS_PENDING, JOB_STATUS_RUNNING, JOB_STATUS_CANCELLED,
 )
-import yaffo.background_tasks.tasks.import_photo as import_photo_mod
-from yaffo.background_tasks.tasks.import_photo import import_photo_task
+import yaffo.tasks.implementations.import_photo as import_photo_mod
+from yaffo.tasks.implementations.import_photo import import_photo_task
 from yaffo.taskq import TaskContext
 
 pytestmark = pytest.mark.unit

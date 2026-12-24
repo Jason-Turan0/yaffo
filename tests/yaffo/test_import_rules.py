@@ -28,7 +28,7 @@ import pytest
 pytestmark = pytest.mark.unit
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-TASK_MODULES = "yaffo.background_tasks.tasks"
+TASK_MODULES = "yaffo.tasks.implementations"
 # The task queue host has to survive crashes in native code that tasks load.
 HOST_MODULES = ("yaffo.taskq.host", "yaffo.entrypoints.task_host")
 SANDBOX_MODULE = "yaffo.starlark_worker"
@@ -42,13 +42,14 @@ MAIN = "__main__"
 STARTUP = "startup and tooling"
 SANDBOX = "sandbox"
 
-# A name covers everything below it, and the longest matching name wins. Both the
-# current and the planned layout are listed; delete a name once its code has moved.
+# A name covers everything below it, and the longest matching name wins. Delete
+# a name once its code has moved.
 CATEGORIES: dict[str, tuple[str, ...]] = {
     SHARED: (
         "yaffo",  # Only yaffo/__init__.py: a new top-level module needs its own entry.
         "yaffo._build_info",
         "yaffo.app_settings",
+        "yaffo.automation",
         "yaffo.bootstrap",
         "yaffo.clock",
         "yaffo.common",
@@ -75,22 +76,9 @@ CATEGORIES: dict[str, tuple[str, ...]] = {
         "yaffo.version",
         # Shared code may queue work, so only the queue's host and worker are tasks code.
         "yaffo.taskq",
-        # The parts of background_tasks that move to yaffo.automation in stage E.
-        "yaffo.background_tasks.automation_config",
-        "yaffo.background_tasks.automation_dispatch",
-        "yaffo.background_tasks.automation_runs",
-        "yaffo.background_tasks.automation_sandbox",
-        "yaffo.background_tasks.events",
-        "yaffo.background_tasks.progress_reporter",
-        "yaffo.background_tasks.registry",
-        "yaffo.background_tasks.schedule",
-        "yaffo.background_tasks.schedule_scope",
-        "yaffo.background_tasks.watcher_suppression",
-        # Planned.
-        "yaffo.automation",
     ),
     TASKS: (
-        "yaffo.background_tasks",
+        "yaffo.tasks",
         "yaffo.taskq.host",
         "yaffo.taskq.worker",
     ),
@@ -102,11 +90,9 @@ CATEGORIES: dict[str, tuple[str, ...]] = {
     ENTRYPOINTS: ("yaffo.entrypoints",),
     MAIN: ("yaffo.__main__",),
     STARTUP: (
-        "yaffo.download_assets",
-        "yaffo.launcher",
+        "yaffo.install",
+        "yaffo.launcher",  # Forwards to yaffo.install.launcher.
         "yaffo.scripts",
-        "yaffo.setup",
-        "yaffo.shortcuts",
     ),
     SANDBOX: (SANDBOX_MODULE,),
 }
@@ -140,21 +126,16 @@ FIX_BY_IMPORTED = {
 }
 
 # (importer, imported), grouped by what removes them.
-KNOWN_EXCEPTIONS: dict[str, set[tuple[str, str]]] = {
-    "Stage E: the parts of startup code that shared code needs move into shared code": {
-        ("yaffo.site_agents.assistant.tool_providers.diagnostics.diagnostics", "yaffo.scripts.db.migrate"),
-        ("yaffo.faces.face_analysis", "yaffo.download_assets"),
-    },
-}
+KNOWN_EXCEPTIONS: dict[str, set[tuple[str, str]]] = {}
 
 
 # `python -m <module>` commands that start a process, and the entry point each one runs.
 MAIN_BLOCK_ENTRYPOINTS = {
     ("yaffo.taskq.host", "yaffo.entrypoints.task_host"),
-    ("yaffo.background_tasks.watcher", "yaffo.entrypoints.watcher"),
+    ("yaffo.tasks.watcher", "yaffo.entrypoints.watcher"),
 }
 # What the queue host is given instead of importing it.
-NOT_IMPORTED_BY_HOST = ("yaffo.background_tasks", "yaffo.site_agents")
+NOT_IMPORTED_BY_HOST = ("yaffo.automation", "yaffo.site_agents", "yaffo.tasks")
 
 
 class Import(NamedTuple):

@@ -396,7 +396,7 @@ browser-side request log.
   nav change triggers a full re-capture, which therefore has to stay cheap.
 - **Some prose has no observable dependency.** `getting-started.md` documents
   `pipx install yaffo` and `yaffo setup`; no Playwright shot will ever touch
-  `yaffo/setup.py`. `spec.yaml` therefore carries a hand-declared `also_depends_on:`
+  `yaffo/install/setup.py`. `spec.yaml` therefore carries a hand-declared `also_depends_on:`
   list per page, merged with the observed set — the same idea as the `context:` blocks
   in the test specs, but confined to what driving the app cannot reach, so it stays
   small.
@@ -714,8 +714,8 @@ pages:
       the deeper pages cover, in its own shots.
     walkthrough: true
     also_depends_on:
-      - yaffo/setup.py
-      - yaffo/launcher.py
+      - yaffo/install/setup.py
+      - yaffo/install/launcher.py
 ```
 
 - **`covers`** is the page's charter: what it is *obliged* to cover, as distinct from
@@ -729,7 +729,7 @@ pages:
   terminal workflow.
 - **`also_depends_on`** is the escape hatch for prose with no observable dependency.
   `getting-started.md` documents `pipx install yaffo` and `yaffo setup`; no walkthrough will
-  ever touch `yaffo/setup.py`. A page property, not a shot property, and small because
+  ever touch `yaffo/install/setup.py`. A page property, not a shot property, and small because
   it only covers what driving the app cannot reach.
 
 There is deliberately no `owns` field. A page owns exactly the images it references,

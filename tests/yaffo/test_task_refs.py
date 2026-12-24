@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 from yaffo import task_refs
-from yaffo.background_tasks.periodic import PERIODIC_TASKS
+from yaffo.tasks.periodic import PERIODIC_TASKS
 from yaffo.taskq import TaskRef
 
 pytestmark = pytest.mark.unit
@@ -94,7 +94,7 @@ def test_the_check_finds_each_problem() -> None:
 def test_the_queue_and_declarations_load_no_task_code(tmp_path: Path) -> None:
     loaded = json.loads(_run_python(
         "import json, sys, yaffo.task_queue, yaffo.task_refs; print(json.dumps(sorted(sys.modules)))", tmp_path))
-    heavy = ("yaffo.background_tasks", "yaffo.db", "yaffo.taskq.host", "yaffo.taskq.worker",
+    heavy = ("yaffo.automation", "yaffo.tasks", "yaffo.db", "yaffo.taskq.host", "yaffo.taskq.worker",
              "cv2", "onnxruntime", "sqlalchemy")
     assert "yaffo.task_queue" in loaded
     assert [name for name in loaded if name.startswith(heavy)] == []
@@ -103,6 +103,6 @@ def test_the_queue_and_declarations_load_no_task_code(tmp_path: Path) -> None:
 def test_the_web_app_loads_no_task_code(tmp_path: Path) -> None:
     loaded = json.loads(_run_python(
         "import json, sys, yaffo.web.app; print(json.dumps(sorted(sys.modules)))", tmp_path))
-    tasks_code = ("yaffo.background_tasks.tasks", "yaffo.taskq.host", "yaffo.taskq.worker")
+    tasks_code = ("yaffo.tasks.implementations", "yaffo.taskq.host", "yaffo.taskq.worker")
     assert "yaffo.web.app" in loaded
     assert [name for name in loaded if name.startswith(tasks_code)] == []

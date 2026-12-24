@@ -9,8 +9,7 @@ from PIL import Image
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from yaffo.background_tasks import job_completion
-from yaffo.background_tasks.tasks.regenerate_thumbnails import regenerate_thumbnails_task
+from yaffo.tasks.implementations.regenerate_thumbnails import regenerate_thumbnails_task
 from yaffo.db import db
 from yaffo.db.models import (
     FACE_STATUS_ASSIGNED,
@@ -37,6 +36,7 @@ from yaffo.indexing.thumbnail_repair import (
 from yaffo.indexing import thumbnail_repair
 from yaffo.task_queue import task_queue
 from yaffo.taskq import TaskContext
+from yaffo.tasks import job_completion
 
 pytestmark = pytest.mark.unit
 
@@ -331,7 +331,7 @@ def test_a_job_cancelled_before_it_runs_does_no_work(immediate_db, tmp_path, thu
 
 
 def test_a_cancel_mid_run_stops_at_the_next_check_and_counts_the_rest(immediate_db, tmp_path, thumbs, monkeypatch):
-    from yaffo.background_tasks.tasks import regenerate_thumbnails as task_module
+    from yaffo.tasks.implementations import regenerate_thumbnails as task_module
     count = task_module.PROGRESS_EVERY + 5
     with Session(immediate_db) as session:
         items = [_add_item(session, _photo(tmp_path, f"p{i}.jpg")) for i in range(count)]

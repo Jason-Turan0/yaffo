@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from yaffo import setup
-from yaffo.shortcuts import ShortcutRemovalResult
+from yaffo.install.shortcuts import ShortcutRemovalResult
+from yaffo.install import setup
 
 pytestmark = pytest.mark.unit
 

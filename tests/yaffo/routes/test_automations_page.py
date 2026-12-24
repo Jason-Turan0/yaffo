@@ -751,7 +751,7 @@ def test_recent_jobs_newest_first_and_scoped(app, client):
 
 def _add_system_assign_faces(app):
     """The seeded auto-assign-faces system automation, the one row that exposes a
-    configurable threshold (see background_tasks.automation_config)."""
+    configurable threshold (see automation.automation_config)."""
     _add(
         app, slug="auto_assign_faces", name="Auto-assign faces",
         is_system=True, handler="auto_assign_faces", config={"threshold": 60},

@@ -249,7 +249,7 @@ def _app_db_hook(tmp_path):
     from functools import partial
     from sqlalchemy import create_engine
     from sqlalchemy.orm import sessionmaker
-    from yaffo.background_tasks.task_failures import record_task_failure
+    from yaffo.tasks.task_failures import record_task_failure
     return partial(record_task_failure, sessionmaker(create_engine(f"sqlite:///{tmp_path / 'app.db'}")))
 
 

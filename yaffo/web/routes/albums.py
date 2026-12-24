@@ -17,7 +17,7 @@ from typing import Optional
 from flask import Flask, abort, redirect, render_template, request, url_for
 
 from yaffo.db import db
-from yaffo.background_tasks.events import emit_album_changed
+from yaffo.automation.events import emit_album_changed
 from yaffo.db.models import (
     ALBUM_CHANGE_ADDED, ALBUM_CHANGE_DELETED, ALBUM_CHANGE_REMOVED, ALBUM_CHANGE_RENAMED, GRANT_SCOPE_ALBUM,
     TRUST_STATE_TRUSTED, Album, MediaItem,

@@ -6,7 +6,7 @@ from flask_babel import gettext
 from sqlalchemy.orm import selectinload
 
 from yaffo import themes
-from yaffo.background_tasks.events import emit_event
+from yaffo.automation.events import emit_event
 from yaffo.common import is_browser_playable_video
 from yaffo.db.models import EVENT_MEDIA_MODIFIED, Face, MediaItem, Person, Tag, db
 from yaffo.db.repositories.media_dir_repository import get_media_dirs

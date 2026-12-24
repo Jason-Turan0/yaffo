@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from yaffo.background_tasks.tasks import auto_assign_faces_automation as mod
+from yaffo.tasks.implementations import auto_assign_faces_automation as mod
 from yaffo.taskq import TaskContext
 
 pytestmark = pytest.mark.unit

@@ -13,7 +13,7 @@ import inspect
 
 import pytest
 
-from yaffo.background_tasks.tasks import complete_job, index_stage
+from yaffo.tasks.implementations import complete_job, index_stage
 from yaffo.taskq import TaskContext, TaskQueue, TaskRef, chord
 
 pytestmark = pytest.mark.unit

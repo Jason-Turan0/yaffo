@@ -16,7 +16,7 @@ from collections import Counter, defaultdict
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from yaffo.background_tasks.tasks.classify_labels_automation import classify_media_items
+from yaffo.tasks.implementations.classify_labels_automation import classify_media_items
 from yaffo.common import MEDIA_TYPE_PHOTO, MEDIA_TYPE_VIDEO, PHOTO_EXTENSIONS
 from yaffo.db.models import (
     Face,
@@ -34,7 +34,7 @@ from yaffo.db.repositories.person_repository import (
 )
 from yaffo.db.repositories.media_dir_repository import add_media_dir
 from yaffo.faces.similarity import serialize_embedding
-from yaffo.download_assets import download_ffmpeg, download_exiftool, download_insightface, download_clip
+from yaffo.install.download_assets import download_ffmpeg, download_exiftool, download_insightface, download_clip
 from yaffo.labeling.image_classifier import get_clip_threshold
 from yaffo.indexing.index_video import index_video
 
@@ -450,7 +450,7 @@ def seed_classification_labels(db) -> None:
 
 def seed_custom_automations(db, seed_profile: str) -> None:
     """Seed one reviewed custom automation for the Bennett demo library."""
-    from yaffo.background_tasks.automation_sandbox.starlark_runner import validate_starlark
+    from yaffo.automation.sandbox.starlark_runner import validate_starlark
     from yaffo.db.models import (
         Automation,
         Conversation,

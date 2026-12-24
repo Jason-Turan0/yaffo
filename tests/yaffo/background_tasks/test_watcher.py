@@ -23,9 +23,8 @@ from watchdog.events import (
 )
 from watchdog.observers import Observer
 
-from yaffo.background_tasks import watcher
 from yaffo.indexing.thumbnail_marker import THUMBNAIL_DIR_MARKER
-from yaffo.background_tasks.watcher import (
+from yaffo.tasks.watcher import (
     DirOp,
     Drained,
     FileMove,
@@ -34,6 +33,7 @@ from yaffo.background_tasks.watcher import (
     _resolve_dir_ops,
     _under_watched,
 )
+from yaffo.tasks import watcher
 
 pytestmark = pytest.mark.unit
 

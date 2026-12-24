@@ -4,8 +4,8 @@ from types import SimpleNamespace
 import pytest
 
 from yaffo import task_refs
-from yaffo.background_tasks.events import EventContext
-from yaffo.background_tasks.registry import HANDLERS
+from yaffo.automation.events import EventContext
+from yaffo.automation.registry import HANDLERS
 from yaffo.db import models
 
 pytestmark = pytest.mark.unit

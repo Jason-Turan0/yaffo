@@ -163,7 +163,7 @@
         "yaffo/web/routes/albums.py": "1d6b4e069d909d45bea2bf915c1f907261b7a7fa53f3854e470cf9ecdc1cd07c",
         "yaffo/web/routes/assistant.py": "d6e2723e846b0764d1e860aa8d209e0f88e61b0c429064b65791b8763413247a",
         "yaffo/web/routes/base.py": "65e520913960adb59e9d9c2f126a0afc09d79bf5d27d917cc0cc74a112698289",
-        "yaffo/web/routes/media.py": "17dd222cab710b4ce9eb5d70b57dd9c894834b251e75b685815306a5b9092544",
+        "yaffo/web/routes/media.py": "0340e6d3148e670b1cc8cdc1b3422d4654838f2537d3f1e5c24c030c7cabf6e3",
         "yaffo/web/routes/selection.py": "3f4954590f36ea752971ec5cebf19575f279d4572c28e31afd5e4031f0c43b27",
         "yaffo/web/routes/sharing.py": "858975d4359659fe5d955a39d3a0bbbb734cecc384c2072afc9127ffa2d76729",
         "yaffo/web/static/action-links.css": "fb3fd8e47c18993d826f7d34f8ccb24dc1aeb18a9aacb45c3a4fc41a901a4300",

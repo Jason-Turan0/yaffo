@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
-from yaffo.background_tasks.automation_sandbox.starlark_runner import RunLimits, run_starlark
+from yaffo.automation.sandbox.starlark_runner import RunLimits, run_starlark
 from yaffo.common import MEDIA_EXTENSIONS
 from yaffo.sync.convert import Accepts
 from yaffo.sync.handlers import ERROR_CODES, ERROR_CHANGED, HookContext, SourceHandler, TargetCapabilities, TargetHandler, PRESENT, MISSING

@@ -1,4 +1,4 @@
-"""Unit tests for the automation test/preview (automation_sandbox/preview).
+"""Unit tests for the automation test/preview (automation/sandbox/preview).
 
 Runs real Starlark with resolve_query monkeypatched, asserting the run records the
 host-API calls the script made (the "actions"), picks the working draft over the
@@ -6,7 +6,7 @@ published code, and reports a schedule context when there's no event trigger.
 """
 import pytest
 
-from yaffo.background_tasks.automation_sandbox.preview import preview_automation
+from yaffo.automation.sandbox.preview import preview_automation
 
 pytestmark = pytest.mark.unit
 
@@ -27,14 +27,14 @@ class _FakeAutomation:
 
 def _fake_host(monkeypatch, impl):
     monkeypatch.setattr(
-        "yaffo.background_tasks.automation_sandbox.automation_actions.resolve_query", impl
+        "yaffo.automation.sandbox.automation_actions.resolve_query", impl
     )
 
 
 def test_preview_records_actions(monkeypatch):
     _fake_host(monkeypatch, lambda session, query: [{"id": 1}])
     monkeypatch.setattr(
-        "yaffo.background_tasks.automation_sandbox.automation_actions.enrich_media_rows",
+        "yaffo.automation.sandbox.automation_actions.enrich_media_rows",
         lambda session, rows: rows,  # enrichment tested separately
     )
     code = "print('hi')\ndata_query({'source': 'media_items', 'limit': 5})"

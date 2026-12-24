@@ -51,7 +51,7 @@ Setup can:
 
 Runtime startup still runs migrations and checks runtime assets, so direct
 `yaffo` launches remain self-healing. Shortcuts call the installed interpreter
-with `-m yaffo.launcher` so they do not depend on an interactive shell's `PATH`.
+with `-m yaffo.install.launcher` so they do not depend on an interactive shell's `PATH`.
 `[project.gui-scripts]` also exposes `yaffo-gui`, primarily to avoid a console
 window on Windows.
 

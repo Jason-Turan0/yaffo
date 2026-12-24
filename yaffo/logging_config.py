@@ -26,7 +26,7 @@ def setup_logger(name: str, log_file: str, level=DEFAULT_LEVEL):
     Set up a logger with file and console handlers.
 
     Args:
-        name: Logger name (e.g., 'background_tasks', 'webapp', 'yaffo.background_tasks')
+        name: Logger name (e.g., 'background_tasks', 'webapp', 'yaffo.tasks.watcher')
         log_file: Path to log file
         level: Logging level (default: INFO)
 

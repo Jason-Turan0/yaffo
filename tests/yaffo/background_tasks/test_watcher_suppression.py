@@ -10,9 +10,10 @@ from pathlib import Path
 
 import pytest
 
-from yaffo.background_tasks import watcher, watcher_suppression as ws
 from yaffo.task_queue import task_queue
 from yaffo.taskq.store import Store
+from yaffo.automation import watcher_suppression as ws
+from yaffo.tasks import watcher
 
 pytestmark = pytest.mark.unit
 

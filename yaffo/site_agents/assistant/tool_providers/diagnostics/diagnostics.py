@@ -50,11 +50,11 @@ from yaffo.db.models import (
     ShareGrant,
     Tag,
 )
-from yaffo.background_tasks.automation_config import config_fields_for, config_value
+from yaffo.automation.automation_config import config_fields_for, config_value
 from yaffo.db.repositories import media_dir_repository
 from yaffo.faces.assignment import FACE_TASK_NAMES
 from yaffo.i18n import get_saved_locale
-from yaffo.scripts.db.migrate import bundled_migrations, migration_number
+from yaffo.db.migration_files import bundled_migrations, migration_number
 from yaffo.site_agents.assistant.tool_providers.diagnostics import health
 from yaffo.site_agents.assistant.tool_providers.diagnostics.fs import LOG_NAMES, AssistantFS, FsError, run_with_timeout
 from yaffo.site_agents.assistant.redact import Redactor

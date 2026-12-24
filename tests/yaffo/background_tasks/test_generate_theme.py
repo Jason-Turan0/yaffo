@@ -10,7 +10,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from yaffo import themes
-from yaffo.background_tasks.tasks import generate_theme as task
+from yaffo.tasks.implementations import generate_theme as task
 from yaffo.db import db
 from yaffo.db.models import (
     CONVERSATION_TYPE_ASSISTANT,

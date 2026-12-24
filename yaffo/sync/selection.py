@@ -12,8 +12,8 @@ from dataclasses import dataclass
 from sqlalchemy.orm import Session
 
 from yaffo.db.models import Album, AlbumItem, MediaItem, MEDIA_STATUS_FAILED
-from yaffo.background_tasks.automation_sandbox.automation_host import build_host_functions
-from yaffo.background_tasks.automation_sandbox.starlark_runner import run_starlark
+from yaffo.automation.sandbox.automation_host import build_host_functions
+from yaffo.automation.sandbox.starlark_runner import run_starlark
 from yaffo.db.repositories.media_filter_repository import apply_media_filters
 from yaffo.filters.media_filter_params import selections_from_wire, validate_wire_filters
 from yaffo.sync.schemas import SELECTION_ALBUM, SELECTION_QUERY, SELECTION_SCRIPT, Selection

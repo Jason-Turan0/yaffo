@@ -6,11 +6,11 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from yaffo.background_tasks import events
-from yaffo.background_tasks.tasks.run_automation import run_automation_code_task
+from yaffo.tasks.implementations.run_automation import run_automation_code_task
 from yaffo.db import db
 from yaffo.db.models import Automation, Job, MediaItem, Tag, JOB_STATUS_COMPLETED, JOB_STATUS_FAILED
 from yaffo.taskq import TaskContext
+from yaffo.automation import events
 
 pytestmark = pytest.mark.unit
 

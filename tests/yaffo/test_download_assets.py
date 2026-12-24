@@ -5,7 +5,7 @@ import zipfile
 
 import pytest
 
-from yaffo import download_assets as assets
+from yaffo.install import download_assets as assets
 
 pytestmark = pytest.mark.unit
 

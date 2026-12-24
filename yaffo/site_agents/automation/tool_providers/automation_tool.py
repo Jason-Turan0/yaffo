@@ -7,7 +7,7 @@ into the automation's `working_code`** (the durable draft) so a generation survi
 disconnect and the browser observes it by polling; `published_code` is untouched
 until the user publishes.
 
-The code is sandboxed Starlark (see background_tasks/automation_sandbox). The tool
+The code is sandboxed Starlark (see automation/sandbox). The tool
 parse-checks it and returns any syntax error to the model to fix and retry, so a
 draft is never saved unparseable.
 """
@@ -18,13 +18,13 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from yaffo.background_tasks.automation_sandbox.automation_host import (
+from yaffo.automation.sandbox.automation_host import (
     build_recording_host_functions,
     summarize_call,
 )
-from yaffo.background_tasks.automation_sandbox.executor import run_automation_code
-from yaffo.background_tasks.automation_sandbox.starlark_runner import validate_starlark
-from yaffo.background_tasks.events import EventContext
+from yaffo.automation.sandbox.executor import run_automation_code
+from yaffo.automation.sandbox.starlark_runner import validate_starlark
+from yaffo.automation.events import EventContext
 from yaffo.db.models import TRIGGER_TYPE_EVENT
 from yaffo.sync.schemas import SELECTION_SCRIPT, Selection
 from yaffo.sync.selection import resolve_selection

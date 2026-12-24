@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from yaffo.background_tasks.tasks import classify_labels_automation as mod
+from yaffo.tasks.implementations import classify_labels_automation as mod
 
 pytestmark = pytest.mark.unit
 

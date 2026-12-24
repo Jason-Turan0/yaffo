@@ -15,8 +15,8 @@ Reference material for contributors and agents working in the Yaffo codebase.
 - [Testing Strategy](testing-strategy.md) - proposal: current state of the test
   suites, review findings, and levels for strengthening testing.
 - [Dependency Injection and Package Layout Refactor](dependency-injection-refactor.md) -
-  proposal: one entry point per process, an inventory of the packages, and moving web
-  code to `yaffo.web`.
+  one entry point per process, an inventory of the packages, and the staged plan for moving
+  them.
 
 ## Systems
 

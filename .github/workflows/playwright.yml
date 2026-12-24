@@ -125,7 +125,7 @@ jobs:
             'yaffo/indexing/index_video.py',
             'yaffo/faces/face_analysis.py',
             'yaffo/labeling/image_classifier.py',
-            'yaffo/download_assets.py',
+            'yaffo/install/download_assets.py',
             'yaffo/db/models.py',
             'pyproject.toml'
           ) }}-v1" >> "$GITHUB_OUTPUT"

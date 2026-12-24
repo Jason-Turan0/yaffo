@@ -28,7 +28,7 @@ from yaffo.taskq import TaskContext
 pytestmark = pytest.mark.unit
 
 # The tasks package re-exports the task under the module's own name.
-mod = importlib.import_module("yaffo.background_tasks.tasks.assign_faces_to_person")
+mod = importlib.import_module("yaffo.tasks.implementations.assign_faces_to_person")
 
 
 @pytest.fixture

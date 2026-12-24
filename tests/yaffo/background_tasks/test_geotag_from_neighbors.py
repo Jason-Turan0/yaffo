@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from yaffo.background_tasks.tasks import geotag_from_neighbors_automation as mod
+from yaffo.tasks.implementations import geotag_from_neighbors_automation as mod
 
 pytestmark = pytest.mark.unit
 
