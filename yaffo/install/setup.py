@@ -117,6 +117,7 @@ def _user_data_paths() -> list[Path]:
         DB_PATH,
         QUEUE_DB_PATH,
         CONFIG_PATH,
+        ROOT_DIR / "assistant_model_logs",
         ROOT_DIR / "backups",
         ROOT_DIR / "cache",
         ROOT_DIR / "temp",

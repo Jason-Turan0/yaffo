@@ -85,3 +85,23 @@ def test_run_uninstall_deletes_user_data_after_confirmation(monkeypatch, tmp_pat
 
     assert not db.exists()
     assert not tmp_path.exists()
+
+
+@pytest.mark.parametrize("answer, kept", [("", True), ("y", False)])
+def test_run_uninstall_treats_assistant_conversations_as_user_data(monkeypatch, tmp_path, answer, kept):
+    conversation = tmp_path / "assistant_model_logs" / "conversation-1" / "001.json"
+    conversation.parent.mkdir(parents=True)
+    conversation.write_text("{}")
+    for name, value in {
+        "ROOT_DIR": tmp_path, "DB_PATH": tmp_path / "yaffo.db", "QUEUE_DB_PATH": tmp_path / "queue.db",
+        "CONFIG_PATH": tmp_path / "config.toml", "WEB_LOG_FILE": tmp_path / "yaffo.log",
+        "BACKGROUND_TASKS_LOG_FILE": tmp_path / "background_tasks.log",
+        "MODEL_CACHE_DIR": tmp_path / "models", "FFMPEG_DIR": tmp_path / "ffmpeg",
+    }.items():
+        monkeypatch.setattr(setup, name, value)
+    monkeypatch.setattr(setup, "uninstall_shortcut",
+                        lambda: ShortcutRemovalResult(tmp_path / "Yaffo.app", "app", False))
+
+    setup.run_uninstall(input_fn=_answers(answer), print_fn=lambda _message: None)
+
+    assert conversation.exists() is kept
