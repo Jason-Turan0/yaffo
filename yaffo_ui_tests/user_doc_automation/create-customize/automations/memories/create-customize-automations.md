@@ -12,6 +12,14 @@
   pixels, bbox over the entire page) even when nothing moves — treat plain
   glyph-edge magenta with no position/wording change as renderer noise, not a
   state change.
+- 2026-10 recapture: the sidebar gained a new **SERVICES** group with a
+  "Flickr exports" link (pushes "New automation" down ~37px). The walkthrough
+  never creates or deletes a service; the fixture/sandbox evidently contains a
+  custom Flickr export service now (likely left over from the photo-services
+  walkthrough or manual exploration). That is fixture state, not a product
+  change — do not adopt until we know the fixture keeps it. Prose already says
+  "Custom photo services appear under **Services** after you add one", so no
+  sentence is broken either way.
 
 ## UI names checked against the templates (2026-09)
 - Detail header for a custom automation: Enable/Disable, Run…, Edit,

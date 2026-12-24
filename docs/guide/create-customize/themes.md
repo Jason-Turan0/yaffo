@@ -107,10 +107,10 @@ until it feels right.
 
 ## Publish, Rename, and Delete
 
-While you are editing, your changes are a working draft layered over the last
-published version:
+When the assistant finishes a design, it arrives as a working draft layered over
+the last published version. A banner in the editor offers two actions:
 
-- **Publish** applies the draft so it becomes the theme everyone sees.
+- **Save draft** applies the draft so it becomes the theme everyone sees.
 - **Discard** throws the draft away and returns to the last published version.
 
 From a theme's editor you can also:
