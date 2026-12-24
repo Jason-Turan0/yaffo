@@ -12,7 +12,7 @@ Open **Library** → **Automations**.
 
 ![The Automations page with the system, custom, and service entries in the sidebar, and a selected automation's details and run history](assets/automations/automations-list.webp)
 
-<div class="screenshot-annotation" data-x="18.6" data-y="27.8" data-region="2.8 25.3 17.4 70.2" markdown="1">
+<div class="screenshot-annotation" data-x="18.6" data-y="26" data-region="2.8 23.5 17.4 69.6" markdown="1">
 
 ### Automation List
 
@@ -24,7 +24,7 @@ setup and run history. [Read about photo services](#add-a-photo-service).
 
 </div>
 
-<div class="screenshot-annotation" data-x="94.3" data-y="10.8" data-region="63.4 9.2 32.4 3.4" markdown="1">
+<div class="screenshot-annotation" data-x="94.3" data-y="10.1" data-region="63.4 8.5 32.4 3.2" markdown="1">
 
 ### Switch and Actions
 
@@ -34,7 +34,7 @@ also has **Edit**, **Edit details**, and **Delete**.
 
 </div>
 
-<div class="screenshot-annotation" data-x="95.7" data-y="22" data-region="21.5 19.5 75.7 5.8" markdown="1">
+<div class="screenshot-annotation" data-x="95.7" data-y="20.7" data-region="21.5 18.2 75.7 5.4" markdown="1">
 
 ### When
 
@@ -43,7 +43,7 @@ Expand **When** to see and edit the automation's schedules and events.
 
 </div>
 
-<div class="screenshot-annotation" data-x="95.7" data-y="30" data-region="21.5 27.5 75.7 8.4" markdown="1">
+<div class="screenshot-annotation" data-x="95.7" data-y="28.1" data-region="21.5 25.6 75.7 7.8" markdown="1">
 
 ### Run History
 
@@ -82,6 +82,8 @@ enabled, disabled, and tuned, but not deleted. They include:
 - **File sync** — keeps the index in step with your media folders.
 - **Geotag from neighbors** — fills in missing GPS from nearby photos taken close
   in time.
+- **Suggest people** — finds unknown faces that keep turning up, for you to
+  [name on the People page](../organize-review/faces-and-people.md#name-people-yaffo-suggests).
 
 Select a system automation to turn its switch on or off or **Run…** it on demand.
 Open **When** to edit its triggers and **Configuration** to adjust its settings,

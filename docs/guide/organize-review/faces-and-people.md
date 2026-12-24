@@ -106,9 +106,9 @@ Open **People** to create and manage people.
 
 <div class="annotated-screenshot" markdown="1">
 
-![The People page showing each person's details and assigned-face counts](assets/faces-and-people/people-list.webp)
+![The People page showing named people as cards, above people Yaffo suggests naming](assets/faces-and-people/people-list.webp)
 
-<div class="screenshot-annotation" data-x="86.1" data-y="14.1" data-region="87.6 9.4 9.8 9.4" markdown="1">
+<div class="screenshot-annotation" data-x="86.1" data-y="5.7" data-region="87.6 3.8 9.8 3.8" markdown="1">
 
 ### Add Person
 
@@ -116,27 +116,35 @@ Create a person with a name and optional gender and birthdate.
 
 </div>
 
-<div class="screenshot-annotation" data-x="11" data-y="49.2" data-region="2.3 46.9 7.2 4.7" markdown="1">
+<div class="screenshot-annotation" data-x="95.9" data-y="16" data-region="80.2 14.2 17.2 3.6" markdown="1">
+
+### Search People
+
+Type part of a name to narrow the cards.
+
+</div>
+
+<div class="screenshot-annotation" data-x="13.6" data-y="21.9" data-region="2.6 19.4 12.6 26.1" markdown="1">
 
 ### Person
 
-Click a name to review that person's faces. [Read about reviewing faces](#review-a-persons-faces).
+Click a card to review that person's faces. [Read about reviewing faces](#review-a-persons-faces).
 
 </div>
 
-<div class="screenshot-annotation" data-x="80.2" data-y="32.3" data-region="56.2 29.8 25.5 66" markdown="1">
+<div class="screenshot-annotation" data-x="16" data-y="25.1" data-region="12.2 20.4 2.3 3.4" markdown="1">
 
-### Face and Photo Counts
+### Edit or Delete
 
-How many faces are assigned to each person, and how many photos they appear in.
+Open the **⋯** menu to change a person's details, or to delete the person.
 
 </div>
 
-<div class="screenshot-annotation" data-x="90.2" data-y="49.2" data-region="82.9 47.1 5.8 4.2" markdown="1">
+<div class="screenshot-annotation" data-x="97.4" data-y="52.3" data-region="1.1 49.8 97.7 48.5" markdown="1">
 
-### Edit and Delete
+### People You May Know
 
-Change a person's details, or delete the person.
+Faces that keep turning up without a name. [Read about naming them](#name-people-yaffo-suggests).
 
 </div>
 
@@ -154,9 +162,32 @@ is used by the gallery's gender filter. Neither field is required.
 You can also create a person on the fly while assigning faces, using the
 **Create Person** box in the Faces sidebar.
 
+## Name People Yaffo Suggests
+
+When the same unknown face keeps turning up on different days, Yaffo suggests that
+person under **People you may know**. Each card shows a few of their faces and how
+many photos and days they appear in. Point at a face, or tap it on a phone, to see
+the whole photo.
+
+- **Add a name** and click **Save** to assign the whole group. Type a new name, or
+  pick someone you've already added. If **Auto-assign faces** is on, Yaffo then
+  checks your other unassigned faces for that person too.
+- **Don't suggest again** ignores those faces and stops suggesting that person.
+  Ignored faces stay in your library, as described
+  [above](#understand-the-face-review-page).
+
+If a group mixes two people, name it anyway, then open the person and move or remove
+the faces that don't belong.
+
+The built-in **Suggest people** automation looks for new suggestions after photos
+are indexed and once a day. Under **Library** → **Automations** → **Suggest people**,
+you can turn it off, which also hides the suggestions, or change **Days seen before
+suggesting** under **Configuration**. A lower number finds people sooner but suggests
+more strangers. While your library covers fewer than 30 days, Yaffo uses 2.
+
 ## Review a Person's Faces
 
-Click a person in the **People** table to open that person's face page. From
+Click a person's card on the **People** page to open that person's face page. From
 there, you can:
 
 - see all faces assigned to the person;

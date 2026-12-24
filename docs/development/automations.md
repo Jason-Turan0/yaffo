@@ -91,7 +91,7 @@ supplies the status, progress, and errors shown in the UI's run history.
 
 - **Schedule-driven system** automations record via their concrete tasks (e.g.
   file_sync's import/index Jobs are tagged with `automation_id`).
-- **Event-driven system** automations (`auto_assign_faces`, `export_photo_tag`,
+- **Event-driven system** automations (`auto_assign_faces`, `suggest_people`, `export_photo_tag`,
   `assign_location_name`) record via `automation/automation_runs.py`
   `record_run`: a RUNNING Job (named by slug) is opened, the handler's work runs and
   returns a one-line summary, then the Job is finalised to COMPLETED (summary in
@@ -504,6 +504,34 @@ on the faces already assigned (`web/helpers/match_preview.py`, which applies the
 same `decide_match`). (Was a Starlark seed example before it was promoted. It also replaced
 the old manual "Auto-Assign People" utility page — that page, its route, and its
 `auto_assign_faces` batch task were removed in favour of this automation.)
+
+Only faces nobody has decided about are touched (`models.UNDECIDED_FACE_STATUSES`):
+`UNASSIGNED`, and `AUTO_IGNORED`, which means Yaffo rather than the user ignored the
+face. `IGNORED` is the user's decision and no automation changes it. Pages show both
+kinds of ignored face as ignored (`IGNORED_FACE_STATUSES`). Nothing sets
+`AUTO_IGNORED` yet.
+
+### `suggest_people`
+
+`tasks/implementations/suggest_people.py` — a system automation
+(`handler='suggest_people'`, seeded enabled by migration 022 with a `media_indexed`
+event trigger and a daily `30 4 * * *` schedule trigger). It groups the undecided
+faces (`lib/faces/suggested_people.py`) and stores the people seen on enough
+different days in `suggested_people` and `suggested_people_faces`, which the People
+page reads.
+
+- **One run per import.** The handler schedules the task with a short delay so
+  `auto_assign_faces` goes first. While indexing or face tasks are active the task
+  puts itself off, and it returns at once if another run is already waiting. The
+  daily schedule catches anything that slips past this.
+- **Each run replaces the open suggestions.** Dismissed ones keep their row and
+  typical face, so the same person isn't suggested again. Naming a suggestion
+  deletes it, assigns its faces, then queues `auto_assign_faces` and
+  `suggest_people` for what's left, each only if enabled.
+- **Look-alikes:** a group whose faces often share a photo is more than one person,
+  so it is split.
+- `config["min_days"]` is the number of days; `required_days` lowers it to 2 while
+  the library covers fewer than 30.
 
 ### `duplicate_scan`
 
@@ -934,6 +962,7 @@ accepts optional per-item positions for restoring removed membership.
 | Run → Job recording (system `record_run` + custom `run_and_record`) | `yaffo/lib/automation/automation_runs.py` |
 | Built-in file_sync | `yaffo/tasks/implementations/file_sync.py`, `yaffo/lib/indexing/file_sync.py` |
 | Built-in auto_assign_faces | `yaffo/tasks/implementations/auto_assign_faces_automation.py` |
+| Built-in suggest_people | `yaffo/tasks/implementations/suggest_people.py`, `yaffo/lib/faces/suggested_people.py`, `yaffo/lib/db/repositories/suggested_person_repository.py` |
 | Built-in duplicate_scan | `yaffo/tasks/implementations/duplicate_scan.py` |
 | Built-in export_photo_tag | `yaffo/tasks/implementations/export_photo_tag.py` (+ emit hooks in `routes/{faces,people,locations}.py`) |
 | Built-in assign_location_name | `yaffo/tasks/implementations/assign_location_name_automation.py` (+ `geo/reverse_geocode.py`, `geo/distance.py`, `media_repository.{get_coords_for_media_items,get_named_coordinates,bulk_set_location_names}`) |

@@ -34,15 +34,17 @@ export default defineWalkthrough({
         "people-list.webp": {
             annotations: {
                 "add-person": ".main-content .js-add-person >> nth=0",
-                "person": ".people-table .person-name >> nth=0",
-                "face-and-photo-counts": ".people-table th:text-is(\"Faces\"), .people-table th:text-is(\"Photos\"), .people-table td[data-label=\"Faces\"], .people-table td[data-label=\"Photos\"]",
-                "edit-and-delete": ".people-table tbody tr:first-child .action-link",
+                "search-people": "#people-search",
+                "person": ".people-card >> nth=0",
+                "edit-or-delete": ".people-card-menu >> nth=0",
+                "people-you-may-know": ".people-suggestions",
             },
-            viewport: {width: 1400, height: 900},
+            viewport: {width: 1400, height: 1100},
             goto: "/people",
             clip: ".main-content",
             setup: async (page) => {
                 await page.locator("a.person-name").filter({hasText: REVIEW_PERSON}).waitFor();
+                await page.locator(".people-suggestion img").first().waitFor();
             },
         },
     },

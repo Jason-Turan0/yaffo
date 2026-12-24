@@ -99,7 +99,7 @@ export default defineWalkthrough({
                 "run-history": "#automation-runs",
             },
             // Tall enough for the whole sidebar, down to New automation.
-            viewport: {width: 1440, height: 1060},
+            viewport: {width: 1440, height: 1140},
             goto: `/utilities/automations/${SEEDED_SLUG}`,
             setup: async (page) => {
                 await openSeededAutomation(page);
@@ -156,8 +156,8 @@ export default defineWalkthrough({
             await removeDocumentationAutomations(page);
 
             const systemLinks = systemAutomationsNav(page).locator("a");
-            if (await systemLinks.count() !== 7) {
-                throw new Error("The Automations page should list seven system automations");
+            if (await systemLinks.count() !== 8) {
+                throw new Error("The Automations page should list eight system automations");
             }
             await customAutomationsNav(page).locator("a").filter({hasText: SEEDED_NAME}).waitFor();
             const enabledSwitch = page.locator(".automation-actions")

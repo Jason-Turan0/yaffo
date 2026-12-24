@@ -335,7 +335,8 @@ def test_saved_locale_translates_people_cards_and_formats_birthdate(client, app)
     client.post("/settings/locale", data={"locale": "de"})
     body = client.get("/people").get_data(as_text=True)
 
-    assert "02.01.1990" in body
+    assert "0 Fotos" in body
+    assert "Geboren: 02.01.1990" in body
     assert ">Bearbeiten</button>" in body
     assert ">Löschen</button>" in body
 

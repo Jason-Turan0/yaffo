@@ -118,7 +118,7 @@ Open **Library** → **Automations** → **Classify labels**, then expand
 
 ![The Classify labels automation configuration with confidence and per-photo limits](assets/labels/classify-labels-automation.webp)
 
-<div class="screenshot-annotation" data-x="51.6" data-y="22.4" data-region="3.2 19.9 49.9 29.2" markdown="1">
+<div class="screenshot-annotation" data-x="51.6" data-y="28.3" data-region="3.2 25.8 49.9 17.3" markdown="1">
 
 ### Confidence Threshold
 
@@ -126,7 +126,7 @@ The minimum similarity for a label. Higher values give fewer, more confident lab
 
 </div>
 
-<div class="screenshot-annotation" data-x="51.6" data-y="57" data-region="3.2 54.5 49.9 20.4" markdown="1">
+<div class="screenshot-annotation" data-x="51.6" data-y="52.7" data-region="3.2 50.2 49.9 17.3" markdown="1">
 
 ### Max Labels per Photo
 
@@ -134,7 +134,7 @@ How many of the highest-scoring labels each item keeps.
 
 </div>
 
-<div class="screenshot-annotation" data-x="11.1" data-y="85.3" data-region="3.2 80.4 6.4 9.8" markdown="1">
+<div class="screenshot-annotation" data-x="8.1" data-y="77.1" data-region="3.2 74.6 6.4 12.7" markdown="1">
 
 ### Save
 

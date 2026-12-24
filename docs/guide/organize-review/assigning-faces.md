@@ -119,6 +119,11 @@ looser groups more carefully. As your catalog of people grows, the built-in
 **Auto-assign faces** automation can also assign confident matches when new
 photos are indexed.
 
+For people you haven't added yet, check **People you may know** on the **People**
+page first: it
+[suggests unknown faces that keep turning up](faces-and-people.md#name-people-yaffo-suggests),
+so you can name a whole group at once.
+
 ## Ask Yaffo for Help
 
 [Ask Yaffo](../start-here/ask-yaffo.md) can do some of this work in words: "find

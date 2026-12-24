@@ -86,14 +86,16 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* Save drops below the name when a long translation leaves no room to type. */
 .people-suggestion-name {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
     margin-top: auto;
 }
 
 .people-suggestion-name .form-control {
-    flex: 1;
+    flex: 1 1 100px;
     min-width: 0;
 }
 

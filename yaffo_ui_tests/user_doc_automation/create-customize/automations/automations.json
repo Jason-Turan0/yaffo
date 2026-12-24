@@ -11,7 +11,7 @@
             "description": "Deterministic Automations walkthrough using the reviewed fixture plus a temporary custom automation whose persisted state is fully cleaned up."
         }
     ],
-    "pageContext": "The documentation fixture seeds seven system automations and the reviewed, disabled File favorite kid photos custom automation with published code, a four-message conversation, no triggers, and no run history. Screenshot setup uses a real safe dry-run; its host-specific selected path is ignored during visual comparison. The full flow mocks only unavailable external AI generation responses and removes every temporary trigger and automation.",
+    "pageContext": "The documentation fixture seeds eight system automations and the reviewed, disabled File favorite kid photos custom automation with published code, a four-message conversation, no triggers, and no run history. Screenshot setup uses a real safe dry-run; its host-specific selected path is ignored during visual comparison. The full flow mocks only unavailable external AI generation responses and removes every temporary trigger and automation.",
     "explanation": "Describe the Services group that now appears in the Automations sidebar shot, linking it to the photo-services section.",
     "confidence": 0.82
 }
