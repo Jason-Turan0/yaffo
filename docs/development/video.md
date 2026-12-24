@@ -157,7 +157,7 @@ Sampled frames for faces and labeling share one helper so both sample identicall
 
 ### Faces on sampled frames
 
-`detect_video_faces` runs the existing `detect_faces` on each sampled frame and
+`detect_video_faces` runs the photo `FaceDetector` on each sampled frame and
 returns `faces_data` in exactly the photo shape, so downstream face storage,
 clustering, and person assignment are unchanged.
 

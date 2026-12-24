@@ -12,6 +12,7 @@ from yaffo.lib.indexing.index_video import index_video
 from yaffo.lib.media.photo_dates import parse_date_taken
 from yaffo.lib.faces.similarity import serialize_embedding
 from yaffo.lib.logging_config import get_logger
+from yaffo.tasks.services import WorkerServices
 from yaffo.tasks.task_reads import (
     get_current_detection_settings, get_current_thumbnail_dir, get_job_status,
 )
@@ -25,7 +26,7 @@ logger = get_logger(__name__, 'background_tasks')
 
 
 @task_queue.implements(INDEX_PHOTO)
-def index_photo_task(job_id: str, file_path_batch: list[str], *, task: TaskContext) -> None:
+def index_photo_task(job_id: str, file_path_batch: list[str], *, task: TaskContext[WorkerServices]) -> None:
     """Background task to index photos - detect faces, extract tags, etc."""
     logger.debug(f"Starting index_photo_task for job {job_id} with {len(file_path_batch)} files")
     processed_results = []
@@ -39,6 +40,7 @@ def index_photo_task(job_id: str, file_path_batch: list[str], *, task: TaskConte
         return
     thumbnail_dir = get_current_thumbnail_dir(task.session_factory)
     detection = get_current_detection_settings(task.session_factory)
+    faces = task.services.faces
     exif_by_path = get_exif_data_batch([Path(file_path) for file_path in file_path_batch])
 
     for index, file_path in enumerate(file_path_batch):
@@ -52,9 +54,9 @@ def index_photo_task(job_id: str, file_path_batch: list[str], *, task: TaskConte
         logger.debug(f"Processing media {file_path}")
         path = Path(file_path)
         if media_type_for_path(path) == MEDIA_TYPE_VIDEO:
-            index_results = index_video(path, thumbnail_dir, detection, exif_by_path[path])
+            index_results = index_video(path, thumbnail_dir, faces, detection, exif_by_path[path])
         else:
-            index_results = index_photo(path, thumbnail_dir, detection, exif_by_path[path])
+            index_results = index_photo(path, thumbnail_dir, faces, detection, exif_by_path[path])
         if isinstance(index_results, IndexFailure):
             logger.warning(f"Could not index {file_path} ({index_results.code}, "
                            f"{'permanent' if index_results.permanent else 'will retry'})")

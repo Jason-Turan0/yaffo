@@ -3,13 +3,13 @@ from pathlib import Path
 from sqlalchemy import create_engine, insert
 from sqlalchemy.orm import sessionmaker, joinedload
 from tqdm import tqdm
-from yaffo.lib.common import DB_PATH
+from yaffo.lib.common import DB_PATH, MODEL_CACHE_DIR
 from yaffo.lib.db.models import Face, Person, PersonFace, FACE_STATUS_UNASSIGNED, FACE_STATUS_IGNORED, \
     FACE_STATUS_ASSIGNED
 from yaffo.lib.db.repositories.person_repository import update_person_embedding
 from yaffo.lib.faces.similarity import calculate_face_similarity, load_embedding, serialize_embedding
 from yaffo.lib.media.image import image_from_path, image_to_numpy
-from yaffo.lib.faces.face_analysis import detect_faces, load_detection_settings
+from yaffo.lib.faces.face_analysis import FaceDetector, load_detection_settings
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
 engine = create_engine(f"sqlite:///{DB_PATH}")
@@ -86,6 +86,7 @@ def assign_faces():
     session.commit()
 
 def recalculate_face_embedding():
+    detector = FaceDetector(MODEL_CACHE_DIR)
     faces: list[Face] = (session.query(Face)
                             .all()
                             )
@@ -95,7 +96,7 @@ def recalculate_face_embedding():
         except:
             print("Fixing face due to error:", face.id)
             image = image_to_numpy(image_from_path(Path(face.full_file_path)))
-            detected = detect_faces(image, load_detection_settings(session))
+            detected = detector.detect(image, load_detection_settings(session))
 
             if len(detected) == 1:
                 face.embedding = serialize_embedding(detected[0].embedding)

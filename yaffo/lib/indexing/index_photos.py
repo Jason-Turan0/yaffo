@@ -24,7 +24,7 @@ from yaffo.lib.media.image import (
     image_from_path,
     image_to_numpy,
 )
-from yaffo.lib.faces.face_analysis import DetectionSettings, detect_faces
+from yaffo.lib.faces.face_analysis import DetectionSettings, FaceDetector
 from yaffo.lib.indexing.index_errors import IndexFailure, classify_index_error
 from yaffo.lib.media.exiftool_path import get_exiftool_path
 from yaffo.lib.sync.deletes import announce_deleted, queue_target_removals
@@ -347,7 +347,7 @@ def get_exif_tags(img: PIL_Image) -> List[Dict[str, str]]:
         return []
 
 def index_photo(
-    photo_path: Path, thumbnail_dir: Path, detection: DetectionSettings,
+    photo_path: Path, thumbnail_dir: Path, faces: FaceDetector, detection: DetectionSettings,
     exif_data: Optional[Dict],
 ) -> dict | IndexFailure:
     """Index one photo: metadata, dates, dimensions and faces. `exif_data` is what
@@ -389,7 +389,7 @@ def index_photo(
         width, height = upright.size
         image_numpy = image_to_numpy(upright)
         try:
-            detected_faces = detect_faces(image_numpy, detection)
+            detected_faces = faces.detect(image_numpy, detection)
         except Exception as e:  # noqa: BLE001 - index metadata even if face detection fails
             logger.warning("Face detection failed for %s; indexing without faces: %s", photo_path, e)
             detected_faces = []

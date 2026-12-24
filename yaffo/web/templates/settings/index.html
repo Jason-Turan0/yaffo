@@ -190,8 +190,8 @@
 
             <div class="system-path-item">
                 <label>{{ _("Image Classification Model:") }}</label>
-                <code>{{ classification_model.path or _("Not found") }}</code>
-                {% if classification_model.source == "downloaded" %}
+                <code>{{ classification_model_path or _("Not found") }}</code>
+                {% if classification_model_path %}
                     <p class="path-description">{{ _("Downloaded model cache used for image classification.") }}</p>
                 {% else %}
                     <p class="path-description">{{ _("Will be downloaded on app start.") }}</p>
@@ -200,8 +200,8 @@
 
             <div class="system-path-item">
                 <label>{{ _("Face Recognition Model:") }}</label>
-                <code>{{ face_model.path or _("Not found") }}</code>
-                {% if face_model.source == "downloaded" %}
+                <code>{{ face_model_path or _("Not found") }}</code>
+                {% if face_model_path %}
                     <p class="path-description">{{ _("Downloaded model cache used for face recognition.") }}</p>
                 {% else %}
                     <p class="path-description">{{ _("Will be downloaded on app start.") }}</p>

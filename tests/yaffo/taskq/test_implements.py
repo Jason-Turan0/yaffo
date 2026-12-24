@@ -4,6 +4,8 @@ import json
 import sqlite3
 import time
 
+from types import SimpleNamespace
+
 import pytest
 
 from yaffo.lib.runtime_mode import DemoModeOperationBlocked
@@ -208,6 +210,27 @@ def test_session_factory_in_immediate_mode(immediate):
 
     immediate.enqueue(ADD)
     assert seen == [(True, "a session")]
+
+
+def test_services_in_immediate_mode(immediate):
+    immediate.immediate_services = SimpleNamespace(answer=42)
+    seen = []
+
+    @immediate.implements(ADD)
+    def add(*, task):
+        seen.append(task.services.answer)
+
+    immediate.enqueue(ADD)
+    assert seen == [42]
+
+
+def test_using_missing_services_says_so(immediate):
+    @immediate.implements(ADD)
+    def add(*, task):
+        task.services.faces
+
+    with pytest.raises(RuntimeError, match="task.services.faces, but no services were provided"):
+        immediate.enqueue(ADD)
 
 
 def test_using_a_missing_session_factory_says_so(immediate):

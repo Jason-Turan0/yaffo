@@ -23,7 +23,7 @@ import json
 import time
 import uuid
 from dataclasses import dataclass, replace as dataclass_replace
-from typing import TYPE_CHECKING, Any, Callable, Optional, Union, overload
+from typing import TYPE_CHECKING, Any, Callable, Generic, Optional, TypeVar, Union, overload
 
 from yaffo.taskq.signatures import (
     ChordLink, Link, Pipeline, Signature, SingleLink, TaskRef,
@@ -37,6 +37,8 @@ if TYPE_CHECKING:
 
 _NO_PREV = object()
 
+S = TypeVar("S")
+
 
 def _no_session_factory() -> Session:
     raise RuntimeError(
@@ -46,12 +48,27 @@ def _no_session_factory() -> Session:
     )
 
 
+class _NoServices:
+    def __getattr__(self, name: str) -> Any:
+        raise RuntimeError(
+            f"This task used task.services.{name}, but no services were provided. Pass services "
+            "to worker_main, or to TaskContext when calling the task directly. In immediate "
+            "mode, set the queue's immediate_services."
+        )
+
+
+NO_SERVICES: Any = _NoServices()
+
+
 @dataclass
-class TaskContext:
+class TaskContext(Generic[S]):
     """Passed to a task as its `task` keyword argument. `id` is the queue row id;
-    `session_factory` opens a database session (`with task.session_factory() as session`)."""
+    `session_factory` opens a database session (`with task.session_factory() as session`);
+    `services` is whatever the worker's entry point provided, and the queue never looks
+    inside it."""
     id: str
     session_factory: Callable[[], Session] = _no_session_factory
+    services: S = NO_SERVICES
 
 
 class Result:
@@ -78,6 +95,7 @@ class TaskQueue:
         self.immediate = immediate
         # What immediate mode puts in each TaskContext. Workers are passed their own.
         self.immediate_session_factory: Optional[Callable[[], Session]] = None
+        self.immediate_services: Any = NO_SERVICES
         self.registry: dict[str, Implementation] = {}
         self._store: Optional[Store] = None
 
@@ -192,7 +210,8 @@ class TaskQueue:
 
     def _run_one(self, name: str, args: list, kwargs: dict) -> Any:
         session_factory = self.immediate_session_factory or _no_session_factory
-        return self.run_task(name, args, kwargs, TaskContext(str(uuid.uuid4()), session_factory))
+        return self.run_task(name, args, kwargs, TaskContext(
+            str(uuid.uuid4()), session_factory, self.immediate_services))
 
 
 def _assert_json_safe(links: list[Link]) -> None:

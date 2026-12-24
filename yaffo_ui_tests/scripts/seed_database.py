@@ -17,7 +17,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 
 from yaffo.tasks.implementations.classify_labels_automation import classify_media_items
-from yaffo.lib.common import MEDIA_TYPE_PHOTO, MEDIA_TYPE_VIDEO, PHOTO_EXTENSIONS
+from yaffo.lib.common import MEDIA_TYPE_PHOTO, MEDIA_TYPE_VIDEO, MODEL_CACHE_DIR, PHOTO_EXTENSIONS
 from yaffo.lib.db.models import (
     Face,
     MediaItem,
@@ -35,7 +35,7 @@ from yaffo.lib.db.repositories.person_repository import (
 from yaffo.lib.db.repositories.media_dir_repository import add_media_dir
 from yaffo.lib.faces.similarity import serialize_embedding
 from yaffo.install.download_assets import download_ffmpeg, download_exiftool, download_insightface, download_clip
-from yaffo.lib.labeling.image_classifier import get_clip_threshold
+from yaffo.lib.labeling.image_classifier import LabelModel, get_clip_threshold
 from yaffo.lib.indexing.index_video import index_video
 
 # Add yaffo project to path
@@ -275,6 +275,7 @@ def seed_media_labels(db) -> None:
     ]
     labeled = classify_media_items(
         db.session,
+        LabelModel(MODEL_CACHE_DIR),
         media_item_ids,
         get_clip_threshold(CLASSIFY_LABELS_DEFAULT_THRESHOLD),
         CLASSIFY_LABELS_DEFAULT_MAX,
@@ -722,7 +723,7 @@ def index_media_library(photos_dir: Path, thumbnail_dir: Path) -> int:
     walk EXIF/face-detection/dedup the same way. Returns the count indexed."""
     from yaffo.lib.db import db
     from yaffo.lib.db.models import MediaItem
-    from yaffo.lib.faces.face_analysis import load_detection_settings
+    from yaffo.lib.faces.face_analysis import FaceDetector, load_detection_settings
     from yaffo.lib.indexing.index_photos import get_exif_data_batch, index_photo
 
     # Normally created by the Settings UI route when thumbnail_dir is set; seeding
@@ -731,6 +732,7 @@ def index_media_library(photos_dir: Path, thumbnail_dir: Path) -> int:
     thumbnail_dir.mkdir(parents=True, exist_ok=True)
 
     detection = load_detection_settings(db.session)
+    faces = FaceDetector(MODEL_CACHE_DIR)
     processed_results = []
     # Bennett is organized into nested event folders and uses PNG, while
     # the peer's Obama fixture uses JPEG. Index every format the app
@@ -742,7 +744,7 @@ def index_media_library(photos_dir: Path, thumbnail_dir: Path) -> int:
     for photo_path in sorted(photo_paths, key=lambda path: path.name.lower()):
         try:
             indexed_photo = index_photo(
-                photo_path, thumbnail_dir, detection, get_exif_data_batch([photo_path])[photo_path],
+                photo_path, thumbnail_dir, faces, detection, get_exif_data_batch([photo_path])[photo_path],
             )
         except Exception as e:
             indexed_photo = None
@@ -755,7 +757,7 @@ def index_media_library(photos_dir: Path, thumbnail_dir: Path) -> int:
     for video_path in sorted(photos_dir.rglob("*.mp4"), key=lambda path: path.name.lower()):
         try:
             indexed_video = index_video(
-                video_path, thumbnail_dir, detection, get_exif_data_batch([video_path])[video_path],
+                video_path, thumbnail_dir, faces, detection, get_exif_data_batch([video_path])[video_path],
             )
         except Exception as e:
             indexed_video = None

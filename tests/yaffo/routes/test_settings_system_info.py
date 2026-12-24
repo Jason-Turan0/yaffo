@@ -2,10 +2,12 @@ from types import SimpleNamespace
 
 import pytest
 
+from yaffo.web.services import init_web_services
+
 pytestmark = pytest.mark.unit
 
 
-def test_settings_system_info_shows_exiftool_and_model_paths(client, monkeypatch, tmp_path):
+def test_settings_system_info_shows_exiftool_and_model_paths(app, client, monkeypatch, tmp_path):
     exiftool = tmp_path / "bin" / "exiftool"
     ffmpeg = tmp_path / "bin" / "ffmpeg"
     classification_model = tmp_path / "cache" / "models" / "clip" / "ViT-B-32__openai"
@@ -13,14 +15,8 @@ def test_settings_system_info_shows_exiftool_and_model_paths(client, monkeypatch
 
     monkeypatch.setattr("yaffo.web.routes.settings.get_exiftool_path", lambda: exiftool)
     monkeypatch.setattr("yaffo.web.routes.settings.get_ffmpeg_path", lambda: ffmpeg)
-    monkeypatch.setattr(
-        "yaffo.web.routes.settings.get_classification_model_location",
-        lambda: SimpleNamespace(path=classification_model, source="downloaded"),
-    )
-    monkeypatch.setattr(
-        "yaffo.web.routes.settings.get_face_model_location",
-        lambda: SimpleNamespace(path=face_model, source="downloaded"),
-    )
+    init_web_services(app, SimpleNamespace(
+        labels=SimpleNamespace(path=classification_model), faces=SimpleNamespace(path=face_model)))
 
     body = client.get("/settings").get_data(as_text=True)
 
@@ -51,15 +47,9 @@ def test_settings_system_info_shows_exiftool_missing(client, monkeypatch):
     assert 'data-icon="warning"' in body
 
 
-def test_settings_system_info_shows_pending_model_downloads(client, monkeypatch):
-    monkeypatch.setattr(
-        "yaffo.web.routes.settings.get_classification_model_location",
-        lambda: SimpleNamespace(path=None, source="pending"),
-    )
-    monkeypatch.setattr(
-        "yaffo.web.routes.settings.get_face_model_location",
-        lambda: SimpleNamespace(path=None, source="pending"),
-    )
+def test_settings_system_info_shows_pending_model_downloads(app, client):
+    init_web_services(app, SimpleNamespace(
+        labels=SimpleNamespace(path=None), faces=SimpleNamespace(path=None)))
 
     body = client.get("/settings").get_data(as_text=True)
 

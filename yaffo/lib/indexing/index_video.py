@@ -11,7 +11,7 @@ import numpy as np
 
 from yaffo.lib.db.models import MEDIA_TYPE_VIDEO
 from yaffo.lib.logging_config import get_logger
-from yaffo.lib.faces.face_analysis import DetectedFace, DetectionSettings, detect_faces
+from yaffo.lib.faces.face_analysis import DetectedFace, DetectionSettings, FaceDetector
 from yaffo.lib.media.ffmpeg_path import get_ffmpeg_path
 from yaffo.lib.media.image import image_from_path, image_to_numpy, upright_image_from_path
 from yaffo.lib.indexing.index_photos import (
@@ -217,7 +217,7 @@ def iter_video_frame_arrays(video_path: Path, duration_seconds: Optional[float])
 
 def detect_video_faces(
     video_path: Path, thumbnail_dir: Path, duration_seconds: Optional[float],
-    detection: DetectionSettings,
+    faces: FaceDetector, detection: DetectionSettings,
 ) -> list[dict]:
     """Sample frames across the clip, run InsightFace on each, dedup the same person
     across frames, and return faces_data in the same shape index_photo produces (so
@@ -232,7 +232,7 @@ def detect_video_faces(
         for frame_path in extract_sample_frames(video_path, Path(tmp), duration_seconds):
             image_numpy = image_to_numpy(image_from_path(frame_path))
             try:
-                detected_faces = detect_faces(image_numpy, detection)
+                detected_faces = faces.detect(image_numpy, detection)
             except Exception as e:  # noqa: BLE001 - index the video even if face detection fails
                 logger.warning("video face detection failed for %s; skipping faces: %s", video_path, e)
                 return []
@@ -335,7 +335,7 @@ def _to_float(value: Optional[str]) -> Optional[float]:
 
 
 def index_video(
-    video_path: Path, thumbnail_dir: Path, detection: DetectionSettings,
+    video_path: Path, thumbnail_dir: Path, faces: FaceDetector, detection: DetectionSettings,
     exif_data: Optional[dict],
 ) -> dict | IndexFailure:
     """Index a video the same shape index_photo returns, so the DB-write half of
@@ -359,7 +359,7 @@ def index_video(
         duration = _to_float(_exif_field(exif_data, "Duration"))
 
         poster = extract_poster(video_path, thumbnail_dir, duration)
-        faces_data = detect_video_faces(video_path, thumbnail_dir, duration, detection)
+        faces_data = detect_video_faces(video_path, thumbnail_dir, duration, faces, detection)
 
         return {
             "media_type": MEDIA_TYPE_VIDEO,

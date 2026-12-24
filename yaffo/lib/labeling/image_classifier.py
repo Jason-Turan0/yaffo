@@ -2,23 +2,23 @@
 
 Two ONNX encoders map images and label texts into a shared 512-d space; cosine
 similarity (a dot product, since both are L2-normalized) scores how well a label
-describes a photo. Mirrors faces.face_analysis: CPU-only, lazy per-process
-singletons, and the model is stored under ROOT_DIR/models. The tokenizer is
-vendored (labeling.clip_tokenizer), so no torch/transformers is pulled in.
+describes a photo. Each worker owns one `LabelModel`, which loads each encoder when it
+is first used, on the CPU. The tokenizer is vendored (labeling.clip_tokenizer), so no
+torch/transformers is pulled in.
 
 The encoders come from immich's pinned ONNX export of open_clip ViT-B-32__openai
 (image input [1,3,224,224] float -> [1,512]; text input [1,77] int32 -> [1,512]).
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
-from yaffo.lib.common import MODEL_CACHE_DIR
 from yaffo.lib.logging_config import get_logger
 from yaffo.lib.labeling.clip_tokenizer import tokenize
+from yaffo.lib.model_errors import ModelLoadFailed, ModelNotInstalled
 
 logger = get_logger(__name__, "background_tasks")
 
@@ -30,15 +30,6 @@ _MEAN = np.array([0.48145466, 0.4578275, 0.40821073], dtype=np.float32)
 _STD = np.array([0.26862954, 0.26130258, 0.27577711], dtype=np.float32)
 
 _FILES = {"visual": "visual/model.onnx", "textual": "textual/model.onnx"}
-
-_visual = None
-_textual = None
-
-
-@dataclass(frozen=True)
-class ModelLocation:
-    path: Path | None
-    source: str
 
 
 # The practical range for OpenAI CLIP ViT-B/32 cosine similarity scores, mapped onto
@@ -57,48 +48,6 @@ def get_clip_threshold(ui_threshold: int) -> float:
     # Direct linear mapping: higher slider = higher mathematical threshold
     range_width = CLIP_SIMILARITY_CEILING - CLIP_SIMILARITY_FLOOR
     return CLIP_SIMILARITY_FLOOR + (ui_threshold / 100.0) * range_width
-
-
-def _model_dir() -> Path:
-    return Path(MODEL_CACHE_DIR) / "clip" / MODEL_NAME
-
-
-def get_model_location() -> ModelLocation:
-    downloaded = Path(MODEL_CACHE_DIR) / "clip" / MODEL_NAME
-    if all((downloaded / model_file).is_file() for model_file in _FILES.values()):
-        return ModelLocation(path=downloaded, source="downloaded")
-
-    return ModelLocation(path=None, source="pending")
-
-
-def ensure_model(kind: str) -> Path:
-    """Path to the `kind` encoder. Assets are downloaded on app start, not in jobs."""
-    path = _model_dir() / _FILES[kind]
-    if path.is_file():
-        return path
-    raise FileNotFoundError(f"CLIP {kind} encoder is not installed: {path}")
-
-
-def _session(kind: str):
-    import onnxruntime as ort
-
-    return ort.InferenceSession(str(ensure_model(kind)), providers=["CPUExecutionProvider"])
-
-
-def _get_visual():
-    global _visual
-    if _visual is None:
-        logger.info(f"loading CLIP visual encoder '{MODEL_NAME}' (CPU)")
-        _visual = _session("visual")
-    return _visual
-
-
-def _get_textual():
-    global _textual
-    if _textual is None:
-        logger.info(f"loading CLIP text encoder '{MODEL_NAME}' (CPU)")
-        _textual = _session("textual")
-    return _textual
 
 
 def _normalize(vectors: np.ndarray) -> np.ndarray:
@@ -122,22 +71,57 @@ def _preprocess(image_rgb: np.ndarray) -> np.ndarray:
     return np.ascontiguousarray(arr.transpose(2, 0, 1)[None], dtype=np.float32)
 
 
-def embed_image(image_rgb: np.ndarray) -> np.ndarray:
-    """A 512-d L2-normalized CLIP embedding for one RGB (HWC uint8) image. A
-    degenerate crop that yields a non-finite vector returns zeros (cosine 0, so no
-    label matches) rather than poisoning the similarity math."""
-    session = _get_visual()
-    out = np.asarray(session.run(None, {session.get_inputs()[0].name: _preprocess(image_rgb)})[0][0], dtype=np.float32)
-    if not np.all(np.isfinite(out)):
-        return np.zeros(EMBEDDING_DIM, dtype=np.float32)
-    return _normalize(out)
+class LabelModel:
+    """The CLIP model. Creating one loads nothing: each encoder loads when it is first
+    used. `models_dir` is the folder that models are downloaded to."""
 
+    def __init__(self, models_dir: Path) -> None:
+        self._folder = models_dir / "clip" / MODEL_NAME
+        self._encoders: dict[str, Any] = {}
 
-def embed_texts(texts: list[str]) -> np.ndarray:
-    """An (N, 512) array of L2-normalized CLIP embeddings, one per label text.
-    The text encoder is fixed-batch-1, so this loops (label sets are small)."""
-    session = _get_textual()
-    name = session.get_inputs()[0].name
-    tokens = tokenize(texts)
-    rows = [session.run(None, {name: tokens[i : i + 1]})[0][0] for i in range(len(texts))]
-    return _normalize(np.asarray(rows, dtype=np.float32))
+    @property
+    def path(self) -> Path | None:
+        """The model's folder, or None until all of its files are there."""
+        return self._folder if all((self._folder / name).is_file() for name in _FILES.values()) else None
+
+    def is_installed(self) -> bool:
+        return self.path is not None
+
+    def embed_image(self, image_rgb: np.ndarray) -> np.ndarray:
+        """A 512-d L2-normalized CLIP embedding for one RGB (HWC uint8) image. A
+        degenerate crop that yields a non-finite vector returns zeros (cosine 0, so no
+        label matches) rather than poisoning the similarity math. Raises
+        ModelNotInstalled or ModelLoadFailed when the model can't be used."""
+        encoder = self._encoder("visual")
+        pixels = _preprocess(image_rgb)
+        out = np.asarray(encoder.run(None, {encoder.get_inputs()[0].name: pixels})[0][0], dtype=np.float32)
+        if not np.all(np.isfinite(out)):
+            return np.zeros(EMBEDDING_DIM, dtype=np.float32)
+        return _normalize(out)
+
+    def embed_texts(self, texts: list[str]) -> np.ndarray:
+        """An (N, 512) array of L2-normalized CLIP embeddings, one per label text.
+        The text encoder is fixed-batch-1, so this loops (label sets are small). Raises
+        like `embed_image`."""
+        encoder = self._encoder("textual")
+        name = encoder.get_inputs()[0].name
+        tokens = tokenize(texts)
+        rows = [encoder.run(None, {name: tokens[i : i + 1]})[0][0] for i in range(len(texts))]
+        return _normalize(np.asarray(rows, dtype=np.float32))
+
+    def _encoder(self, kind: str) -> Any:
+        if kind not in self._encoders:
+            file = self._folder / _FILES[kind]
+            if not file.is_file():
+                raise ModelNotInstalled(f"the CLIP {kind} encoder is not installed")
+            # Imported here on purpose: the web app imports this module only to ask if the
+            # model is installed. It shouldn't load ONNX Runtime, or fail to start if that
+            # is broken.
+            import onnxruntime as ort
+
+            logger.info(f"loading CLIP {kind} encoder '{MODEL_NAME}' (CPU)")
+            try:
+                self._encoders[kind] = ort.InferenceSession(str(file), providers=["CPUExecutionProvider"])
+            except Exception as e:  # noqa: BLE001 - onnxruntime raises many types
+                raise ModelLoadFailed(f"the CLIP {kind} encoder could not be loaded: {e}") from e
+        return self._encoders[kind]

@@ -2,9 +2,9 @@
 import json
 import sqlite3
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, Iterator
 
-import numpy as np
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.exc import OperationalError
@@ -25,6 +25,7 @@ from yaffo.lib.db.models import (
     FACE_STATUS_ASSIGNED, FACE_STATUS_UNASSIGNED, JOB_STATUS_COMPLETED, JOB_STATUS_FAILED,
 )
 from yaffo.taskq import TaskContext
+from tests.yaffo.fakes import FakeLabelModel
 from yaffo.lib.automation import automation_runs
 
 pytestmark = pytest.mark.unit
@@ -163,14 +164,15 @@ def test_classification_retains_committed_ids_and_emits_once_after_retries(
     session.commit()
     monkeypatch.setattr(labels, "_FLUSH_SIZE", 1)
     monkeypatch.setattr(labels, "get_clip_threshold", lambda value: 0.5)
-    monkeypatch.setattr(labels, "embed_texts", lambda prompts: np.array([[1.0, 0.0]]))
     monkeypatch.setattr(labels, "image_from_path", lambda path: path)
     monkeypatch.setattr(labels, "image_to_numpy", lambda image: image)
-    monkeypatch.setattr(labels, "embed_image", lambda image: np.array([1.0, 0.0]))
     _lock_second_call(monkeypatch, labels.classification_repository, "bulk_replace_media_labels", exhaust=exhaust)
     events = _event_capture(monkeypatch, labels, factory)
 
-    labels.classify_labels_automation_task(1, [1, 2, 3], task=_run_context(factory))
+    context = _run_context(factory)
+    context.services = SimpleNamespace(
+        labels=FakeLabelModel(texts=[[1.0, 0.0]], image=lambda image: [1.0, 0.0]))
+    labels.classify_labels_automation_task(1, [1, 2, 3], task=context)
 
     expected = [1] if exhaust else [1, 2, 3]
     assert events == [(labels.EVENT_MEDIA_LABELED, {"media_item_ids": expected})]

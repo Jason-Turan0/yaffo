@@ -8,7 +8,7 @@ from flask import Flask, request
 from werkzeug.middleware.proxy_fix import ProxyFix
 from yaffo.lib import themes
 from yaffo.lib.config import get_int as get_config_int
-from yaffo.lib.common import DB_PATH
+from yaffo.lib.common import DB_PATH, MODEL_CACHE_DIR
 from yaffo.lib.db import db, log_slow_queries
 from yaffo.web.demo import configure_demo, init_demo_boundary
 from yaffo.lib.distance_units import supported_distance_unit_options
@@ -17,21 +17,26 @@ from yaffo.lib.i18n import init_i18n, select_locale, supported_locale_options, t
 from yaffo.lib.logging_config import get_logger
 from yaffo.lib.process_status import start_web_status
 from yaffo.web.security import init_request_security
+from yaffo.web.services import WebServices, build_web_services, init_web_services
 from yaffo.web.template_filters import init_template_filters
 from yaffo.web.routes.init_routes import init_routes
 
 logger = get_logger(__name__, 'webapp')
 
 def create_app(db_path: Path = DB_PATH, config: Optional[dict] = None,
-               startup_error: Optional[BaseException] = None):
+               startup_error: Optional[BaseException] = None,
+               services: Optional[WebServices] = None):
     """Build the Flask app.
 
     `startup_error` puts it in recovery mode: something that had to succeed before
     serving (migrations, so far) didn't, so every request answers with the error
     screen instead of a traceback — or worse, a half-working app writing to a
     database whose shape it has guessed wrong.
+
+    `services` is what routes get from `web_services()`; by default, the installed app's.
     """
     app = Flask(__name__)
+    init_web_services(app, services or build_web_services(MODEL_CACHE_DIR))
 
     # Configure werkzeug logger to use our logging system
     werkzeug_logger = logging.getLogger('werkzeug')

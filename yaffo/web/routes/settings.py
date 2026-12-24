@@ -28,13 +28,12 @@ from yaffo.lib.site_agents import llm_config, model_catalog
 from yaffo.lib.site_agents.model_clients import providers as model_providers
 from yaffo.lib.runtime_mode import demo_mode_enabled
 from yaffo.lib.media.exiftool_path import get_exiftool_path
-from yaffo.lib.faces.face_analysis import get_model_location as get_face_model_location
 from yaffo.lib.media.ffmpeg_path import get_ffmpeg_path
-from yaffo.lib.labeling.image_classifier import get_model_location as get_classification_model_location
 from yaffo.lib.indexing.thumbnail_marker import THUMBNAIL_DIR_MARKER, ensure_thumbnail_dir
 from yaffo.lib.task_queue import task_queue
 from yaffo.lib.task_refs import CLASSIFY_LABELS
 from yaffo.version import get_build_info
+from yaffo.web.services import web_services
 
 
 # NDJSON records the thumbnail-stats stream emits (one JSON object per line). Named so
@@ -62,13 +61,6 @@ class ThumbnailStatsError:
 
 _LIBRARY_UPDATE_JOB_NAMES = ("import_photos", "index_photos")
 _ACTIVE_JOB_STATUSES = (JOB_STATUS_PENDING, JOB_STATUS_RUNNING)
-
-
-def _model_template_info(location):
-    return {
-        "path": str(location.path) if location.path else "",
-        "source": location.source,
-    }
 
 
 def _relocated_thumbnail_path(path_value: str | None, current_dir: Path, new_dir: Path) -> str | None:
@@ -151,14 +143,14 @@ def init_settings_routes(app: Flask):
         # by the streaming endpoint below, so the page no longer blocks on counting them.
         exiftool_path = get_exiftool_path()
         ffmpeg_path = get_ffmpeg_path()
-        classification_model = _model_template_info(get_classification_model_location())
-        face_model = _model_template_info(get_face_model_location())
+        classification_model_path = web_services().labels.path
+        face_model_path = web_services().faces.path
         asset_download_failed = not all(
             (
                 exiftool_path,
                 ffmpeg_path,
-                classification_model["path"],
-                face_model["path"],
+                classification_model_path,
+                face_model_path,
             )
         )
         library_update_in_progress = _library_update_in_progress()
@@ -172,8 +164,8 @@ def init_settings_routes(app: Flask):
             queue_db_path=str(QUEUE_DB_PATH),
             exiftool_path=str(exiftool_path) if exiftool_path else None,
             ffmpeg_path=str(ffmpeg_path) if ffmpeg_path else None,
-            classification_model=classification_model,
-            face_model=face_model,
+            classification_model_path=str(classification_model_path) if classification_model_path else None,
+            face_model_path=str(face_model_path) if face_model_path else None,
             asset_download_failed=asset_download_failed,
             build_info=get_build_info(),
             llm=llm_status,

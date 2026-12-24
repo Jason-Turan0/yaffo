@@ -11,6 +11,7 @@ import hashlib
 import sqlite3
 import uuid
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -28,6 +29,7 @@ from yaffo.tasks.implementations.index_photo import index_photo_task
 from yaffo.lib.faces.face_analysis import DetectionSettings
 from yaffo.lib.indexing.index_errors import IndexFailure
 from yaffo.taskq import TaskContext
+from tests.yaffo.fakes import FakeFaceDetector
 
 pytestmark = pytest.mark.unit
 
@@ -36,7 +38,7 @@ def _fake_index_photo_factory(thumbnail_dir: Path):
     """Stand in for the real (dlib-backed) index_photo: write a real crop file under
     a fresh uuid name each call -- exactly the non-deterministic path that defeats
     the unique constraint -- and return one face pointing at it."""
-    def fake_index_photo(path: Path, thumb_dir: Path, detection, exif) -> dict:
+    def fake_index_photo(path: Path, thumb_dir: Path, faces, detection, exif) -> dict:
         thumb = thumbnail_dir / f"face_{path.stem}_{uuid.uuid4().hex[:8]}.jpg"
         thumb.write_bytes(b"\xff\xd8\xff")
         return {
@@ -74,7 +76,8 @@ def db_for_index(tmp_path, monkeypatch):
 
 
 def _run(engine, job_id: str, files: list[str]) -> None:
-    index_photo_task(job_id, files, task=TaskContext("task-1", sessionmaker(engine)))
+    index_photo_task(job_id, files, task=TaskContext(
+        "task-1", sessionmaker(engine), SimpleNamespace(faces=FakeFaceDetector())))
 
 
 def test_reindex_replaces_faces_not_duplicates(db_for_index, tmp_path):
@@ -167,7 +170,7 @@ def test_a_permanent_failure_marks_the_item_failed_and_a_success_clears_it(db_fo
     engine, thumbnail_dir = db_for_index
     files = _batch(engine, tmp_path, 1)
     real_index_photo = index_photo_mod.index_photo
-    monkeypatch.setattr(index_photo_mod, "index_photo", lambda path, thumbs, detection, exif: IndexFailure(
+    monkeypatch.setattr(index_photo_mod, "index_photo", lambda path, thumbs, faces, detection, exif: IndexFailure(
         "decode_error", "OSError: image file is truncated", permanent=True))
 
     _run(engine, "job-1", files)
@@ -193,7 +196,7 @@ def test_a_file_that_couldnt_be_reached_stays_imported_for_the_next_sync(db_for_
     from yaffo.lib.indexing.index_errors import IndexFailure
     engine, _ = db_for_index
     files = _batch(engine, tmp_path, 1)
-    monkeypatch.setattr(index_photo_mod, "index_photo", lambda path, thumbs, detection, exif: IndexFailure(
+    monkeypatch.setattr(index_photo_mod, "index_photo", lambda path, thumbs, faces, detection, exif: IndexFailure(
         "unreadable", "OSError: [Errno 5] Input/output error", permanent=False))
 
     _run(engine, "job-1", files)
@@ -229,7 +232,7 @@ def test_saved_detection_settings_reach_the_indexer(db_for_index, tmp_path, monk
         s.commit()
     seen = []
 
-    def record(path, thumbs, detection, exif):
+    def record(path, thumbs, faces, detection, exif):
         seen.append(detection)
         return IndexFailure("unreadable", "stubbed", permanent=False)
 
@@ -260,13 +263,13 @@ def test_detection_runs_with_no_write_open_and_settings_are_read_once_per_batch(
     fake_index_photo = index_photo_mod.index_photo
     detected = []
 
-    def index_while_another_worker_writes(path, thumbs, detection, exif):
+    def index_while_another_worker_writes(path, thumbs, faces, detection, exif):
         other = sqlite3.connect(tmp_path / "test.db", timeout=0)
         other.execute("BEGIN IMMEDIATE")  # raises "database is locked" if the task holds the lock
         other.rollback()
         other.close()
         detected.append(str(path))
-        return fake_index_photo(path, thumbs, detection, exif)
+        return fake_index_photo(path, thumbs, faces, detection, exif)
     monkeypatch.setattr(index_photo_mod, "index_photo", index_while_another_worker_writes)
 
     _run(engine, "job-1", files)

@@ -172,6 +172,10 @@ which must be a required keyword-only argument:
   provides it: `worker_main(..., session_factory=...)`, or
   `task_queue.immediate_session_factory` in immediate mode. Using it when none was
   provided raises an error that says so.
+- `task.services` holds what else the worker created for its tasks, such as the face
+  model: a `WorkerServices` (`yaffo/tasks/services.py`), or `task_queue.immediate_services`
+  in immediate mode. Annotate the parameter as `TaskContext[WorkerServices]`. Take what the
+  task needs and pass that on, never `task.services` itself.
 
 ### Priority
 
@@ -469,12 +473,13 @@ execution of real task graphs. Immediate mode:
 - runs task functions in the current process;
 - preserves pipeline/chord result passing;
 - creates synthetic context ids;
-- gives each `TaskContext` the queue's `immediate_session_factory`, if a test sets one;
+- gives each `TaskContext` the queue's `immediate_session_factory` and
+  `immediate_services`, if a test sets them;
 - needs the task's implementation imported, since importing `task_refs` doesn't do that;
 - still validates JSON-safe return values.
 
-Always restore `task_queue.immediate` and `immediate_session_factory` after the test
-(`monkeypatch.setattr` does).
+Always restore `task_queue.immediate`, `immediate_session_factory` and
+`immediate_services` after the test (`monkeypatch.setattr` does).
 
 Use immediate mode for composition-level tests and route tests where the work
 must complete before assertions. Use persistent queue/host tests for store,

@@ -11,6 +11,7 @@ from yaffo.lib.indexing.index_errors import IndexFailure
 from yaffo.lib.faces.face_analysis import detection_settings_from_config
 from yaffo.lib.indexing.index_video import index_video, extract_poster
 from yaffo.lib.indexing import index_video as iv
+from tests.yaffo.fakes import FakeFaceDetector
 
 DETECTION = detection_settings_from_config(None)
 
@@ -22,7 +23,7 @@ def _run(exif: dict | None) -> dict | None:
     # stay metadata-only.
     with patch("yaffo.lib.indexing.index_video.extract_poster", return_value=None), \
          patch("yaffo.lib.indexing.index_video.detect_video_faces", return_value=[]):
-        return index_video(Path("/library/clip.mov"), Path("/thumbs"), DETECTION, exif)
+        return index_video(Path("/library/clip.mov"), Path("/thumbs"), FakeFaceDetector(), DETECTION, exif)
 
 
 def test_maps_metadata_onto_result_shape():
@@ -58,7 +59,7 @@ def test_prefers_datetimeoriginal_over_createdate():
 def test_falls_back_to_filename_date_when_no_metadata_date():
     with patch("yaffo.lib.indexing.index_video.extract_poster", return_value=None), \
          patch("yaffo.lib.indexing.index_video.detect_video_faces", return_value=[]):
-        result = index_video(Path("/library/2019-05-04 trip.mov"), Path("/thumbs"), DETECTION, {})
+        result = index_video(Path("/library/2019-05-04 trip.mov"), Path("/thumbs"), FakeFaceDetector(), DETECTION, {})
     assert result["year"] == 2019 and result["month"] == 5
     assert result["duration_seconds"] is None
 
@@ -72,7 +73,7 @@ def test_a_video_that_cant_be_processed_is_a_permanent_video_error(tmp_path):
     clip = tmp_path / "clip.mov"
     clip.write_bytes(b"not really a video")
     with patch("yaffo.lib.indexing.index_video._codec", side_effect=RuntimeError("boom")):
-        failure = index_video(clip, tmp_path, DETECTION, {})
+        failure = index_video(clip, tmp_path, FakeFaceDetector(), DETECTION, {})
     assert isinstance(failure, IndexFailure)
     assert (failure.code, failure.permanent) == ("video_error", True)
     assert failure.detail == "RuntimeError: boom"
@@ -80,7 +81,7 @@ def test_a_video_that_cant_be_processed_is_a_permanent_video_error(tmp_path):
 
 def test_a_video_that_is_gone_is_retried_not_failed():
     with patch("yaffo.lib.indexing.index_video._codec", side_effect=RuntimeError("boom")):
-        failure = index_video(Path("/library/clip.mov"), Path("/thumbs"), DETECTION, {})
+        failure = index_video(Path("/library/clip.mov"), Path("/thumbs"), FakeFaceDetector(), DETECTION, {})
     assert (failure.code, failure.permanent) == ("unreadable", False)
 
 
@@ -180,7 +181,7 @@ class TestDedupFaces:
 class TestDetectVideoFaces:
     def test_returns_empty_without_ffmpeg(self, tmp_path):
         with patch("yaffo.lib.indexing.index_video.get_ffmpeg_path", return_value=None):
-            assert iv.detect_video_faces(Path("/clip.mov"), tmp_path, 10.0, DETECTION) == []
+            assert iv.detect_video_faces(Path("/clip.mov"), tmp_path, 10.0, FakeFaceDetector(), DETECTION) == []
 
     def test_samples_dedups_and_returns_face_data(self, tmp_path):
         face = _face([1, 0, 0], det_score=0.9)
@@ -193,12 +194,12 @@ class TestDetectVideoFaces:
              patch("yaffo.lib.indexing.index_video._grab_frame", side_effect=fake_grab), \
              patch("yaffo.lib.indexing.index_video.image_from_path", return_value=object()), \
              patch("yaffo.lib.indexing.index_video.image_to_numpy", return_value=np.zeros((4, 4, 3), dtype=np.uint8)), \
-             patch("yaffo.lib.indexing.index_video.detect_faces", return_value=[face]), \
              patch("yaffo.lib.indexing.index_video.upright_image_from_path", return_value=object()), \
              patch("yaffo.lib.indexing.index_video.save_face_thumbnail",
                    side_effect=lambda image, stem, i, d, loc: tmp_path / f"thumb_{i}.jpg"):
             # duration 6 -> 2 sampled frames; same person each -> dedups to one face.
-            faces = iv.detect_video_faces(Path("/clip.mov"), tmp_path, 6.0, DETECTION)
+            faces = iv.detect_video_faces(
+                Path("/clip.mov"), tmp_path, 6.0, FakeFaceDetector([face]), DETECTION)
 
         assert len(faces) == 1
         f = faces[0]
@@ -216,9 +217,9 @@ class TestDetectVideoFaces:
         with patch("yaffo.lib.indexing.index_video.get_ffmpeg_path", return_value=Path("/bin/ffmpeg")), \
              patch("yaffo.lib.indexing.index_video._grab_frame", side_effect=fake_grab), \
              patch("yaffo.lib.indexing.index_video.image_from_path", return_value=object()), \
-             patch("yaffo.lib.indexing.index_video.image_to_numpy", return_value=np.zeros((4, 4, 3), dtype=np.uint8)), \
-             patch("yaffo.lib.indexing.index_video.detect_faces", return_value=[tiny]):
-            assert iv.detect_video_faces(Path("/clip.mov"), tmp_path, 6.0, DETECTION) == []
+             patch("yaffo.lib.indexing.index_video.image_to_numpy", return_value=np.zeros((4, 4, 3), dtype=np.uint8)):
+            assert iv.detect_video_faces(
+                Path("/clip.mov"), tmp_path, 6.0, FakeFaceDetector([tiny]), DETECTION) == []
 
 
 class TestCodecExtraction:

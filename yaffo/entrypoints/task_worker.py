@@ -9,13 +9,17 @@ from __future__ import annotations
 import multiprocessing as mp
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from sqlalchemy.orm import Session, sessionmaker
 
 from yaffo.bootstrap import create_session_factory
-from yaffo.lib.common import DB_PATH
+from yaffo.lib.common import DB_PATH, MODEL_CACHE_DIR
 from yaffo.lib.logging_config import get_logger
 from yaffo.taskq.worker import worker_main
+
+if TYPE_CHECKING:
+    from yaffo.tasks.services import WorkerServices
 
 logger = get_logger(__name__, "background_tasks")
 
@@ -23,10 +27,20 @@ logger = get_logger(__name__, "background_tasks")
 @dataclass(frozen=True)
 class TaskWorkerDeps:
     session_factory: sessionmaker[Session]
+    services: WorkerServices
 
 
-def build(db_path: Path) -> TaskWorkerDeps:
-    return TaskWorkerDeps(session_factory=create_session_factory(db_path, logger))
+def build(db_path: Path, models_dir: Path) -> TaskWorkerDeps:
+    # Imported here because the host imports this module too, and has no use for the
+    # model code.
+    from yaffo.lib.faces.face_analysis import FaceDetector
+    from yaffo.lib.labeling.image_classifier import LabelModel
+    from yaffo.tasks.services import WorkerServices
+
+    return TaskWorkerDeps(
+        session_factory=create_session_factory(db_path, logger),
+        services=WorkerServices(faces=FaceDetector(models_dir), labels=LabelModel(models_dir)),
+    )
 
 
 def main(
@@ -37,8 +51,8 @@ def main(
     bootstrap: str,
     queue_ref: str,
 ) -> None:
-    deps = build(DB_PATH)
+    deps = build(DB_PATH, MODEL_CACHE_DIR)
     worker_main(
         inbox, outbox, worker_id, max_tasks, bootstrap, queue_ref,
-        session_factory=deps.session_factory,
+        session_factory=deps.session_factory, services=deps.services,
     )

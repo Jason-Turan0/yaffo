@@ -1,7 +1,6 @@
 import tempfile
 import shutil
 from pathlib import Path
-from unittest.mock import patch
 import pytest
 from PIL import Image
 import subprocess
@@ -16,6 +15,7 @@ from yaffo.lib.indexing.index_photos import (
 from yaffo.lib.media.write_metadata import write_photo_metadata
 from yaffo.lib.media.exiftool_path import get_exiftool_path
 from yaffo.lib.faces.face_analysis import detection_settings_from_config
+from tests.yaffo.fakes import FakeFaceDetector
 
 DETECTION = detection_settings_from_config(None)
 
@@ -48,17 +48,14 @@ class TestGPSExtraction:
         """Test that index_photo correctly extracts GPS data."""
         test_file = Path(__file__).parent / "test_data" / "jpg" / "gps" / "DSCN0010.jpg"
 
-        with patch("yaffo.lib.indexing.index_photos.detect_faces") as mock_detect:
-            mock_detect.return_value = []
+        result = index_photo(
+            test_file, temp_dir, FakeFaceDetector(), DETECTION, get_exif_data_with_exiftool(test_file))
 
-            result = index_photo(
-                test_file, temp_dir, DETECTION, get_exif_data_with_exiftool(test_file))
-
-            assert result is not None
-            assert result['latitude'] is not None
-            assert result['longitude'] is not None
-            assert abs(result['latitude'] - 43.4674483333333) < 0.0001
-            assert abs(result['longitude'] - 11.8851266666639) < 0.0001
+        assert result is not None
+        assert result['latitude'] is not None
+        assert result['longitude'] is not None
+        assert abs(result['latitude'] - 43.4674483333333) < 0.0001
+        assert abs(result['longitude'] - 11.8851266666639) < 0.0001
 
 
 class TestInvalidImages:
@@ -79,14 +76,11 @@ class TestInvalidImages:
 
         # Should not raise an exception, should return None or handle gracefully
         try:
-            with patch("yaffo.lib.indexing.index_photos.detect_faces") as mock_detect:
-                mock_detect.return_value = []
-
-                result = index_photo(
-                test_file, temp_dir, DETECTION, get_exif_data_with_exiftool(test_file))
-                # Either returns None or returns result with minimal data
-                # The important thing is it doesn't crash
-                assert result is None or isinstance(result, dict)
+            result = index_photo(
+            test_file, temp_dir, FakeFaceDetector(), DETECTION, get_exif_data_with_exiftool(test_file))
+            # Either returns None or returns result with minimal data
+            # The important thing is it doesn't crash
+            assert result is None or isinstance(result, dict)
         except Exception as e:
             # If it raises an exception, it should be a known, handled exception
             # not an infinite loop or segfault
@@ -284,14 +278,11 @@ class TestCanon40D:
         if not test_file.exists():
             pytest.skip("Canon_40D.jpg not found")
 
-        with patch("yaffo.lib.indexing.index_photos.detect_faces") as mock_detect:
-            mock_detect.return_value = []
+        result = index_photo(
+            test_file, temp_dir, FakeFaceDetector(), DETECTION, get_exif_data_with_exiftool(test_file))
 
-            result = index_photo(
-                test_file, temp_dir, DETECTION, get_exif_data_with_exiftool(test_file))
-
-            assert result is not None
-            assert result['device'] == 'Canon EOS 40D'
+        assert result is not None
+        assert result['device'] == 'Canon EOS 40D'
 
 
 class TestExifToolIntegration:

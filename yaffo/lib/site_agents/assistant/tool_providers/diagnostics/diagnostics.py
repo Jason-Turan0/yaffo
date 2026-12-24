@@ -28,6 +28,10 @@ from typing import Any, Callable, Optional
 from sqlalchemy import func, or_, text
 from sqlalchemy.orm import Session
 
+from yaffo.version import get_build_info
+from yaffo.lib.faces.face_analysis import FaceDetector
+from yaffo.lib.labeling.image_classifier import LabelModel
+from yaffo.lib.common import MODEL_CACHE_DIR
 from yaffo.lib.db.repositories.media_integrity_repository import orphaned_person_link
 
 import yaffo
@@ -439,7 +443,6 @@ class DiagnosticsToolProvider(ToolProvider):
         return findings
 
     def _install_info(self, args: dict) -> Output:
-        from yaffo.version import get_build_info
         build = get_build_info()
         package_dir = Path(yaffo.__file__).resolve().parent
         lines = [
@@ -1059,13 +1062,11 @@ class DiagnosticsToolProvider(ToolProvider):
         return outcomes
 
     def _tool_facts(self) -> dict[str, bool]:
-        from yaffo.lib.faces import face_analysis
-        from yaffo.lib.labeling import image_classifier
         return {
             "exiftool": is_exiftool_available(),
             "ffmpeg": is_ffmpeg_available(),
-            "face_model": face_analysis.get_model_location().path is not None,
-            "clip_model": image_classifier.get_model_location().path is not None,
+            "face_model": FaceDetector(MODEL_CACHE_DIR).is_installed(),
+            "clip_model": LabelModel(MODEL_CACHE_DIR).is_installed(),
         }
 
 

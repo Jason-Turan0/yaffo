@@ -28,11 +28,12 @@ from yaffo.lib.db.repositories import classification_repository, media_repositor
 from yaffo.lib.db.repositories.classification_repository import MediaLabelAssignment
 from yaffo.lib.logging_config import get_logger
 from yaffo.lib.media.image import image_from_path, image_to_numpy
-from yaffo.lib.labeling.image_classifier import embed_image, embed_texts, get_clip_threshold
+from yaffo.lib.labeling.image_classifier import LabelModel, get_clip_threshold
 from yaffo.lib.indexing.index_video import iter_video_frame_arrays
 from yaffo.lib.task_queue import task_queue
 from yaffo.lib.task_refs import CLASSIFY_LABELS
 from yaffo.taskq import TaskContext
+from yaffo.tasks.services import WorkerServices
 from yaffo.lib import job_codes as codes
 
 logger = get_logger(__name__, "background_tasks")
@@ -48,6 +49,7 @@ _FLUSH_SIZE = 200
 
 def classify_media_items(
         session: Session,
+        model: LabelModel,
         media_item_ids: list[int],
         threshold: float,
         max_labels: int,
@@ -67,7 +69,7 @@ def classify_media_items(
     if not labels:
         return []
     try:
-        label_embeddings = embed_texts([label.effective_prompt for label in labels])
+        label_embeddings = model.embed_texts([label.effective_prompt for label in labels])
     except Exception as e:  # noqa: BLE001 - missing/broken CLIP should make this run a no-op
         logger.warning("classify_labels: CLIP unavailable; skipping classification: %s", e)
         return []
@@ -79,7 +81,7 @@ def classify_media_items(
         extractable (e.g. ffmpeg unavailable)."""
         agg = None
         for frame in iter_video_frame_arrays(Path(path), duration):
-            sims = label_embeddings @ embed_image(frame)
+            sims = label_embeddings @ model.embed_image(frame)
             agg = sims if agg is None else np.maximum(agg, sims)
         return agg
 
@@ -110,7 +112,7 @@ def classify_media_items(
                     # Label a video from sampled frames (poster + others), aggregated.
                     sims = _video_label_sims(path, duration)
                 else:
-                    sims = label_embeddings @ embed_image(image_to_numpy(image_from_path(Path(path))))
+                    sims = label_embeddings @ model.embed_image(image_to_numpy(image_from_path(Path(path))))
         except Exception as e:
             logger.warning(f"classify_labels: could not load media {media_item_id} ({path}): {e}")
             return
@@ -133,6 +135,7 @@ def classify_media_items(
 
 def _classify_media_items(
         session: Session,
+        model: LabelModel,
         progress_reporter: ProgressReporter,
         media_item_ids: list[int],
         threshold: float,
@@ -140,6 +143,7 @@ def _classify_media_items(
 ) -> list[int]:
     return classify_media_items(
         session,
+        model,
         media_item_ids,
         threshold,
         max_labels,
@@ -150,7 +154,7 @@ def _classify_media_items(
 @task_queue.implements(CLASSIFY_LABELS)
 def classify_labels_automation_task(
         automation_id: int, media_item_ids: list[int], origin_automation_ids: list[int] | None = None,
-        *, task: TaskContext,
+        *, task: TaskContext[WorkerServices],
 ):
     """Label `media_item_ids` against the enabled vocabulary. Enqueued by the handler on a
     photo_indexed event (the new photos) or by the Settings backfill (every indexed
@@ -170,6 +174,7 @@ def classify_labels_automation_task(
         def work(progress_reporter: ProgressReporter) -> RunOutcome:
             classify_media_items(
                 session,
+                task.services.labels,
                 media_item_ids,
                 threshold,
                 max_labels,

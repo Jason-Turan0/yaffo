@@ -6,10 +6,9 @@ vs 79%; recognition AUC 0.993 vs 0.848) -- see benchmarks/face/. Embeddings are
 512-d, L2-normalized float32, compared by cosine similarity (the matching code in
 faces/similarity already uses cosine).
 
-The model (`buffalo_l`, ~280MB) is downloaded to ROOT_DIR/models on app start and
-loads lazily as a per-process singleton -- so a spawn worker pays the load once,
-and the host (which never imports task code) never loads it at all. Only the
-detection + recognition sub-models are loaded; gender/age/landmark extras are not.
+The model (`buffalo_l`, ~280MB) is downloaded on app start. Each worker owns one
+`FaceDetector`, which loads it on the first photo. Other processes can create one to
+ask if the model is installed, without loading it.
 """
 from __future__ import annotations
 
@@ -20,9 +19,9 @@ from typing import Any, Optional
 import numpy as np
 from sqlalchemy.orm import Session
 
-from yaffo.lib.common import MODEL_CACHE_DIR
 from yaffo.lib.db.models import AUTOMATION_HANDLER_FILE_SYNC, Automation
 from yaffo.lib.logging_config import get_logger
+from yaffo.lib.model_errors import ModelLoadFailed, ModelNotInstalled
 
 logger = get_logger(__name__, "background_tasks")
 
@@ -48,36 +47,11 @@ COREML_PROVIDER = "CoreMLExecutionProvider"
 # shape: at any other size every inference raises. Those sizes detect on the CPU.
 COREML_DETECTION_SIZE = (640, 640)
 
-_app = None
-_app_settings: Any = None
-_app_providers: list[str] = []
-_load_failed = False
-_missing_logged = False
-
-
-@dataclass(frozen=True)
-class ModelLocation:
-    path: Path | None
-    source: str
-
 
 @dataclass(frozen=True)
 class DetectionSettings:
     threshold: float
     size: tuple[int, int]
-
-
-def _model_root() -> str:
-    """InsightFace loads models from `<root>/models/<name>`."""
-    return str(MODEL_CACHE_DIR / "insightface")
-
-
-def get_model_location() -> ModelLocation:
-    downloaded = MODEL_CACHE_DIR / "insightface" / "models" / MODEL_NAME
-    if all((downloaded / model_file).is_file() for model_file in REQUIRED_MODEL_FILES):
-        return ModelLocation(path=downloaded, source="downloaded")
-
-    return ModelLocation(path=None, source="pending")
 
 
 def _preset(value, default: str, supported: dict) -> str:
@@ -108,81 +82,12 @@ def load_detection_settings(session: Session) -> DetectionSettings:
 def select_providers() -> list[str]:
     """ONNX Runtime providers in preference order: CoreML where this build of
     onnxruntime has it (macOS), and always the CPU last."""
+    # Imported here on purpose, like InsightFace in FaceDetector._open.
     import onnxruntime
 
     if COREML_PROVIDER in onnxruntime.get_available_providers():
         return [COREML_PROVIDER, CPU_PROVIDER]
     return [CPU_PROVIDER]
-
-
-def _load_app(providers: list[str]) -> Any:
-    from insightface.app import FaceAnalysis
-
-    logger.info("loading InsightFace model '%s' (%s)", MODEL_NAME, providers[0])
-    return FaceAnalysis(
-        name=MODEL_NAME,
-        root=_model_root(),
-        providers=providers,
-        # genderage adds a cheap per-face age estimate, aggregated later into a
-        # person's birthdate; landmark modules stay off.
-        allowed_modules=["detection", "recognition", "genderage"],
-    )
-
-
-def _prepare_app(app: Any, settings: DetectionSettings, providers: list[str]) -> None:
-    # A negative ctx_id makes InsightFace force every model onto the CPU.
-    accelerated = providers[0] != CPU_PROVIDER
-    app.prepare(
-        ctx_id=0 if accelerated else -1,
-        det_thresh=settings.threshold,
-        det_size=settings.size,
-    )
-    if accelerated:
-        wanted = providers if settings.size == COREML_DETECTION_SIZE else [CPU_PROVIDER]
-        session = app.models["detection"].session
-        if session.get_providers() != wanted:
-            session.set_providers(wanted)
-
-
-def _infer(app: Any, bgr: np.ndarray) -> list[Any]:
-    """Run the pipeline, moving this process to the CPU for good if CoreML fails.
-    Callers index a photo without faces when detection raises, so an accelerator
-    fault would otherwise silently drop the faces from every photo."""
-    global _app_providers
-    try:
-        return app.get(bgr)
-    except Exception as e:  # noqa: BLE001 - any accelerator failure is worth one CPU retry
-        if _app_providers[:1] != [COREML_PROVIDER]:
-            raise
-        logger.warning("CoreML face inference failed; using the CPU from now on: %s", e)
-        _app_providers = [CPU_PROVIDER]
-        _prepare_app(app, _app_settings, _app_providers)
-        return app.get(bgr)
-
-
-def get_app(settings: DetectionSettings) -> Any:
-    global _app, _app_settings, _app_providers
-    if get_model_location().path is None:
-        raise FileNotFoundError(f"InsightFace model package is not installed: {MODEL_NAME}")
-    if _app is None:
-        _app_providers = select_providers()
-        try:
-            _app = _load_app(_app_providers)
-        except Exception as e:  # noqa: BLE001 - a CoreML compile failure should not disable faces
-            if _app_providers[0] == CPU_PROVIDER:
-                raise
-            logger.warning("CoreML could not load the face model; using the CPU: %s", e)
-            _app_providers = [CPU_PROVIDER]
-            _app = _load_app(_app_providers)
-    if _app_settings != settings:
-        logger.info(
-            "preparing InsightFace detector threshold=%s det_size=%s",
-            settings.threshold,
-            settings.size,
-        )
-        _prepare_app(_app, settings, _app_providers)
-        _app_settings = settings
-    return _app
 
 
 @dataclass
@@ -202,47 +107,127 @@ class DetectedFace:
     det_score: Optional[float] = None
 
 
-def detect_faces(image_rgb: np.ndarray, settings: DetectionSettings) -> list[DetectedFace]:
-    """Detect faces in an RGB image and return their boxes + ArcFace embeddings.
-    Boxes are clamped to the image bounds."""
-    global _load_failed, _missing_logged
-    if _load_failed:
-        return []
-    if get_model_location().path is None:
-        # Checked for every photo: on a first launch the model is still downloading.
-        if not _missing_logged:
-            _missing_logged = True
-            logger.warning("The face model is not installed yet; indexing without faces until it is")
-        return []
-    try:
-        app = get_app(settings)
-    except Exception as e:  # noqa: BLE001 - a broken model should not fail indexing
-        _load_failed = True
-        logger.warning("InsightFace unavailable; skipping face detection: %s", e)
-        return []
-    h, w = image_rgb.shape[:2]
-    bgr = np.ascontiguousarray(image_rgb[:, :, ::-1])  # InsightFace expects BGR
-    out: list[DetectedFace] = []
-    for f in _infer(app, bgr):
-        x1, y1, x2, y2 = f.bbox
-        top, left = max(0, int(round(y1))), max(0, int(round(x1)))
-        bottom, right = min(h, int(round(y2))), min(w, int(round(x2)))
-        if bottom <= top or right <= left:
-            continue
-        embedding = np.asarray(f.normed_embedding, dtype=np.float32)
-        if not np.all(np.isfinite(embedding)):
-            continue  # degenerate crop produced a NaN/inf embedding; skip it
-        age = getattr(f, "age", None)
-        gender = getattr(f, "gender", None)
-        det_score = getattr(f, "det_score", None)
-        out.append(DetectedFace(
-            location_top=top,
-            location_right=right,
-            location_bottom=bottom,
-            location_left=left,
-            embedding=embedding,
-            age=float(age) if age is not None else None,
-            gender=int(gender) if gender is not None else None,
-            det_score=float(det_score) if det_score is not None else None,
-        ))
-    return out
+class FaceDetector:
+    """The face model. Creating one loads nothing: the first `detect` does, and the model
+    then stays in memory for as long as the detector does.
+
+    `models_dir` is the folder that models are downloaded to."""
+
+    def __init__(self, models_dir: Path) -> None:
+        self._root = models_dir / "insightface"  # InsightFace reads <root>/models/<name>
+        self._app: Any = None
+        self._settings: Optional[DetectionSettings] = None
+        self._providers: list[str] = []
+        self._load_error: Optional[ModelLoadFailed] = None
+
+    @property
+    def path(self) -> Path | None:
+        """The model's folder, or None until all of its files are there."""
+        folder = self._root / "models" / MODEL_NAME
+        return folder if all((folder / name).is_file() for name in REQUIRED_MODEL_FILES) else None
+
+    def is_installed(self) -> bool:
+        return self.path is not None
+
+    def detect(self, image_rgb: np.ndarray, settings: DetectionSettings) -> list[DetectedFace]:
+        """Detect faces in an RGB image and return their boxes + ArcFace embeddings.
+        Boxes are clamped to the image bounds. Raises ModelNotInstalled or
+        ModelLoadFailed when the model can't be used."""
+        self._make_ready(settings)
+        h, w = image_rgb.shape[:2]
+        bgr = np.ascontiguousarray(image_rgb[:, :, ::-1])  # InsightFace expects BGR
+        out: list[DetectedFace] = []
+        for f in self._infer(bgr):
+            x1, y1, x2, y2 = f.bbox
+            top, left = max(0, int(round(y1))), max(0, int(round(x1)))
+            bottom, right = min(h, int(round(y2))), min(w, int(round(x2)))
+            if bottom <= top or right <= left:
+                continue
+            embedding = np.asarray(f.normed_embedding, dtype=np.float32)
+            if not np.all(np.isfinite(embedding)):
+                continue  # degenerate crop produced a NaN/inf embedding; skip it
+            age = getattr(f, "age", None)
+            gender = getattr(f, "gender", None)
+            det_score = getattr(f, "det_score", None)
+            out.append(DetectedFace(
+                location_top=top,
+                location_right=right,
+                location_bottom=bottom,
+                location_left=left,
+                embedding=embedding,
+                age=float(age) if age is not None else None,
+                gender=int(gender) if gender is not None else None,
+                det_score=float(det_score) if det_score is not None else None,
+            ))
+        return out
+
+    def _make_ready(self, settings: DetectionSettings) -> None:
+        if self._load_error is not None:
+            raise self._load_error  # broken files stay broken; don't reload them per photo
+        if self._app is None and not self.is_installed():
+            raise ModelNotInstalled("the face model is not installed")
+        try:
+            if self._app is None:
+                self._load()
+            if self._settings != settings:
+                logger.info("preparing InsightFace detector threshold=%s det_size=%s",
+                            settings.threshold, settings.size)
+                self._prepare(settings)
+        except Exception as e:  # noqa: BLE001 - InsightFace and onnxruntime raise many types
+            self._load_error = ModelLoadFailed(f"the face model could not be loaded: {e}")
+            raise self._load_error from e
+
+    def _load(self) -> None:
+        self._providers = select_providers()
+        try:
+            self._app = self._open(self._providers)
+        except Exception as e:  # noqa: BLE001 - a CoreML compile failure should not disable faces
+            if self._providers[0] == CPU_PROVIDER:
+                raise
+            logger.warning("CoreML could not load the face model; using the CPU: %s", e)
+            self._providers = [CPU_PROVIDER]
+            self._app = self._open(self._providers)
+
+    def _open(self, providers: list[str]) -> Any:
+        # Imported here on purpose: the web app imports this module only to ask if the model
+        # is installed. It shouldn't load InsightFace, or fail to start if that is broken.
+        from insightface.app import FaceAnalysis
+
+        logger.info("loading InsightFace model '%s' (%s)", MODEL_NAME, providers[0])
+        return FaceAnalysis(
+            name=MODEL_NAME,
+            root=str(self._root),
+            providers=providers,
+            # genderage adds a cheap per-face age estimate, aggregated later into a
+            # person's birthdate; landmark modules stay off.
+            allowed_modules=["detection", "recognition", "genderage"],
+        )
+
+    def _prepare(self, settings: DetectionSettings) -> None:
+        # A negative ctx_id makes InsightFace force every model onto the CPU.
+        accelerated = self._providers[0] != CPU_PROVIDER
+        self._app.prepare(
+            ctx_id=0 if accelerated else -1,
+            det_thresh=settings.threshold,
+            det_size=settings.size,
+        )
+        if accelerated:
+            wanted = self._providers if settings.size == COREML_DETECTION_SIZE else [CPU_PROVIDER]
+            session = self._app.models["detection"].session
+            if session.get_providers() != wanted:
+                session.set_providers(wanted)
+        self._settings = settings
+
+    def _infer(self, bgr: np.ndarray) -> list[Any]:
+        """Run the pipeline, moving this detector to the CPU for good if CoreML fails.
+        Callers index a photo without faces when detection raises, so an accelerator
+        fault would otherwise silently drop the faces from every photo."""
+        try:
+            return self._app.get(bgr)
+        except Exception as e:  # noqa: BLE001 - any accelerator failure is worth one CPU retry
+            if self._providers[0] != COREML_PROVIDER or self._settings is None:
+                raise
+            logger.warning("CoreML face inference failed; using the CPU from now on: %s", e)
+            self._providers = [CPU_PROVIDER]
+            self._prepare(self._settings)
+            return self._app.get(bgr)

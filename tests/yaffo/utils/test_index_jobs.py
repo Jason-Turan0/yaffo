@@ -12,6 +12,7 @@ ordering guarantee the chord exists to provide.
 """
 from contextlib import contextmanager
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -27,6 +28,7 @@ from yaffo.lib.db.models import (
 from yaffo.lib.indexing.index_jobs import IMPORT_BATCH_SIZE, INDEX_BATCH_SIZE, enqueue_index_jobs
 from yaffo.lib.task_queue import task_queue
 from yaffo.taskq import TaskContext
+from tests.yaffo.fakes import FakeFaceDetector
 from yaffo.tasks import job_completion
 
 pytestmark = pytest.mark.unit
@@ -61,10 +63,11 @@ def immediate_db(tmp_path, monkeypatch):
     db.metadata.create_all(engine)
     task_queue.immediate = True
     task_queue.immediate_session_factory = sessionmaker(engine)
+    monkeypatch.setattr(task_queue, "immediate_services", SimpleNamespace(faces=FakeFaceDetector()))
 
     monkeypatch.setattr(
         "yaffo.tasks.implementations.index_photo.index_photo",
-        lambda path, thumb_dir, detection, exif: dict(_EMPTY_INDEX_RESULT),
+        lambda path, thumb_dir, faces, detection, exif: dict(_EMPTY_INDEX_RESULT),
     )
     completed_events: list[str] = []
     monkeypatch.setattr(

@@ -1,0 +1,17 @@
+"""What a worker gives its tasks, as `task.services`.
+
+The worker's entry point builds it. It is defined here so that tasks can name the type
+without importing an entry point. A task takes what it needs and passes that on; it never
+passes the whole object further down."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from yaffo.lib.faces.face_analysis import FaceDetector
+from yaffo.lib.labeling.image_classifier import LabelModel
+
+
+@dataclass(frozen=True)
+class WorkerServices:
+    faces: FaceDetector
+    labels: LabelModel

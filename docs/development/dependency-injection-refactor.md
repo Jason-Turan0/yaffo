@@ -552,13 +552,13 @@ class ModelUnavailable(Exception): ...
 class ModelNotInstalled(ModelUnavailable): ...   # may arrive later; look again next time
 class ModelLoadFailed(ModelUnavailable): ...     # the files are there but don't load
 
-# yaffo/lib/faces/face_detector.py
+# yaffo/lib/faces/face_analysis.py
 class FaceDetector:
     def __init__(self, model_dir: Path) -> None: ...
     def is_installed(self) -> bool: ...
     def detect(self, image_rgb: np.ndarray, settings: DetectionSettings) -> list[DetectedFace]: ...
 
-# yaffo/lib/labeling/label_model.py
+# yaffo/lib/labeling/image_classifier.py
 class LabelModel:
     def __init__(self, model_dir: Path) -> None: ...
     def is_installed(self) -> bool: ...
@@ -854,7 +854,9 @@ stalled connection can't hold up the host forever.
 
 ### Suggested order
 
-1. `FaceDetector` and `LabelModel`, with `task.services` to carry them.
+1. **Done.** `FaceDetector` and `LabelModel`, with `task.services` to carry them. Routes
+   get theirs from `web_services()` in `yaffo/web/services.py`. Both objects also have a
+   `path`, which the Settings page shows.
 2. `ExifTool` and `Ffmpeg`.
 3. Waiting for the first download, which uses `is_installed()` from both.
 4. `SecretStore` and `ApiKeys`.

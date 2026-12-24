@@ -70,7 +70,7 @@ code. There are four:
 |---|---|---|
 | Web app | `yaffo/entrypoints/web.py`, which calls `create_app()` in `yaffo/web/app.py` | Flask-SQLAlchemy `db.session`; needs an app context |
 | Task queue host | `yaffo/entrypoints/task_host.py` | Its own session factory, used only when a task fails; must never import task modules |
-| Task worker (several, started by the host) | `yaffo/entrypoints/task_worker.py` | Its own session factory, given to tasks as `task.session_factory`; no app context |
+| Task worker (several, started by the host) | `yaffo/entrypoints/task_worker.py` | Its own session factory, given to tasks as `task.session_factory`; no app context. Also creates `task.services` |
 | File watcher | `yaffo/entrypoints/watcher.py` | Its own session factory; no app context |
 
 The Starlark sandbox (`yaffo/starlark_worker.py`) is a fifth process, but it

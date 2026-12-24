@@ -26,6 +26,8 @@ from yaffo.lib.indexing.index_photos import (
     delete_media_items_under_dir,
 )
 from yaffo.lib.faces.face_analysis import DetectedFace, detection_settings_from_config
+from yaffo.lib.model_errors import ModelNotInstalled
+from tests.yaffo.fakes import FakeFaceDetector
 
 from yaffo.lib.media.image import image_from_path, upright_image_from_path
 
@@ -69,12 +71,9 @@ def test_index_photo_continues_when_face_detection_fails(monkeypatch, tmp_path):
         "yaffo.lib.indexing.index_photos.get_photo_date_info",
         lambda path, exif_data: SimpleNamespace(date=None, year=2024, month=6),
     )
-    monkeypatch.setattr(
-        "yaffo.lib.indexing.index_photos.detect_faces",
-        lambda image, detection: (_ for _ in ()).throw(RuntimeError("model missing")),
-    )
 
-    result = index_photo(photo_path, tmp_path / "thumbs", DETECTION, None)
+    faces = FakeFaceDetector(error=ModelNotInstalled("the face model is not installed"))
+    result = index_photo(photo_path, tmp_path / "thumbs", faces, DETECTION, None)
 
     assert result is not None
     assert result["faces_data"] == []
@@ -97,19 +96,13 @@ def test_index_photo_detects_on_the_upright_image_and_records_the_orientation(mo
         "yaffo.lib.indexing.index_photos.get_photo_date_info",
         lambda path, exif_data: SimpleNamespace(date=None, year=2024, month=6),
     )
-    seen = {}
+    faces = FakeFaceDetector()
 
-    def record_shape(image, detection):
-        seen["shape"] = image.shape
-        return []
-
-    monkeypatch.setattr("yaffo.lib.indexing.index_photos.detect_faces", record_shape)
-
-    result = index_photo(photo_path, tmp_path / "thumbs", DETECTION, None)
+    result = index_photo(photo_path, tmp_path / "thumbs", faces, DETECTION, None)
 
     assert result["orientation"] == 6
     # (height, width, channels) — upright, so the raw 40x20 arrives as 20 wide x 40 tall.
-    assert seen["shape"] == (40, 20, 3)
+    assert faces.shapes == [(40, 20, 3)]
 
 
 @pytest.fixture
@@ -427,14 +420,10 @@ class TestGetExifTags:
         assert len(tags) == 0
 
 class TestIndexPhoto:
-    @patch('yaffo.lib.indexing.index_photos.detect_faces')
     @patch('yaffo.lib.indexing.index_photos.save_face_thumbnail')
-    def test_index_photo_no_faces(self, mock_save_thumb, mock_detect, test_image_with_exif, temp_dir):
-        # No faces detected
-        mock_detect.return_value = []
-
+    def test_index_photo_no_faces(self, mock_save_thumb, test_image_with_exif, temp_dir):
         result = index_photo(
-            test_image_with_exif, temp_dir, DETECTION, get_exif_data_with_exiftool(test_image_with_exif))
+            test_image_with_exif, temp_dir, FakeFaceDetector(), DETECTION, get_exif_data_with_exiftool(test_image_with_exif))
 
         assert result is not None
         assert 'latitude' in result
@@ -443,18 +432,17 @@ class TestIndexPhoto:
         assert 'faces_data' in result
         assert len(result['faces_data']) == 0
 
-    @patch('yaffo.lib.indexing.index_photos.detect_faces')
     @patch('yaffo.lib.indexing.index_photos.save_face_thumbnail')
-    def test_index_photo_with_faces(self, mock_save_thumb, mock_detect, test_image_with_exif, temp_dir):
+    def test_index_photo_with_faces(self, mock_save_thumb, test_image_with_exif, temp_dir):
         # One detected face (boxes in top/right/bottom/left, 512-d ArcFace embedding)
-        mock_detect.return_value = [DetectedFace(
+        faces = FakeFaceDetector([DetectedFace(
             location_top=50, location_right=150, location_bottom=150, location_left=50,
             embedding=np.array([0.1] * 512, dtype=np.float32),
-        )]
+        )])
         mock_save_thumb.return_value = temp_dir / "face_thumb.jpg"
 
         result = index_photo(
-            test_image_with_exif, temp_dir, DETECTION, get_exif_data_with_exiftool(test_image_with_exif))
+            test_image_with_exif, temp_dir, faces, DETECTION, get_exif_data_with_exiftool(test_image_with_exif))
 
         assert result is not None
         assert len(result['faces_data']) == 1
@@ -469,15 +457,13 @@ class TestIndexPhoto:
         assert face['location_right'] == 150
 
     def test_index_photo_extracts_gps(self, test_image_with_exif, temp_dir):
-        with patch('yaffo.lib.indexing.index_photos.detect_faces') as mock_detect:
-            mock_detect.return_value = []
+        result = index_photo(
+            test_image_with_exif, temp_dir, FakeFaceDetector(), DETECTION,
+            get_exif_data_with_exiftool(test_image_with_exif))
 
-            result = index_photo(
-            test_image_with_exif, temp_dir, DETECTION, get_exif_data_with_exiftool(test_image_with_exif))
-
-            assert result is not None
-            assert result['latitude'] is not None
-            assert result['longitude'] is not None
+        assert result is not None
+        assert result['latitude'] is not None
+        assert result['longitude'] is not None
 
 
 class TestRealFileHemispheres:
@@ -498,14 +484,11 @@ class TestRealFileHemispheres:
         ("DSCN0010_SE.jpg", -43.467448, 11.885127),
         ("DSCN0010_SW.jpg", -43.467448, -11.885127),
     ])
-    @patch('yaffo.lib.indexing.index_photos.detect_faces')
     def test_index_photo_signs_coordinates_by_hemisphere(
-        self, mock_detect, gps_dir, temp_dir, filename, expected_lat, expected_lon
+        self, gps_dir, temp_dir, filename, expected_lat, expected_lon
     ):
-        mock_detect.return_value = []
-
         result = index_photo(
-            gps_dir / filename, temp_dir, DETECTION, get_exif_data_with_exiftool(gps_dir / filename))
+            gps_dir / filename, temp_dir, FakeFaceDetector(), DETECTION, get_exif_data_with_exiftool(gps_dir / filename))
 
         assert result is not None
         assert abs(result['latitude'] - expected_lat) < 0.0001
@@ -729,13 +712,10 @@ class TestDSCN0010RealFile:
         assert 'ISOSpeedRatings' in tag_dict
         assert tag_dict['ISOSpeedRatings'] == '64'
 
-    @patch('yaffo.lib.indexing.index_photos.detect_faces')
-    def test_index_photo_extracts_all_metadata(self, mock_detect, dscn0010_path: Path, temp_dir):
+    def test_index_photo_extracts_all_metadata(self, dscn0010_path: Path, temp_dir):
         """index_photo should extract date, GPS, and the capture device from DSCN0010.jpg."""
-        mock_detect.return_value = []
-
         result = index_photo(
-            dscn0010_path, temp_dir, DETECTION, get_exif_data_with_exiftool(dscn0010_path))
+            dscn0010_path, temp_dir, FakeFaceDetector(), DETECTION, get_exif_data_with_exiftool(dscn0010_path))
 
         assert result is not None
         assert result['latitude'] is not None
@@ -926,7 +906,7 @@ class TestExifBatch:
         assert batch == {path: {"SourceFile": str(path)} for path in paths}
 
 
-def test_index_photo_decodes_once_however_many_faces(tmp_path, monkeypatch):
+def test_index_photo_decodes_once_however_many_faces(tmp_path):
     photo_path = tmp_path / "group.jpg"
     exif = Image.Exif()
     exif[274] = 6
@@ -935,11 +915,10 @@ def test_index_photo_decodes_once_however_many_faces(tmp_path, monkeypatch):
     source.save(photo_path, exif=exif)
     # Raw top-left turns 90 degrees clockwise to the upright image's top-right.
     boxes = [(10, 190, 90, 110), (210, 90, 290, 10)]
-    monkeypatch.setattr("yaffo.lib.indexing.index_photos.detect_faces", lambda image, detection: [
-        DetectedFace(*box, embedding=np.zeros(512, dtype=np.float32)) for box in boxes])
+    faces = FakeFaceDetector([DetectedFace(*box, embedding=np.zeros(512, dtype=np.float32)) for box in boxes])
 
     with patch("yaffo.lib.indexing.index_photos.image_from_path", wraps=image_from_path) as load:
-        result = index_photo(photo_path, tmp_path, DETECTION, {"SourceFile": str(photo_path)})
+        result = index_photo(photo_path, tmp_path, faces, DETECTION, {"SourceFile": str(photo_path)})
 
     assert load.call_count == 1
     red, white = [Image.open(f["full_file_path"]).getpixel((40, 40)) for f in result["faces_data"]]

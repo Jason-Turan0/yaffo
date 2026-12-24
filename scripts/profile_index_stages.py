@@ -18,8 +18,8 @@ import tempfile
 import time
 from pathlib import Path
 
-from yaffo.lib.common import PHOTO_EXTENSIONS
-from yaffo.lib.faces.face_analysis import detect_faces, detection_settings_from_config
+from yaffo.lib.common import MODEL_CACHE_DIR, PHOTO_EXTENSIONS
+from yaffo.lib.faces.face_analysis import FaceDetector, detection_settings_from_config
 from yaffo.lib.media.image import image_to_numpy, upright_image_from_path
 from yaffo.lib.indexing.index_jobs import INDEX_BATCH_SIZE
 from yaffo.lib.indexing.index_photos import get_exif_data_batch, save_face_thumbnail
@@ -40,6 +40,7 @@ def profile_stages(files: list[Path], thumb_dir: Path) -> tuple[dict[str, float]
     agg = {k: 0.0 for k in STAGES}
     faces_total = 0
     detection = detection_settings_from_config(None)
+    detector = FaceDetector(MODEL_CACHE_DIR)
     wall = time.perf_counter()
     exif_by_path = {}
     s = time.perf_counter()
@@ -49,7 +50,7 @@ def profile_stages(files: list[Path], thumb_dir: Path) -> tuple[dict[str, float]
     for p in files:
         s = time.perf_counter(); upright = upright_image_from_path(p); img = image_to_numpy(upright); agg["decode"] += time.perf_counter() - s
         get_photo_date_info(str(p), exif_by_path[p])  # cheap; rolled into exif's neighborhood
-        s = time.perf_counter(); faces = detect_faces(img, detection); agg["faces"] += time.perf_counter() - s
+        s = time.perf_counter(); faces = detector.detect(img, detection); agg["faces"] += time.perf_counter() - s
         s = time.perf_counter()
         for i, f in enumerate(faces):
             save_face_thumbnail(upright, p.stem, i, thumb_dir, (f.location_top, f.location_right, f.location_bottom, f.location_left))
