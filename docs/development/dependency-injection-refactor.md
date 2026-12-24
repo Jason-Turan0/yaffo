@@ -55,7 +55,8 @@ def build(db_path: Path) -> WatcherDeps:
 
 
 def main() -> None:
-    watcher.run(build(DB_PATH))
+    deps = build(DATA_DIR.database)
+    watcher.run(deps.session_factory, DATA_DIR)
 ```
 
 The Starlark sandbox (`yaffo/starlark_worker.py`) stays as it is. It imports no app code
@@ -426,7 +427,7 @@ outside:
 | `translations/`, `assistant_knowledge/`, `resources/` | Data, which build tools find by path |
 
 `tests/yaffo/test_lib_ambient_globals.py` fails when code in `lib` uses `db.session` or a
-Flask global such as `current_app`. Three modules still do, down from seven. They are
+Flask global such as `current_app`. Two modules still do, down from seven. They are
 exceptions that can only shrink:
 
 | Module | Uses |
@@ -500,12 +501,12 @@ In priority order. Each has a [proposed interface](#proposed-interfaces) below.
 | 1 | Face and label models | Were module globals in `faces/face_analysis.py` and `labeling/image_classifier.py` | **Done:** `FaceDetector`, `LabelModel` | 29 |
 | 2 | ExifTool and ffmpeg | Were looked up on each call, with three globals that only tests set | **Done:** `ExifTool`, `Ffmpeg` | 39 |
 | 3 | Secrets | `keyring` was called directly in three modules, each with its own error handling | **Done:** `SecretStore`, with `ApiKeys` on top | 23 |
-| 4 | Connection to the P2P engine | `default_transport()` picks in-process or HTTP by checking for a Flask app | A required `Transport` | – |
+| 4 | Connection to the P2P engine | `default_transport()` picks in-process or HTTP by checking for a Flask app | **Done:** `Transport` is a required argument | – |
 | 5 | Demo mode | `runtime_mode` asked Flask if there was an app context, and otherwise read an environment variable. `taskq` imported it, so the queue library depended on `lib` | **Done:** `RunMode` | 4 |
 | 6 | Current theme | `get_theme` read `db.session` for itself | **Done:** `get_theme(session)` | – |
 | 7 | AI model clients | Were built inside the five `create_*_agent` functions, so tests replaced those whole functions | **Done:** `ModelClients` | 17 |
-| 8 | Data folder | `ROOT_DIR` imported by 13 modules, each building its own paths | `DataDir` | 5 |
-| 9 | Moving files to the trash | `send2trash` called in four places | A `trash` argument | 4 |
+| 8 | Data folder | `ROOT_DIR` imported by 13 modules, each building its own paths | **Done:** `DataDir` | 5 |
+| 9 | Moving files to the trash | `send2trash` called in four places | **Done:** a `trash` argument | 4 |
 
 Item 4 also clears an entry from the exceptions in `test_lib_ambient_globals.py`. The other two
 left, `i18n` and `distance_units`, go with the settings repository work.
@@ -534,7 +535,7 @@ left, `i18n` and `distance_units`, go with the settings repository work.
 ### Proposed interfaces
 
 The models, the tools, secrets, demo mode, the theme and the AI model clients are built.
-The P2P transport, files, the data folder and the lower-priority ones are not. The rules they
+Only the lower-priority ones are not. The rules they
 share:
 
 - **Creating one does nothing.** No file is read, no model loaded and no keychain opened
@@ -603,8 +604,8 @@ class Ffmpeg:
 - `write_photo_metadata` takes an `ExifTool`, and the video functions in `index_video.py`
   take an `Ffmpeg`. A sync run gets its `ExifTool` in `RunContext`.
 - These are two objects because most callers need only one.
-- The assistant's diagnostics create their own from the default folders, as they do for the
-  models. They only ask what is installed and re-read one capture date.
+- The assistant's diagnostics create their own from the `DataDir` they are given, as they do
+  for the models. They only ask what is installed and re-read one capture date.
 
 #### Secrets
 
@@ -659,10 +660,12 @@ class PeerClient:
     def __init__(self, transport: Transport) -> None: ...      # no default
 ```
 
-The web process passes `in_process_transport(app)` if its P2P engine started, and
-`http_transport()` otherwise. Workers always pass `http_transport()`. The work is in
-between: `BuiltinAdapter.make_handler` takes no arguments, so loading an adapter has to
-accept the transport and hand it to `PeerSource`.
+**Done.** The web process always uses `in_process_transport(app)`, and workers always use
+`http_transport(data_dir)`. If the engine is off, the internal API itself says so.
+
+Loading an adapter still takes no arguments. Whoever loaded one calls
+`handler.connect(transport)` before using it: a sync run, a preview, or the page that lists
+the choices. Only `PeerSource` does anything with it.
 
 #### Demo mode
 
@@ -723,15 +726,9 @@ class ModelClients:
 
 #### Files
 
-There is no shared module for writing files. The code handles two kinds, with different
-risks:
-
-- **Yaffo's own files,** in the data folder. "Write a temporary file, then rename it" is
-  written six times: `config`, `process_status`, `call_log`, `secrets`,
-  `download_assets` and `p2p/identity`.
-- **The user's photos and videos.** The careful helpers are in `sync/files.py`, where only
-  sync, sharing and hashing use them. Remove Duplicates, automations and tag export each
-  have their own way.
+**Done.** Before this, "write a temporary file, then rename it" was written six times, and
+the careful helpers for the user's photos were in `sync/files.py`, where only sync, sharing
+and hashing used them.
 
 ```python
 # yaffo/lib/files.py: plain functions, nothing to inject
@@ -744,17 +741,23 @@ def place_copy(
 ) -> Path: ...
 def move_into_place(temp: Path, folder: Path, name: str) -> Path: ...
 def replace_file(source: Path, destination: Path, temp_tag: str | None = None) -> None: ...
+def move_file(source: Path, folder: Path, name: str) -> Path: ...     # never overwrites
 ```
 
-- All but `write_atomic` move from `sync/files.py` unchanged. What is specific to sync,
-  such as cleaning up after a crashed run, stays there.
+- What is specific to sync, such as cleaning up after a crashed run, stays in
+  `sync/files.py`.
 - `p2p/identity` keeps its own version, which also refuses links and sets permissions
   before writing.
-- `move_into_place` only renames, so it works within one drive. Remove Duplicates can move
-  to another drive, which needs a copy, a check, and then a delete.
+- `move_into_place` only renames, so it works within one drive. `move_file` also works
+  across drives: it copies, puts the copy in place, and then deletes the source.
+- Remove Duplicates and the automation functions that rename or move files use `move_file`.
+  Automations used `Path.rename`, which on macOS and Linux silently replaces a file that has
+  the same name: moving a photo into a folder that already had an `IMG_1.jpg` destroyed that
+  one. The moved file is now named `IMG_1 (2).jpg`.
 
 Moving to the trash is the exception that is injected, as `trash: Callable[[Path], None]`,
-so a test can't put a real file in the Trash.
+so a test can't put a real file in the Trash. `move_to_trash` is in `yaffo/lib/trash.py`,
+apart from `files.py`, because `config.py` imports `files.py` in every process.
 
 #### Data folder
 
@@ -766,20 +769,22 @@ class DataDir:
     assets: Path                              # YAFFO_ASSET_DIR, or the same as root
 
     @property
-    def database(self) -> Path: ...           # also queue_database, config_file, web_log,
-                                              # background_log, backups, model_logs,
-                                              # assistant_logs, models, ffmpeg
+    def database(self) -> Path: ...           # also queue_database, config_file, backups,
+                                              # web_log, background_log, watcher_log,
+                                              # model_logs, assistant_logs, models, ffmpeg
     def status_file(self, role: str) -> Path: ...
 ```
 
-Each name is then written once. Today `model_logs` appears in the code that writes it, in
-diagnostics and in the uninstaller, and nothing keeps them the same. The uninstaller had
+**Done.** Each name is written once. Before, `model_logs` appeared in the code that writes
+it, in diagnostics and in the uninstaller, and nothing kept them the same. The uninstaller had
 already fallen behind: until December 2026 it left `assistant_model_logs`, which holds the
 assistant's conversations.
 
-`config.toml` is read while modules are being imported, before an entry point can pass
-anything, and the log file names are constants in `logging_config`. They keep using the default `DataDir` from `common.py`. The other
-modules take the path they need, usually not the whole object.
+`common.DATA_DIR` is this install's. The entry points pass it on, and tasks and routes get it
+from their services. Only what is needed while modules are being imported still reads it
+directly: `config.toml`, the log file names and the queue's file. Most other modules take the
+path they need; diagnostics, setup, migrations and the downloads use several, so they take
+the whole object.
 
 #### Lower priority
 
@@ -831,15 +836,16 @@ class TaskContext(Generic[S]):
 # yaffo/tasks/services.py: here so that tasks can name the type without importing entrypoints
 @dataclass(frozen=True)
 class WorkerServices:
+    data_dir: DataDir
     faces: FaceDetector
     labels: LabelModel
     exiftool: ExifTool
     ffmpeg: Ffmpeg
-    secrets: SecretStore
-    api_keys: ApiKeys
-    peer: Transport
     model_clients: ModelClients
-    trash: Callable[[Path], None]
+    api_keys: ApiKeys
+    secrets: SecretStore
+    peer_transport: Transport
+    trash: Trash                              # Callable[[Path], None]
 
 @task_queue.implements(INDEX_PHOTO)
 def index_photo_task(job_id: str, file_paths: list[str], *, task: TaskContext[WorkerServices]) -> None:
@@ -877,8 +883,8 @@ seconds fails, so a stalled connection can't hold up the host forever.
 2. **Done.** `ExifTool` and `Ffmpeg`, in `task.services` and `web_services()`.
 3. **Done.** Waiting for the first download, which uses `is_installed()` from the face model and both tools.
 4. **Done.** `get_theme(session)`, `ModelClients`, `SecretStore` with `ApiKeys`, and `RunMode`.
-5. The peer transport.
-6. `lib/files.py` and `trash`, then `DataDir`.
+5. **Done.** The peer transport.
+6. **Done.** `lib/files.py` and `trash`, then `DataDir`.
 7. The lower-priority ones, when their code is being changed anyway.
 
 ## Decisions

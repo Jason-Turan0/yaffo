@@ -1,7 +1,6 @@
 """Fixtures for the sync engine tests: a real SQLite file, a library folder registered
 as a media dir, real JPEG files with capture dates, and an OS trash that's a folder."""
 import json
-import shutil
 from pathlib import Path
 
 import pytest
@@ -10,14 +9,14 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from tests.yaffo.fakes import FakeTrash, no_peer_transport
-from yaffo.lib.common import ASSET_DIR
+from yaffo.lib.common import DATA_DIR
 from yaffo.lib.db import db
 from yaffo.lib.db.models import (
     Album, AlbumItem, ApplicationSettings, MediaItem, SyncAdapter,
     MEDIA_STATUS_INDEXED, SYNC_HANDLER_FOLDER_SOURCE, SYNC_HANDLER_FOLDER_TARGET,
 )
 from yaffo.lib.media.exiftool import ExifTool
-from yaffo.lib.sync import folder_target, source_run
+from yaffo.lib.sync import source_run
 from yaffo.lib.sync.run_common import RunContext
 from yaffo.lib.secrets import FileSecrets
 
@@ -118,7 +117,7 @@ def run_context(tmp_path, secrets, trash):
     indexed: list[list[str]] = []
     reindexed: list[list[int]] = []
     context = RunContext(
-        exiftool=ExifTool(ASSET_DIR), secrets=secrets, peer_transport=no_peer_transport,
+        exiftool=ExifTool(DATA_DIR.assets), secrets=secrets, peer_transport=no_peer_transport,
         trash=FakeTrash(trash),
         job_id=None,
         index_files=lambda session, paths, automation_id: indexed.append(list(paths)),

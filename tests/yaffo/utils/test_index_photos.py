@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image
 import piexif
 
-from yaffo.lib.common import ASSET_DIR
+from yaffo.lib.common import DATA_DIR
 from yaffo.lib.db.models import Face, MediaItem, MediaLabel, PersonFace, Tag
 from yaffo.lib.indexing.index_photos import (
     get_photo_files,
@@ -31,7 +31,7 @@ from yaffo.lib.media.exiftool import ExifTool
 from yaffo.lib.media.image import image_from_path, upright_image_from_path
 
 DETECTION = detection_settings_from_config(None)
-EXIFTOOL = ExifTool(ASSET_DIR)
+EXIFTOOL = ExifTool(DATA_DIR.assets)
 
 
 class TestDeviceFromExif:

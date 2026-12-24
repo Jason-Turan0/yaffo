@@ -3,6 +3,8 @@ from pathlib import Path
 from platformdirs import user_data_dir
 import os
 
+from yaffo.lib.data_dir import DataDir
+
 APP_AUTHOR = "Jason Turan"
 APP_NAME = "yaffo"
 
@@ -58,30 +60,19 @@ def is_browser_playable_video(path: "Path | str") -> bool:
 # override (invoke sets it to ~/Pictures for dev). Otherwise default to the OS
 # per-user data dir, so an installed app gets its own home (the photo library
 # itself is configured in-app, independent of this).
-if os.environ.get("YAFFO_DATA_DIR"):
-    data_dir = Path(os.environ["YAFFO_DATA_DIR"])
-else:
-    data_dir = Path(user_data_dir(APP_NAME, APP_AUTHOR))
+_root = Path(os.environ.get("YAFFO_DATA_DIR") or user_data_dir(APP_NAME, APP_AUTHOR))
 
-ROOT_DIR = Path(data_dir)
-# Ensure the DB/log home exists before anything writes into it (logging opens a
-# file here at import time, ahead of any migration step).
-ROOT_DIR.mkdir(parents=True, exist_ok=True)
-
-DB_PATH = ROOT_DIR / f"{APP_NAME}.db"
-QUEUE_DB_PATH = ROOT_DIR / f"{APP_NAME}-queue.db"
-
-# App-managed binary/model assets normally live under ROOT_DIR. Container images
+# App-managed tools and models normally live in the data folder. Container images
 # may bake them into a read-only layer and point YAFFO_ASSET_DIR there, keeping the
 # mutable database volume small and preventing runtime network downloads.
-ASSET_DIR = Path(os.environ.get("YAFFO_ASSET_DIR", ROOT_DIR))
-MODEL_CACHE_DIR = ASSET_DIR / "models"
-EXIFTOOL_DIR = ASSET_DIR / "Image-ExifTool"
-FFMPEG_DIR = ASSET_DIR / "ffmpeg"
+DATA_DIR = DataDir(root=_root, assets=Path(os.environ.get("YAFFO_ASSET_DIR", _root)))
+# config.toml is read and written while modules are being imported, so the folder has to
+# exist by then.
+DATA_DIR.root.mkdir(parents=True, exist_ok=True)
 
 # Read-only UI resources shipped with the source tree and bundled into the app.
 # Operational assets such as ExifTool, ffmpeg, and ML models are downloaded to
-# ROOT_DIR instead.
+# DATA_DIR.assets instead.
 if getattr(sys, "frozen", False):
     BUNDLE_ROOT = Path(sys._MEIPASS)  # type: ignore[attr-defined]
     RESOURCES_DIR = BUNDLE_ROOT / "resources"

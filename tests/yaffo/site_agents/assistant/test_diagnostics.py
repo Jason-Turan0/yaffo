@@ -29,7 +29,7 @@ from yaffo.lib.site_agents.assistant.redact import Redactor
 from yaffo.lib import process_status
 from yaffo.lib.process_status import read_status, write_status
 from yaffo.taskq.store import Store
-from tests.yaffo.fakes import FakeExifTool, FakeFfmpeg
+from tests.yaffo.fakes import FakeExifTool, FakeFfmpeg, data_folder
 
 pytestmark = pytest.mark.unit
 
@@ -67,11 +67,11 @@ def env(tmp_path, monkeypatch):
     session.add_all([PersonFace(person_id=1, face_id=11), PersonFace(person_id=1, face_id=10)])
     session.commit()
     store = Store(str(tmp_path / "queue.db"))
-    fs = AssistantFS({"m1": media}, data_dir=data, timeout=2.0)
+    fs = AssistantFS({"m1": media}, data_dir=data_folder(data), timeout=2.0)
     monkeypatch.setattr(diag, "ExifTool", lambda asset_dir: FakeExifTool())
     monkeypatch.setattr(diag, "Ffmpeg", lambda ffmpeg_dir: FakeFfmpeg())
     provider = DiagnosticsToolProvider(
-        session, groups=ALL, redactor=Redactor(home=tmp_path / "home"), fs=fs, store=store,
+        session, groups=ALL, data_dir=data_folder(data), redactor=Redactor(home=tmp_path / "home"), fs=fs, store=store,
         model_label="Anthropic · claude-haiku", db_path=tmp_path / "lib.db")
     yield provider, session, store, data, media
     session.close()
@@ -251,7 +251,7 @@ def test_sharing_status_reads_devices_and_the_web_heartbeats_transfers(env):
     text, _ = _call(provider, "sharing_status")
     assert "Engine: unknown" in text and "- Laptop: trusted" in text and "album ×1" in text
 
-    write_status("web", time.time(), data_dir=data, extra={"sharing": {
+    write_status("web", time.time(), data_dir=data_folder(data), extra={"sharing": {
         "available": True, "hub_connected": False,
         "transfers": [{"peer_name": "Laptop", "label": "Trip", "state": "failed", "files_done": 2,
                        "files_total": 5, "files_failed": 3, "error": "Peer went away",
@@ -265,8 +265,8 @@ def test_web_heartbeat_publishes_registered_extras_and_skips_failing_ones(tmp_pa
     monkeypatch.setattr(process_status, "_WEB_EXTRAS", {})
     process_status.register_web_extra("sharing", lambda: {"hub_connected": True})
     process_status.register_web_extra("broken", lambda: 1 / 0)
-    write_status("web", time.time(), data_dir=tmp_path, extra=process_status._web_extras())
-    assert read_status("web", data_dir=tmp_path)["extra"] == {"sharing": {"hub_connected": True}}
+    write_status("web", time.time(), data_dir=data_folder(tmp_path), extra=process_status._web_extras())
+    assert read_status("web", data_dir=data_folder(tmp_path))["extra"] == {"sharing": {"hub_connected": True}}
 
 
 def test_automation_config_shows_values_defaults_and_meaning(env):

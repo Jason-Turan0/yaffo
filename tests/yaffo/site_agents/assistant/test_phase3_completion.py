@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy.orm import sessionmaker
 
-from tests.yaffo.fakes import NORMAL_MODE
+from tests.yaffo.fakes import NORMAL_MODE, data_folder
 from yaffo.lib import process_status
 from yaffo.web.app import create_app
 from yaffo.lib.db import db
@@ -24,14 +24,14 @@ from tests.yaffo.fakes import FakeExifTool
 
 
 def test_process_status_is_validated_and_reports_stale_data(tmp_path):
-    process_status.write_status("watcher", 10, healthy=False, data_dir=tmp_path)
-    record = process_status.read_status("watcher", data_dir=tmp_path)
+    process_status.write_status("watcher", 10, healthy=False, data_dir=data_folder(tmp_path))
+    record = process_status.read_status("watcher", data_dir=data_folder(tmp_path))
     assert record["started_at"] == 10 and record["healthy"] is False
     assert record["beat_at"] <= time.time()
     (tmp_path / "watcher_status.json").write_text('{"started_at": "invalid"}')
-    assert process_status.read_status("watcher", data_dir=tmp_path) is None
+    assert process_status.read_status("watcher", data_dir=data_folder(tmp_path)) is None
     with pytest.raises(ValueError):
-        process_status.read_status("../secret", data_dir=tmp_path)
+        process_status.read_status("../secret", data_dir=data_folder(tmp_path))
 
 
 def test_metadata_is_opt_in(app):
@@ -63,7 +63,7 @@ def test_metadata_date_is_bounded_and_does_not_decode_pixels(tmp_path):
 def test_metadata_refuses_root_escape_before_reading(tmp_path, monkeypatch):
     media = tmp_path / "media"
     media.mkdir()
-    fs = AssistantFS({"m": media}, data_dir=tmp_path)
+    fs = AssistantFS({"m": media}, data_dir=data_folder(tmp_path))
     with pytest.raises(FsError):
         fs.capture_date_source("m", "../secret.jpg")
     with pytest.raises(FsError):
@@ -98,7 +98,7 @@ def test_call_summaries_exist_without_debug_and_never_include_prompts(tmp_path, 
     monkeypatch.setattr(call_log.logger, "getEffectiveLevel", lambda: logging.INFO)
     logger = call_log.CallLogger(tmp_path / "model_logs")
     _write(logger)
-    fs = AssistantFS({}, data_dir=tmp_path)
+    fs = AssistantFS({}, data_dir=data_folder(tmp_path))
     summaries = fs.ai_call_summaries()
     assert len(summaries) == 1 and summaries[0]["model"] == "test"
     assert "secret" not in json.dumps(summaries)
@@ -106,15 +106,15 @@ def test_call_summaries_exist_without_debug_and_never_include_prompts(tmp_path, 
 
 
 def test_conversation_logs_are_retained_and_removed(tmp_path, monkeypatch):
-    monkeypatch.setattr(call_logs, "LOG_ROOT", tmp_path / "assistant_model_logs")
+    logs = data_folder(tmp_path).assistant_logs
     monkeypatch.setattr(call_log.logger, "getEffectiveLevel", lambda: logging.INFO)
-    path = call_logs.conversation_log_dir(12)
+    path = call_logs.conversation_log_dir(logs, 12)
     logger = call_log.CallLogger(path, persistent=True)
     _write(logger)
     assert len(list(path.glob("*/001.json"))) == 1
     call_log.CallLogger(path, persistent=True)
     assert len(list(path.glob("*/001.json"))) == 1
-    call_logs.delete_logs(12)
+    call_logs.delete_logs(logs, 12)
     _write(logger)
     assert not path.exists()
 
@@ -136,7 +136,7 @@ def test_log_summary_skips_malformed_and_symlinked_files(tmp_path):
     run = tmp_path / "model_logs" / "run"
     run.mkdir(parents=True)
     (run / "summary.json").write_text("not json")
-    fs = AssistantFS({}, data_dir=tmp_path)
+    fs = AssistantFS({}, data_dir=data_folder(tmp_path))
     assert fs.ai_call_summaries() == []
     (run / "summary.json").unlink()
     secret = tmp_path / "private.json"
@@ -147,7 +147,7 @@ def test_log_summary_skips_malformed_and_symlinked_files(tmp_path):
 
 def test_web_status_starts_once_when_serving_not_when_building_catalog(tmp_path, monkeypatch):
     started = []
-    monkeypatch.setattr("yaffo.web.app.start_web_status", lambda: started.append(True))
+    monkeypatch.setattr("yaffo.web.app.start_web_status", lambda _data_dir: started.append(True))
     monkeypatch.delenv("FLASK_DEBUG", raising=False)
     monkeypatch.delenv("YAFFO_P2P_ENABLED", raising=False)
     app = create_app(db_path=tmp_path / "web.db")
@@ -159,7 +159,7 @@ def test_web_status_starts_once_when_serving_not_when_building_catalog(tmp_path,
     assert started == [True]
 
 
-def test_watcher_marks_status_unhealthy_on_shutdown(app, monkeypatch):
+def test_watcher_marks_status_unhealthy_on_shutdown(app, monkeypatch, tmp_path):
     records = []
     class Observer:
         emitters = []
@@ -172,9 +172,9 @@ def test_watcher_marks_status_unhealthy_on_shutdown(app, monkeypatch):
         def is_alive(self):
             return True
     monkeypatch.setattr(watcher, "Observer", Observer)
-    monkeypatch.setattr(watcher, "write_status", lambda role, started_at, **kw: records.append((role, kw)))
+    monkeypatch.setattr(watcher, "write_status", lambda role, started_at, data_dir, **kw: records.append((role, kw)))
     def stop(_seconds):
         raise KeyboardInterrupt
     monkeypatch.setattr(watcher.time, "sleep", stop)
-    watcher.run(sessionmaker(db.engine))
+    watcher.run(sessionmaker(db.engine), data_folder(tmp_path))
     assert records == [("watcher", {}), ("watcher", {"healthy": False})]

@@ -12,15 +12,15 @@ import threading
 import webbrowser
 from collections.abc import Callable
 from dataclasses import dataclass
-from pathlib import Path
 
 from flask import Flask
 from PIL import Image
 from waitress import serve
 
-from yaffo.lib.common import ASSET_DIR, DB_PATH, FFMPEG_DIR, MODEL_CACHE_DIR, RESOURCES_DIR
+from yaffo.lib.common import DATA_DIR, RESOURCES_DIR
 from yaffo.lib.config import get as get_config
 from yaffo.lib.config import get_int as get_config_int
+from yaffo.lib.data_dir import DataDir
 from yaffo.install.download_assets import (
     download_clip,
     download_exiftool,
@@ -95,12 +95,12 @@ def _bind_listen_socket() -> socket.socket | None:
     return sock
 
 
-def _start_asset_downloads() -> dict[str, threading.Thread]:
+def _start_asset_downloads(data_dir: DataDir) -> dict[str, threading.Thread]:
     """Download or update each asset in the background. Returns the threads by asset name;
     each one ends whether its download worked or not."""
-    def run(name: str, fn: Callable[[], None]) -> None:
+    def run(name: str, fn: Callable[[DataDir], None]) -> None:
         try:
-            fn()
+            fn(data_dir)
         except Exception:
             logger.exception("failed to download %s asset package", name)
 
@@ -222,19 +222,19 @@ class WebDeps:
     services: WebServices
 
 
-def build(db_path: Path, startup_error: Exception | None = None) -> WebDeps:
+def build(data_dir: DataDir, startup_error: Exception | None = None) -> WebDeps:
     """The Flask app, which creates its own engine and per-request sessions
     (`db.session`)."""
-    services = build_web_services(
-        MODEL_CACHE_DIR, ASSET_DIR, FFMPEG_DIR, RunMode(demo=demo_requested(os.environ)))
-    return WebDeps(app=create_app(db_path, startup_error=startup_error, services=services), services=services)
+    services = build_web_services(data_dir, RunMode(demo=demo_requested(os.environ)))
+    return WebDeps(app=create_app(data_dir.database, startup_error=startup_error, services=services),
+                   services=services)
 
 
 def flask_app() -> Flask:
     """For `flask run` (FLASK_APP), which development and the UI tests use instead of
     `main`."""
     configure_logging(WEB_LOG_FILE)
-    return build(DB_PATH).app
+    return build(DATA_DIR).app
 
 
 def main() -> None:
@@ -251,22 +251,22 @@ def main() -> None:
     # Serve the error screen instead — and start nothing else: background workers and
     # p2p would only pile more failures onto a database whose shape we can't trust.
     try:
-        run_migrations()
+        run_migrations(DATA_DIR)
         startup_error = None
     except Exception as error:  # noqa: BLE001 - reported to the user as a page, not a crash
         logger.exception("database migrations failed; starting in recovery mode")
         startup_error = error
 
     if startup_error is not None:
-        app = build(DB_PATH, startup_error).app
+        app = build(DATA_DIR, startup_error).app
         threading.Timer(1.5, lambda: webbrowser.open(url)).start()
         logger.error(f"serving the database error page at {url}")
         serve(app, sockets=[sock], threads=WEB_THREADS)
         return
 
-    deps = build(DB_PATH)
+    deps = build(DATA_DIR)
     app = deps.app
-    start_p2p_service(app, deps.services.secrets, deps.services.run_mode)
+    start_p2p_service(app, deps.services.secrets, deps.services.run_mode, DATA_DIR.root)
 
     if app.config["DEMO_MODE"]:
         logger.info(f"serving Yaffo demo at {url} without task host, watcher, or asset downloads")
@@ -274,7 +274,7 @@ def main() -> None:
         return
 
     missing = _missing_for_indexing(deps.services)  # before the downloads change the answer
-    downloads = _start_asset_downloads()
+    downloads = _start_asset_downloads(DATA_DIR)
     background = _start_background(deps.services, [downloads[name] for name in missing])
     atexit.register(background.stop)
     threading.Timer(1.5, lambda: webbrowser.open(url)).start()

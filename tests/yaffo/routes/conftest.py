@@ -12,7 +12,8 @@ import pytest
 from tests.yaffo.fakes import NORMAL_MODE
 from yaffo.web.app import create_app
 from yaffo.lib.db import db
-from yaffo.lib.common import ASSET_DIR, FFMPEG_DIR, MODEL_CACHE_DIR
+from yaffo.lib.common import DATA_DIR
+from yaffo.lib.data_dir import DataDir
 from yaffo.lib.secrets import InMemorySecrets
 from yaffo.lib.site_agents.api_keys import ApiKeys
 from yaffo.lib.trash import no_trash
@@ -33,7 +34,7 @@ def api_keys(secrets) -> ApiKeys:
 
 @pytest.fixture
 def app(tmp_path, secrets, api_keys):
-    services = replace(build_web_services(MODEL_CACHE_DIR, ASSET_DIR, FFMPEG_DIR, NORMAL_MODE),
+    services = replace(build_web_services(DataDir(root=tmp_path, assets=DATA_DIR.assets), NORMAL_MODE),
                        secrets=secrets, api_keys=api_keys, trash=no_trash)
     application = create_app(db_path=tmp_path / "test.db", config={"TESTING": True}, services=services)
     with application.app_context():

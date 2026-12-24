@@ -9,7 +9,6 @@ from flask_babel import gettext, ngettext
 
 import yaffo.lib.db.repositories.media_dir_repository
 from yaffo.lib.db.repositories import llm_model_repository
-from yaffo.lib.common import DB_PATH, QUEUE_DB_PATH
 from yaffo.lib.db import db
 from yaffo.lib.db.models import (
     AUTOMATION_HANDLER_CLASSIFY_LABELS,
@@ -157,9 +156,9 @@ def init_settings_routes(app: Flask):
             "settings/index.html",
             media_dirs=media_dirs,
             library_update_in_progress=library_update_in_progress,
-            db_path=str(DB_PATH),
+            db_path=str(web_services().data_dir.database),
             current_thumbnail_dir=str(current_thumbnail_dir) if current_thumbnail_dir else None,
-            queue_db_path=str(QUEUE_DB_PATH),
+            queue_db_path=str(web_services().data_dir.queue_database),
             exiftool_path=str(exiftool_path) if exiftool_path else None,
             ffmpeg_path=str(ffmpeg_path) if ffmpeg_path else None,
             classification_model_path=str(classification_model_path) if classification_model_path else None,

@@ -90,7 +90,7 @@ crashes, and shutdown events.
 
 ## Persistence Model
 
-The durable queue file is `QUEUE_DB_PATH` from `yaffo.lib.common`, normally
+The durable queue file is `DATA_DIR.queue_database` from `yaffo.lib.common`, normally
 `queue.db` under the configured Yaffo data directory.
 
 `Store` creates these tables:

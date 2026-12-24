@@ -59,17 +59,17 @@ def test_start_run_refuses_a_second_concurrent_run(session):
     assert repo.start_run(session, conversation.id, "m") is True
 
 
-def test_list_is_most_recent_first_and_delete_removes_events(session):
+def test_list_is_most_recent_first_and_delete_removes_events(session, tmp_path):
     older = repo.create_conversation(session, "older")
     newer = repo.create_conversation(session, "newer")
     repo.add_event(session, older.id, "user", "bump")  # activity moves it to the top
     assert [c.title for c in repo.list_conversations(session)] == ["older", "newer"]
     assert repo.count_conversations(session) == 2
 
-    assert repo.delete_conversation(session, older.id) is True
+    assert repo.delete_conversation(session, older.id, tmp_path) is True
     assert session.query(AssistantEvent).count() == 0
-    assert repo.delete_conversation(session, older.id) is False
-    assert repo.delete_all_conversations(session) == 1
+    assert repo.delete_conversation(session, older.id, tmp_path) is False
+    assert repo.delete_all_conversations(session, tmp_path / "logs") == 1
     assert session.query(AssistantConversation).count() == 0
 
 

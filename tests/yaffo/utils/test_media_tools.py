@@ -6,13 +6,13 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from yaffo.lib.common import ASSET_DIR
+from yaffo.lib.common import DATA_DIR
 from yaffo.lib.media.exiftool import ExifTool
 from yaffo.lib.media.ffmpeg import Ffmpeg
 
 pytestmark = pytest.mark.unit
 
-EXIFTOOL = ExifTool(ASSET_DIR)
+EXIFTOOL = ExifTool(DATA_DIR.assets)
 PHOTO = Path("/test/photo.jpg")
 VIDEO = Path("/library/clip.mov")
 

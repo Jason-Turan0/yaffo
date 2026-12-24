@@ -17,7 +17,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 
 from yaffo.tasks.implementations.classify_labels_automation import classify_media_items
-from yaffo.lib.common import ASSET_DIR, FFMPEG_DIR, MEDIA_TYPE_PHOTO, MEDIA_TYPE_VIDEO, MODEL_CACHE_DIR, PHOTO_EXTENSIONS
+from yaffo.lib.common import DATA_DIR, MEDIA_TYPE_PHOTO, MEDIA_TYPE_VIDEO, PHOTO_EXTENSIONS
 from yaffo.lib.db.models import (
     Face,
     MediaItem,
@@ -277,8 +277,8 @@ def seed_media_labels(db) -> None:
     ]
     labeled = classify_media_items(
         db.session,
-        LabelModel(MODEL_CACHE_DIR),
-        Ffmpeg(FFMPEG_DIR),
+        LabelModel(DATA_DIR.models),
+        Ffmpeg(DATA_DIR.ffmpeg),
         media_item_ids,
         get_clip_threshold(CLASSIFY_LABELS_DEFAULT_THRESHOLD),
         CLASSIFY_LABELS_DEFAULT_MAX,
@@ -735,8 +735,8 @@ def index_media_library(photos_dir: Path, thumbnail_dir: Path) -> int:
     thumbnail_dir.mkdir(parents=True, exist_ok=True)
 
     detection = load_detection_settings(db.session)
-    faces = FaceDetector(MODEL_CACHE_DIR)
-    exiftool, ffmpeg = ExifTool(ASSET_DIR), Ffmpeg(FFMPEG_DIR)
+    faces = FaceDetector(DATA_DIR.models)
+    exiftool, ffmpeg = ExifTool(DATA_DIR.assets), Ffmpeg(DATA_DIR.ffmpeg)
     processed_results = []
     # Bennett is organized into nested event folders and uses PNG, while
     # the peer's Obama fixture uses JPEG. Index every format the app
@@ -868,10 +868,10 @@ def seed_database() -> int:
             seed_people(db, BENNETT_PEOPLE, "Bennett")
         else:
             seed_people(db, OBAMA_PEOPLE, "Obama")
-        download_ffmpeg()
-        download_exiftool()
-        download_insightface()
-        download_clip()
+        download_ffmpeg(DATA_DIR)
+        download_exiftool(DATA_DIR)
+        download_insightface(DATA_DIR)
+        download_clip(DATA_DIR)
 
         indexed_count = index_media_library(photos_dir, thumbnail_dir)
 

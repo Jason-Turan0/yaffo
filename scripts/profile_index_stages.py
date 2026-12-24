@@ -18,7 +18,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from yaffo.lib.common import ASSET_DIR, MODEL_CACHE_DIR, PHOTO_EXTENSIONS
+from yaffo.lib.common import DATA_DIR, PHOTO_EXTENSIONS
 from yaffo.lib.faces.face_analysis import FaceDetector, detection_settings_from_config
 from yaffo.lib.media.exiftool import ExifTool
 from yaffo.lib.media.image import image_to_numpy, upright_image_from_path
@@ -41,8 +41,8 @@ def profile_stages(files: list[Path], thumb_dir: Path) -> tuple[dict[str, float]
     agg = {k: 0.0 for k in STAGES}
     faces_total = 0
     detection = detection_settings_from_config(None)
-    exiftool = ExifTool(ASSET_DIR)
-    detector = FaceDetector(MODEL_CACHE_DIR)
+    exiftool = ExifTool(DATA_DIR.assets)
+    detector = FaceDetector(DATA_DIR.models)
     wall = time.perf_counter()
     exif_by_path = {}
     s = time.perf_counter()

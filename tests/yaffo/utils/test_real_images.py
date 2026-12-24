@@ -12,13 +12,13 @@ from yaffo.lib.indexing.index_photos import (
     index_photo
 )
 from yaffo.lib.media.write_metadata import write_photo_metadata
-from yaffo.lib.common import ASSET_DIR
+from yaffo.lib.common import DATA_DIR
 from yaffo.lib.media.exiftool import ExifTool
 from yaffo.lib.faces.face_analysis import detection_settings_from_config
 from tests.yaffo.fakes import FakeFaceDetector
 
 DETECTION = detection_settings_from_config(None)
-EXIFTOOL = ExifTool(ASSET_DIR)
+EXIFTOOL = ExifTool(DATA_DIR.assets)
 
 
 @pytest.fixture

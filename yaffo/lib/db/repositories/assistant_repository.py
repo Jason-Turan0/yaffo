@@ -2,6 +2,7 @@
 and the change plans their scripts recorded."""
 from __future__ import annotations
 
+from pathlib import Path
 import json
 from datetime import timedelta
 from typing import Any, Optional
@@ -68,24 +69,24 @@ def rename_conversation(session: Session, conversation_id: int, title: str) -> b
     return bool(updated)
 
 
-def delete_conversation(session: Session, conversation_id: int) -> bool:
-    """Delete a conversation and its events. Explicit event delete as well as the
+def delete_conversation(session: Session, conversation_id: int, logs: Path) -> bool:
+    """Delete a conversation, its events and its AI call logs in `logs`. Explicit event delete as well as the
     FK cascade, because SQLite only enforces ON DELETE CASCADE when foreign keys
     are switched on for the connection."""
     session.query(AssistantChangePlan).filter_by(conversation_id=conversation_id).delete()
     session.query(AssistantEvent).filter_by(conversation_id=conversation_id).delete()
     deleted = session.query(AssistantConversation).filter_by(id=conversation_id).delete()
     session.commit()
-    delete_logs(conversation_id)
+    delete_logs(logs, conversation_id)
     return bool(deleted)
 
 
-def delete_all_conversations(session: Session) -> int:
+def delete_all_conversations(session: Session, logs: Path) -> int:
     session.query(AssistantChangePlan).delete()
     session.query(AssistantEvent).delete()
     deleted = session.query(AssistantConversation).delete()
     session.commit()
-    delete_all_logs()
+    delete_all_logs(logs)
     return deleted
 
 

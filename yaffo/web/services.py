@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
-from pathlib import Path
 
 from flask import Flask, current_app
 
+from yaffo.lib.data_dir import DataDir
 from yaffo.lib.faces.face_analysis import FaceDetector
 from yaffo.lib.labeling.image_classifier import LabelModel
 from yaffo.lib.media.exiftool import ExifTool
@@ -25,6 +25,7 @@ _EXTENSION = "yaffo_services"
 class WebServices:
     """The web process only asks if the models and tools are installed, and where. It never
     loads the models or runs the tools."""
+    data_dir: DataDir
     faces: FaceDetector
     labels: LabelModel
     exiftool: ExifTool
@@ -35,14 +36,15 @@ class WebServices:
     trash: Trash
 
 
-def build_web_services(models_dir: Path, asset_dir: Path, ffmpeg_dir: Path, run_mode: RunMode) -> WebServices:
+def build_web_services(data_dir: DataDir, run_mode: RunMode) -> WebServices:
     """The public demo gets no secrets, not even an API key from the environment."""
     secrets = NoSecrets() if run_mode.demo else secret_store(os.environ)
     return WebServices(
-        faces=FaceDetector(models_dir),
-        labels=LabelModel(models_dir),
-        exiftool=ExifTool(asset_dir),
-        ffmpeg=Ffmpeg(ffmpeg_dir),
+        data_dir=data_dir,
+        faces=FaceDetector(data_dir.models),
+        labels=LabelModel(data_dir.models),
+        exiftool=ExifTool(data_dir.assets),
+        ffmpeg=Ffmpeg(data_dir.ffmpeg),
         secrets=secrets,
         api_keys=ApiKeys(secrets, {} if run_mode.demo else os.environ),
         run_mode=run_mode,

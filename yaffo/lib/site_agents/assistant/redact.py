@@ -20,7 +20,6 @@ from typing import Optional
 
 from sqlalchemy.orm import Session
 
-from yaffo.lib.common import ROOT_DIR
 from yaffo.lib.db.repositories.media_dir_repository import get_media_dir_entries
 from yaffo.lib.app_settings import get_thumbnail_dir
 
@@ -106,10 +105,10 @@ class Redactor:
         return text
 
 
-def install_roots(session: Session) -> dict[str, Path]:
+def install_roots(session: Session, data_folder: Path) -> dict[str, Path]:
     """This install's configured folders, by the label the model sees. A media
     folder's label carries its id, which the file tools take."""
-    roots: dict[str, Path] = {"data folder": Path(ROOT_DIR)}
+    roots: dict[str, Path] = {"data folder": data_folder}
     thumbnail_dir = get_thumbnail_dir(session)
     if thumbnail_dir is not None:
         roots["thumbnail folder"] = thumbnail_dir
@@ -118,6 +117,6 @@ def install_roots(session: Session) -> dict[str, Path]:
     return roots
 
 
-def redactor_for(session: Session) -> Redactor:
+def redactor_for(session: Session, data_folder: Path) -> Redactor:
     """The redactor for one assistant run: this install's folders become labels."""
-    return Redactor(roots=install_roots(session))
+    return Redactor(roots=install_roots(session, data_folder))

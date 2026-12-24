@@ -29,7 +29,8 @@ from dataclasses import dataclass
 from pathlib import Path, PurePath
 from typing import Any, Callable, Optional, TypeVar
 
-from yaffo.lib.common import ASSET_DIR, ROOT_DIR, MEDIA_EXTENSIONS
+from yaffo.lib.common import MEDIA_EXTENSIONS
+from yaffo.lib.data_dir import DataDir
 from yaffo.lib.logging_config import LOG_FILES
 from yaffo.lib.process_status import read_status
 from yaffo.lib.site_agents.assistant.tool_providers.diagnostics.file_details import filesystem_type, capture_date_source
@@ -153,20 +154,20 @@ def _relative_parts(relative_path: str) -> list[str]:
 
 
 class AssistantFS:
-    """`media_dirs` maps media dir id → root path; `data_dir` is the app's data dir."""
+    """`media_dirs` maps media dir id → root path; `data_dir` is the app's data folder."""
 
     def __init__(
         self,
         media_dirs: dict[str, Path],
         *,
-        data_dir: Path = ROOT_DIR,
+        data_dir: DataDir,
         timeout: float = DEFAULT_TIMEOUT_SECONDS,
         exiftool: Optional[ExifTool] = None,
     ):
         self._media_dirs = dict(media_dirs)
-        self._data_dir = Path(data_dir)
+        self._data_dir = data_dir
         self.timeout = timeout
-        self._exiftool = exiftool or ExifTool(ASSET_DIR)
+        self._exiftool = exiftool or ExifTool(data_dir.assets)
 
     # ---- roots ----------------------------------------------------------
 
@@ -312,8 +313,8 @@ class AssistantFS:
 
         def read() -> list[dict]:
             candidates: list[tuple[str, str, Path]] = []
-            model_root = self._data_dir / "model_logs"
-            assistant_root = self._data_dir / "assistant_model_logs"
+            model_root = self._data_dir.model_logs
+            assistant_root = self._data_dir.assistant_logs
             roots = [("builder", model_root)]
             if assistant_root.is_dir():
                 roots.extend(("assistant", p) for p in islice(assistant_root.iterdir(), 2000)
@@ -355,7 +356,7 @@ class AssistantFS:
     # ---- data dir -------------------------------------------------------
 
     def data_dir_usage(self) -> DiskUsage:
-        usage = run_with_timeout(lambda: shutil.disk_usage(self._data_dir), self.timeout)
+        usage = run_with_timeout(lambda: shutil.disk_usage(self._data_dir.root), self.timeout)
         return DiskUsage(total=usage.total, used=usage.used, free=usage.free)
 
     # ---- logs -----------------------------------------------------------
@@ -364,7 +365,7 @@ class AssistantFS:
         """The log and its rotated copies, newest first (existing files only)."""
         if name not in LOG_NAMES:
             raise FsError(f"unknown log {name!r}; use one of {', '.join(LOG_NAMES)}")
-        base = self._data_dir / name
+        base = self._data_dir.root / name
         candidates = [base] + [base.with_name(f"{name}.{i}") for i in range(1, _ROTATED_COPIES + 1)]
         return [p for p in candidates if p.is_file()]
 

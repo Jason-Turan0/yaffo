@@ -19,6 +19,7 @@ from typing import Callable, Optional
 from sqlalchemy.orm import Session
 
 from yaffo.tasks.task_reads import get_assistant_status
+from yaffo.lib.data_dir import DataDir
 from yaffo.lib.db.models import (
     ASSISTANT_EVENT_ASSISTANT,
     ASSISTANT_EVENT_ERROR,
@@ -78,6 +79,7 @@ def run_assistant_turn(
     *,
     clients: ModelClients,
     api_keys: ApiKeys,
+    data_dir: DataDir,
     should_cancel: Callable[[], bool],
 ) -> None:
     """Answer the conversation's latest user message. Split out from the task
@@ -88,7 +90,7 @@ def run_assistant_turn(
 
     diagnostics = assistant_settings.enabled_diagnostics(session)
     web = assistant_settings.web_enabled(session)
-    redactor = redactor_for(session)
+    redactor = redactor_for(session, data_dir.root)
     turns = transcript_turns(repo.list_events(session, conversation_id), diagnostics, redactor, web=web)
     if not turns or turns[-1][0] != ROLE_USER:
         repo.set_status(session, conversation_id, ASSISTANT_STATUS_IDLE)
@@ -107,7 +109,7 @@ def run_assistant_turn(
 
     history, (_, message) = turns[:-1], turns[-1]
     context = repo.latest_user_context(session, conversation_id)
-    prefetched = prefetch_for_context(session, context, diagnostics, redactor)
+    prefetched = prefetch_for_context(session, context, diagnostics, redactor, data_dir)
     for result in prefetched:
         repo.add_event(session, conversation_id, ASSISTANT_EVENT_TOOL, "", result.host_data)
     user_message = build_assistant_user_message(
@@ -116,7 +118,8 @@ def run_assistant_turn(
     try:
         agent = create_assistant_agent(
             model=model, api_key=api_key, clients=clients, history=history, session=session,
-            log_dir=conversation_log_dir(conversation_id),
+            data_dir=data_dir,
+            log_dir=conversation_log_dir(data_dir.assistant_logs, conversation_id),
             diagnostics=diagnostics,
             redactor=redactor,
             model_label=f"{assistant_settings.provider_label(session)} · {assistant_settings.model_label(session)}",
@@ -154,4 +157,4 @@ def assistant_run_task(conversation_id: int, *, task: TaskContext[WorkerServices
 
     with task.session_factory() as session:
         run_assistant_turn(session, conversation_id, clients=task.services.model_clients, api_keys=task.services.api_keys,
-                           should_cancel=should_cancel)
+                           data_dir=task.services.data_dir, should_cancel=should_cancel)

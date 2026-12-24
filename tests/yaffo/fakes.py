@@ -6,6 +6,7 @@ from typing import Any
 
 import numpy as np
 
+from yaffo.lib.data_dir import DataDir
 from yaffo.lib.run_mode import RunMode
 from yaffo.lib.secrets import InMemorySecrets
 from yaffo.lib.site_agents.api_keys import ApiKeys
@@ -189,3 +190,8 @@ class FakeTrash:
 
     def __call__(self, path: Path) -> None:
         shutil.move(path, self.folder / f"{len(list(self.folder.iterdir()))}-{path.name}")
+
+
+def data_folder(root: Path) -> DataDir:
+    """A data folder in the test's own folder, tools and models included."""
+    return DataDir(root=root, assets=root)

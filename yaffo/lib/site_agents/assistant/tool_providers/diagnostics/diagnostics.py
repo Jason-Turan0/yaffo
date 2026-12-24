@@ -31,7 +31,7 @@ from sqlalchemy.orm import Session
 from yaffo.version import get_build_info
 from yaffo.lib.faces.face_analysis import FaceDetector
 from yaffo.lib.labeling.image_classifier import LabelModel
-from yaffo.lib.common import ASSET_DIR, FFMPEG_DIR, MODEL_CACHE_DIR
+from yaffo.lib.data_dir import DataDir
 from yaffo.lib.db.repositories.media_integrity_repository import orphaned_person_link
 
 import yaffo
@@ -330,6 +330,7 @@ class DiagnosticsToolProvider(ToolProvider):
         session: Session,
         *,
         groups: frozenset[str],
+        data_dir: DataDir,
         redactor: Optional[Redactor] = None,
         fs: Optional[AssistantFS] = None,
         store: Optional[Store] = None,
@@ -338,6 +339,7 @@ class DiagnosticsToolProvider(ToolProvider):
     ):
         self.session = session
         self.groups = groups
+        self._data_dir = data_dir
         self.redactor = redactor or Redactor()
         self._fs = fs
         self._store = store
@@ -349,7 +351,9 @@ class DiagnosticsToolProvider(ToolProvider):
     @property
     def fs(self) -> AssistantFS:
         if self._fs is None:
-            self._fs = AssistantFS({m.id: m.path for m in media_dir_repository.get_media_dir_entries(self.session)})
+            self._fs = AssistantFS(
+                {m.id: m.path for m in media_dir_repository.get_media_dir_entries(self.session)},
+                data_dir=self._data_dir)
         return self._fs
 
     @property
@@ -1064,10 +1068,10 @@ class DiagnosticsToolProvider(ToolProvider):
 
     def _tool_facts(self) -> dict[str, bool]:
         return {
-            "exiftool": ExifTool(ASSET_DIR).is_installed(),
-            "ffmpeg": Ffmpeg(FFMPEG_DIR).is_installed(),
-            "face_model": FaceDetector(MODEL_CACHE_DIR).is_installed(),
-            "clip_model": LabelModel(MODEL_CACHE_DIR).is_installed(),
+            "exiftool": ExifTool(self._data_dir.assets).is_installed(),
+            "ffmpeg": Ffmpeg(self._data_dir.ffmpeg).is_installed(),
+            "face_model": FaceDetector(self._data_dir.models).is_installed(),
+            "clip_model": LabelModel(self._data_dir.models).is_installed(),
         }
 
 

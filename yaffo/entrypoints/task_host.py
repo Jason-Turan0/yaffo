@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from yaffo.tasks.periodic import PERIODIC_TASKS
 from yaffo.tasks.task_failures import record_task_failure
 from yaffo.bootstrap import create_session_factory
-from yaffo.lib.common import DB_PATH, QUEUE_DB_PATH
+from yaffo.lib.common import DATA_DIR
 from yaffo.lib.config import get_int as get_config_int
 from yaffo.entrypoints import task_worker
 from yaffo.lib.logging_config import BACKGROUND_TASKS_LOG_FILE, configure_logging, get_logger
@@ -57,9 +57,9 @@ def _parse_args() -> argparse.Namespace:
 def main() -> None:
     configure_logging(BACKGROUND_TASKS_LOG_FILE)
     args = _parse_args()
-    deps = build(DB_PATH)
+    deps = build(DATA_DIR.database)
     Host(
-        filename=str(QUEUE_DB_PATH),
+        filename=str(DATA_DIR.queue_database),
         periodic=PERIODIC_TASKS,
         num_workers=args.workers,
         max_tasks_per_worker=args.recycle,

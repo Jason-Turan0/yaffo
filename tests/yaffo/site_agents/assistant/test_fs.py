@@ -7,6 +7,7 @@ import pytest
 
 from yaffo.lib.site_agents.assistant.tool_providers.diagnostics import fs as fs_module
 from yaffo.lib.site_agents.assistant.tool_providers.diagnostics.fs import AssistantFS, FsError, FsTimeout, run_with_timeout
+from tests.yaffo.fakes import data_folder
 
 pytestmark = pytest.mark.unit
 
@@ -25,7 +26,7 @@ def library(tmp_path):
     os.symlink(outside, media / "escape")
     data = tmp_path / "data"
     data.mkdir()
-    return AssistantFS({"m1": media}, data_dir=data, timeout=2.0), media, data
+    return AssistantFS({"m1": media}, data_dir=data_folder(data), timeout=2.0), media, data
 
 
 def test_stat_and_list_inside_a_media_dir(library):
@@ -125,7 +126,7 @@ def test_probe_reports_an_unresponsive_drive(library, monkeypatch):
 
 
 def test_missing_media_dir_facts(tmp_path):
-    fs = AssistantFS({"gone": tmp_path / "unmounted"}, data_dir=tmp_path)
+    fs = AssistantFS({"gone": tmp_path / "unmounted"}, data_dir=data_folder(tmp_path))
     assert fs.media_dir_facts("gone") == {"exists": False}
     with pytest.raises(FsError, match="not available"):
         fs.list_dir("gone", "")

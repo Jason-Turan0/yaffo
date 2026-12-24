@@ -19,12 +19,12 @@ from __future__ import annotations
 
 import json
 import time
-from pathlib import Path
 from typing import Any, Callable, Optional
 from urllib.parse import quote
 
 import requests
 
+from yaffo.lib.data_dir import DataDir
 from yaffo.lib.process_status import read_status
 
 INTERNAL_HEADER = {"X-Yaffo-Internal": "1"}
@@ -52,7 +52,7 @@ class PeerClientError(Exception):
 Transport = Callable[[str, str, Optional[dict], Optional[dict], float], tuple[int, Any]]
 
 
-def http_transport(data_dir: Path) -> Transport:
+def http_transport(data_dir: DataDir) -> Transport:
     def send(method: str, path: str, params: Optional[dict], body: Optional[dict], timeout: float):
         port = _web_port(data_dir)
         try:
@@ -69,7 +69,7 @@ def http_transport(data_dir: Path) -> Transport:
     return send
 
 
-def _web_port(data_dir: Path) -> int:
+def _web_port(data_dir: DataDir) -> int:
     status = read_status("web", data_dir=data_dir)
     api = ((status or {}).get("extra") or {}).get("internal_api") or {}
     if not status or time.time() - status["beat_at"] > HEARTBEAT_STALE_SECONDS or not api.get("port"):

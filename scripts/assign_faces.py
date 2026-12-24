@@ -3,7 +3,7 @@ from pathlib import Path
 from sqlalchemy import create_engine, insert
 from sqlalchemy.orm import sessionmaker, joinedload
 from tqdm import tqdm
-from yaffo.lib.common import DB_PATH, MODEL_CACHE_DIR
+from yaffo.lib.common import DATA_DIR
 from yaffo.lib.db.models import Face, Person, PersonFace, FACE_STATUS_UNASSIGNED, FACE_STATUS_IGNORED, \
     FACE_STATUS_ASSIGNED
 from yaffo.lib.db.repositories.person_repository import update_person_embedding
@@ -12,7 +12,7 @@ from yaffo.lib.media.image import image_from_path, image_to_numpy
 from yaffo.lib.faces.face_analysis import FaceDetector, load_detection_settings
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
-engine = create_engine(f"sqlite:///{DB_PATH}")
+engine = create_engine(f"sqlite:///{DATA_DIR.database}")
 session = sessionmaker(bind=engine)()
 # ArcFace cosine thresholds (genuine ~0.4-0.65). Tune against benchmarks/face/.
 THRESHOLD = 0.45  # assign when exactly one person clears this
@@ -86,7 +86,7 @@ def assign_faces():
     session.commit()
 
 def recalculate_face_embedding():
-    detector = FaceDetector(MODEL_CACHE_DIR)
+    detector = FaceDetector(DATA_DIR.models)
     faces: list[Face] = (session.query(Face)
                             .all()
                             )

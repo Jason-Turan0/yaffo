@@ -497,7 +497,7 @@ def init_assistant_routes(app: Flask):
         """Delete a conversation. A run still working on it stops at its next step
         (its status poll finds the conversation gone)."""
         _require_available()
-        if not repo.delete_conversation(db.session, conversation_id):
+        if not repo.delete_conversation(db.session, conversation_id, web_services().data_dir.assistant_logs):
             abort(404)
         return "", 204
 
@@ -552,5 +552,5 @@ def init_assistant_routes(app: Flask):
         """"Delete all conversations" under the list on the Ask Yaffo page."""
         if web_services().run_mode.demo:
             abort(404)
-        deleted = repo.delete_all_conversations(db.session)
+        deleted = repo.delete_all_conversations(db.session, web_services().data_dir.assistant_logs)
         return jsonify(ConversationsDeleted(deleted=deleted).to_dict())

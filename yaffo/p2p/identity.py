@@ -22,7 +22,6 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
 
-from yaffo.lib.common import ROOT_DIR
 from yaffo.lib.secrets import SecretStore
 
 # ECDSA P-256, not Ed25519: Chrome/BoringSSL rejects Ed25519 as a certificate
@@ -31,12 +30,12 @@ from yaffo.lib.secrets import SecretStore
 # is what Syncthing uses for its device certs.
 CURVE = ec.SECP256R1()
 
-def _secret_name() -> str:
+def _secret_name(data_folder: Path) -> str:
     """Secret name for this install's device key. Scoped to the
     data dir (not a fixed name) because identity is per-install: two Yaffo
     instances on one machine — e.g. a second dev instance under a different
     YAFFO_DATA_DIR — must be distinct devices that can pair with each other."""
-    return f"p2p_device_key:{ROOT_DIR}"
+    return f"p2p_device_key:{data_folder}"
 
 
 class IdentityStore(Protocol):
@@ -52,14 +51,15 @@ class StoredIdentity:
     so sharing stays off: a new key in place of the unread one would make this a different
     device to every paired peer."""
 
-    def __init__(self, secrets: SecretStore) -> None:
+    def __init__(self, secrets: SecretStore, name: str) -> None:
         self._secrets = secrets
+        self._name = name
 
     def get(self) -> Optional[str]:
-        return self._secrets.get(_secret_name())
+        return self._secrets.get(self._name)
 
     def set(self, value: str) -> None:
-        self._secrets.set(_secret_name(), value)
+        self._secrets.set(self._name, value)
 
 
 class InMemorySecretStore:
@@ -161,7 +161,7 @@ def fingerprint_of_x509_cert(cert: x509.Certificate) -> str:
     return _device_id_from_pubkey(_raw_public_bytes(cert.public_key()))
 
 
-def identity_store(secrets: SecretStore) -> IdentityStore:
+def identity_store(secrets: SecretStore, data_folder: Path) -> IdentityStore:
     """Where this install keeps its key: the secret store, unless the environment says
     otherwise. The UI-test sandbox keeps it in memory, because every run is a new data dir
     and would leave an entry behind. A headless container names a file."""
@@ -169,7 +169,7 @@ def identity_store(secrets: SecretStore) -> IdentityStore:
         return InMemorySecretStore()
     if key_file := os.environ.get("YAFFO_P2P_KEY_FILE"):
         return FileSecretStore(key_file)
-    return StoredIdentity(secrets)
+    return StoredIdentity(secrets, _secret_name(data_folder))
 
 
 def load_or_create_identity(store: IdentityStore) -> DeviceIdentity:

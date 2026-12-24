@@ -121,6 +121,7 @@ def cmd_seed(role: str) -> None:
     from yaffo.lib.db.repositories.media_dir_repository import add_media_dir, get_media_dir_entries
     from yaffo.lib.secrets import KeychainSecrets
     from yaffo.p2p.identity import identity_store, load_or_create_identity
+    from yaffo.lib.common import DATA_DIR
     from yaffo.scripts.db.migrate import run_migrations
 
     data_dir = _data_dir()
@@ -131,7 +132,7 @@ def cmd_seed(role: str) -> None:
     # `schema_migrations`. Seeding through db.create_all() (the UI-test-sandbox
     # shortcut) would leave that tracking table empty and make the next real
     # boot re-run every migration against tables that already exist.
-    run_migrations()
+    run_migrations(DATA_DIR)
 
     app = create_app()
     with app.app_context():
@@ -179,7 +180,7 @@ def cmd_seed(role: str) -> None:
                 set_shared_download_dir(db.session, RECEIVER_DOWNLOAD_DIR)
                 print(f"  Download directory set: {RECEIVER_DOWNLOAD_DIR}")
 
-        identity = load_or_create_identity(identity_store(KeychainSecrets()))
+        identity = load_or_create_identity(identity_store(KeychainSecrets(), DATA_DIR.root))
         IDENTITY_INFO_PATH.write_text(json.dumps({
             "device_id": identity.device_id,
             "pubkey": identity.public_key_b64,

@@ -38,6 +38,7 @@ from yaffo.lib.secrets import SecretUnavailable
 from yaffo.taskq import TaskRef
 from yaffo.web.services import build_web_services, web_services
 from yaffo.web.helpers.file_system import list_directory
+from tests.yaffo.fakes import data_folder
 
 pytestmark = pytest.mark.unit
 
@@ -78,7 +79,7 @@ def test_demo_mode_requires_an_explicit_role(tmp_path):
 
 
 def test_services_must_agree_with_the_demo_setting(tmp_path):
-    services = build_web_services(tmp_path, tmp_path, tmp_path, RunMode(demo=False))
+    services = build_web_services(data_folder(tmp_path), RunMode(demo=False))
     with pytest.raises(RuntimeError, match="disagree"):
         create_app(db_path=tmp_path / "x.db", services=services, config={
             "TESTING": True, "SECRET_KEY": "test", "DEMO_MODE": True, "DEMO_ROLE": DEMO_ROLE_SOURCE})

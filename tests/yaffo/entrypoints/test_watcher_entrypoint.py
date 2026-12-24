@@ -14,6 +14,7 @@ from yaffo.lib.db import db
 from yaffo.lib.db.models import ApplicationSettings, MEDIA_STATUS_INDEXED, MediaItem
 from yaffo.entrypoints.watcher import build
 from yaffo.tasks import watcher
+from tests.yaffo.fakes import data_folder
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -71,7 +72,7 @@ def test_the_watcher_reads_and_updates_the_database_it_was_built_with(tmp_path, 
     monkeypatch.setattr(watcher, "sweep_expired", lambda: None)
     monkeypatch.setattr(watcher.time, "sleep", sleep)
 
-    watcher.run(deps.session_factory)
+    watcher.run(deps.session_factory, data_folder(tmp_path))
 
     assert list(observer.scheduled) == [str(media_dir)]
     with deps.session_factory() as session:

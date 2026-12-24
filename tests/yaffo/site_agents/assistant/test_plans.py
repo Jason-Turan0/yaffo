@@ -365,9 +365,9 @@ def test_pending_counts_flag_conversations(session, conversation):
     assert repo.pending_plan_counts(session) == {conversation.id: 1}
 
 
-def test_deleting_a_conversation_deletes_its_plans(session, conversation):
+def test_deleting_a_conversation_deletes_its_plans(session, conversation, tmp_path):
     _record(session, conversation, 'create_album("a")')
-    repo.delete_conversation(session, conversation.id)
+    repo.delete_conversation(session, conversation.id, tmp_path)
     assert session.query(db.Model.metadata.tables["assistant_change_plans"]).count() == 0
 
 

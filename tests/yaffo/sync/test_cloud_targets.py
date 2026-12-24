@@ -377,7 +377,7 @@ from yaffo.lib.db.repositories import sync_repository
 from yaffo.lib.sync import access
 from yaffo.lib.sync.adapters import load_adapter
 from yaffo.lib.sync.run_common import RunContext
-from yaffo.lib.common import ASSET_DIR
+from yaffo.lib.common import DATA_DIR
 from yaffo.lib.secrets import InMemorySecrets
 from yaffo.lib.trash import no_trash
 from yaffo.lib.media.exiftool import ExifTool
@@ -415,7 +415,7 @@ with Session(engine) as session:
         return remote
     access.attach = attach
     run_target(session, automation, column, adapter,
-               RunContext(exiftool=ExifTool(ASSET_DIR), secrets=InMemorySecrets(),
+               RunContext(exiftool=ExifTool(DATA_DIR.assets), secrets=InMemorySecrets(),
                           peer_transport=None, trash=no_trash,
                           scratch_dir=Path(sys.argv[2]).parent))
 """

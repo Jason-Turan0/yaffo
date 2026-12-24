@@ -4,12 +4,12 @@ import pytest
 from PIL import Image
 
 from yaffo.tasks.implementations import find_duplicates as mod
-from yaffo.lib.common import FFMPEG_DIR
+from yaffo.lib.common import DATA_DIR
 from yaffo.lib.media.ffmpeg import Ffmpeg
 from tests.yaffo.fakes import FakeFfmpeg
 
 pytestmark = pytest.mark.unit
-FFMPEG = Ffmpeg(FFMPEG_DIR)
+FFMPEG = Ffmpeg(DATA_DIR.ffmpeg)
 MP4_TEST_DATA = Path(__file__).parents[1] / "utils" / "test_data" / "mp4"
 
 

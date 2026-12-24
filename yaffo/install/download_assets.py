@@ -1,12 +1,12 @@
 """Download app-managed binary/model assets on demand.
 
-Assets are stored under ``ASSET_DIR`` (``ROOT_DIR`` by default) so packaged and
+Assets are stored in ``DataDir.assets`` (the data folder by default) so packaged and
 source installs use the same runtime paths while containers can bake them into a
 read-only image layer:
 
-- ``ROOT_DIR/Image-ExifTool-<latest>``
-- ``ROOT_DIR/models``
-- ``ROOT_DIR/ffmpeg``
+- ``Image-ExifTool-<latest>``
+- ``models``
+- ``ffmpeg``
 
 Each asset is skipped only when every file it needs is present, so running this
 again repairs a partial install (a deleted model file, an interrupted download).
@@ -26,7 +26,8 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-from yaffo.lib.common import ASSET_DIR, FFMPEG_DIR, MODEL_CACHE_DIR
+from yaffo.lib.common import DATA_DIR
+from yaffo.lib.data_dir import DataDir
 from yaffo.lib.files import write_atomic
 from yaffo.lib.logging_config import WEB_LOG_FILE, configure_logging, get_logger
 from yaffo.lib.media.exiftool import EXIFTOOL_DIR_PREFIX, ExifTool
@@ -37,14 +38,14 @@ logger = get_logger(__name__)
 SOURCEFORGE_EXIFTOOL_FILES_URL = "https://sourceforge.net/projects/exiftool/files/"
 EXIFTOOL_FALLBACK_VERSION = "13.59"
 
-INSIGHTFACE_DIR = MODEL_CACHE_DIR / "insightface" / "models" / "buffalo_l"
+INSIGHTFACE_FOLDER = Path("insightface", "models", "buffalo_l")  # in DataDir.models
 INSIGHTFACE_URL = "https://github.com/deepinsight/insightface/releases/download/v0.7/buffalo_l.zip"
 INSIGHTFACE_KEEP = {"det_10g.onnx", "w600k_r50.onnx", "genderage.onnx"}
 
 # The script and its Perl library; either alone can't run.
 EXIFTOOL_SOURCE_REQUIRED = ["exiftool", "lib/Image/ExifTool.pm"]
 
-CLIP_DIR = MODEL_CACHE_DIR / "clip" / "ViT-B-32__openai"
+CLIP_FOLDER = Path("clip", "ViT-B-32__openai")  # in DataDir.models
 CLIP_BASE = "https://huggingface.co/immich-app/ViT-B-32__openai/resolve/main"
 CLIP_FILES = ["visual/model.onnx", "textual/model.onnx"]
 
@@ -90,8 +91,8 @@ def _version_key(version: str) -> tuple[int, ...]:
     return tuple(int(part) for part in version.split("."))
 
 
-def _installed_exiftool_version() -> str | None:
-    path = ExifTool(ASSET_DIR).path
+def _installed_exiftool_version(assets: Path) -> str | None:
+    path = ExifTool(assets).path
     if path is None:
         return None
     for parent in (path, *path.parents):
@@ -100,11 +101,11 @@ def _installed_exiftool_version() -> str | None:
     return None
 
 
-def _latest_exiftool_version(pattern: str) -> str:
+def _latest_exiftool_version(assets: Path, pattern: str) -> str:
     try:
         html = _fetch_text(SOURCEFORGE_EXIFTOOL_FILES_URL)
     except Exception as e:  # noqa: BLE001 - use the current known version when offline
-        installed_version = _installed_exiftool_version()
+        installed_version = _installed_exiftool_version(assets)
         if installed_version is not None:
             logger.warning(
                 "could not check latest ExifTool version; keeping installed %s: %s",
@@ -133,12 +134,12 @@ def _exiftool_windows_url(version: str, bits: str) -> str:
     return f"https://sourceforge.net/projects/exiftool/files/exiftool-{version}_{bits}.zip/download"
 
 
-def _exiftool_dir(version: str) -> Path:
-    return ASSET_DIR / f"{EXIFTOOL_DIR_PREFIX}{version}"
+def _exiftool_dir(assets: Path, version: str) -> Path:
+    return assets / f"{EXIFTOOL_DIR_PREFIX}{version}"
 
 
-def _exiftool_src_dir(version: str) -> Path:
-    return _exiftool_dir(version) / "src"
+def _exiftool_src_dir(assets: Path, version: str) -> Path:
+    return _exiftool_dir(assets, version) / "src"
 
 
 def _rm(path: Path) -> None:
@@ -151,9 +152,9 @@ def _rm(path: Path) -> None:
         path.unlink()
 
 
-def _prune_exiftool_source(version: str) -> None:
-    exiftool_dir = _exiftool_dir(version)
-    src_dir = _exiftool_src_dir(version)
+def _prune_exiftool_source(assets: Path, version: str) -> None:
+    exiftool_dir = _exiftool_dir(assets, version)
+    src_dir = _exiftool_src_dir(assets, version)
     for child in exiftool_dir.iterdir():
         if child != src_dir:
             _rm(child)
@@ -166,14 +167,14 @@ def _exiftool_windows_bits() -> str:
     return "64" if platform.machine().endswith("64") else "32"
 
 
-def _exiftool_windows_dir(version: str) -> Path:
-    return _exiftool_dir(version) / "bin" / f"exiftool-{version}_{_exiftool_windows_bits()}"
+def _exiftool_windows_dir(assets: Path, version: str) -> Path:
+    return _exiftool_dir(assets, version) / "bin" / f"exiftool-{version}_{_exiftool_windows_bits()}"
 
 
-def _download_exiftool_windows() -> None:
+def _download_exiftool_windows(assets: Path) -> None:
     bits = _exiftool_windows_bits()
-    version = _latest_exiftool_version(rf"exiftool-(\d+\.\d+)_{bits}\.zip")
-    target_dir = _exiftool_windows_dir(version)
+    version = _latest_exiftool_version(assets, rf"exiftool-(\d+\.\d+)_{bits}\.zip")
+    target_dir = _exiftool_windows_dir(assets, version)
     target = target_dir / "exiftool.exe"
     if target.exists():
         logger.info("exiftool %s already present", version)
@@ -181,7 +182,7 @@ def _download_exiftool_windows() -> None:
 
     logger.info("downloading exiftool %s windows %s-bit package", version, bits)
     blob = _fetch(_exiftool_windows_url(version, bits))
-    exiftool_dir = _exiftool_dir(version)
+    exiftool_dir = _exiftool_dir(assets, version)
     tmp = exiftool_dir / "_exiftool_windows_tmp"
     if tmp.exists():
         shutil.rmtree(tmp)
@@ -213,17 +214,17 @@ def _download_exiftool_windows() -> None:
     logger.info("exiftool installed at %s", target_dir)
 
 
-def _download_exiftool_source() -> None:
-    version = _latest_exiftool_version(r"Image-ExifTool-(\d+\.\d+)\.tar\.gz")
-    src_dir = _exiftool_src_dir(version)
+def _download_exiftool_source(assets: Path) -> None:
+    version = _latest_exiftool_version(assets, r"Image-ExifTool-(\d+\.\d+)\.tar\.gz")
+    src_dir = _exiftool_src_dir(assets, version)
     if not _missing(src_dir, EXIFTOOL_SOURCE_REQUIRED):
         logger.info("exiftool %s already present", version)
-        _prune_exiftool_source(version)
+        _prune_exiftool_source(assets, version)
         return
 
     logger.info("downloading exiftool %s", version)
     blob = _fetch(_exiftool_source_url(version))
-    exiftool_dir = _exiftool_dir(version)
+    exiftool_dir = _exiftool_dir(assets, version)
     tmp = exiftool_dir / "_exiftool_tmp"
     if tmp.exists():
         shutil.rmtree(tmp)
@@ -238,29 +239,30 @@ def _download_exiftool_source() -> None:
     (tmp / root).rename(src_dir)
     shutil.rmtree(tmp, ignore_errors=True)
     (src_dir / "exiftool").chmod(0o755)
-    _prune_exiftool_source(version)
+    _prune_exiftool_source(assets, version)
     logger.info("exiftool installed at %s", src_dir)
 
 
-def download_exiftool() -> None:
+def download_exiftool(data_dir: DataDir) -> None:
     if platform.system().lower() == "windows":
-        _download_exiftool_windows()
+        _download_exiftool_windows(data_dir.assets)
     else:
-        _download_exiftool_source()
+        _download_exiftool_source(data_dir.assets)
 
 
-def _prune_insightface() -> None:
-    for onnx in INSIGHTFACE_DIR.glob("*.onnx"):
+def _prune_insightface(folder: Path) -> None:
+    for onnx in folder.glob("*.onnx"):
         if onnx.name not in INSIGHTFACE_KEEP:
             onnx.unlink()
             logger.info("pruned unused InsightFace model %s", onnx.name)
 
 
-def download_insightface() -> None:
-    missing = _missing(INSIGHTFACE_DIR, INSIGHTFACE_KEEP)
+def download_insightface(data_dir: DataDir) -> None:
+    folder = data_dir.models / INSIGHTFACE_FOLDER
+    missing = _missing(folder, INSIGHTFACE_KEEP)
     if not missing:
         logger.info("insightface already present")
-        _prune_insightface()
+        _prune_insightface(folder)
         return
 
     logger.info("downloading InsightFace buffalo_l (missing: %s)", ", ".join(missing))
@@ -270,17 +272,17 @@ def download_insightface() -> None:
             filename = Path(name).name
             if name.endswith("/") or filename not in missing:
                 continue
-            _save(INSIGHTFACE_DIR / filename, zf.read(name))
-    still_missing = _missing(INSIGHTFACE_DIR, INSIGHTFACE_KEEP)
+            _save(folder / filename, zf.read(name))
+    still_missing = _missing(folder, INSIGHTFACE_KEEP)
     if still_missing:
         raise RuntimeError(f"InsightFace package did not contain {', '.join(still_missing)}")
-    _prune_insightface()
-    logger.info("insightface installed at %s", INSIGHTFACE_DIR)
+    _prune_insightface(folder)
+    logger.info("insightface installed at %s", folder)
 
 
-def download_clip() -> None:
+def download_clip(data_dir: DataDir) -> None:
     for rel in CLIP_FILES:
-        target = CLIP_DIR / rel
+        target = data_dir.models / CLIP_FOLDER / rel
         if target.is_file():
             logger.info("clip %s already present", rel)
             continue
@@ -289,10 +291,10 @@ def download_clip() -> None:
         logger.info("clip %s installed at %s", rel, target)
 
 
-def download_ffmpeg() -> None:
+def download_ffmpeg(data_dir: DataDir) -> None:
     is_windows = platform.system().lower() == "windows"
-    target = FFMPEG_DIR / ("ffmpeg.exe" if is_windows else "ffmpeg")
-    license_file = FFMPEG_DIR / "ffmpeg.LICENSE"
+    target = data_dir.ffmpeg / ("ffmpeg.exe" if is_windows else "ffmpeg")
+    license_file = data_dir.ffmpeg / "ffmpeg.LICENSE"
     if target.is_file() and license_file.is_file():
         logger.info("ffmpeg already present")
         return
@@ -312,10 +314,10 @@ def download_ffmpeg() -> None:
 
 
 def main() -> int:
-    download_exiftool()
-    download_insightface()
-    download_clip()
-    download_ffmpeg()
+    download_exiftool(DATA_DIR)
+    download_insightface(DATA_DIR)
+    download_clip(DATA_DIR)
+    download_ffmpeg(DATA_DIR)
     logger.info("all app assets present")
     return 0
 

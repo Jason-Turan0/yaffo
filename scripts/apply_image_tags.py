@@ -4,13 +4,13 @@ from pathlib import Path
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from yaffo.lib.common import DB_PATH
+from yaffo.lib.common import DATA_DIR
 from yaffo.lib.db.models import MediaItem, Face, Person
 from PIL import Image, PngImagePlugin
 import piexif
 import shutil
 
-engine = create_engine(f"sqlite:///{DB_PATH}")
+engine = create_engine(f"sqlite:///{DATA_DIR.database}")
 session = sessionmaker(bind=engine)()
 
 def is_exiftool_available():

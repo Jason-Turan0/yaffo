@@ -18,6 +18,7 @@ from yaffo.lib.db.repositories import assistant_repository
 from yaffo.entrypoints import task_host, task_worker
 from yaffo.lib.site_agents.model_clients import providers
 from yaffo.taskq.store import Store
+from tests.yaffo.fakes import data_folder
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -42,8 +43,8 @@ class Recorder(KeyringBackend):
 
 @pytest.mark.unit
 def test_the_host_gets_the_worker_entry_and_a_failure_hook_on_its_database(tmp_path, monkeypatch):
-    db_path = tmp_path / "app.db"
-    engine = create_engine(f"sqlite:///{db_path}")
+    data_dir = data_folder(tmp_path)
+    engine = create_engine(f"sqlite:///{data_dir.database}")
     db.metadata.create_all(engine)
     with Session(engine) as session:
         session.add(Job(id="task-1", name="classify_labels", status="RUNNING"))
@@ -59,7 +60,7 @@ def test_the_host_gets_the_worker_entry_and_a_failure_hook_on_its_database(tmp_p
 
     monkeypatch.setattr(task_host, "Host", FakeHost)
     monkeypatch.setattr(task_host, "configure_logging", lambda _file: None)
-    monkeypatch.setattr(task_host, "DB_PATH", db_path)
+    monkeypatch.setattr(task_host, "DATA_DIR", data_dir)
     monkeypatch.setattr(sys, "argv", ["host"])
 
     task_host.main()

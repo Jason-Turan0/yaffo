@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from yaffo.lib.data_dir import DataDir
 from yaffo.lib.faces.face_analysis import FaceDetector
 from yaffo.lib.labeling.image_classifier import LabelModel
 from yaffo.lib.media.exiftool import ExifTool
@@ -20,6 +21,7 @@ from yaffo.lib.trash import Trash
 
 @dataclass(frozen=True)
 class WorkerServices:
+    data_dir: DataDir
     faces: FaceDetector
     labels: LabelModel
     exiftool: ExifTool

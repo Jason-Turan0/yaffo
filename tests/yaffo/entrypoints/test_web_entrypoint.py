@@ -6,6 +6,7 @@ import pytest
 
 from yaffo.entrypoints import web
 from yaffo.web.services import web_services
+from tests.yaffo.fakes import data_folder
 
 pytestmark = pytest.mark.unit
 
@@ -72,17 +73,17 @@ def test_host_waits_for_every_missing_download(started):
     assert roles == ["watcher", "host"]
 
 
-def test_host_starts_after_a_failed_download(started, monkeypatch):
+def test_host_starts_after_a_failed_download(started, monkeypatch, tmp_path):
     _, _, host_started = started
 
-    def fail():
+    def fail(_data_dir):
         raise OSError("offline")
 
     for name in ("download_exiftool", "download_insightface", "download_clip", "download_ffmpeg"):
         monkeypatch.setattr(web, name, fail)
     services = _services(exiftool=False, faces=False, ffmpeg=False)
 
-    downloads = web._start_asset_downloads()
+    downloads = web._start_asset_downloads(data_folder(tmp_path))
     web._start_background(services, [downloads[name] for name in web._missing_for_indexing(services)])
 
     assert host_started.wait(5)
@@ -114,6 +115,6 @@ def test_missing_for_indexing(exiftool, faces, ffmpeg, expected):
 
 
 def test_routes_and_the_wait_share_the_same_services(tmp_path):
-    deps = web.build(tmp_path / "test.db")
+    deps = web.build(data_folder(tmp_path))
     with deps.app.app_context():
         assert web_services() is deps.services

@@ -243,7 +243,8 @@ def download_exiftool(c):
         inv download-exiftool
     """
     env = {} if os.environ.get("YAFFO_ASSET_DIR") else _data_env()
-    c.run('python -c "from yaffo.install.download_assets import download_exiftool; download_exiftool()"', env=env)
+    c.run('python -c "from yaffo.install.download_assets import download_exiftool; '
+          'from yaffo.lib.common import DATA_DIR; download_exiftool(DATA_DIR)"', env=env)
 
 
 @task

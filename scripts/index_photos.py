@@ -3,14 +3,14 @@ from tqdm import tqdm
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy import create_engine
 
-from yaffo.lib.common import DB_PATH
+from yaffo.lib.common import DATA_DIR
 from yaffo.web.routes.utilities.common import get_media_dirs
 from yaffo.lib.indexing.index_photos import get_photo_files, index_photos_batch
 from yaffo.lib.db.models import MediaItem
 
 
 def index_photos():
-    engine = create_engine(f"sqlite:///{DB_PATH}")
+    engine = create_engine(f"sqlite:///{DATA_DIR.database}")
     Session = sessionmaker(bind=engine)
     session = Session()
 

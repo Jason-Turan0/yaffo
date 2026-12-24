@@ -17,6 +17,7 @@ from typing import Optional
 
 from sqlalchemy.orm import Session
 
+from yaffo.lib.data_dir import DataDir
 from yaffo.lib.site_agents.assistant.redact import Redactor
 from yaffo.lib.site_agents.assistant.settings import DIAG_JOBS
 from yaffo.lib.site_agents.assistant.tool_providers.diagnostics.diagnostics import DiagnosticsToolProvider
@@ -40,11 +41,12 @@ def prefetch_checks(context: Optional[dict]) -> list[tuple[str, dict]]:
 
 def prefetch_for_context(
     session: Session, context: Optional[dict], diagnostics: frozenset[str], redactor: Redactor,
+    data_dir: DataDir,
 ) -> list[ToolResult]:
     """Run the checks the context asks for, when their diagnostics group is on."""
     if DIAG_JOBS not in diagnostics:
         return []
-    provider = DiagnosticsToolProvider(session, groups=diagnostics, redactor=redactor)
+    provider = DiagnosticsToolProvider(session, groups=diagnostics, redactor=redactor, data_dir=data_dir)
     results = []
     for name, args in prefetch_checks(context):
         result = provider.call_tool(name, args)

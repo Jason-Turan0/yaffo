@@ -5,10 +5,9 @@ import json
 import os
 import threading
 import time
-from pathlib import Path
 from typing import Callable, Optional
 
-from yaffo.lib.common import ROOT_DIR
+from yaffo.lib.data_dir import DataDir
 from yaffo.lib.files import write_atomic
 
 ROLES = frozenset({"web", "watcher"})
@@ -34,25 +33,24 @@ def _web_extras() -> dict:
     return extras
 
 
-def write_status(role: str, started_at: float, *, healthy: bool = True,
-                 data_dir: Path = ROOT_DIR, extra: Optional[dict] = None) -> None:
+def write_status(role: str, started_at: float, *, data_dir: DataDir, healthy: bool = True,
+                 extra: Optional[dict] = None) -> None:
     if role not in ROLES:
         raise ValueError(f"Unknown process role: {role}")
-    path = data_dir / f"{role}_status.json"
     try:
         record = {"pid": os.getpid(), "started_at": started_at, "beat_at": time.time(), "healthy": healthy}
         if extra:
             record["extra"] = extra
-        write_atomic(path, json.dumps(record, default=str))
+        write_atomic(data_dir.status_file(role), json.dumps(record, default=str))
     except OSError:
         pass  # diagnostics must not stop the process being monitored
 
 
-def read_status(role: str, *, data_dir: Path = ROOT_DIR) -> Optional[dict]:
+def read_status(role: str, *, data_dir: DataDir) -> Optional[dict]:
     if role not in ROLES:
         raise ValueError(f"Unknown process role: {role}")
     try:
-        with (data_dir / f"{role}_status.json").open() as handle:
+        with data_dir.status_file(role).open() as handle:
             value = json.loads(handle.read(65536))
         if not isinstance(value, dict) or not all(
             isinstance(value.get(key), (int, float)) for key in ("pid", "started_at", "beat_at")
@@ -63,13 +61,13 @@ def read_status(role: str, *, data_dir: Path = ROOT_DIR) -> Optional[dict]:
         return None
 
 
-def start_web_status() -> None:
+def start_web_status(data_dir: DataDir) -> None:
     started_at = time.time()
-    write_status("web", started_at, extra=_web_extras())
+    write_status("web", started_at, data_dir=data_dir, extra=_web_extras())
 
     def heartbeat() -> None:
         while True:
             time.sleep(5)
-            write_status("web", started_at, extra=_web_extras())
+            write_status("web", started_at, data_dir=data_dir, extra=_web_extras())
 
     threading.Thread(target=heartbeat, daemon=True, name="web-heartbeat").start()

@@ -1,6 +1,7 @@
 """assistant_run: answers a conversation's latest message and records the run.
 
 The model is scripted, so the real agent and its tools run without a provider."""
+from pathlib import Path
 import json
 from types import SimpleNamespace
 
@@ -21,23 +22,27 @@ from yaffo.lib.site_agents.assistant import settings as assistant_settings
 from yaffo.lib.site_agents.assistant.tool_providers.diagnostics.diagnostics import DiagnosticsToolProvider
 from yaffo.taskq import TaskContext
 from yaffo.taskq.store import Store
-from tests.yaffo.fakes import ScriptedModelClients, says, uses_tool
+from tests.yaffo.fakes import ScriptedModelClients, says, uses_tool, data_folder
 from tests.yaffo.fakes import api_keys_with
 
 pytestmark = pytest.mark.unit
 
 
 @pytest.fixture
-def session(tmp_path, monkeypatch):
-    monkeypatch.setattr("yaffo.lib.site_agents.assistant.call_logs.LOG_ROOT", tmp_path / "assistant_logs")
+def session(tmp_path):
     engine = create_engine(f"sqlite:///{tmp_path / 'test.db'}")
     db.metadata.create_all(engine)
     with Session(engine) as sess:
         yield sess
 
 
+def _data_dir(session):
+    return data_folder(Path(session.get_bind().url.database).parent)
+
+
 def _run(session, conversation_id, clients, should_cancel=lambda: False, api_keys=api_keys_with("test-key")):
     run_module.run_assistant_turn(session, conversation_id, clients=clients, api_keys=api_keys,
+                                  data_dir=_data_dir(session),
                                   should_cancel=should_cancel)
 
 
@@ -240,7 +245,7 @@ def test_the_task_drops_an_answer_the_user_cancelled(session):
         return says("more")
 
     clients = ScriptedModelClients(uses_tool("search_docs", {"query": "x"}, text="partial"), cancel_meanwhile)
-    services = SimpleNamespace(model_clients=clients, api_keys=api_keys_with("test-key"))
+    services = SimpleNamespace(model_clients=clients, api_keys=api_keys_with("test-key"), data_dir=_data_dir(session))
 
     run_module.assistant_run_task(conversation_id, task=TaskContext("t1", sessionmaker(session.get_bind()), services))
 

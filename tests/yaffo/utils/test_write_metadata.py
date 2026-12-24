@@ -7,7 +7,7 @@ from PIL import Image, ImageCms, PngImagePlugin
 import piexif
 import subprocess
 import json
-from yaffo.lib.common import ASSET_DIR
+from yaffo.lib.common import DATA_DIR
 from yaffo.lib.media.exiftool import ExifTool
 
 from yaffo.lib.media.write_metadata import (
@@ -19,7 +19,7 @@ from yaffo.lib.media.write_metadata import (
 )
 from tests.yaffo.fakes import FakeExifTool
 
-EXIFTOOL = ExifTool(ASSET_DIR)
+EXIFTOOL = ExifTool(DATA_DIR.assets)
 
 
 @pytest.fixture

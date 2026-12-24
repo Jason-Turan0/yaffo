@@ -26,8 +26,8 @@ def test_asset_directory_can_be_separate_from_mutable_data(tmp_path):
             sys.executable,
             "-c",
             (
-                "from yaffo.lib.common import DB_PATH, FFMPEG_DIR, MODEL_CACHE_DIR; "
-                "print(DB_PATH); print(MODEL_CACHE_DIR); print(FFMPEG_DIR)"
+                "from yaffo.lib.common import DATA_DIR; "
+                "print(DATA_DIR.database); print(DATA_DIR.models); print(DATA_DIR.ffmpeg)"
             ),
         ],
         env=environment,

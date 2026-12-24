@@ -9,6 +9,7 @@ from watchdog.events import FileSystemEvent, FileSystemEventHandler
 from watchdog.observers import Observer
 from watchdog.observers.api import BaseObserver, ObservedWatch
 
+from yaffo.lib.data_dir import DataDir
 from yaffo.lib.automation.watcher_suppression import should_suppress, sweep_expired
 from yaffo.lib.common import MEDIA_EXTENSIONS
 from yaffo.lib.process_status import write_status
@@ -287,7 +288,7 @@ def _reconcile_watches(
         logger.info(f"Watching {path}")
 
 
-def run(session_factory: Callable[[], Session]) -> None:
+def run(session_factory: Callable[[], Session], data_dir: DataDir) -> None:
     """Watch the configured media dirs until interrupted."""
     # The saved folders are read again only every 5 minutes, not on every poll.
     @cached(cache=TTLCache(maxsize=1, ttl=300))
@@ -310,7 +311,7 @@ def run(session_factory: Callable[[], Session]) -> None:
     _reconcile_watches(observer, handler, watches, desired)
     observer.start()
     started_at = time.time()
-    write_status("watcher", started_at)
+    write_status("watcher", started_at, data_dir=data_dir)
     try:
         while True:
             time.sleep(POLL_INTERVAL)
@@ -320,7 +321,7 @@ def run(session_factory: Callable[[], Session]) -> None:
             # signal to shut the whole app down. Each step below has its own
             # session, so the next tick recovers with a fresh session.
             try:
-                write_status("watcher", started_at, healthy=observer.is_alive() and
+                write_status("watcher", started_at, data_dir=data_dir, healthy=observer.is_alive() and
                              all(emitter.is_alive() for emitter in observer.emitters))
                 sweep_expired()  # drop stale self-write suppressions (loop guard, Mechanism 2)
 
@@ -354,7 +355,7 @@ def run(session_factory: Callable[[], Session]) -> None:
     except KeyboardInterrupt:
         logger.info("Watcher shutting down")
     finally:
-        write_status("watcher", started_at, healthy=False)
+        write_status("watcher", started_at, data_dir=data_dir, healthy=False)
         observer.stop()
         observer.join()
 

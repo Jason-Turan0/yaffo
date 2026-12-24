@@ -5,6 +5,7 @@ import sys
 import pytest
 
 from yaffo.entrypoints import task_worker
+from tests.yaffo.fakes import data_folder
 
 pytestmark = pytest.mark.unit
 
@@ -15,13 +16,12 @@ def test_build_gives_tasks_what_each_folder_holds(tmp_path):
     for name in ("det_10g.onnx", "w600k_r50.onnx", "genderage.onnx"):
         (folder / name).touch()
 
-    assets, ffmpeg_dir = tmp_path / "assets", tmp_path / "ffmpeg"
+    ffmpeg_dir = tmp_path / "ffmpeg"
     ffmpeg_dir.mkdir()
     for name in ("ffmpeg", "ffmpeg.exe"):
         (ffmpeg_dir / name).touch()
 
-    services = task_worker.build(tmp_path / "test.db", tmp_path / "models", assets, ffmpeg_dir,
-                                 tmp_path / "model_logs", tmp_path).services
+    services = task_worker.build(data_folder(tmp_path)).services
 
     assert services.faces.path == folder
     assert not services.labels.is_installed()

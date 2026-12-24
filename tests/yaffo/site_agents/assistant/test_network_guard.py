@@ -39,7 +39,7 @@ from yaffo.lib.site_agents.assistant.tool_providers.links import LINK_TO_PAGE, L
 from yaffo.lib.site_agents.assistant.tool_providers.script_tool import RUN_SCRIPT, ScriptToolProvider
 from yaffo.lib.site_agents.assistant.tool_providers.knowledge.tools import READ_DOC, SEARCH_DOCS, KnowledgeToolProvider
 from yaffo.taskq.store import Store
-from tests.yaffo.fakes import FakeExifTool, FakeFfmpeg
+from tests.yaffo.fakes import FakeExifTool, FakeFfmpeg, data_folder
 
 pytestmark = pytest.mark.unit
 
@@ -131,7 +131,8 @@ def test_every_tool_runs_offline(session, offline, monkeypatch):
     data.mkdir()
     diagnostics = DiagnosticsToolProvider(
         session, groups=frozenset({"logs", "library", "files", "jobs", "metadata"}),
-        fs=AssistantFS({"m1": tmp_path / "media"}, data_dir=data),
+        data_dir=data_folder(data),
+        fs=AssistantFS({"m1": tmp_path / "media"}, data_dir=data_folder(data)),
         store=Store(str(tmp_path / "queue.db")), db_path=tmp_path / "lib.db")
     for tool in TOOLS:
         diagnostics.call_tool(tool.name, SAMPLE_ARGS.get(tool.name, {}))

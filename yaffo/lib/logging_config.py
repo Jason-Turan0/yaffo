@@ -6,16 +6,16 @@ import sys
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
-from yaffo.lib.common import ROOT_DIR
+from yaffo.lib.common import DATA_DIR
 from yaffo.lib.config import get as get_config, get_int as get_config_int
 
 LOG_FORMAT = '%(asctime)s - %(process)d - %(name)s - %(filename)s:%(lineno)d - %(levelname)s - %(message)s'
 DATE_FORMAT = '%Y-%m-%d %H:%M:%S'
 
-WEB_LOG_FILE = ROOT_DIR / "yaffo.log"
-BACKGROUND_TASKS_LOG_FILE = ROOT_DIR / "background_tasks.log"  # the task host and its workers
-WATCHER_LOG_FILE = ROOT_DIR / "watcher.log"
-LOG_FILES = (WEB_LOG_FILE, BACKGROUND_TASKS_LOG_FILE, WATCHER_LOG_FILE)
+WEB_LOG_FILE = DATA_DIR.web_log
+BACKGROUND_TASKS_LOG_FILE = DATA_DIR.background_log  # the task host and its workers
+WATCHER_LOG_FILE = DATA_DIR.watcher_log
+LOG_FILES = DATA_DIR.log_files
 
 _APP_LOGGER = "yaffo"  # the parent of every module's logger
 

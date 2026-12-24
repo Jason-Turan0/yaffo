@@ -16,10 +16,10 @@ import re
 import tomllib
 from typing import Any
 
-from yaffo.lib.common import ROOT_DIR
+from yaffo.lib.common import DATA_DIR
 from yaffo.lib.files import write_atomic
 
-CONFIG_PATH = ROOT_DIR / "config.toml"
+CONFIG_PATH = DATA_DIR.config_file
 
 _TEMPLATE = """\
 # Yaffo configuration. Edit a value and restart the app to apply it.

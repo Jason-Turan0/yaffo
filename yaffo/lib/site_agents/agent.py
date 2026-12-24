@@ -14,6 +14,7 @@ from typing import Callable, Iterator, Optional, Sequence
 
 from sqlalchemy.orm import Session
 
+from yaffo.lib.data_dir import DataDir
 from yaffo.lib.secrets import SecretStore
 from yaffo.lib.site_agents.model_clients import (
     ModelAlias,
@@ -324,6 +325,7 @@ def create_assistant_agent(
     api_key: str,
     clients: ModelClients,
     history: list[tuple[str, str]],
+    data_dir: DataDir,
     session: Optional[Session] = None,
     diagnostics: frozenset[str] = frozenset(),
     redactor: Optional[Redactor] = None,
@@ -355,7 +357,7 @@ def create_assistant_agent(
             raise ValueError("Diagnostics need a database session")
         redactor = redactor or Redactor()
         providers.append(DiagnosticsToolProvider(
-            session, groups=diagnostics, redactor=redactor, model_label=model_label))
+            session, groups=diagnostics, data_dir=data_dir, redactor=redactor, model_label=model_label))
         if DIAG_LIBRARY in diagnostics:
             providers.append(ScriptToolProvider(
                 session, redactor=redactor, conversation_id=conversation_id, actions=actions))

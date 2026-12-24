@@ -8,7 +8,7 @@ transaction (committed only if it succeeds). Before applying anything, the curre
 database is copied to a timestamped backup.
 
     from yaffo.scripts.db.migrate import run_migrations
-    run_migrations()
+    run_migrations(DATA_DIR)
 
 To add a migration: drop `N_MIGRATION_<yyyymmdd>_<name>.py` into `migrations/`
 with the next number and a `def migrate(conn): ...`. Do not commit inside it.
@@ -21,7 +21,8 @@ import sqlite3
 from datetime import datetime
 from pathlib import Path
 
-from yaffo.lib.common import DB_PATH, ROOT_DIR
+from yaffo.lib.common import DATA_DIR
+from yaffo.lib.data_dir import DataDir
 from yaffo.lib.db.migration_files import discover_migrations, migration_number
 from yaffo.lib.logging_config import WEB_LOG_FILE, configure_logging, get_logger
 
@@ -50,22 +51,23 @@ def _applied_numbers(conn: sqlite3.Connection) -> set[int]:
     return applied
 
 
-def _backup() -> Path:
-    backups = ROOT_DIR / "backups"
-    backups.mkdir(parents=True, exist_ok=True)
-    dest = backups / f"{DB_PATH.stem}-{datetime.now():%Y%m%d_%H%M%S}{DB_PATH.suffix}"
-    shutil.copy2(DB_PATH, dest)
+def _backup(data_dir: DataDir) -> Path:
+    database = data_dir.database
+    data_dir.backups.mkdir(parents=True, exist_ok=True)
+    dest = data_dir.backups / f"{database.stem}-{datetime.now():%Y%m%d_%H%M%S}{database.suffix}"
+    shutil.copy2(database, dest)
     logger.info(f"backed up database to {dest}")
     return dest
 
 
-def run_migrations() -> None:
-    ROOT_DIR.mkdir(parents=True, exist_ok=True)
-    db_existed = DB_PATH.exists()  # connecting below would create it
+def run_migrations(data_dir: DataDir) -> None:
+    database = data_dir.database
+    data_dir.root.mkdir(parents=True, exist_ok=True)
+    db_existed = database.exists()  # connecting below would create it
 
     # autocommit=False (PEP 249 semantics) so each migration — DDL included — runs
     # inside one transaction we commit on success or roll back on failure.
-    conn = sqlite3.connect(DB_PATH, autocommit=False)
+    conn = sqlite3.connect(database, autocommit=False)
     try:
         applied_numbers = _applied_numbers(conn)
         pending = [(number, path) for number, path in discover_migrations() if number not in applied_numbers]
@@ -76,7 +78,7 @@ def run_migrations() -> None:
         # snapshot before mutating an existing database; surfaced on failure so a
         # manual restore is a single copy. The failed migration is rolled back, so
         # the live DB stays consistent — the backup is a belt-and-suspenders.
-        backup = _backup() if db_existed else None
+        backup = _backup(data_dir) if db_existed else None
         for number, path in pending:
             try:
                 _load_migration(path).migrate(conn)
@@ -87,7 +89,7 @@ def run_migrations() -> None:
                 conn.rollback()
                 logger.exception(f"migration {path.stem} failed; rolled back")
                 if backup is not None:
-                    logger.error(f"to restore the pre-migration database: cp '{backup}' '{DB_PATH}'")
+                    logger.error(f"to restore the pre-migration database: cp '{backup}' '{database}'")
                 raise
     finally:
         conn.close()
@@ -95,4 +97,4 @@ def run_migrations() -> None:
 
 if __name__ == "__main__":
     configure_logging(WEB_LOG_FILE)
-    run_migrations()
+    run_migrations(DATA_DIR)

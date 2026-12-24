@@ -82,11 +82,11 @@ def test_install_roots_name_each_configured_folder(monkeypatch):
     monkeypatch.setattr(module, "get_media_dir_entries",
                         lambda session: [SimpleNamespace(id="m1", path=Path("/Volumes/Photos"))])
     monkeypatch.setattr(module, "get_thumbnail_dir", lambda session: Path("/Users/alex/thumbs"))
-    roots = module.install_roots(session=None)
+    roots = module.install_roots(session=None, data_folder=Path("/data"))
     assert roots["media folder m1"] == Path("/Volumes/Photos")
     assert roots["thumbnail folder"] == Path("/Users/alex/thumbs")
-    assert roots["data folder"] == Path(module.ROOT_DIR)
-    redact = module.redactor_for(session=None)
+    assert roots["data folder"] == Path("/data")
+    redact = module.redactor_for(session=None, data_folder=Path("/data"))
     assert redact("/Volumes/Photos/x.jpg") == "[media folder m1]/x.jpg"
 
 
