@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Face Labeler</title>
+<style>
+  :root {
+    --bg: #15171a; --panel: #1f2226; --line: #33383e; --text: #e6e6e6; --muted: #9aa0a6;
+    --accent: #f5b942; --ok: #4cc38a; --bad: #e5484d; --info: #5b9cf5; --unsure: #b48af0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 -apple-system, system-ui, sans-serif; }
+  header { display: flex; gap: 16px; align-items: center; padding: 8px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header .bar { flex: 1; min-width: 160px; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+  header .bar div { height: 100%; background: var(--ok); }
+  .muted { color: var(--muted); }
+  main { display: grid; grid-template-columns: 1fr 340px; height: calc(100vh - 45px); }
+  #stage { position: relative; overflow: auto; display: flex; flex-direction: column; align-items: center; padding: 12px; gap: 10px; }
+  #canvas { position: relative; display: inline-block; user-select: none; -webkit-user-select: none; cursor: crosshair; touch-action: none; }
+  #canvas img { -webkit-user-drag: none; pointer-events: none; }
+  #canvas img { display: block; max-width: calc(100vw - 380px); max-height: calc(100vh - 80px); }
+  .video-mode #canvas img { max-height: calc(100vh - 360px); }
+  .box { position: absolute; border: 2px solid var(--accent); pointer-events: auto; cursor: pointer; }
+  .box span { position: absolute; top: -18px; left: -2px; background: var(--accent); color: #000; font-size: 11px; padding: 0 4px; white-space: nowrap; }
+  .box.trusted { border-color: var(--ok); } .box.trusted span { background: var(--ok); }
+  .box.decided { border-color: var(--info); } .box.decided span { background: var(--info); }
+  .box.current { border-width: 3px; box-shadow: 0 0 0 9999px rgba(0,0,0,.35); z-index: 2; }
+  .box.current span { background: #fff; }
+  .box.proposed { border-style: dashed; border-color: #ff7ad9; } .box.proposed span { background: #ff7ad9; }
+  .box.notface { border-style: dashed; border-color: var(--bad); } .box.notface span { background: var(--bad); }
+  #draft { position: absolute; border: 2px dashed #fff; pointer-events: none; }
+  aside { border-left: 1px solid var(--line); background: var(--panel); overflow: auto; padding: 12px; }
+  h3 { margin: 14px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .face { display: flex; gap: 8px; padding: 6px; border-radius: 6px; cursor: pointer; border: 1px solid transparent; }
+  .face.current { border-color: #fff; background: #2a2e33; }
+  .face .crop { width: 56px; height: 56px; flex: none; background-repeat: no-repeat; background-color: #000; border-radius: 4px; }
+  .face .who { font-weight: 600; }
+  .chip { display: inline-block; font-size: 11px; padding: 0 5px; border-radius: 3px; background: var(--line); margin-right: 3px; }
+  .chip.ok { background: var(--ok); color: #000; } .chip.spot { background: var(--accent); color: #000; }
+  .keys { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; font-size: 12px; }
+  kbd { background: var(--line); border-radius: 3px; padding: 0 5px; font: 12px ui-monospace, monospace; }
+  .people { display: flex; flex-wrap: wrap; gap: 4px; }
+  .person { padding: 2px 8px; border-radius: 12px; border: 1px solid var(--line); cursor: pointer; font-size: 12px; }
+  .person.on { background: var(--info); border-color: var(--info); color: #000; }
+  #frames { display: flex; gap: 4px; overflow-x: auto; max-width: 100%; padding-bottom: 4px; }
+  #frames img { height: 64px; border: 2px solid transparent; cursor: pointer; opacity: .75; }
+  #frames img.on { border-color: #fff; opacity: 1; } #frames img.has { border-bottom-color: var(--accent); }
+  video { max-width: 100%; max-height: 200px; background: #000; }
+  #toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--bad); color: #fff; padding: 6px 14px; border-radius: 6px; display: none; }
+  button { background: var(--line); color: var(--text); border: 0; border-radius: 4px; padding: 4px 10px; cursor: pointer; }
+</style>
+</head>
+<body>
+<header>
+  <strong id="title">Face Labeler</strong>
+  <span id="meta" class="muted"></span>
+  <div class="bar"><div id="bar"></div></div>
+  <span id="count" class="muted"></span>
+  <button id="prevBtn">&larr; prev</button>
+  <button id="nextBtn">save &amp; next &rarr;</button>
+</header>
+<main>
+  <div id="stage">
+    <video id="video" controls muted playsinline hidden></video>
+    <div id="frames" hidden></div>
+    <div id="canvas"><img id="img" alt=""><div id="draft" hidden></div></div>
+  </div>
+  <aside>
+    <div id="presenceBox" hidden>
+      <h3>Who appears in this clip <span class="muted">(shift+digit)</span></h3>
+      <div class="people" id="presence"></div>
+    </div>
+    <h3>Faces <span id="facecount" class="muted"></span></h3>
+    <div id="faces"></div>
+    <h3>Keys</h3>
+    <div class="keys" id="keys"></div>
+  </aside>
+</main>
+<div id="toast"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const IDENT_LABEL = { stranger: "stranger", not_a_face: "not a face", unsure: "unsure" };
+const FLAG_KEYS = { p: "profile", o: "occluded", b: "blurry" };
+let S = { people: [], queue: [], reviewed: new Set(), pos: 0 };
+let item = null, faces = [], cur = -1, frame = 0, present = new Set(), strangers = false, excluded = false;
+
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", 1800); }
+
+async function boot() {
+  const s = await (await fetch("/api/summary")).json();
+  S.people = s.people; S.queue = s.queue; S.reviewed = new Set(s.reviewed);
+  const first = S.queue.findIndex((id) => !S.reviewed.has(id));
+  renderKeys();
+  window.addEventListener("hashchange", () => openHash());
+  if (!(await openHash())) await load(first === -1 ? 0 : first);
+}
+
+function renderKeys() {
+  const rows = [
+    ...S.people.slice(0, 10).map((p, i) => [String((i + 1) % 10), p]),
+    ["Enter", "accept suggestion"], ["s / x / u", "stranger / not a face / unsure"], ["a", "animal (not a face + animal flag)"],
+    ["p o b", "toggle profile / occluded / blurry"], ["Tab", "next face (shift: prev)"],
+    ["drag", "add a missed face (photos)"], ["url", "#p123 opens an item"], ["Backspace", "delete added face"],
+    ["→ / ←", "save & next / previous"], ["c", "exclude item as corrupt (toggle)"],
+  ];
+  $("keys").innerHTML = rows.map(([k, v]) => `<kbd>${k}</kbd><span>${v}</span>`).join("");
+}
+
+function suggestion(f) {
+  if (f.manual || f.proposed) return null;  // proposed: the reviewer must say what it is
+  return f.status === "ASSIGNED" && f.person ? f.person : "stranger";
+}
+
+// Deep link: /#p10782 opens that item (queued or not); the hash tracks the open item.
+async function openHash() {
+  const id = decodeURIComponent(location.hash.slice(1));
+  if (!id || (item && item.id === id)) return false;
+  const r = await fetch(`/api/item/${encodeURIComponent(id)}`);
+  if (!r.ok) { toast(`no item ${id}`); return false; }
+  await show(await r.json());
+  return true;
+}
+
+async function load(pos) {
+  S.pos = Math.max(0, Math.min(S.queue.length - 1, pos));
+  await show(await (await fetch(`/api/item/${S.queue[S.pos]}`)).json());
+}
+
+async function show(view) {
+  item = view;
+  if (item.position >= 0) S.pos = item.position;
+  if (location.hash.slice(1) !== item.id) history.replaceState(null, "", `#${item.id}`);
+  const saved = item.label && item.label.source === "reviewed" ? item.label : null;
+  const savedById = new Map((saved ? saved.faces : []).filter((f) => f.face_id != null).map((f) => [f.face_id, f]));
+  faces = item.faces.map((f) => {
+    const s = savedById.get(f.face_id);
+    return { ...f, identity: s ? s.identity : (f.trusted ? f.person : null), flags: new Set(s ? s.flags : []) };
+  });
+  if (saved) saved.faces.filter((f) => f.face_id == null).forEach((f) =>
+    faces.push({ manual: f.source !== "proposed", proposed: f.source === "proposed", box: f.box,
+      frame_index: f.frame_index ?? null, identity: f.identity, flags: new Set(f.flags) }));
+  excluded = !!(saved && saved.excluded);
+  const isVideo = item.kind === "video";
+  document.body.classList.toggle("video-mode", isVideo);
+  // who appears in a clip is inferred from its face labels (testset/loader.py)
+  $("video").hidden = $("frames").hidden = !isVideo;
+  if (isVideo) {
+    const assigned = item.faces.filter((f) => f.status === "ASSIGNED" && f.person).map((f) => f.person);
+    present = new Set(saved ? saved.present : assigned);
+    strangers = saved ? saved.strangers_present : false;
+    $("video").src = `/video/${item.id}`;
+    $("frames").innerHTML = Array.from({ length: item.frame_count }, (_, i) =>
+      `<img loading="lazy" data-i="${i}" src="/frame/${item.id}/${i}" class="${faces.some((f) => f.frame_index === i) ? "has" : ""}">`).join("");
+    $("frames").querySelectorAll("img").forEach((el) => el.onclick = () => showFrame(+el.dataset.i));
+  } else {
+    $("video").removeAttribute("src");
+  }
+  cur = nextUndecided(-1);
+  if (isVideo) showFrame(cur >= 0 && faces[cur].frame_index != null ? faces[cur].frame_index : (faces[0]?.frame_index ?? 0));
+  else { $("img").src = `/img/${item.id}`; }
+  renderHeader(); renderPresence();
+}
+
+function showFrame(i) {
+  frame = i; $("img").src = `/frame/${item.id}/${i}`;
+  $("frames").querySelectorAll("img").forEach((el) => el.classList.toggle("on", +el.dataset.i === i));
+}
+
+function visibleFaces() {
+  return faces.map((f, i) => [f, i]).filter(([f]) => item.kind === "photo" || f.frame_index === frame);
+}
+
+function scale() {
+  const img = $("img");
+  const w = item.kind === "photo" ? item.upright_size[0] : img.naturalWidth;
+  return w ? img.clientWidth / w : 1;
+}
+
+function renderBoxes() {
+  const c = $("canvas"); c.querySelectorAll(".box").forEach((b) => b.remove());
+  const k = scale();
+  for (const [f, i] of visibleFaces()) {
+    const b = document.createElement("div");
+    b.className = "box" + (f.trusted && !f.manual ? " trusted" : f.identity ? " decided" : f.proposed ? " proposed" : "") +
+      (i === cur ? " current" : "") + (f.identity === "not_a_face" ? " notface" : "");
+    Object.assign(b.style, { left: f.box.left * k + "px", top: f.box.top * k + "px",
+      width: (f.box.right - f.box.left) * k + "px", height: (f.box.bottom - f.box.top) * k + "px" });
+    b.innerHTML = `<span>${i + 1}: ${label(f)}</span>`;
+    b.onpointerdown = (e) => { e.stopPropagation(); select(i); };
+    c.appendChild(b);
+  }
+}
+
+function label(f) {
+  const id = f.identity || (suggestion(f) ? `${suggestion(f)}?` : "?");
+  return IDENT_LABEL[id] || id;
+}
+
+function renderFaces() {
+  $("facecount").textContent = `${faces.filter((f) => f.identity).length}/${faces.length} decided`;
+  const src = (f) => item.kind === "photo" ? `/img/${item.id}` : `/frame/${item.id}/${f.frame_index}`;
+  $("faces").innerHTML = faces.map((f, i) => {
+    const chips = [
+      f.manual ? `<span class="chip">added</span>` : `<span class="chip">${f.status.toLowerCase()}</span>`,
+      f.similarity != null ? `<span class="chip">sim ${f.similarity.toFixed(2)}</span>` : "",
+      f.proposed_by ? `<span class="chip">by ${f.proposed_by.replace("insightface-scrfd-arcface", "640").replace("if-l-det", "")}</span>` : "",
+      f.trusted ? `<span class="chip ok">trusted</span>` : "", f.spot_check ? `<span class="chip spot">spot check</span>` : "",
+      ...[...f.flags].map((x) => `<span class="chip">${x}</span>`),
+    ].join("");
+    return `<div class="face ${i === cur ? "current" : ""}" data-i="${i}">
+      <div class="crop" data-crop="${i}" data-src="${src(f)}"></div>
+      <div><div class="who">${i + 1}. ${label(f)}</div><div>${chips}</div>
+      <div class="muted">${f.life_stage ? f.life_stage : ""} ${f.frame_index != null ? "frame " + f.frame_index : ""}</div></div></div>`;
+  }).join("");
+  $("faces").querySelectorAll(".face").forEach((el) => el.onclick = () => select(+el.dataset.i));
+  $("faces").querySelectorAll(".crop").forEach(paintCrop);
+}
+
+function paintCrop(el) {
+  const f = faces[+el.dataset.crop];
+  const probe = new Image();
+  probe.onload = () => {
+    const full = item.kind === "photo" ? item.upright_size[0] : probe.naturalWidth;
+    const k = probe.naturalWidth / full;
+    const w = (f.box.right - f.box.left) * k, h = (f.box.bottom - f.box.top) * k;
+    const z = 56 / Math.max(w, h, 1);
+    el.style.backgroundImage = `url(${el.dataset.src})`;
+    el.style.backgroundSize = `${probe.naturalWidth * z}px ${probe.naturalHeight * z}px`;
+    el.style.backgroundPosition = `${-f.box.left * k * z + (56 - w * z) / 2}px ${-f.box.top * k * z + (56 - h * z) / 2}px`;
+  };
+  probe.src = el.dataset.src;
+}
+
+function renderPresence() {
+  $("presence").innerHTML = S.people.map((p, i) =>
+    `<span class="person ${present.has(p) ? "on" : ""}" data-p="${p}">${(i + 1) % 10} ${p}</span>`).join("") +
+    `<span class="person ${strangers ? "on" : ""}" data-p="__strangers">S strangers</span>`;
+  $("presence").querySelectorAll(".person").forEach((el) => el.onclick = () => togglePresence(el.dataset.p));
+}
+
+function togglePresence(p) {
+  if (p === "__strangers") strangers = !strangers;
+  else present.has(p) ? present.delete(p) : present.add(p);
+  renderPresence();
+}
+
+function renderHeader() {
+  $("title").textContent = item.id + (excluded ? " — EXCLUDED (corrupt)" : "");
+  $("title").style.color = excluded ? "var(--bad)" : "";
+  $("meta").textContent = `${item.kind} · bucket ${item.bucket} · ${item.stratum} · ${item.split} · ${item.date_taken || "undated"} · ${item.tags.join(", ")}`;
+  $("count").textContent = `${S.reviewed.size}/${S.queue.length} reviewed · #${S.pos + 1}`;
+  $("bar").style.width = `${(100 * S.reviewed.size) / S.queue.length}%`;
+  render();
+}
+
+function render() { renderBoxes(); renderFaces(); }
+
+function nextUndecided(from) {
+  for (let j = 1; j <= faces.length; j++) {
+    const i = (from + j + faces.length) % faces.length;
+    if (!faces[i].identity) return i;
+  }
+  return -1;
+}
+
+function select(i) {
+  cur = i;
+  if (item.kind === "video" && faces[i]?.frame_index != null && faces[i].frame_index !== frame) showFrame(faces[i].frame_index);
+  render();
+}
+
+function decide(identity) {
+  if (cur < 0 || !faces[cur]) return;
+  faces[cur].identity = identity;
+  if (item.kind === "video" && S.people.includes(identity)) { present.add(identity); renderPresence(); }
+  const n = nextUndecided(cur);
+  select(n === -1 ? cur : n);
+}
+
+async function save() {
+  const open = faces.findIndex((f) => !f.identity);
+  if (open !== -1 && !excluded) { select(open); toast(`face ${open + 1} still needs a decision`); return false; }
+  const payload = {
+    faces: faces.map((f) => ({
+      face_id: f.manual || f.proposed ? null : f.face_id, box: f.box, frame_index: f.frame_index ?? null,
+      identity: f.identity ?? null, flags: [...f.flags],
+      source: f.proposed ? "proposed" : f.manual ? "manual" : f.spot_check ? "spot_check" : f.trusted ? "trusted" : "reviewed",
+    })),
+  };
+  if (excluded) { payload.excluded = true; payload.exclude_reason = "corrupt"; }
+  if (item.kind === "video") { payload.present = [...present]; payload.strangers_present = strangers; }
+  const r = await fetch(`/api/label/${item.id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+  if (!r.ok) { toast("save failed"); return false; }
+  S.reviewed.add(item.id);
+  return true;
+}
+
+// After a save, jump to the next item still needing review (e.g. undecided proposed
+// faces), wrapping around; fall back to the next item once everything is reviewed.
+function nextUnreviewed(from) {
+  for (let j = 1; j <= S.queue.length; j++) {
+    const i = (from + j) % S.queue.length;
+    if (!S.reviewed.has(S.queue[i])) return i;
+  }
+  return -1;
+}
+
+async function saveAndNext() {
+  if (!(await save())) return;
+  const n = nextUnreviewed(S.pos);
+  if (n === -1) toast("everything is reviewed");
+  await load(n === -1 ? S.pos + 1 : n);
+}
+
+$("nextBtn").onclick = saveAndNext;
+$("prevBtn").onclick = () => load(S.pos - 1);
+$("img").onload = render;
+window.onresize = render;
+
+// drag to add a missed face (photos only; video misses are covered by "who appears").
+// Pointer events + capture: the drag keeps tracking outside the image, and the
+// browser's native image drag (ghost image) never starts.
+let drag = null;
+const canvas = $("canvas");
+$("img").draggable = false;
+canvas.addEventListener("dragstart", (e) => e.preventDefault());
+function imgPoint(e) {
+  const r = $("img").getBoundingClientRect();
+  return { x: Math.max(0, Math.min(r.width, e.clientX - r.left)), y: Math.max(0, Math.min(r.height, e.clientY - r.top)) };
+}
+canvas.addEventListener("pointerdown", (e) => {
+  if (!item || item.kind !== "photo" || e.button !== 0) return;
+  e.preventDefault();
+  canvas.setPointerCapture(e.pointerId);
+  drag = imgPoint(e);
+});
+canvas.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  const { x, y } = imgPoint(e), d = $("draft");
+  Object.assign(d.style, { left: Math.min(x, drag.x) + "px", top: Math.min(y, drag.y) + "px",
+    width: Math.abs(x - drag.x) + "px", height: Math.abs(y - drag.y) + "px" });
+  d.hidden = false;
+});
+function endDrag(e) {
+  if (!drag) return;
+  const { x, y } = imgPoint(e), k = scale(), start = drag;
+  drag = null;
+  $("draft").hidden = true;
+  if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+  if (e.type !== "pointerup" || Math.abs(x - start.x) < 8 || Math.abs(y - start.y) < 8) return;
+  faces.push({ manual: true, frame_index: null, identity: null, flags: new Set(),
+    box: { left: Math.round(Math.min(x, start.x) / k), top: Math.round(Math.min(y, start.y) / k),
+           right: Math.round(Math.max(x, start.x) / k), bottom: Math.round(Math.max(y, start.y) / k) } });
+  select(faces.length - 1);
+}
+canvas.addEventListener("pointerup", endDrag);
+canvas.addEventListener("pointercancel", endDrag);
+
+window.onkeydown = async (e) => {
+  if (!item || e.metaKey || e.ctrlKey) return;
+  const k = e.key;
+  if (e.shiftKey && /^Digit\d$/.test(e.code)) {
+    const p = S.people[(+e.code.slice(5) + 9) % 10]; if (p) togglePresence(p); e.preventDefault(); return;
+  }
+  if (e.shiftKey && k === "S") { togglePresence("__strangers"); return; }
+  if (/^\d$/.test(k)) { const p = S.people[(+k + 9) % 10]; if (p) decide(p); return; }
+  if (k === "Enter") {
+    e.preventDefault();
+    if (cur >= 0 && !faces[cur].identity && suggestion(faces[cur])) decide(suggestion(faces[cur]));
+    else if (excluded || faces.every((f) => f.identity)) await saveAndNext();
+    else if (cur >= 0 && faces[cur].identity) { const n = nextUndecided(cur); if (n !== -1) select(n); }
+    return;
+  }
+  if (k === "c") { excluded = !excluded; renderHeader(); return; }
+  if (k === "s") return decide("stranger");
+  if (k === "x") return decide("not_a_face");
+  if (k === "a" && cur >= 0) { faces[cur].flags.add("animal"); return decide("not_a_face"); }
+  if (k === "u") return decide("unsure");
+  if (FLAG_KEYS[k] && cur >= 0) {
+    const fl = faces[cur].flags; fl.has(FLAG_KEYS[k]) ? fl.delete(FLAG_KEYS[k]) : fl.add(FLAG_KEYS[k]); render(); return;
+  }
+  if (k === "Tab") { e.preventDefault(); if (faces.length) select((cur + (e.shiftKey ? -1 : 1) + faces.length) % faces.length); return; }
+  if (k === "Backspace" && cur >= 0 && faces[cur].manual) { faces.splice(cur, 1); select(Math.min(cur, faces.length - 1)); return; }
+  if (k === "ArrowRight") { e.preventDefault(); await saveAndNext(); return; }
+  if (k === "ArrowLeft") { e.preventDefault(); await load(S.pos - 1); return; }
+};
+
+boot();
+</script>
+</body>
+</html>

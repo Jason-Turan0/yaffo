@@ -3,3 +3,5 @@ models/
 results/
 __pycache__/
 *.pyc
+# Family names and birth years; this repo is public.
+testset/people.json
