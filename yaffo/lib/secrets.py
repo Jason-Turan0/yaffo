@@ -7,7 +7,6 @@ passes it on, so a test can't open the real keychain by accident.
 from __future__ import annotations
 
 import json
-import os
 import threading
 from collections.abc import Mapping
 from pathlib import Path
@@ -15,6 +14,8 @@ from typing import Protocol
 
 import keyring
 from keyring.errors import KeyringError, PasswordDeleteError
+
+from yaffo.lib.files import write_atomic
 
 SERVICE = "yaffo"
 SECRETS_FILE_ENV = "YAFFO_SYNC_SECRETS_FILE"
@@ -91,10 +92,7 @@ class FileSecrets:
 
     def _write(self, data: dict[str, str]) -> None:
         self._path.parent.mkdir(parents=True, exist_ok=True)
-        temp = self._path.with_suffix(".tmp")
-        temp.write_text(json.dumps(data), encoding="utf-8")
-        os.chmod(temp, 0o600)
-        temp.replace(self._path)
+        write_atomic(self._path, json.dumps(data), mode=0o600)
 
 
 class InMemorySecrets:

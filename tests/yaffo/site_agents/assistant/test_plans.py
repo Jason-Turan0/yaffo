@@ -6,6 +6,7 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
+from yaffo.lib.trash import no_trash
 from yaffo.lib.automation.sandbox import automation_actions as actions
 from yaffo.lib.automation.sandbox import maintenance_actions as maintenance
 from yaffo.lib.automation.sandbox.automation_host import HOST_API, host_api
@@ -149,7 +150,7 @@ def test_without_a_conversation_scripts_stay_read_only(session):
 def test_approve_replays_with_references(session, conversation):
     _, plan = _record(session, conversation, YELLOWSTONE)
 
-    plans.approve(session, plan.id, conversation.id)
+    plans.approve(session, no_trash, plan.id, conversation.id)
 
     album = session.query(Album).one()
     assert album.name == "Yellowstone 2019"
@@ -170,16 +171,16 @@ def test_approve_replays_the_recorded_ids_not_a_fresh_query(session, conversatio
     session.add(MediaItem(id=7, full_file_path="/lib/7.jpg", year=2019))  # a new 2019 import
     session.commit()
 
-    plans.approve(session, plan.id, conversation.id)
+    plans.approve(session, no_trash, plan.id, conversation.id)
 
     assert 7 not in {t.media_item_id for t in session.query(Tag)}
 
 
 def test_a_plan_runs_once(session, conversation):
     _, plan = _record(session, conversation, YELLOWSTONE)
-    plans.approve(session, plan.id, conversation.id)
+    plans.approve(session, no_trash, plan.id, conversation.id)
     with pytest.raises(plans.PlanError) as error:
-        plans.approve(session, plan.id, conversation.id)
+        plans.approve(session, no_trash, plan.id, conversation.id)
     assert error.value.code == "not_pending"
     with pytest.raises(plans.PlanError):
         plans.decline(session, plan.id, conversation.id)
@@ -189,7 +190,7 @@ def test_declined_and_expired_plans_never_run(session, conversation):
     _, declined = _record(session, conversation, 'tag_media_items([{"media_item_id": 1, "name": "a"}])')
     plans.decline(session, declined.id, conversation.id)
     with pytest.raises(plans.PlanError):
-        plans.approve(session, declined.id, conversation.id)
+        plans.approve(session, no_trash, declined.id, conversation.id)
     assert declined.status == PLAN_STATUS_DECLINED
 
     _, stale = _record(session, conversation, 'tag_media_items([{"media_item_id": 1, "name": "b"}])')
@@ -197,7 +198,7 @@ def test_declined_and_expired_plans_never_run(session, conversation):
     session.commit()
     assert plans.effective_status(stale) == PLAN_STATUS_EXPIRED
     with pytest.raises(plans.PlanError) as error:
-        plans.approve(session, stale.id, conversation.id)
+        plans.approve(session, no_trash, stale.id, conversation.id)
     assert error.value.code == "expired" and stale.status == PLAN_STATUS_EXPIRED
     assert _tags(session) == []
     assert [k for k, _ in _events(session, conversation)] == [ASSISTANT_EVENT_PLAN] * 2
@@ -207,7 +208,7 @@ def test_a_plan_belongs_to_its_conversation(session, conversation):
     _, plan = _record(session, conversation, 'create_album("x")')
     other = repo.create_conversation(session, "Other")
     with pytest.raises(plans.PlanError) as error:
-        plans.approve(session, plan.id, other.id)
+        plans.approve(session, no_trash, plan.id, other.id)
     assert error.value.code == "not_found"
 
 
@@ -217,7 +218,7 @@ def test_approval_rechecks_preconditions(session, conversation):
     album_repository.delete_album(session, album.id)
 
     with pytest.raises(plans.PlanError) as error:
-        plans.approve(session, plan.id, conversation.id)
+        plans.approve(session, no_trash, plan.id, conversation.id)
 
     assert error.value.code == "precondition" and plan.status == PLAN_STATUS_EXPIRED
 
@@ -227,7 +228,7 @@ def test_approval_rechecks_the_switches(session, conversation):
     session.add(ApplicationSettings(name="assistant_action_create_album", type="string", value="false"))
     session.commit()
     with pytest.raises(plans.PlanError) as error:
-        plans.approve(session, plan.id, conversation.id)
+        plans.approve(session, no_trash, plan.id, conversation.id)
     assert error.value.code == "action_disabled" and plan.status == PLAN_STATUS_PENDING
 
 
@@ -239,10 +240,10 @@ def test_large_plans_need_the_count_confirmed(session, conversation):
     assert view.confirm == plans.CONFIRM_CHECK and view.count == 3
 
     with pytest.raises(plans.PlanError) as error:
-        plans.approve(session, plan.id, conversation.id, confirm_count=2)
+        plans.approve(session, no_trash, plan.id, conversation.id, confirm_count=2)
     assert error.value.code == "confirmation_required" and plan.status == PLAN_STATUS_PENDING
 
-    plans.approve(session, plan.id, conversation.id, confirm_count=3)
+    plans.approve(session, no_trash, plan.id, conversation.id, confirm_count=3)
     assert plan.status == PLAN_STATUS_EXECUTED
 
 
@@ -258,10 +259,10 @@ def test_high_risk_is_off_by_default_and_needs_the_typed_count(session, conversa
     assert plan_view(plan, 500).reversible is False
 
     with pytest.raises(plans.PlanError):
-        plans.approve(session, plan.id, conversation.id)
+        plans.approve(session, no_trash, plan.id, conversation.id)
     assert session.query(MediaItem).count() == 6
 
-    plans.approve(session, plan.id, conversation.id, confirm_count=2)  # files are missing: index rows only
+    plans.approve(session, no_trash, plan.id, conversation.id, confirm_count=2)  # files are missing: index rows only
     assert session.query(MediaItem).count() == 4
     with pytest.raises(plans.PlanError) as error:
         plans.undo(session, plan.id, conversation.id)
@@ -283,7 +284,7 @@ set_favorites([{"id": 2, "favorite": True}])
     steps[1].args = [[{"id": 1, "date": "not a date"}]]
     repo.save_plan(session, plan, steps=[s.to_dict() for s in steps])
 
-    plans.approve(session, plan.id, conversation.id)
+    plans.approve(session, no_trash, plan.id, conversation.id)
 
     assert plan.status == PLAN_STATUS_PARTIAL
     assert [s.state for s in plans.load_steps(plan)] == ["done", "failed", "not_run"]
@@ -310,7 +311,7 @@ add_to_album({existing.id}, [4, 5])
 set_location_names([{{"id": 5, "location_name": "Yellowstone"}}])
 update_album({existing.id}, "Renamed")
 ''')
-    plans.approve(session, plan.id, conversation.id)
+    plans.approve(session, no_trash, plan.id, conversation.id)
     assert session.get(PersonFace, 1).person_id == 1
     assert session.get(Album, existing.id).name == "Renamed"
 
@@ -325,7 +326,7 @@ update_album({existing.id}, "Renamed")
 
 def test_undo_leaves_items_changed_since(session, conversation):
     _, plan = _record(session, conversation, 'set_location_names([{"id": i, "location_name": "A"} for i in [1, 2]])')
-    plans.approve(session, plan.id, conversation.id)
+    plans.approve(session, no_trash, plan.id, conversation.id)
     actions.set_location_names(session, [{"id": 2, "location_name": "Later"}])
 
     plans.undo(session, plan.id, conversation.id)
@@ -337,7 +338,7 @@ def test_undo_leaves_items_changed_since(session, conversation):
 
 def test_undo_of_a_created_album_keeps_it_when_photos_were_added_since(session, conversation):
     _, plan = _record(session, conversation, 'create_album("Trip")')
-    plans.approve(session, plan.id, conversation.id)
+    plans.approve(session, no_trash, plan.id, conversation.id)
     album = session.query(Album).one()
     album_repository.add_items(session, album.id, [1])
 
@@ -425,7 +426,7 @@ assign_faces([{"face_id": f, "person_id": billy} for f in [1, 2]])
     assert steps[1].facts["names"] == ["Billy"] and steps[1].count == 2
     assert session.query(Person).count() == 0
 
-    plans.approve(session, plan.id, conversation.id)
+    plans.approve(session, no_trash, plan.id, conversation.id)
     billy = session.query(Person).one()
     assert {pf.person_id for pf in session.query(PersonFace)} == {billy.id}
 
@@ -438,7 +439,7 @@ def test_create_person_is_idempotent_and_its_undo_keeps_an_existing_person(sessi
     session.add(Person(id=1, name="Billy"))
     session.commit()
     _, plan = _record(session, conversation, 'create_person("Billy")')
-    plans.approve(session, plan.id, conversation.id)
+    plans.approve(session, no_trash, plan.id, conversation.id)
     assert plans.load_steps(plan)[0].result == 1 and plans.load_steps(plan)[0].undo == []
     plans.undo(session, plan.id, conversation.id)
     assert session.get(Person, 1) is not None
@@ -447,7 +448,7 @@ def test_create_person_is_idempotent_and_its_undo_keeps_an_existing_person(sessi
 def test_undo_of_a_created_person_keeps_them_once_they_have_faces(session, conversation):
     _faces(session, (1, None))
     _, plan = _record(session, conversation, 'create_person("Bea")')
-    plans.approve(session, plan.id, conversation.id)
+    plans.approve(session, no_trash, plan.id, conversation.id)
     person = session.query(Person).one()
     actions.assign_faces(session, [{"face_id": 1, "person_id": person.id}])
 
@@ -461,13 +462,13 @@ def test_rename_person_and_undo_respects_a_later_rename(session, conversation):
     session.commit()
     _, plan = _record(session, conversation, 'rename_person(1, "Billy Smith")')
     assert plans.load_steps(plan)[0].facts == {"person": "Billy", "name": "Billy Smith"}
-    plans.approve(session, plan.id, conversation.id)
+    plans.approve(session, no_trash, plan.id, conversation.id)
     assert session.get(Person, 1).name == "Billy Smith"
     plans.undo(session, plan.id, conversation.id)
     assert session.get(Person, 1).name == "Billy"
 
     _, later = _record(session, conversation, 'rename_person(1, "C")')
-    plans.approve(session, later.id, conversation.id)
+    plans.approve(session, no_trash, later.id, conversation.id)
     session.get(Person, 1).name = "Changed since"
     session.commit()
     plans.undo(session, later.id, conversation.id)
@@ -478,7 +479,7 @@ def test_renaming_onto_another_persons_name_fails_the_step(session, conversation
     session.add_all([Person(id=1, name="Billy"), Person(id=2, name="Bea")])
     session.commit()
     _, plan = _record(session, conversation, 'rename_person(1, "Bea")')
-    plans.approve(session, plan.id, conversation.id)
+    plans.approve(session, no_trash, plan.id, conversation.id)
     assert plan.status == "FAILED" and "already named" in plans.load_steps(plan)[0].error
     assert session.get(Person, 1).name == "Billy"
 
@@ -502,8 +503,8 @@ def test_merge_people_moves_faces_and_needs_the_face_count_typed(session, conver
     assert view.confirm == plans.CONFIRM_TYPE and view.reversible is False
 
     with pytest.raises(plans.PlanError):
-        plans.approve(session, plan.id, conversation.id, confirm_count=3)
-    plans.approve(session, plan.id, conversation.id, confirm_count=2)
+        plans.approve(session, no_trash, plan.id, conversation.id, confirm_count=3)
+    plans.approve(session, no_trash, plan.id, conversation.id, confirm_count=2)
 
     assert session.get(Person, 2) is None
     assert sorted(pf.face_id for pf in session.query(PersonFace).filter_by(person_id=1)) == [1, 2, 3]
@@ -525,7 +526,7 @@ def test_delete_person_unassigns_their_faces(session, conversation):
                       actions_on=frozenset({"delete_person"}))
     counts = [s.count for s in plans.load_steps(plan)]
     assert counts == [1, 1]  # never asks to type 0
-    plans.approve(session, plan.id, conversation.id, confirm_count=1)
+    plans.approve(session, no_trash, plan.id, conversation.id, confirm_count=1)
 
     assert session.query(Person).count() == 0 and session.query(PersonFace).count() == 0
     assert session.get(Face, 1).status == FACE_STATUS_UNASSIGNED
@@ -562,7 +563,7 @@ def test_run_automation_plan_queues_whole_library_and_links_to_history(session, 
     assert view.steps[0].job_page == "/utilities/automations/export_photo_tag"
     assert dispatched == []
 
-    plans.approve(session, plan.id, conversation.id, confirm_count=1)
+    plans.approve(session, no_trash, plan.id, conversation.id, confirm_count=1)
 
     assert len(dispatched) == 1
     target, context = dispatched[0]
@@ -598,7 +599,7 @@ def test_run_automation_plan_rechecks_file_scope_before_approval(session, conver
     session.get(MediaItem, 1).full_file_path = str(tmp_path / "moved-outside.jpg")
     session.commit()
     with pytest.raises(plans.PlanError, match="outside configured media directories"):
-        plans.approve(session, plan.id, conversation.id, confirm_count=1)
+        plans.approve(session, no_trash, plan.id, conversation.id, confirm_count=1)
     assert dispatched == []
 
 
@@ -610,7 +611,7 @@ def test_turning_an_automation_off_is_undone(session, conversation):
     view = plan_view(plan, 500)
     assert view.reversible is True and view.read_only is False and view.steps[0].starts_job is False
 
-    plans.approve(session, plan.id, conversation.id)
+    plans.approve(session, no_trash, plan.id, conversation.id)
     assert session.query(Automation).one().enabled is False
     plans.undo(session, plan.id, conversation.id)
     assert session.query(Automation).one().enabled is True
@@ -626,7 +627,7 @@ def test_ignore_faces_skips_assigned_faces_and_undo_restores_only_what_it_ignore
     _, plan = _record(session, conversation, "ignore_faces([1, 2, 3])")
     assert plans.load_steps(plan)[0].count == 3 and plan.risk == "low"
 
-    plans.approve(session, plan.id, conversation.id)
+    plans.approve(session, no_trash, plan.id, conversation.id)
     session.expire_all()
     assert [session.get(Face, i).status for i in (1, 2, 3)] == [
         FACE_STATUS_IGNORED, FACE_STATUS_IGNORED, FACE_STATUS_ASSIGNED]
@@ -641,7 +642,7 @@ def test_unignore_faces_then_undo(session, conversation):
     _faces(session, (1, None), (2, None))
     actions.ignore_faces(session, [1, 2])
     _, plan = _record(session, conversation, "unignore_faces([1])")
-    plans.approve(session, plan.id, conversation.id)
+    plans.approve(session, no_trash, plan.id, conversation.id)
     session.expire_all()
     assert session.get(Face, 1).status == FACE_STATUS_UNASSIGNED
     assert session.get(Face, 2).status == FACE_STATUS_IGNORED
@@ -668,7 +669,7 @@ reorder_album({album_id}, [3, 1])
     assert steps[0].facts == {"album": "Trip", "cleared": False}
     assert steps[1].facts == {"album": "Trip"} and steps[1].count == 2
 
-    plans.approve(session, plan.id, conversation.id)
+    plans.approve(session, no_trash, plan.id, conversation.id)
     session.expire_all()
     assert session.get(Album, album_id).cover_media_item_id == 4
     assert [i.id for i in album_repository.list_items(session, album_id)] == [3, 1, 2, 4]
@@ -683,7 +684,7 @@ def test_cover_undo_leaves_a_later_cover_and_unpins_a_cover_that_left(session, c
     album_id = _album(session, "Trip", [1, 2, 3])
     album_repository.set_cover(session, album_id, 1)
     _, plan = _record(session, conversation, f"set_album_cover({album_id}, 3)")
-    plans.approve(session, plan.id, conversation.id)
+    plans.approve(session, no_trash, plan.id, conversation.id)
     album_repository.set_cover(session, album_id, 2)  # the user picked another since
 
     plans.undo(session, plan.id, conversation.id)
@@ -691,7 +692,7 @@ def test_cover_undo_leaves_a_later_cover_and_unpins_a_cover_that_left(session, c
     assert session.get(Album, album_id).cover_media_item_id == 2
 
     _, plan = _record(session, conversation, f"set_album_cover({album_id}, 3)")
-    plans.approve(session, plan.id, conversation.id)
+    plans.approve(session, no_trash, plan.id, conversation.id)
     album_repository.remove_items(session, album_id, [2])  # the old cover left the album
     plans.undo(session, plan.id, conversation.id)
     session.expire_all()
@@ -701,7 +702,7 @@ def test_cover_undo_leaves_a_later_cover_and_unpins_a_cover_that_left(session, c
 def test_a_cover_outside_the_album_fails_the_step(session, conversation):
     album_id = _album(session, "Trip", [1])
     _, plan = _record(session, conversation, f"set_album_cover({album_id}, 5)")
-    plans.approve(session, plan.id, conversation.id)
+    plans.approve(session, no_trash, plan.id, conversation.id)
     session.expire_all()
     assert plans.load_steps(plan)[0].state == plans.STEP_FAILED
     assert session.get(Album, album_id).cover_media_item_id is None
@@ -710,7 +711,7 @@ def test_a_cover_outside_the_album_fails_the_step(session, conversation):
 def test_order_undo_leaves_an_album_reordered_since(session, conversation):
     album_id = _album(session, "Trip", [1, 2, 3])
     _, plan = _record(session, conversation, f"reorder_album({album_id}, [3, 2, 1])")
-    plans.approve(session, plan.id, conversation.id)
+    plans.approve(session, no_trash, plan.id, conversation.id)
     album_repository.reorder(session, album_id, [2, 3, 1])
 
     plans.undo(session, plan.id, conversation.id)
@@ -728,7 +729,7 @@ def test_cancel_job_is_medium_risk_irreversible_and_refuses_finished_jobs(sessio
     step = plans.load_steps(plan)[0]
     assert plan.risk == "medium" and step.facts == {"job": "find_duplicates"} and not step.reversible
 
-    plans.approve(session, plan.id, conversation.id)
+    plans.approve(session, no_trash, plan.id, conversation.id)
     session.expire_all()
     assert session.get(Job, "run").status == JOB_STATUS_CANCELLED
 

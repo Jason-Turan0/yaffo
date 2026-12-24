@@ -18,6 +18,7 @@ from typing import Any
 
 from yaffo.lib.sync.convert import Accepts
 from yaffo.lib.sync.peer_client import Transport
+from yaffo.lib.trash import Trash, no_trash
 
 # Hook error codes (the adapter contract's error table).
 ERROR_RATE_LIMITED = "rate_limited"
@@ -73,6 +74,7 @@ class HookContext:
     # A source's subset: the sharing wire filters its listing applies (the peer
     # source's "photos matching a filter"); None imports everything.
     filters: dict[str, Any] | None = None
+    trash: Trash = no_trash
 
     def to_contract(self) -> dict[str, Any]:
         return {"options": self.options, "state": self.state,

@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from yaffo.lib.db.models import SYNC_ROLE_SOURCE
 from yaffo.lib.db.repositories import sync_repository
 from yaffo.lib.db.repositories.media_dir_repository import get_media_dir_entries, media_dir_by_id
-from yaffo.lib.sync.files import is_within
+from yaffo.lib.files import is_within
 from yaffo.lib.sync.schemas import SyncSchemaError
 from yaffo.lib.app_settings import get_thumbnail_dir
 

@@ -10,7 +10,7 @@ read-only image layer:
 
 Each asset is skipped only when every file it needs is present, so running this
 again repairs a partial install (a deleted model file, an interrupted download).
-Downloaded files are written to ``<name>.part`` and renamed into place, so an
+Downloaded files are written to a temporary name and renamed into place, so an
 interrupted download never leaves a truncated file that looks installed.
 """
 from __future__ import annotations
@@ -27,6 +27,7 @@ import zipfile
 from pathlib import Path
 
 from yaffo.lib.common import ASSET_DIR, FFMPEG_DIR, MODEL_CACHE_DIR
+from yaffo.lib.files import write_atomic
 from yaffo.lib.logging_config import WEB_LOG_FILE, configure_logging, get_logger
 from yaffo.lib.media.exiftool import EXIFTOOL_DIR_PREFIX, ExifTool
 
@@ -70,15 +71,10 @@ def _fetch(url: str) -> bytes:
         return resp.read()
 
 
-def _write_atomic(target: Path, data: bytes, mode: int | None = None) -> None:
-    """Write `data` to `target` via a temporary sibling and a rename, so `target`
-    either doesn't exist or is complete."""
+def _save(target: Path, data: bytes, mode: int | None = None) -> None:
+    """`target` either doesn't exist or is complete, so an interrupted download runs again."""
     target.parent.mkdir(parents=True, exist_ok=True)
-    partial = target.with_name(target.name + ".part")
-    partial.write_bytes(data)
-    if mode is not None:
-        partial.chmod(mode)
-    os.replace(partial, target)
+    write_atomic(target, data, mode)
 
 
 def _missing(directory: Path, names: set[str] | list[str]) -> list[str]:
@@ -274,7 +270,7 @@ def download_insightface() -> None:
             filename = Path(name).name
             if name.endswith("/") or filename not in missing:
                 continue
-            _write_atomic(INSIGHTFACE_DIR / filename, zf.read(name))
+            _save(INSIGHTFACE_DIR / filename, zf.read(name))
     still_missing = _missing(INSIGHTFACE_DIR, INSIGHTFACE_KEEP)
     if still_missing:
         raise RuntimeError(f"InsightFace package did not contain {', '.join(still_missing)}")
@@ -289,7 +285,7 @@ def download_clip() -> None:
             logger.info("clip %s already present", rel)
             continue
         logger.info("downloading CLIP %s", rel)
-        _write_atomic(target, _fetch(f"{CLIP_BASE}/{rel}"))
+        _save(target, _fetch(f"{CLIP_BASE}/{rel}"))
         logger.info("clip %s installed at %s", rel, target)
 
 
@@ -309,9 +305,9 @@ def download_ffmpeg() -> None:
 
     if not target.is_file():
         logger.info("downloading ffmpeg %s", slug)
-        _write_atomic(target, _fetch(f"{FFMPEG_BASE}/ffmpeg-{slug}"), mode=0o755)
+        _save(target, _fetch(f"{FFMPEG_BASE}/ffmpeg-{slug}"), mode=0o755)
     if not license_file.is_file():
-        _write_atomic(license_file, _fetch(f"{FFMPEG_BASE}/{slug}.LICENSE"))
+        _save(license_file, _fetch(f"{FFMPEG_BASE}/{slug}.LICENSE"))
     logger.info("ffmpeg installed at %s", target)
 
 

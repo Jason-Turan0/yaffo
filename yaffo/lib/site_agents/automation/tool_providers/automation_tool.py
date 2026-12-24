@@ -200,7 +200,7 @@ class AutomationToolProvider(ToolProvider):
         context = EventContext(event_type=event_type, job_id=None, media_item_ids=media_item_ids)
         functions, calls = build_recording_host_functions(self.session)
         result = run_automation_code(
-            self.session, code, context, functions=functions, filename=f"{self.slug}.star"
+            code, context, functions=functions, filename=f"{self.slug}.star"
         )
         actions = [
             {"summary": summarize_call(call, self.session), "name": call.name, "args": call.args}

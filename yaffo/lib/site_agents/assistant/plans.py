@@ -63,6 +63,7 @@ from yaffo.lib.logging_config import get_logger
 from yaffo.lib.site_agents.assistant import settings as assistant_settings
 from yaffo.lib.site_agents.assistant.app_pages import page_url
 from yaffo.lib.clock import utcnow
+from yaffo.lib.trash import Trash
 
 logger = get_logger(__name__)
 
@@ -421,7 +422,7 @@ def decline(session: Session, plan_id: int, conversation_id: int) -> AssistantCh
     return plan
 
 
-def approve(session: Session, plan_id: int, conversation_id: int,
+def approve(session: Session, trash: Trash, plan_id: int, conversation_id: int,
             confirm_count: Optional[int] = None) -> AssistantChangePlan:
     """Re-validate, claim, and replay a pending plan. Raises PlanError when it
     can't run; a plan whose preconditions no longer hold expires."""
@@ -448,12 +449,12 @@ def approve(session: Session, plan_id: int, conversation_id: int,
     if not repo.claim_plan(session, plan.id, (PLAN_STATUS_PENDING,), PLAN_STATUS_APPROVED, decided_at=utcnow()):
         raise PlanError("not_pending", "The plan was already decided.")
     session.refresh(plan)
-    _replay(session, plan, steps)
+    _replay(session, trash, plan, steps)
     return plan
 
 
-def _replay(session: Session, plan: AssistantChangePlan, steps: list[PlanStep]) -> None:
-    functions = build_host_functions(session, profile=PROFILE)
+def _replay(session: Session, trash: Trash, plan: AssistantChangePlan, steps: list[PlanStep]) -> None:
+    functions = build_host_functions(session, trash=trash, profile=PROFILE)
     results: dict[int, Any] = {}
     failed: Optional[PlanStep] = None
     for step in steps:

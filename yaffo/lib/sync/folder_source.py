@@ -15,7 +15,8 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from yaffo.lib.common import MEDIA_EXTENSIONS, MEDIA_TYPE_PHOTO, MEDIA_TYPE_VIDEO, media_type_for_path
-from yaffo.lib.sync.files import FileStat, is_within
+from yaffo.lib.files import is_within
+from yaffo.lib.sync.files import FileStat
 from yaffo.lib.sync.handlers import HookContext, SourceHandler
 from yaffo.lib.sync.options import OPTION_BOOL, OPTION_LOCAL_FOLDER, OPTION_SELECT
 from yaffo.lib.indexing.index_photos import is_system_file

@@ -7,6 +7,7 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
+from yaffo.lib.trash import no_trash
 from yaffo.tasks.job_completion import finalize_job
 from yaffo.tasks.implementations import duplicate_scan
 from yaffo.tasks.implementations import find_duplicates as find_mod
@@ -29,7 +30,7 @@ def engine(tmp_path):
 
 @pytest.fixture
 def context(engine) -> TaskContext:
-    return TaskContext("task-1", sessionmaker(engine), SimpleNamespace(ffmpeg=FakeFfmpeg()))
+    return TaskContext("task-1", sessionmaker(engine), SimpleNamespace(ffmpeg=FakeFfmpeg(), trash=no_trash))
 
 
 def _job(engine, status, task_count=0):
@@ -135,3 +136,20 @@ def test_remove_duplicates_records_start_and_estimate(engine, context, tmp_path)
 
     job = _read(engine)
     assert job.started_at is not None and job.estimated_completed_at is not None
+
+
+def test_remove_moves_to_the_given_trash_or_a_folder_without_overwriting(engine, context, tmp_path):
+    _job(engine, JOB_STATUS_RUNNING, task_count=2)
+    taken, trashed = tmp_path / "dupes" / "a.jpg", []
+    taken.parent.mkdir()
+    taken.write_text("already there")
+    for name in ("a.jpg", "b.jpg"):
+        (tmp_path / name).write_text(name)
+    context.services.trash = trashed.append
+
+    remove_mod.remove_duplicates_task("j", [str(tmp_path / "a.jpg")], "moveFolder", str(taken.parent), task=context)
+    remove_mod.remove_duplicates_task("j", [str(tmp_path / "b.jpg")], "trash", task=context)
+
+    assert taken.read_text() == "already there"
+    assert (taken.parent / "a (2).jpg").read_text() == "a.jpg" and not (tmp_path / "a.jpg").exists()
+    assert trashed == [tmp_path / "b.jpg"]

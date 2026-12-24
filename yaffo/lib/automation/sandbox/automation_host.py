@@ -15,6 +15,7 @@ from copy import deepcopy
 from typing import get_type_hints, get_origin, get_args, Annotated
 from dataclasses import dataclass
 from decimal import Decimal
+from functools import partial
 from typing import Any, Callable, Optional
 
 from sqlalchemy.orm import Session
@@ -28,6 +29,7 @@ from yaffo.lib.automation.sandbox import preferences
 from yaffo.lib.automation.sandbox import undo
 from yaffo.lib.filters.layout import FILTERS
 from yaffo.lib.automation.sandbox.host_types import HostCall, reference, resolve_references
+from yaffo.lib.trash import Trash, no_trash
 
 
 def _json_safe(value: Any) -> Any:
@@ -48,8 +50,8 @@ def _json_safe(value: Any) -> Any:
 
 def _signature_of(impl: Callable[..., Any]) -> str:
     """The script-facing signature, read from the impl: its name + parameters minus
-    the leading `session` (which the bound callable hides)."""
-    params = list(inspect.signature(impl).parameters.values())[1:]
+    the leading `session` and any keyword-only one (which the bound callable hides)."""
+    params = [p for p in list(inspect.signature(impl).parameters.values())[1:] if p.kind is not p.KEYWORD_ONLY]
     rendered = [
         param.name if param.default is inspect.Parameter.empty else f"{param.name}={param.default!r}"
         for param in params
@@ -76,7 +78,8 @@ def _returns_of(impl: Callable[..., Any]) -> str:
 class HostFunction:
     """One callable exposed to sandboxed scripts. `impl` takes an injected run
     dependency as its first argument (`injects`: the run's "session" by default, or
-    its "progress" reporter); the bound callable a script sees drops it. `name`,
+    its "progress" reporter), and the run's Trash function as `trash=` when `uses_trash`;
+    the bound callable a script sees drops it. `name`,
     `signature`, and `returns` are introspected from `impl` (its name, its params
     minus the injected first one, and its return annotation), so the docs can't drift
     from the function. `description` and `example` are the prose docs. `summarize`
@@ -89,6 +92,7 @@ class HostFunction:
     summarize: Callable[[list[Any], Session], str] | None = None
     mutating: bool = False
     injects: str = "session"
+    uses_trash: bool = False
     profiles: frozenset[str] = frozenset({"automation"})
     risk: str = "low"
     undo: Callable[[list[Any], Session], list[HostCall] | None] | None = None
@@ -235,6 +239,7 @@ HOST_API: tuple[HostFunction, ...] = (
         ),
         example='delete_media_items([r["id"] for r in junk])',
         impl=actions.delete_media_items,
+        uses_trash=True,
         profiles=frozenset({"automation", "assistant"}),
         risk="high",
         setting_key="assistant_action_delete_media_items",
@@ -780,6 +785,10 @@ HOST_API: tuple[HostFunction, ...] = (
 )
 
 
+def _impl(fn: HostFunction, trash: Trash) -> Callable[..., Any]:
+    return partial(fn.impl, trash=trash) if fn.uses_trash else fn.impl
+
+
 def _bind(impl: Callable[..., Any], dependency: Any) -> Callable[..., Any]:
     def call(*args: Any) -> Any:
         # Coerce the return to sandbox-marshalable types (e.g. DB dates -> ISO strings).
@@ -794,14 +803,16 @@ def _dependency(fn: HostFunction, session: Session, progress: Any) -> Any:
 
 
 def build_host_functions(
-    session: Session, progress: Any = None, *, profile: str = "automation", include_mutating: bool = True,
+    session: Session, progress: Any = None, *, trash: Trash = no_trash, profile: str = "automation",
+    include_mutating: bool = True,
 ) -> dict[str, Callable[..., Any]]:
     """The curated host callables for a run, derived from HOST_API and bound to their
     run dependency -- the `session` (so each reads within the caller's transaction),
     or the `progress` reporter for report_progress. Pass as `functions` to run_starlark.
-    `include_mutating=False` binds only the read-only functions."""
+    `include_mutating=False` binds only the read-only functions. `trash` is where a run
+    that may delete photos sends them."""
     return {
-        fn.name: _bind(fn.impl, _dependency(fn, session, progress))
+        fn.name: _bind(_impl(fn, trash), _dependency(fn, session, progress))
         for fn in host_api(profile) if include_mutating or not fn.mutating
     }
 
@@ -858,12 +869,13 @@ def build_recording_host_functions(
     references: dict[int, Any] = {}
 
     def record(fn: HostFunction) -> Callable[..., Any]:
-        bound = _bind(fn.impl, _dependency(fn, session, progress))
+        impl = _impl(fn, no_trash)
+        bound = _bind(impl, _dependency(fn, session, progress))
 
         def call(*args: Any) -> Any:
             nonlocal mutation_count
             # Validate arity even though preview skips the mutating implementation.
-            inspect.signature(fn.impl).bind(_dependency(fn, session, progress), *args)
+            inspect.signature(impl).bind(_dependency(fn, session, progress), *args)
             frozen = deepcopy(list(args))
             resolve_references(frozen, references)
             if not fn.mutating:

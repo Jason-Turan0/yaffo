@@ -7,6 +7,7 @@ StarlarkResult rather than raising.
 """
 import pytest
 
+from yaffo.lib.trash import no_trash
 from yaffo.lib.automation.sandbox.executor import run_automation
 from yaffo.lib.automation.events import EventContext
 
@@ -39,7 +40,7 @@ def test_script_reads_ctx_and_calls_host_api(monkeypatch):
     code = "data_query({'source': 'media_items', 'id': {'in': ctx['media_item_ids']}})"
     context = EventContext(event_type="media_indexed", job_id="job-1", media_item_ids=[1, 2])
 
-    result = run_automation(session, _FakeAutomation(code), context)
+    result = run_automation(session, _FakeAutomation(code), context, trash=no_trash)
 
     assert result.success is True, result.error
     assert result.value == [{"id": 7}]
@@ -58,18 +59,18 @@ def test_schedule_run_has_empty_ctx(monkeypatch):
     )
     # context=None (a schedule trigger) -> ctx fields are empty/None
     code = "{'event': ctx['event_type'], 'ids': ctx['media_item_ids']}"
-    result = run_automation(object(), _FakeAutomation(code), None)
+    result = run_automation(object(), _FakeAutomation(code), None, trash=no_trash)
     assert result.success is True, result.error
     assert result.value == {"event": None, "ids": []}
 
 
 def test_empty_code_returns_failure_not_exception():
-    result = run_automation(object(), _FakeAutomation(""), None)
+    result = run_automation(object(), _FakeAutomation(""), None, trash=no_trash)
     assert result.success is False
     assert result.error
 
 
 def test_bad_script_is_failure_data():
-    result = run_automation(object(), _FakeAutomation("this is not valid starlark ("), None)
+    result = run_automation(object(), _FakeAutomation("this is not valid starlark ("), None, trash=no_trash)
     assert result.success is False
     assert result.error

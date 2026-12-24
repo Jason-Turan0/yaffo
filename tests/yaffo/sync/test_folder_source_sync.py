@@ -10,7 +10,7 @@ from yaffo.lib.db.models import Job, MediaItem, JOB_STATUS_CANCELLED, JOB_STATUS
 from yaffo.lib.db.repositories import sync_repository
 from yaffo.lib.sync import folder_source, setup
 from yaffo.lib.sync.engine import run_sync
-from yaffo.lib.sync.files import file_sha1
+from yaffo.lib.files import file_sha1
 from yaffo.lib.sync.schemas import PAUSE_DESTINATION_MISSING
 
 from .conftest import MEDIA_DIR_ID, write_jpeg

@@ -7,7 +7,7 @@ from yaffo.lib.indexing.index_photos import (
     clear_faces_for_media_items, index_photo, unlink_face_thumbnails,
 )
 from yaffo.lib.indexing.index_errors import IndexFailure, file_signature
-from yaffo.lib.sync.files import file_sha1
+from yaffo.lib.files import file_sha1
 from yaffo.lib.indexing.index_video import index_video
 from yaffo.lib.media.photo_dates import parse_date_taken
 from yaffo.lib.faces.similarity import serialize_embedding

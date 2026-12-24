@@ -15,7 +15,7 @@ from yaffo.p2p.errors import P2PServiceError
 from yaffo.p2p.peer_api import PeerApiError, Scope
 from yaffo.p2p.signaling import CallError
 from yaffo.web.routes import internal_p2p as internal_module
-from yaffo.lib.sync.files import TEMP_PREFIX, TEMP_SUFFIX
+from yaffo.lib.files import TEMP_PREFIX, TEMP_SUFFIX
 
 pytestmark = pytest.mark.unit
 

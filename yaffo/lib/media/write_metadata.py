@@ -1,10 +1,10 @@
 import os
 import shutil
 import subprocess
-import uuid
 from pathlib import Path
 from typing import Optional
 from PIL import Image, PngImagePlugin
+from yaffo.lib.files import temp_path
 from yaffo.lib.common import VIDEO_EXTENSIONS
 from yaffo.lib.media.exiftool import ExifTool
 
@@ -176,7 +176,7 @@ def _save_png(img: Image.Image, path: Path, png_info: PngImagePlugin.PngInfo) ->
     """Save over `path` through a temporary file and a rename, so a failure part-way
     leaves the original as it was. The watcher ignores the temporary name."""
     path = path.resolve()  # replace the file, not a link to it
-    temporary = path.with_name(f".yaffo-{uuid.uuid4().hex}.part")
+    temporary = temp_path(path.parent)
     try:
         kept = {key: img.info[key] for key in ("exif", "dpi") if key in img.info}
         img.save(temporary, "PNG", pnginfo=png_info, **kept)

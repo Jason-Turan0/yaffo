@@ -13,11 +13,10 @@ from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-import send2trash
-
 from yaffo.lib.logging_config import get_logger
 from yaffo.lib.sync.convert import JPEG_MIME, Accepts
-from yaffo.lib.sync.files import FileStat, is_within, place_copy, sanitize_name
+from yaffo.lib.files import is_within, place_copy
+from yaffo.lib.sync.files import FileStat, sanitize_name
 from yaffo.lib.sync.handlers import (
     ERROR_CHANGED, ERROR_NOT_FOUND, ERROR_REJECTED, ERROR_RETRY_LATER, MISSING, PRESENT,
     TARGETS_MANY, HookContext, TargetCapabilities, TargetHandler,
@@ -165,7 +164,7 @@ class FolderTarget(TargetHandler):
                     "code": ERROR_CHANGED, "message": "the copy was changed after Yaffo wrote it"}})
                 continue
             try:
-                send2trash.send2trash(str(path))
+                ctx.trash(path)
             except OSError as e:
                 results.append({"key": item["key"], "error": {"code": ERROR_RETRY_LATER, "message": str(e)}})
                 continue

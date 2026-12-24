@@ -16,7 +16,7 @@ from yaffo.lib.db.models import (
 from yaffo.lib.db.repositories import sync_repository
 from yaffo.lib.sync import adapters, peer_source, setup
 from yaffo.lib.sync.engine import run_sync
-from yaffo.lib.sync.files import TEMP_PREFIX, TEMP_SUFFIX, file_sha1
+from yaffo.lib.files import TEMP_PREFIX, TEMP_SUFFIX, file_sha1
 from yaffo.lib.sync.peer_client import PeerClientError
 from yaffo.lib.sync.preview import preview_sync
 from yaffo.lib.sync.schemas import CURSOR_LIST, PAUSE_DEVICE_REVOKED, PAUSE_OPTION_MISSING, RUNTIME_PAUSED

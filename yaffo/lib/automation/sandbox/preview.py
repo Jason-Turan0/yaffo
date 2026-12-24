@@ -69,7 +69,7 @@ def preview_automation(
 
     functions, calls = build_recording_host_functions(session)
     result = run_automation_code(
-        session, code, context, functions=functions, filename=f"{automation.slug}.star"
+        code, context, functions=functions, filename=f"{automation.slug}.star"
     )
     mutating = {fn.name for fn in HOST_API if fn.mutating}
     mutations = [call for call in calls if call.name in mutating]

@@ -15,6 +15,7 @@ from yaffo.lib.secrets import SecretStore
 from yaffo.lib.site_agents.api_keys import ApiKeys
 from yaffo.lib.site_agents.model_clients import ModelClients
 from yaffo.lib.sync.peer_client import Transport
+from yaffo.lib.trash import Trash
 
 
 @dataclass(frozen=True)
@@ -28,3 +29,4 @@ class WorkerServices:
     secrets: SecretStore
     # How a sync reaches the P2P engine, which runs in the web process.
     peer_transport: Transport
+    trash: Trash

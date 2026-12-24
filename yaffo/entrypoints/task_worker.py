@@ -44,6 +44,7 @@ def build(db_path: Path, models_dir: Path, asset_dir: Path, ffmpeg_dir: Path,
     from yaffo.lib.site_agents.api_keys import ApiKeys  # noqa: PLC0415
     from yaffo.lib.site_agents.model_clients import AgentLimits, ModelClients  # noqa: PLC0415
     from yaffo.lib.sync.peer_client import http_transport  # noqa: PLC0415
+    from yaffo.lib.trash import move_to_trash  # noqa: PLC0415
     from yaffo.tasks.services import WorkerServices  # noqa: PLC0415
 
     secrets = secret_store(os.environ)
@@ -66,6 +67,7 @@ def build(db_path: Path, models_dir: Path, asset_dir: Path, ffmpeg_dir: Path,
             api_keys=ApiKeys(secrets, os.environ),
             secrets=secrets,
             peer_transport=http_transport(data_dir),
+            trash=move_to_trash,
         ),
     )
 

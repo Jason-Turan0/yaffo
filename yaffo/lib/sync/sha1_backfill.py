@@ -12,7 +12,7 @@ from pathlib import Path
 from sqlalchemy.orm import Session
 
 from yaffo.lib.db.models import MediaItem, MEDIA_STATUS_INDEXED
-from yaffo.lib.sync.files import file_sha1
+from yaffo.lib.files import file_sha1
 
 CHUNK = 200
 

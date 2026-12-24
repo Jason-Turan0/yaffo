@@ -152,7 +152,7 @@ def test_the_whole_library_can_be_imported(session, immich, immich_source, run_c
 def test_a_photo_the_library_has_is_linked_without_downloading(session, library, immich, immich_source,
                                                                run_context):
     from yaffo.lib.db.models import MediaItem, MEDIA_STATUS_INDEXED
-    from yaffo.lib.sync.files import file_sha1
+    from yaffo.lib.files import file_sha1
 
     known = library / "known.jpg"
     known.write_bytes(immich.state.assets["asset-00001"].content)
@@ -287,7 +287,7 @@ def test_two_way_sync_moves_no_duplicates(session, library, immich, immich_sourc
     source = immich_source()
     run_sync(session, source.id, run_context)
     from yaffo.lib.db.models import MediaItem
-    from yaffo.lib.sync.files import file_sha1
+    from yaffo.lib.files import file_sha1
     imported = session.query(MediaItem).all()
     for item in imported:
         item.sha1 = file_sha1(__import__("pathlib").Path(item.full_file_path))

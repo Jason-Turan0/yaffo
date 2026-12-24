@@ -123,7 +123,7 @@ class TargetRun:
     # ---- helpers ----------------------------------------------------------
 
     def ctx(self, pass_kind: str = PASS_INCREMENTAL) -> HookContext:
-        return HookContext(options=self.options, state=self.runtime.state, run_id=self.run.job_id,
+        return HookContext(options=self.options, state=self.runtime.state, run_id=self.run.job_id, trash=self.run.trash,
                            pass_kind=pass_kind, automation_id=self.automation.id, scratch_dir=self.scratch)
 
     def out_of_time(self) -> bool:

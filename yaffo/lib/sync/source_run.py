@@ -32,7 +32,6 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import unquote
 
-import send2trash
 from sqlalchemy.orm import Session
 
 from yaffo.lib.automation.events import emit_event
@@ -46,9 +45,8 @@ from yaffo.lib.db.repositories import sync_repository
 from yaffo.lib.logging_config import get_logger
 from yaffo.lib.sync import access, connections
 from yaffo.lib.sync.adapters import LoadedAdapter, source_handler
-from yaffo.lib.sync.files import (
-    file_sha1, free_bytes, move_into_place, replace_file, sanitize_name, stable_temp_path, sweep_temps, temp_path,
-)
+from yaffo.lib.files import file_sha1, move_into_place, replace_file, temp_path
+from yaffo.lib.sync.files import free_bytes, sanitize_name, stable_temp_path, sweep_temps
 from yaffo.lib.sync.guards import (
     PROBLEM_MEDIA_DIR_MISSING, PROBLEM_UNKNOWN_MEDIA_DIR, folder_source_problem, resolve_import_root,
 )
@@ -307,7 +305,7 @@ class SourceRun:
             new_sha1 = sha1 or file_sha1(temp)
             if new_sha1 == (row.details or {}).get("sha1"):
                 return
-            send2trash.send2trash(str(current))
+            self.run.trash(current)
             replace_file(temp, current, temp_tag=str(self.automation.id))
         finally:
             temp.unlink(missing_ok=True)

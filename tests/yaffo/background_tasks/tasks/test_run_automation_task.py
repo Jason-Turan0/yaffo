@@ -2,10 +2,13 @@
 progress and the run record all use the one session the task opens."""
 import json
 
+from types import SimpleNamespace
+
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
+from yaffo.lib.trash import no_trash
 from yaffo.tasks.implementations.run_automation import run_automation_code_task
 from yaffo.lib.db import db
 from yaffo.lib.db.models import Automation, Job, MediaItem, Tag, JOB_STATUS_COMPLETED, JOB_STATUS_FAILED
@@ -13,6 +16,8 @@ from yaffo.taskq import TaskContext
 from yaffo.lib.automation import events
 
 pytestmark = pytest.mark.unit
+
+SERVICES = SimpleNamespace(trash=no_trash)
 
 TAG_THEN_READ = """\
 ids = ctx["media_item_ids"]
@@ -64,7 +69,7 @@ def test_a_script_writes_reads_back_and_is_recorded_in_one_session(engine, monke
     monkeypatch.setattr(events.task_queue, "enqueue", enqueue)
 
     payload = {"event_type": "media_indexed", "media_item_ids": [1, 2], "origin_automation_ids": [3]}
-    run_automation_code_task(5, payload, task=TaskContext("task-1", factory))
+    run_automation_code_task(5, payload, task=TaskContext("task-1", factory, SERVICES))
 
     assert factory.opened == 1
     assert emitted == [([1], [3, 5]), ([2], [3, 5])]  # each carries the chain the loop guard reads
@@ -78,7 +83,7 @@ def test_a_script_writes_reads_back_and_is_recorded_in_one_session(engine, monke
 def test_a_failing_script_keeps_its_finished_writes_and_fails_the_job(engine, queued):
     _seed(engine, 'tag_media_items([{"media_item_id": 1, "name": "Trip"}])\nfail("no more")\n')
 
-    run_automation_code_task(5, None, task=TaskContext("task-1", sessionmaker(engine)))
+    run_automation_code_task(5, None, task=TaskContext("task-1", sessionmaker(engine), SERVICES))
 
     assert [call[0] for call in queued.calls] == ["dispatch_event_task"]
     with Session(engine) as session:
@@ -87,7 +92,7 @@ def test_a_failing_script_keeps_its_finished_writes_and_fails_the_job(engine, qu
 
 
 def test_an_automation_deleted_before_its_run_is_skipped(engine):
-    run_automation_code_task(5, task=TaskContext("task-1", sessionmaker(engine)))
+    run_automation_code_task(5, task=TaskContext("task-1", sessionmaker(engine), SERVICES))
 
     with Session(engine) as session:
         assert session.query(Job).count() == 0

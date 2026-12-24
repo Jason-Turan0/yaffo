@@ -461,7 +461,7 @@ def init_assistant_routes(app: Flask):
         raw = (request.get_json(silent=True) or {}).get("confirm_count")
         confirm_count = raw if isinstance(raw, int) and not isinstance(raw, bool) else None
         return _decide_plan(conversation_id, plan_id,
-                            lambda: plans.approve(db.session, plan_id, conversation_id, confirm_count))
+                            lambda: plans.approve(db.session, web_services().trash, plan_id, conversation_id, confirm_count))
 
     @app.route("/assistant/conversations/<int:conversation_id>/plans/<int:plan_id>/decline",
                methods=["POST"])

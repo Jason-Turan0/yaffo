@@ -1,4 +1,5 @@
 """Stand-ins for the services that tasks and indexing are given."""
+import shutil
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
@@ -177,3 +178,14 @@ NORMAL_MODE = RunMode(demo=False)
 def no_peer_transport(method, path, params, body, timeout):
     """The connection to the P2P engine, for a test that shouldn't use it."""
     raise AssertionError(f"this test has no P2P engine, but {method} {path} was called")
+
+
+class FakeTrash:
+    """Moves files into `folder` instead of the system Trash."""
+
+    def __init__(self, folder: Path) -> None:
+        self.folder = folder
+        folder.mkdir(exist_ok=True)
+
+    def __call__(self, path: Path) -> None:
+        shutil.move(path, self.folder / f"{len(list(self.folder.iterdir()))}-{path.name}")

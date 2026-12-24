@@ -9,7 +9,7 @@ from PIL import Image
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from tests.yaffo.fakes import no_peer_transport
+from tests.yaffo.fakes import FakeTrash, no_peer_transport
 from yaffo.lib.common import ASSET_DIR
 from yaffo.lib.db import db
 from yaffo.lib.db.models import (
@@ -93,18 +93,9 @@ def album(session):
 
 
 @pytest.fixture
-def trash(tmp_path, monkeypatch) -> Path:
-    """send2trash moves files here instead of the OS trash."""
-    bin_dir = tmp_path / "trash"
-    bin_dir.mkdir()
-
-    def fake_send2trash(path):
-        source = Path(path)
-        shutil.move(str(source), str(bin_dir / f"{len(list(bin_dir.iterdir()))}-{source.name}"))
-
-    monkeypatch.setattr(folder_target.send2trash, "send2trash", fake_send2trash)
-    monkeypatch.setattr(source_run.send2trash, "send2trash", fake_send2trash)
-    return bin_dir
+def trash(tmp_path) -> Path:
+    """What a run moves to the Trash lands here."""
+    return tmp_path / "trash"
 
 
 @pytest.fixture(autouse=True)
@@ -123,11 +114,12 @@ def no_events(monkeypatch):
 
 
 @pytest.fixture
-def run_context(tmp_path, secrets):
+def run_context(tmp_path, secrets, trash):
     indexed: list[list[str]] = []
     reindexed: list[list[int]] = []
     context = RunContext(
         exiftool=ExifTool(ASSET_DIR), secrets=secrets, peer_transport=no_peer_transport,
+        trash=FakeTrash(trash),
         job_id=None,
         index_files=lambda session, paths, automation_id: indexed.append(list(paths)),
         reindex_items=lambda session, ids: reindexed.append(list(ids)),

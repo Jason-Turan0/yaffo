@@ -54,7 +54,7 @@ from yaffo.p2p.signaling import CallError
 from yaffo.p2p.transfers import RELAY_BATCH_BUDGET_BYTES
 from yaffo.lib.process_status import register_web_extra
 from yaffo.web.security import LOOPBACK_HOSTS, exempt_blueprint_from_csrf, request_hostname
-from yaffo.lib.sync.files import TEMP_PREFIX, TEMP_SUFFIX
+from yaffo.lib.files import TEMP_PREFIX, TEMP_SUFFIX
 
 INTERNAL_HEADER = "X-Yaffo-Internal"
 LOOPBACK_ADDRESSES = frozenset({"127.0.0.1", "::1"})

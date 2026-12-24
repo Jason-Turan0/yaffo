@@ -24,7 +24,7 @@ from yaffo.lib.secrets import SecretStore
 from yaffo.lib.sync import access, setup
 from yaffo.lib.sync.adapters import AdapterUnavailable, LoadedAdapter, load_adapter, source_handler, target_handler
 from yaffo.lib.sync.convert import UnsupportedFormat, needs_conversion
-from yaffo.lib.sync.files import file_sha1
+from yaffo.lib.files import file_sha1
 from yaffo.lib.sync.folder_target import FolderTarget, LAYOUT_PER_TARGET
 from yaffo.lib.sync.handlers import ERROR_AUTH, ERROR_NOT_FOUND, HookContext
 from yaffo.lib.sync.peer_client import Transport

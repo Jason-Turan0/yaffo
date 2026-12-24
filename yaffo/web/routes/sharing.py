@@ -54,7 +54,7 @@ from yaffo.lib.logging_config import get_logger
 from yaffo.p2p.pairing import PairingError
 from yaffo.p2p.service import P2PServiceError
 from yaffo.p2p.signaling import CallError
-from yaffo.lib.sync.files import is_within
+from yaffo.lib.files import is_within
 from yaffo.lib.sync.guards import resolve_import_root
 from yaffo.lib.sync.schemas import SyncSchemaError
 from yaffo.lib.app_settings import get_shared_download_dir, set_shared_download_dir

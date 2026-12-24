@@ -20,6 +20,7 @@ from yaffo.lib.db.models import (
 from yaffo.lib.db.repositories.job_repository import is_job_cancelled, open_run_job
 from yaffo.lib.db.errors import is_lock_error
 from yaffo.lib.logging_config import get_logger
+from yaffo.lib.trash import Trash
 from yaffo.lib import job_codes as codes
 
 logger = get_logger(__name__)
@@ -156,7 +157,7 @@ def record_run(session: Session, automation: Automation, work: Callable[[Progres
     return job
 
 
-def run_and_record(session: Session, automation: Automation, context: EventContext | None,
+def run_and_record(session: Session, automation: Automation, context: EventContext | None, trash: Trash,
                    job_id: str | None = None) -> Job | None:
     """Run a custom automation's code and record it as a Job (the run history).
 
@@ -180,7 +181,7 @@ def run_and_record(session: Session, automation: Automation, context: EventConte
     # script's report_progress host action updates *this* run (no global state).
     reporter = ProgressReporter(session, job.id)
     with event_chain_scope(origin, automation.id):
-        result = run_automation(session, automation, context, progress=reporter)
+        result = run_automation(session, automation, context, trash=trash, progress=reporter)
 
     job.completed_at = utcnow()
     job.job_data = json.dumps({"output": result.output})

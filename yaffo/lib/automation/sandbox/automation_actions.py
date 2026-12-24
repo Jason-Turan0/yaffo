@@ -14,7 +14,6 @@ from datetime import date
 from pathlib import Path
 from typing import Annotated, Any, Optional
 
-import send2trash
 from sqlalchemy.orm import Session
 
 from yaffo.lib.automation.events import emit_album_changed, emit_event
@@ -28,7 +27,10 @@ from yaffo.lib.db.repositories import sandbox_edit_repository as edits
 from yaffo.lib.db.repositories.media_dir_repository import media_dir_by_id
 from yaffo.lib.automation.sandbox.media_dirs import enrich_media_rows
 from yaffo.lib.db.repositories.data_query_repository import resolve_query, FIELDS_BY_SOURCE, validate_query
+from yaffo.lib.files import move_file
+from yaffo.lib.indexing.index_photos import unlink_face_thumbnails
 from yaffo.lib.logging_config import get_logger
+from yaffo.lib.trash import Trash
 
 logger = get_logger(__name__)
 
@@ -135,7 +137,7 @@ def summarize_rename_files(args: list[Any], session: Session) -> str:
 
 def rename_file(session: Session, media_item_id: int, new_name: str) -> None:
     """Per-item helper for rename_files (not host-exposed; no commit -- the batch
-    commits once)."""
+    commits once). A name another file already has gets " (2)"."""
     current = media_repository.get_media_item_path(session, media_item_id)
     if not current:
         return
@@ -143,7 +145,7 @@ def rename_file(session: Session, media_item_id: int, new_name: str) -> None:
     new_path = Path(current).with_name(Path(new_name).name)
     if new_path == Path(current):
         return
-    Path(current).rename(new_path)
+    new_path = move_file(Path(current), new_path.parent, new_path.name)
     media_repository.update_media_item_path(session, media_item_id, str(new_path))
 
 
@@ -167,7 +169,7 @@ def summarize_move_media_items(args: list[Any], session: Session) -> str:
 
 def move_media_item(session: Session, media_item_id: int, media_dir_id: str, target_path: str) -> None:
     """Per-item helper for move_media_items (not host-exposed; no commit -- the batch
-    commits once)."""
+    commits once). A name another file there already has gets " (2)"."""
     current = media_repository.get_media_item_path(session, media_item_id)
     media_dir = media_dir_by_id(session, media_dir_id)
     if not current or media_dir is None:
@@ -180,8 +182,7 @@ def move_media_item(session: Session, media_item_id: int, media_dir_id: str, tar
         destination.relative_to(root)  # refuse a target that escapes the media dir
     except ValueError:
         return
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    Path(current).rename(destination)
+    destination = move_file(Path(current), destination.parent, destination.name)
     media_repository.update_media_item_path(session, media_item_id, str(destination))
 
 
@@ -210,7 +211,7 @@ def summarize_assign_faces(args: list[Any], session: Session) -> str:
     return f"Assign {len(assignments)} face(s)"
 
 
-def delete_media_items(session: Session, media_item_ids: list[int]) -> None:
+def delete_media_items(session: Session, media_item_ids: list[int], *, trash: Trash) -> None:
     """Delete photos: send each file to the OS trash (recoverable), then remove the
     photo and its faces/tags/labels from the index. `media_item_ids` is a list of ids.
     A photo whose file can't be trashed is left in the index (not half-deleted)."""
@@ -224,16 +225,12 @@ def delete_media_items(session: Session, media_item_ids: list[int]) -> None:
             removed.append(media_item_id)  # no live file -> just drop the index row
             continue
         try:
-            send2trash.send2trash(str(Path(path)))
+            trash(Path(path))
             removed.append(media_item_id)
         except Exception as e:
             logger.warning(f"delete_media_items: could not trash {path}: {e}")
     thumbnails = media_repository.delete_media_items(session, removed)
-    for thumb in thumbnails:
-        try:
-            Path(thumb).unlink(missing_ok=True)
-        except OSError as e:
-            logger.warning(f"delete_media_items: could not remove face thumbnail {thumb}: {e}")
+    unlink_face_thumbnails(thumbnails)
 
 
 def summarize_delete_media_items(args: list[Any], session: Session) -> str:

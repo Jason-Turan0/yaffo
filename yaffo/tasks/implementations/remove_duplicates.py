@@ -1,9 +1,8 @@
 from pathlib import Path
-import shutil
 import os
-import send2trash
 
 from yaffo.lib.db.models import Job, JOB_STATUS_CANCELLED, JOB_STATUS_RUNNING, JOB_STATUS_PENDING
+from yaffo.lib.files import move_file
 from yaffo.lib.logging_config import get_logger
 from yaffo.tasks.task_reads import get_job_status, record_job_stopped
 from yaffo.lib.db.repositories.job_repository import earliest_started_at, finished_status, refresh_estimated_completion
@@ -11,13 +10,14 @@ from yaffo.lib.clock import utcnow
 from yaffo.lib.task_queue import task_queue
 from yaffo.lib.task_refs import REMOVE_DUPLICATES
 from yaffo.taskq import TaskContext
+from yaffo.tasks.services import WorkerServices
 
 logger = get_logger(__name__)
 
 
 @task_queue.implements(REMOVE_DUPLICATES)
 def remove_duplicates_task(job_id: str, file_paths: list[str], action_type: str,
-                           destination_folder: str | None = None, *, task: TaskContext) -> None:
+                           destination_folder: str | None = None, *, task: TaskContext[WorkerServices]) -> None:
     """Background task to remove duplicate photos by trash, delete, or move."""
     logger.debug(f"Starting remove_duplicates_task for job {job_id} with {len(file_paths)} files, action={action_type}")
 
@@ -57,23 +57,13 @@ def remove_duplicates_task(job_id: str, file_paths: list[str], action_type: str,
                 continue
 
             if action_type == 'trash':
-                send2trash.send2trash(str(file_path_obj))
+                task.services.trash(file_path_obj)
                 logger.debug(f"Moved to trash: {file_path}")
             elif action_type == 'delete':
                 os.remove(str(file_path_obj))
                 logger.debug(f"Deleted: {file_path}")
             elif action_type == 'moveFolder':
-                dest_dir = Path(destination_folder)
-                dest_dir.mkdir(parents=True, exist_ok=True)
-                dest_path = dest_dir / file_path_obj.name
-                if dest_path.exists():
-                    base = dest_path.stem
-                    ext = dest_path.suffix
-                    counter = 1
-                    while dest_path.exists():
-                        dest_path = dest_dir / f"{base}_{counter}{ext}"
-                        counter += 1
-                shutil.move(str(file_path_obj), str(dest_path))
+                dest_path = move_file(file_path_obj, Path(destination_folder), file_path_obj.name)
                 logger.debug(f"Moved to folder: {file_path} -> {dest_path}")
 
             processed_count += 1

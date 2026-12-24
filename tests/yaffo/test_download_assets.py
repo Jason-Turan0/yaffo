@@ -88,21 +88,19 @@ def test_interrupted_download_leaves_no_file_that_looks_installed(tmp_path, monk
 
     def interrupted(src, dst):
         raise KeyboardInterrupt
-    monkeypatch.setattr(assets.os, "replace", interrupted)
+    monkeypatch.setattr("yaffo.lib.files.os.replace", interrupted)
     with pytest.raises(KeyboardInterrupt):
         assets.download_clip()
 
-    # Only the .part file exists, so the next run downloads it again.
-    assert not (tmp_path / "clip" / "visual" / "model.onnx").exists()
-    assert (tmp_path / "clip" / "visual" / "model.onnx.part").exists()
+    assert list((tmp_path / "clip" / "visual").iterdir()) == []  # so the next run downloads it again
 
 
-def test_write_atomic_replaces_in_one_step(tmp_path):
+def test_a_download_is_saved_with_its_mode_and_no_leftovers(tmp_path):
     target = tmp_path / "sub" / "ffmpeg"
-    assets._write_atomic(target, b"bin", mode=0o755)
+    assets._save(target, b"bin", mode=0o755)
     assert target.read_bytes() == b"bin"
     assert target.stat().st_mode & 0o777 == 0o755
-    assert not (tmp_path / "sub" / "ffmpeg.part").exists()
+    assert list(target.parent.iterdir()) == [target]
 
 
 def test_ffmpeg_restores_a_missing_license_without_refetching_the_binary(tmp_path, monkeypatch, fetched):

@@ -19,6 +19,7 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
+from yaffo.lib.trash import no_trash
 from yaffo.lib.automation.sandbox import automation_actions, maintenance_actions
 from yaffo.lib.automation.sandbox.automation_host import host_api
 from yaffo.lib.db import db
@@ -207,7 +208,7 @@ def test_approving_and_undoing_a_plan_runs_offline(session, offline, monkeypatch
     plan = assistant_repository.get_plan(session, result.host_data["plan_id"])
     assert {step.name for step in plans.load_steps(plan)} == reversible
 
-    plans.approve(session, plan.id, conversation.id)
+    plans.approve(session, no_trash, plan.id, conversation.id)
     assert [step.state for step in plans.load_steps(plan)] == ["done"] * len(plans.load_steps(plan))
     plans.undo(session, plan.id, conversation.id)
     assert plan.status == PLAN_STATUS_UNDONE and plan.error is None
@@ -217,7 +218,7 @@ def test_approving_and_undoing_a_plan_runs_offline(session, offline, monkeypatch
             'delete_label(add_label_to_vocabulary("gone"))')
     assert {"delete_album", "repair_face_statuses", "cancel_job", "delete_label"} | reversible == offline_changes
     result = scripts.call_tool(RUN_SCRIPT, {"code": code, "purpose": "Delete"})
-    plans.approve(session, result.host_data["plan_id"], conversation.id)
+    plans.approve(session, no_trash, result.host_data["plan_id"], conversation.id)
 
 
 def test_merging_and_deleting_people_runs_offline(session, offline, monkeypatch):
@@ -232,6 +233,6 @@ def test_merging_and_deleting_people_runs_offline(session, offline, monkeypatch)
                                  actions=frozenset({"merge_people", "delete_person"}))
 
     result = scripts.call_tool(RUN_SCRIPT, {"code": "merge_people(2, 1)\ndelete_person(3)", "purpose": "People"})
-    plans.approve(session, result.host_data["plan_id"], conversation.id, confirm_count=1)
+    plans.approve(session, no_trash, result.host_data["plan_id"], conversation.id, confirm_count=1)
 
     assert {p.id for p in session.query(Person)} == {1}

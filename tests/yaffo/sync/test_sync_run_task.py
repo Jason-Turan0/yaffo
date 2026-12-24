@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy.orm import sessionmaker
 
+from yaffo.lib.trash import no_trash
 from yaffo.tasks.implementations import sync_run
 from yaffo.lib.db.models import (
     Job, SyncItem, EVENT_MEDIA_DELETED, JOB_STATUS_COMPLETED, JOB_STATUS_FAILED, SYNC_ITEM_REMOVING,
@@ -37,7 +38,7 @@ def target(session, add_photo, album, tmp_path):
 
 
 def test_a_run_is_recorded_as_a_completed_job_with_its_counts(session, target, secrets):
-    job = sync_run.run_and_record_sync(session, target, "run-1", FakeExifTool(), secrets, no_peer_transport)
+    job = sync_run.run_and_record_sync(session, target, "run-1", FakeExifTool(), secrets, no_peer_transport, no_trash)
 
     assert job.status == JOB_STATUS_COMPLETED and job.automation_id == target.id
     data = json.loads(job.job_data)
@@ -51,7 +52,7 @@ def test_run_progress_ignores_text_summary_params(session, target, monkeypatch, 
                        params={"imported": 3, "linked": 1, "unchanged": 2, "path": "lan"})
     monkeypatch.setattr(sync_run, "run_sync", lambda *args: result)
 
-    job = sync_run.run_and_record_sync(session, target, "run-1", FakeExifTool(), secrets, no_peer_transport)
+    job = sync_run.run_and_record_sync(session, target, "run-1", FakeExifTool(), secrets, no_peer_transport, no_trash)
 
     assert job.status == JOB_STATUS_COMPLETED
     assert (job.task_count, job.completed_count) == (4, 4)
@@ -68,7 +69,7 @@ def test_a_running_job_shows_its_progress_between_batches(session, target, monke
         seen.append((job.completed_count, job.task_count))
     monkeypatch.setattr(sync_run, "_write_progress", spy)
 
-    sync_run.run_and_record_sync(session, target, "run-1", FakeExifTool(), secrets, no_peer_transport)
+    sync_run.run_and_record_sync(session, target, "run-1", FakeExifTool(), secrets, no_peer_transport, no_trash)
 
     assert seen == [(0, 1), (1, 1)]
 
@@ -78,7 +79,7 @@ def test_a_setup_change_shows_as_needing_consent(session, target, tmp_path, secr
     other.mkdir()
     setup.set_options(session, target, {"folder": str(other)})
 
-    job = sync_run.run_and_record_sync(session, target, "run-1", FakeExifTool(), secrets, no_peer_transport)
+    job = sync_run.run_and_record_sync(session, target, "run-1", FakeExifTool(), secrets, no_peer_transport, no_trash)
 
     data = json.loads(job.job_data)
     assert (data["outcome"], data["problem"]) == (codes.OUTCOME_SYNC_NOT_RUN, codes.PROBLEM_SYNC_NEEDS_CONSENT)
@@ -89,7 +90,7 @@ def test_an_engine_crash_fails_the_job_instead_of_the_worker(session, target, mo
         raise RuntimeError("disk on fire")
     monkeypatch.setattr(sync_run, "run_sync", boom)
 
-    job = sync_run.run_and_record_sync(session, target, "run-1", FakeExifTool(), secrets, no_peer_transport)
+    job = sync_run.run_and_record_sync(session, target, "run-1", FakeExifTool(), secrets, no_peer_transport, no_trash)
 
     assert job.status == JOB_STATUS_FAILED and job.error == "disk on fire"
     assert json.loads(job.job_data)["problem"] == codes.PROBLEM_TASK_ERROR
@@ -100,7 +101,7 @@ def test_a_run_the_service_stopped_records_why(session, target, monkeypatch, sec
                         problem_params={"code": "retry_later"}, error="graph 503")
     monkeypatch.setattr(sync_run, "run_sync", lambda *args: stopped)
 
-    job = sync_run.run_and_record_sync(session, target, "run-1", FakeExifTool(), secrets, no_peer_transport)
+    job = sync_run.run_and_record_sync(session, target, "run-1", FakeExifTool(), secrets, no_peer_transport, no_trash)
 
     data = json.loads(job.job_data)
     assert (data["problem"], data["problem_params"]) == (codes.PROBLEM_SYNC_STOPPED, {"code": "retry_later"})
@@ -108,14 +109,14 @@ def test_a_run_the_service_stopped_records_why(session, target, monkeypatch, sec
 
 
 def test_a_finished_run_is_not_repeated_on_a_queue_retry(session, target, secrets):
-    sync_run.run_and_record_sync(session, target, "run-1", FakeExifTool(), secrets, no_peer_transport)
-    assert sync_run.run_and_record_sync(session, target, "run-1", FakeExifTool(), secrets, no_peer_transport) is None
+    sync_run.run_and_record_sync(session, target, "run-1", FakeExifTool(), secrets, no_peer_transport, no_trash)
+    assert sync_run.run_and_record_sync(session, target, "run-1", FakeExifTool(), secrets, no_peer_transport, no_trash) is None
     assert session.query(Job).count() == 1
 
 
 def test_the_task_runs_the_sync_and_keys_its_job_by_the_task_id(session, target):
     sync_run.sync_run_task(target.id, task=TaskContext("task-1", sessionmaker(session.get_bind()), SimpleNamespace(
-        exiftool=FakeExifTool(), secrets=InMemorySecrets(), peer_transport=no_peer_transport)))
+        exiftool=FakeExifTool(), secrets=InMemorySecrets(), peer_transport=no_peer_transport, trash=no_trash)))
 
     job = session.get(Job, "task-1")
     assert job.status == JOB_STATUS_COMPLETED and job.automation_id == target.id
@@ -124,7 +125,7 @@ def test_the_task_runs_the_sync_and_keys_its_job_by_the_task_id(session, target)
 
 def test_the_task_ignores_an_automation_that_is_gone_or_not_a_sync(session, target):
     context = TaskContext("task-1", sessionmaker(session.get_bind()), SimpleNamespace(
-        exiftool=FakeExifTool(), secrets=InMemorySecrets(), peer_transport=no_peer_transport))
+        exiftool=FakeExifTool(), secrets=InMemorySecrets(), peer_transport=no_peer_transport, trash=no_trash))
     target.sync = None
     session.commit()
 
@@ -138,7 +139,7 @@ def test_the_task_ignores_an_automation_that_is_gone_or_not_a_sync(session, targ
 def test_every_delete_path_queues_removals_and_announces_them(session, target, monkeypatch, delete, secrets):
     announced: list[tuple[str, dict]] = []
     monkeypatch.setattr(deletes, "emit_event", lambda event, payload: announced.append((event, payload)))
-    sync_run.run_and_record_sync(session, target, "run-1", FakeExifTool(), secrets, no_peer_transport)
+    sync_run.run_and_record_sync(session, target, "run-1", FakeExifTool(), secrets, no_peer_transport, no_trash)
     photo_id = session.query(SyncItem).one().media_item_id
 
     if delete == "ui_or_automation":

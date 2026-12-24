@@ -16,6 +16,7 @@ from typing import Any, Optional
 from uuid import uuid4
 
 from yaffo.lib.config import get_int as get_config_int
+from yaffo.lib.files import write_atomic
 from yaffo.lib.logging_config import get_logger
 from yaffo.lib.site_agents.model_clients.providers import provider_for_model
 
@@ -99,9 +100,7 @@ class CallLogger:
         try:
             run_dir.mkdir(parents=not self.persistent, exist_ok=True)
             summary = run_dir / "summary.json"
-            temporary = run_dir / "summary.tmp"
-            temporary.write_text(json.dumps(self._summaries[-100:], default=_jsonable))
-            temporary.replace(summary)
+            write_atomic(summary, json.dumps(self._summaries[-100:], default=_jsonable))
             if self.enabled:
                 file_path.write_text(json.dumps(record, indent=2, default=_jsonable))
         except OSError:

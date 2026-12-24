@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Callable, Optional
 
 from yaffo.lib.common import ROOT_DIR
+from yaffo.lib.files import write_atomic
 
 ROLES = frozenset({"web", "watcher"})
 STALE_SECONDS = 60.0
@@ -38,19 +39,13 @@ def write_status(role: str, started_at: float, *, healthy: bool = True,
     if role not in ROLES:
         raise ValueError(f"Unknown process role: {role}")
     path = data_dir / f"{role}_status.json"
-    temporary = path.with_suffix(f".{os.getpid()}.tmp")
     try:
         record = {"pid": os.getpid(), "started_at": started_at, "beat_at": time.time(), "healthy": healthy}
         if extra:
             record["extra"] = extra
-        temporary.write_text(json.dumps(record, default=str))
-        temporary.replace(path)
+        write_atomic(path, json.dumps(record, default=str))
     except OSError:
-        # Diagnostics must not stop the process being monitored.
-        try:
-            temporary.unlink(missing_ok=True)
-        except OSError:
-            pass
+        pass  # diagnostics must not stop the process being monitored
 
 
 def read_status(role: str, *, data_dir: Path = ROOT_DIR) -> Optional[dict]:

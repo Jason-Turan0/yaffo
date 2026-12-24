@@ -16,6 +16,7 @@ from yaffo.lib.run_mode import RunMode
 from yaffo.lib.secrets import NoSecrets, SecretStore, secret_store
 from yaffo.lib.site_agents.api_keys import ApiKeys
 from yaffo.lib.sync.peer_client import Transport, in_process_transport
+from yaffo.lib.trash import Trash, move_to_trash
 
 _EXTENSION = "yaffo_services"
 
@@ -31,6 +32,7 @@ class WebServices:
     secrets: SecretStore
     api_keys: ApiKeys
     run_mode: RunMode
+    trash: Trash
 
 
 def build_web_services(models_dir: Path, asset_dir: Path, ffmpeg_dir: Path, run_mode: RunMode) -> WebServices:
@@ -44,6 +46,7 @@ def build_web_services(models_dir: Path, asset_dir: Path, ffmpeg_dir: Path, run_
         secrets=secrets,
         api_keys=ApiKeys(secrets, {} if run_mode.demo else os.environ),
         run_mode=run_mode,
+        trash=move_to_trash,
     )
 
 

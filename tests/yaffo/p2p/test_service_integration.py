@@ -33,6 +33,7 @@ from yaffo.p2p.signaling import CallError
 from yaffo.lib.sync import setup as sync_setup
 from yaffo.lib.common import ASSET_DIR
 from yaffo.lib.sync.peer_client import in_process_transport
+from yaffo.lib.trash import no_trash
 from yaffo.lib.media.exiftool import ExifTool
 from yaffo.lib.sync.engine import run_sync
 from yaffo.lib.sync.run_common import RunContext
@@ -180,6 +181,7 @@ def test_mutual_peer_import_links_existing_photos_without_pulling(two_devices, t
         with app.app_context():
             result = run_sync(db.session, sync_ids[name], RunContext(
                 exiftool=ExifTool(ASSET_DIR), secrets=InMemorySecrets(), peer_transport=in_process_transport(app),
+                trash=no_trash,
                 scratch_dir=tmp_path))
             assert result.outcome == codes.OUTCOME_SYNC_IMPORTED
             assert result.params["linked"] == 1 and result.params["imported"] == 0

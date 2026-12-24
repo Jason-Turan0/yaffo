@@ -379,6 +379,7 @@ from yaffo.lib.sync.adapters import load_adapter
 from yaffo.lib.sync.run_common import RunContext
 from yaffo.lib.common import ASSET_DIR
 from yaffo.lib.secrets import InMemorySecrets
+from yaffo.lib.trash import no_trash
 from yaffo.lib.media.exiftool import ExifTool
 from yaffo.lib.sync.target_run import run_target
 
@@ -415,7 +416,8 @@ with Session(engine) as session:
     access.attach = attach
     run_target(session, automation, column, adapter,
                RunContext(exiftool=ExifTool(ASSET_DIR), secrets=InMemorySecrets(),
-                          peer_transport=None, scratch_dir=Path(sys.argv[2]).parent))
+                          peer_transport=None, trash=no_trash,
+                          scratch_dir=Path(sys.argv[2]).parent))
 """
     env = {**os.environ, "YAFFO_DATA_DIR": str(tmp_path), "PYTHONPATH": str(PRESETS.parents[2])}
     child = subprocess.run([sys.executable, "-c", child_code, str(session.bind.url.database),

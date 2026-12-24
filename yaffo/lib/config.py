@@ -12,12 +12,12 @@ it with the user's overrides substituted in rather than round-tripping through a
 """
 from __future__ import annotations
 
-import os
 import re
 import tomllib
 from typing import Any
 
 from yaffo.lib.common import ROOT_DIR
+from yaffo.lib.files import write_atomic
 
 CONFIG_PATH = ROOT_DIR / "config.toml"
 
@@ -121,26 +121,19 @@ def _render(user: dict[str, Any]) -> str:
     return "\n".join(out) + "\n"
 
 
-def _atomic_write(text: str) -> None:
-    """Write config.toml via a temp file + rename so concurrently-starting processes
-    (flask, watcher, host, spawn workers all import this) never see a torn file."""
-    tmp = CONFIG_PATH.with_suffix(".toml.tmp")
-    tmp.write_text(text)
-    os.replace(tmp, CONFIG_PATH)
-
-
 def _load() -> dict[str, Any]:
+    """Every process imports this as it starts, so the file is written atomically."""
     if not CONFIG_PATH.exists():
         try:
-            _atomic_write(_TEMPLATE)  # seed a documented default on first run
+            write_atomic(CONFIG_PATH, _TEMPLATE)  # seed a documented default on first run
         except OSError:
             pass
         return tomllib.loads(_TEMPLATE)
 
     try:
-        existing = CONFIG_PATH.read_text()
+        existing = CONFIG_PATH.read_text(encoding="utf-8")
         user = tomllib.loads(existing)
-    except (OSError, tomllib.TOMLDecodeError):
+    except (OSError, ValueError):  # not TOML, or not UTF-8
         # Leave an unreadable/corrupt file alone (don't clobber something the user
         # could still fix); fall back to code defaults via get()/get_int().
         return {}
@@ -150,7 +143,7 @@ def _load() -> dict[str, Any]:
     merged_text = _render(user)
     if merged_text != existing:
         try:
-            _atomic_write(merged_text)
+            write_atomic(CONFIG_PATH, merged_text)
         except OSError:
             pass
     return tomllib.loads(merged_text)
