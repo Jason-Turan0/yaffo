@@ -3,7 +3,7 @@ import shutil
 from pathlib import Path
 from unittest.mock import Mock, patch, MagicMock
 import pytest
-from PIL import Image, PngImagePlugin
+from PIL import Image, ImageCms, PngImagePlugin
 import piexif
 import subprocess
 import json
@@ -175,57 +175,15 @@ class TestWriteJpegMetadata:
         assert "-XMP:PersonInImage=Bob" in args
 
     @patch('yaffo.lib.media.write_metadata._HAS_EXIFTOOL', False)
-    def test_write_jpeg_with_piexif(self, temp_jpeg):
+    def test_write_jpeg_without_exiftool_leaves_the_photo_alone(self, temp_jpeg_with_exif):
+        before = temp_jpeg_with_exif.read_bytes()
+
         success, error = _write_jpeg_metadata(
-            temp_jpeg,
-            "2024:01:15 10:30:00",
-            "New York",
-            ["Alice", "Bob"]
-        )
+            temp_jpeg_with_exif, "2024:01:15 10:30:00", "New York", ["Alice"], ["beach"])
 
-        assert success is True
-        assert error is None
-
-        # Verify the metadata was written
-        img = Image.open(temp_jpeg)
-        exif_dict = piexif.load(img.info.get("exif", b""))
-
-        assert exif_dict["0th"][piexif.ImageIFD.DateTime] == b"2024:01:15 10:30:00"
-        assert exif_dict["Exif"][piexif.ExifIFD.DateTimeOriginal] == b"2024:01:15 10:30:00"
-        assert exif_dict["0th"][piexif.ImageIFD.ImageDescription] == b"New York"
-        assert exif_dict["0th"][piexif.ImageIFD.Artist] == b"Alice, Bob"
-
-    @patch('yaffo.lib.media.write_metadata._HAS_EXIFTOOL', False)
-    def test_write_jpeg_preserves_existing_exif(self, temp_jpeg_with_exif):
-        success, error = _write_jpeg_metadata(
-            temp_jpeg_with_exif,
-            "2024:01:15 10:30:00",
-            None,
-            None
-        )
-
-        assert success is True
-
-        # Verify original data is preserved
-        img = Image.open(temp_jpeg_with_exif)
-        exif_dict = piexif.load(img.info.get("exif", b""))
-        assert exif_dict["0th"][piexif.ImageIFD.Make] == b"OriginalCamera"
-
-    @patch('yaffo.lib.media.write_metadata._HAS_EXIFTOOL', False)
-    def test_write_jpeg_people_sorted(self, temp_jpeg):
-        success, error = _write_jpeg_metadata(
-            temp_jpeg,
-            None,
-            None,
-            ["Zara", "Alice", "Bob"]
-        )
-
-        assert success is True
-
-        img = Image.open(temp_jpeg)
-        exif_dict = piexif.load(img.info.get("exif", b""))
-        # People should be sorted alphabetically
-        assert exif_dict["0th"][piexif.ImageIFD.Artist] == b"Alice, Bob, Zara"
+        assert success is False
+        assert "No tool available" in error
+        assert temp_jpeg_with_exif.read_bytes() == before
 
 
 class TestWritePngMetadata:
@@ -310,6 +268,59 @@ class TestWritePngMetadata:
         assert img.info.get("Person_1") is None
         # Other metadata should be preserved
         assert img.info.get("CustomField") == "KeepThis"
+
+
+    def test_write_png_keeps_pixels_color_profile_and_exif(self, temp_dir):
+        path = temp_dir / "profile.png"
+        profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+        exif = piexif.dump({"0th": {piexif.ImageIFD.Make: b"Camera"}})
+        Image.effect_noise((60, 40), 50).convert("RGB").save(path, "PNG", icc_profile=profile, exif=exif, dpi=(300, 300))
+        pixels = Image.open(path).tobytes()
+
+        assert write_photo_metadata(path, people_names=["Alice"]) == (True, None)
+
+        img = Image.open(path)
+        assert img.tobytes() == pixels
+        assert img.info["icc_profile"] == profile
+        assert round(img.info["dpi"][0]) == 300
+        assert img.getexif()[piexif.ImageIFD.Make] == "Camera"
+        assert img.info["Person_0"] == "Alice"
+        assert [f.name for f in temp_dir.iterdir()] == ["profile.png"]
+
+    def test_failed_png_save_keeps_the_original(self, temp_png, temp_dir):
+        before = temp_png.read_bytes()
+
+        def fail_part_way(_img, target, *args, **kwargs):
+            Path(target).write_bytes(b"half")
+            raise OSError("disk full")
+
+        with patch.object(Image.Image, "save", fail_part_way):
+            success, error = write_photo_metadata(temp_png, people_names=["Alice"])
+
+        assert success is False
+        assert "disk full" in error
+        assert temp_png.read_bytes() == before
+        assert list(temp_dir.iterdir()) == [temp_png]
+
+    def test_animated_png_is_left_alone(self, temp_dir):
+        path = temp_dir / "animated.png"
+        frames = [Image.new("RGB", (20, 20), color) for color in ("red", "blue")]
+        frames[0].save(path, save_all=True, append_images=frames[1:], duration=100)
+        before = path.read_bytes()
+
+        success, _ = write_photo_metadata(path, people_names=["Alice"])
+
+        assert success is False
+        assert path.read_bytes() == before
+
+    def test_jpeg_named_png_is_left_alone(self, temp_jpeg, temp_dir):
+        path = temp_jpeg.rename(temp_dir / "really_a_jpeg.png")
+        before = path.read_bytes()
+
+        success, _ = write_photo_metadata(path, people_names=["Alice"])
+
+        assert success is False
+        assert path.read_bytes() == before
 
 
 class TestWriteHeicMetadata:
@@ -533,15 +544,6 @@ class TestWriteKeywords:
         subjects = [a for a in mock_exiftool.call_args[0][0] if a.startswith("-XMP:Subject=")]
         # existing 'beach' kept (first casing wins), new 'city' added, no duplicate
         assert subjects == ["-XMP:Subject=beach", "-XMP:Subject=city"]
-
-    @patch('yaffo.lib.media.write_metadata._HAS_EXIFTOOL', False)
-    def test_jpeg_keywords_via_piexif(self, temp_jpeg):
-        _write_jpeg_metadata(temp_jpeg, None, None, None, ["sunset", "beach"])
-
-        exif_dict = piexif.load(Image.open(temp_jpeg).info.get("exif", b""))
-        raw = exif_dict["0th"][piexif.ImageIFD.XPKeywords]
-        decoded = bytes(raw).decode("utf-16-le").rstrip("\x00")
-        assert decoded == "beach;sunset"  # sorted, semicolon-joined
 
     def test_png_keywords(self, temp_png):
         _write_png_metadata(temp_png, None, None, None, ["sunset", "beach"])

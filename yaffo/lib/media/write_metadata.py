@@ -1,10 +1,12 @@
 import json
+import os
 import platform
+import shutil
 import subprocess
+import uuid
 from pathlib import Path
 from typing import Optional
 from PIL import Image, PngImagePlugin
-import piexif
 from yaffo.lib.common import VIDEO_EXTENSIONS
 from yaffo.lib.media.exiftool_path import get_exiftool_path
 
@@ -192,30 +194,9 @@ def _write_jpeg_metadata(
         args.append(str(photo_path))
         _run_exiftool(args)
         return True, None
-    else:
-        img = Image.open(photo_path)
-        exif_dict = piexif.load(img.info.get("exif", b""))
 
-        if date_str:
-            exif_dict["0th"][piexif.ImageIFD.DateTime] = date_str.encode()
-            exif_dict["Exif"][piexif.ExifIFD.DateTimeOriginal] = date_str.encode()
-            exif_dict["Exif"][piexif.ExifIFD.DateTimeDigitized] = date_str.encode()
-
-        if location_name:
-            exif_dict["0th"][piexif.ImageIFD.ImageDescription] = location_name.encode()
-
-        if people_names:
-            people_str = ", ".join(sorted(people_names))
-            exif_dict["0th"][piexif.ImageIFD.Artist] = people_str.encode()
-
-        if keywords:
-            # XPKeywords is the EXIF keyword field (Windows): UTF-16LE, null-terminated.
-            kw_str = ";".join(sorted(keywords))
-            exif_dict["0th"][piexif.ImageIFD.XPKeywords] = kw_str.encode("utf-16-le") + b"\x00\x00"
-
-        exif_bytes = piexif.dump(exif_dict)
-        img.save(photo_path, "jpeg", exif=exif_bytes)
-        return True, None
+    # Saving the image from here instead would re-compress the photo.
+    return False, "No tool available"
 
 
 def _write_video_metadata(
@@ -252,6 +233,20 @@ def _write_video_metadata(
     return True, None
 
 
+def _save_png(img: Image.Image, path: Path, png_info: PngImagePlugin.PngInfo) -> None:
+    """Save over `path` through a temporary file and a rename, so a failure part-way
+    leaves the original as it was. The watcher ignores the temporary name."""
+    path = path.resolve()  # replace the file, not a link to it
+    temporary = path.with_name(f".yaffo-{uuid.uuid4().hex}.part")
+    try:
+        kept = {key: img.info[key] for key in ("exif", "dpi") if key in img.info}
+        img.save(temporary, "PNG", pnginfo=png_info, **kept)
+        shutil.copymode(path, temporary)
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 def _write_png_metadata(
     photo_path: Path,
     date_str: Optional[str],
@@ -259,15 +254,7 @@ def _write_png_metadata(
     people_names: Optional[list[str]],
     keywords: Optional[list[str]] = None
 ) -> tuple[bool, Optional[str]]:
-    img = Image.open(photo_path)
     png_info = PngImagePlugin.PngInfo()
-
-    for k, v in img.info.items():
-        if isinstance(k, str) and isinstance(v, (str, bytes)):
-            # Drop the keys we rewrite below so they don't accumulate stale values.
-            if not k.startswith("Person_") and k != "Keywords":
-                png_info.add_text(k, v if isinstance(v, str) else v.decode())
-
     if date_str:
         png_info.add_text("DateTaken", date_str)
     if location_name:
@@ -277,6 +264,23 @@ def _write_png_metadata(
             png_info.add_text(f"Person_{index}", person_name)
     if keywords:
         png_info.add_text("Keywords", ", ".join(sorted(keywords)))
+    rewritten = {"DateTaken"} if date_str else set()
+    if location_name:
+        rewritten.add("Location")
 
-    img.save(photo_path, pnginfo=png_info)
+    with Image.open(photo_path) as img:
+        if img.format != "PNG":
+            return False, f"Not a PNG file: {img.format}"
+        if getattr(img, "is_animated", False):
+            return False, "Animated PNG files are not supported"
+        img.load()  # text after the image data is only read now
+        for key, value in img.info.items():
+            # Text only. The binary entries (color profile, EXIF, transparency) are not text
+            # chunks, and saving keeps them.
+            if not isinstance(key, str) or not isinstance(value, str):
+                continue
+            if key.startswith("Person_") or key == "Keywords" or key in rewritten:
+                continue
+            png_info.add_text(key, value)
+        _save_png(img, photo_path, png_info)
     return True, None
