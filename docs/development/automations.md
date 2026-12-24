@@ -492,7 +492,7 @@ perform this maintenance.
 ### `auto_assign_faces`
 
 `tasks/implementations/auto_assign_faces_automation.py` — a system automation
-(`handler='auto_assign_faces'`, seeded disabled with a `media_indexed` **event**
+(`handler='auto_assign_faces'`, seeded enabled with a `media_indexed` **event**
 trigger). On each indexed batch its handler `enqueue_auto_assign_faces` enqueues
 `auto_assign_faces_automation_task(automation_id, media_item_ids)`, which for every
 detected face computes `calculate_face_similarity` against all known people and

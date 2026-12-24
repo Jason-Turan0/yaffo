@@ -245,6 +245,9 @@ Hide faces that look like nobody you know. [Read about ignoring strangers](#igno
 
 </div>
 
+New libraries start at a **Match threshold** of 40%. Raise it if Yaffo assigns faces to
+the wrong people.
+
 By default, a face that looks almost equally like two people stays unassigned for you
 to review. Turn on **Assign when multiple people match** to always use the best match.
 
