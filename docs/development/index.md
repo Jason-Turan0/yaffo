@@ -12,6 +12,8 @@ Reference material for contributors and agents working in the Yaffo codebase.
   i18next, locale-aware formatting, and catalog workflow.
 - [Task Queue Standards](task-queue.md) - background tasks, queue semantics,
   idempotency, and tests.
+- [Testing Strategy](testing-strategy.md) - proposal: current state of the test
+  suites, review findings, and levels for strengthening testing.
 
 ## Systems
 
