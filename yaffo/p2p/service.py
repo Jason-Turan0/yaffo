@@ -21,11 +21,14 @@ import inspect
 import os
 import threading
 from contextlib import contextmanager
+from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 
-from yaffo.db import db
-from yaffo.db.repositories import p2p_repository
-from yaffo.logging_config import get_logger
+from yaffo.lib.run_mode import RunMode
+from yaffo.lib.secrets import SecretStore
+from yaffo.lib.db import db
+from yaffo.lib.db.repositories import p2p_repository
+from yaffo.lib.logging_config import get_logger
 from yaffo.p2p.errors import P2PServiceError
 from yaffo.p2p.handlers.dispatcher import handle_stream_request
 from yaffo.p2p.handlers.list_files import ListFilesEndpoint
@@ -36,7 +39,8 @@ from yaffo.p2p.handlers.pull_file import PullFileEndpoint
 from yaffo.p2p.handlers.pull_preview import PullPreviewEndpoint
 from yaffo.p2p.identity import (
     DeviceIdentity,
-    SecretStore,
+    IdentityStore,
+    identity_store,
     load_or_create_identity,
 )
 from yaffo.p2p.lan_discovery import create_lan_discovery
@@ -53,12 +57,12 @@ from yaffo.p2p.peer_api import PeerApi
 from yaffo.p2p.presence import PresenceWatcher
 from yaffo.p2p.puller import PeerSession
 from yaffo.p2p.transfers import TransferManager
-from yaffo.process_status import register_web_extra
+from yaffo.lib.process_status import register_web_extra
 
 if TYPE_CHECKING:
     from yaffo.p2p.pairing import PairingCode
 
-logger = get_logger(__name__, "webapp")
+logger = get_logger(__name__)
 
 # The one operated hub (Phase 1), baked in as the app default. Overridable via
 # env for dev/tests (deliberately not a user-facing setting yet — multi-hub /
@@ -84,7 +88,9 @@ def resolve_quic_port() -> int:
         return DEFAULT_QUIC_PORT
 
 
-def start_p2p_service(flask_app) -> Optional["P2PService"]:
+def start_p2p_service(
+    flask_app, secrets: SecretStore, run_mode: RunMode, data_folder: Path,
+) -> Optional["P2PService"]:
     """Start the sharing engine inside this web process and expose it to the
     routes as app.extensions["p2p_service"]. Failure (port in use, no
     keychain, …) disables sharing for the session but never blocks the app.
@@ -92,7 +98,7 @@ def start_p2p_service(flask_app) -> Optional["P2PService"]:
     YAFFO_P2P_ENABLED=1 (the `inv app-local` / `inv start-app` dev flow,
     where there is no __main__ to do it)."""
     try:
-        service = P2PService(flask_app)
+        service = P2PService(flask_app, identity_store(secrets, data_folder), run_mode)
         service.start()
         flask_app.extensions["p2p_service"] = service
         atexit.register(service.stop)
@@ -108,10 +114,11 @@ class P2PService:
     def __init__(
         self,
         flask_app,
+        identity_store: IdentityStore,
+        run_mode: RunMode,
         hub_url: Optional[str] = None,
         quic_port: Optional[int] = None,
         bind_host: str = "0.0.0.0",
-        secret_store: Optional[SecretStore] = None,
         lan_discovery_factory=None,
     ) -> None:
         self._app = flask_app
@@ -119,9 +126,11 @@ class P2PService:
         self._quic_port = quic_port if quic_port is not None else resolve_quic_port()
         logger.info(f"Starting p2p service on {self._quic_port}")
         self._bind_host = bind_host
-        self._secret_store = secret_store
+        self._identity_store = identity_store
+        self.run_mode = run_mode
         self._lan_discovery_factory = lan_discovery_factory or create_lan_discovery
         self._lan_discovery = None
+        self._lan_discovery_task: Optional[asyncio.Task] = None
         self.identity: Optional[DeviceIdentity] = None
         self._loop: Optional[asyncio.AbstractEventLoop] = None
         self._thread: Optional[threading.Thread] = None
@@ -150,7 +159,7 @@ class P2PService:
         """Load the identity (keychain access happens here, on the caller's
         thread — in the interactive web process, where a macOS prompt is
         answerable), then start the engine loop and wait for its sockets."""
-        self.identity = load_or_create_identity(self._secret_store)
+        self.identity = load_or_create_identity(self._identity_store)
         self._thread = threading.Thread(target=self._run_loop, name="p2p-engine", daemon=True)
         self._thread.start()
         if not self._ready.wait(timeout):
@@ -204,6 +213,11 @@ class P2PService:
             ),
         )
         self._hub_client.start()
+        # Not awaited: discovery can take far longer than start() waits (macOS holds up
+        # local network calls until the user allows them), and sharing works without it.
+        self._lan_discovery_task = asyncio.create_task(self._start_lan_discovery())
+
+    async def _start_lan_discovery(self) -> None:
         try:
             self._lan_discovery = self._lan_discovery_factory(self.identity, self._quic_port, self._bind_host)
             start_result = self._lan_discovery.start()
@@ -214,6 +228,9 @@ class P2PService:
             logger.exception("p2p LAN discovery failed to start")
 
     async def _shutdown(self) -> None:
+        if self._lan_discovery_task is not None and not self._lan_discovery_task.done():
+            self._lan_discovery_task.cancel()
+            await asyncio.gather(self._lan_discovery_task, return_exceptions=True)
         if self._lan_discovery is not None:
             stop_result = self._lan_discovery.stop()
             if inspect.isawaitable(stop_result):

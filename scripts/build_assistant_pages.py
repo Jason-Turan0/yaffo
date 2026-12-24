@@ -1,7 +1,7 @@
 """Build the assistant's page table from the Flask route table.
 
 Writes `yaffo/assistant_knowledge/pages.json`: {endpoint: rule} for every page in
-`yaffo/site_agents/assistant/app_pages.py` PAGES, read from `app.url_map`. The
+`yaffo/lib/site_agents/assistant/app_pages.py` PAGES, read from `app.url_map`. The
 assistant runs in the task worker, which has no Flask app, so it reads this file
 instead. A test fails when it no longer matches the routes. Rebuild after adding,
 removing or changing a page route:
@@ -14,8 +14,8 @@ import json
 import tempfile
 from pathlib import Path
 
-from yaffo.app import create_app
-from yaffo.site_agents.assistant.app_pages import PAGES, PAGES_FILE
+from yaffo.web.app import create_app
+from yaffo.lib.site_agents.assistant.app_pages import PAGES, PAGES_FILE
 
 
 def page_rules() -> dict[str, str]:

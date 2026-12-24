@@ -6,24 +6,28 @@ from types import SimpleNamespace
 
 import pytest
 import requests
+from sqlalchemy.orm import sessionmaker
 
-from yaffo.background_tasks.tasks import generate_adapter as task
-from yaffo.db.models import (
+from yaffo.tasks.implementations import generate_adapter as task
+from yaffo.lib.db.models import (
     AUTOMATION_STATUS_IN_PROGRESS, AUTOMATION_STATUS_READY, CONVERSATION_TYPE_ASSISTANT, CONVERSATION_TYPE_STATUS,
     CONVERSATION_TYPE_TEST, CONVERSATION_TYPE_USER, SyncAdapter,
 )
-from yaffo.db.repositories import service_builder_repository as services
-from yaffo.site_agents.adapter.prompt_generator.adapter_system_prompt import _example
-from yaffo.site_agents.adapter.tool_providers.adapter_tool import AdapterToolProvider
-from yaffo.sync import credentials
-from yaffo.sync.adapter_static import analyze_adapter
-from yaffo.sync.adapter_test import CALL_LIVE, CALL_RECORDED, run_adapter_test
-from yaffo.sync.adapters import load_adapter, runnable_adapters
-from yaffo.sync.providers import normalize_instance_url
+from yaffo.lib.db.repositories import service_builder_repository as services
+from yaffo.lib.site_agents.adapter.prompt_generator.adapter_system_prompt import _example
+from yaffo.lib.site_agents.adapter.tool_providers.adapter_tool import AdapterToolProvider
+from yaffo.lib.sync import credentials
+from yaffo.lib.sync.adapter_static import analyze_adapter
+from yaffo.lib.sync.adapter_test import CALL_LIVE, CALL_RECORDED, run_adapter_test
+from yaffo.lib.sync.adapters import load_adapter, runnable_adapters
+from yaffo.lib.sync.providers import normalize_instance_url
+from yaffo.taskq import TaskContext
+from tests.yaffo.fakes import ScriptedModelClients, says, uses_tool
+from tests.yaffo.fakes import api_keys_with
 
 pytestmark = pytest.mark.unit
 
-PRESETS = Path(__file__).parents[3] / "yaffo" / "sync" / "presets"
+PRESETS = Path(__file__).parents[3] / "yaffo" / "lib" / "sync" / "presets"
 CONNECTION = ('"provider": "custom",\n    "connection": {"auth_kind": "api_key", "instance": ["base_url"], '
               '"check": {"method": "GET", "url": "{base_url}/api/users/me", "account_label": ["email"]}, '
               '"api_key": {"in": "header", "name": "x-api-key"}},\n')
@@ -46,9 +50,9 @@ def immich():
         yield fake
 
 
-def sign_in_test_account(session, row, immich):
+def sign_in_test_account(session, secrets, row, immich):
     adapter = load_adapter_working(session, row)
-    key = credentials.sign_in_with_secret(session, adapter.preset, {"api_key": "immich-test-key"},
+    key = credentials.sign_in_with_secret(session, secrets, adapter.preset, {"api_key": "immich-test-key"},
                                           {"base_url": normalize_instance_url(immich.base_url, allow_http=True)},
                                           http=requests.Session())
     row.test_connection_key = key
@@ -56,7 +60,7 @@ def sign_in_test_account(session, row, immich):
 
 
 def load_adapter_working(session, row):
-    from yaffo.sync.adapters import load_working
+    from yaffo.lib.sync.adapters import load_working
     return load_working(session, row.id)
 
 
@@ -114,20 +118,20 @@ def test_a_published_service_keeps_its_direction(session, service):
 # ---- Test -------------------------------------------------------------------------------------
 
 
-def test_without_a_test_account_reads_are_recorded_not_sent(session, service):
+def test_without_a_test_account_reads_are_recorded_not_sent(session, service, secrets):
     services.save_draft(session, service.id, custom("immich_source"))
 
-    report = run_adapter_test(session, service.id, {"album": {"id": "album-1", "label": "Family"}}, live=True)
+    report = run_adapter_test(session, secrets, service.id, {"album": {"id": "album-1", "label": "Family"}}, live=True)
 
     assert not report.live and report.calls and {c.mode for c in report.calls} == {CALL_RECORDED}
     assert report.calls[0].url.startswith("https://your-server.example/api/")
 
 
-def test_the_users_test_reads_live_with_the_test_account(session, service, immich):
+def test_the_users_test_reads_live_with_the_test_account(session, service, immich, secrets):
     services.save_draft(session, service.id, custom("immich_source"))
-    sign_in_test_account(session, service, immich)
+    sign_in_test_account(session, secrets, service, immich)
 
-    report = run_adapter_test(session, service.id, {"album": {"id": "album-1", "label": "Family"}}, live=True)
+    report = run_adapter_test(session, secrets, service.id, {"album": {"id": "album-1", "label": "Family"}}, live=True)
 
     assert report.ok and report.live, report.problems
     assert report.choices == {"album": [{"id": "library", "label": "Everything in the library"},
@@ -137,22 +141,22 @@ def test_the_users_test_reads_live_with_the_test_account(session, service, immic
     assert immich.state.counters.get("downloads", 0) == 0
 
 
-def test_the_builders_own_test_never_reads_live(session, service, immich):
+def test_the_builders_own_test_never_reads_live(session, service, immich, secrets):
     services.save_draft(session, service.id, custom("immich_source"))
-    sign_in_test_account(session, service, immich)
+    sign_in_test_account(session, secrets, service, immich)
 
-    report = run_adapter_test(session, service.id, {"album": {"id": "album-1", "label": "Family"}}, live=False)
+    report = run_adapter_test(session, secrets, service.id, {"album": {"id": "album-1", "label": "Family"}}, live=False)
 
     assert not report.live and {c.mode for c in report.calls} == {CALL_RECORDED}
 
 
-def test_a_target_test_sends_no_write(session, service, immich, add_photo):
+def test_a_target_test_sends_no_write(session, service, immich, add_photo, secrets):
     add_photo("a.jpg", color=(1, 2, 3))
     services.save_draft(session, service.id, custom("immich_target"))
-    sign_in_test_account(session, service, immich)
+    sign_in_test_account(session, secrets, service, immich)
     calls_before = immich.state.counters.get("calls", 0)
 
-    report = run_adapter_test(session, service.id, {}, live=True)
+    report = run_adapter_test(session, secrets, service.id, {}, live=True)
 
     writes = [c for c in report.calls if c.risk == "write"]
     assert writes and all(c.mode == CALL_RECORDED for c in writes)
@@ -161,16 +165,16 @@ def test_a_target_test_sends_no_write(session, service, immich, add_photo):
     assert immich.state.counters["calls"] - calls_before == len(live)   # only the reads reached the server
 
 
-def test_a_draft_that_fails_its_check_says_so(session, service):
-    report = run_adapter_test(session, service.id, {}, live=False)
+def test_a_draft_that_fails_its_check_says_so(session, service, secrets):
+    report = run_adapter_test(session, secrets, service.id, {}, live=False)
     assert not report.ok and "can't run" in report.problems[0]
 
 
 # ---- the builder's tools and prompt ---------------------------------------------------------
 
 
-def test_the_tools_write_and_test_the_draft(session, service):
-    tools = AdapterToolProvider(service.id, session)
+def test_the_tools_write_and_test_the_draft(session, service, secrets):
+    tools = AdapterToolProvider(service.id, session, secrets)
 
     bad = tools.call_tool("write_adapter_code", {"code": "ADAPTER = 1"})
     good = tools.call_tool("write_adapter_code", {"code": custom("immich_source")})
@@ -190,34 +194,38 @@ def test_the_prompts_worked_example_passes_the_check():
 # ---- the generation task ------------------------------------------------------------------------
 
 
-class FakeAgent:
-    def __init__(self, session, adapter_id):
-        self.session, self.adapter_id = session, adapter_id
-        self.prompts = []
-
-    def run_events(self, message, should_cancel=None):
-        self.prompts.append(message)
-        AdapterToolProvider(self.adapter_id, self.session).call_tool(
-            "write_adapter_code", {"code": custom("immich_source")})
-        yield SimpleNamespace(type="tool", name="write_adapter_code")
-        yield SimpleNamespace(type="assistant", text="Drafted. Sign in a test account and press Test.")
-
-
-def test_a_generation_records_its_conversation_and_draft(session, service, monkeypatch):
-    monkeypatch.setattr("yaffo.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key")
-    agent = FakeAgent(session, service.id)
-    monkeypatch.setattr(task, "create_adapter_builder_agent", lambda *a, **k: agent)
+def test_a_generation_records_its_conversation_and_draft(session, service, secrets):
+    clients = ScriptedModelClients(uses_tool("write_adapter_code", {"code": custom("immich_source")}),
+                                   says("Drafted. Sign in a test account and press Test."))
     services.add_message(session, service.id, CONVERSATION_TYPE_USER, "Import from my Immich")
     services.add_message(session, service.id, CONVERSATION_TYPE_TEST, "Test of the draft (live reads): passed.")
     services.set_builder_status(session, service.id, AUTOMATION_STATUS_IN_PROGRESS)
 
-    task.run_adapter_generation(session, service.id, "Import from my Immich", should_cancel=lambda: False)
+    task.run_adapter_generation(session, service.id, "Import from my Immich", clients=clients,
+                                api_keys=api_keys_with("test-key"), secrets=secrets,
+                                should_cancel=lambda: False)
 
     kinds = [(m.type, m.content) for m in services.messages(session, service.id)]
     assert (CONVERSATION_TYPE_STATUS, "Writing the service…") in kinds
     assert kinds[-1] == (CONVERSATION_TYPE_ASSISTANT, "Drafted. Sign in a test account and press Test.")
     assert session.get(SyncAdapter, service.id).builder_status == AUTOMATION_STATUS_READY
-    assert service.working and "<user_test>" in agent.prompts[0] and "<request>" in agent.prompts[0]
+    prompt = clients.model.user_messages[0]
+    assert service.working and "<user_test>" in prompt and "<request>" in prompt
+
+
+def test_the_task_sees_a_cancel_the_web_app_commits_mid_run(session, service, secrets):
+    services.set_builder_status(session, service.id, AUTOMATION_STATUS_IN_PROGRESS)
+
+    def cancel_meanwhile():
+        services.set_builder_status(session, service.id, AUTOMATION_STATUS_READY)
+        return uses_tool("test_adapter")
+
+    clients = ScriptedModelClients(cancel_meanwhile)
+    worker = SimpleNamespace(model_clients=clients, api_keys=api_keys_with("test-key"), secrets=secrets)
+
+    task.generate_adapter_task(service.id, "go", task=TaskContext("t1", sessionmaker(session.get_bind()), worker))
+
+    assert len(clients.model.tool_results) == 1  # and no second call to the model
 
 
 # ---- the builder's permissions --------------------------------------------------------------
@@ -228,10 +236,10 @@ def _pending(session, row, kind):
     return found[1] if found else None
 
 
-def test_reading_docs_from_new_domains_asks_once_for_the_batch(session, service, monkeypatch):
-    from yaffo.sync import fetch_docs as docs
+def test_reading_docs_from_new_domains_asks_once_for_the_batch(session, service, monkeypatch, secrets):
+    from yaffo.lib.sync import fetch_docs as docs
     monkeypatch.setattr(docs, "_public_address", lambda host: True)
-    tools = AdapterToolProvider(service.id, session)
+    tools = AdapterToolProvider(service.id, session, secrets)
 
     result = tools.call_tool("fetch_docs", {"urls": ["https://immich.app/docs/api", "https://immich.app/openapi.json",
                                                      "https://stackoverflow.com/q/1"]})
@@ -243,10 +251,10 @@ def test_reading_docs_from_new_domains_asks_once_for_the_batch(session, service,
                                "stackoverflow.com": ["https://stackoverflow.com/q/1"]}
 
 
-def test_a_second_request_folds_into_the_pending_one(session, service, monkeypatch):
-    from yaffo.sync import fetch_docs as docs
+def test_a_second_request_folds_into_the_pending_one(session, service, monkeypatch, secrets):
+    from yaffo.lib.sync import fetch_docs as docs
     monkeypatch.setattr(docs, "_public_address", lambda host: True)
-    tools = AdapterToolProvider(service.id, session)
+    tools = AdapterToolProvider(service.id, session, secrets)
     tools.call_tool("fetch_docs", {"urls": ["https://immich.app/docs/api"]})
 
     tools.call_tool("fetch_docs", {"urls": ["https://github.com/immich-app/immich"]})
@@ -256,10 +264,10 @@ def test_a_second_request_folds_into_the_pending_one(session, service, monkeypat
     assert set(cards[-1]["domains"]) == {"immich.app", "github.com"}
 
 
-def test_the_users_answer_authorizes_some_domains_and_denies_the_rest(session, service, monkeypatch):
-    from yaffo.sync import fetch_docs as docs
+def test_the_users_answer_authorizes_some_domains_and_denies_the_rest(session, service, monkeypatch, secrets):
+    from yaffo.lib.sync import fetch_docs as docs
     monkeypatch.setattr(docs, "_public_address", lambda host: True)
-    tools = AdapterToolProvider(service.id, session)
+    tools = AdapterToolProvider(service.id, session, secrets)
     tools.call_tool("fetch_docs", {"urls": ["https://immich.app/docs/api", "https://stackoverflow.com/q/1"]})
     message, _ = services.pending_permission(session, service.id, services.PERMISSION_DOCS)
 
@@ -274,10 +282,10 @@ def test_the_users_answer_authorizes_some_domains_and_denies_the_rest(session, s
     assert services.pending_permission(session, service.id, services.PERMISSION_DOCS) is None
 
 
-def test_live_reads_need_the_users_ok_for_this_test_account(session, service, immich):
+def test_live_reads_need_the_users_ok_for_this_test_account(session, service, immich, secrets):
     services.save_draft(session, service.id, custom("immich_source"))
-    sign_in_test_account(session, service, immich)
-    tools = AdapterToolProvider(service.id, session)
+    sign_in_test_account(session, secrets, service, immich)
+    tools = AdapterToolProvider(service.id, session, secrets)
 
     first = tools.call_tool("test_adapter", {"options": {"album": {"id": "album-1", "label": "Family"}}})
     second = tools.call_tool("test_adapter", {"options": {"album": {"id": "album-1", "label": "Family"}}})

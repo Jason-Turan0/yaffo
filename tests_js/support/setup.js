@@ -1,4 +1,4 @@
-// Shared test setup: provides the implicit browser globals that yaffo/static
+// Shared test setup: provides the implicit browser globals that yaffo/web/static
 // modules assume exist (they are wired up in base.html in production).
 //
 // `loadModule` reads these off `window` at module-evaluation time, so they must

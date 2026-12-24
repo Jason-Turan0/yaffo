@@ -6,59 +6,64 @@ from datetime import datetime
 from types import SimpleNamespace
 
 import pytest
+from sqlalchemy.orm import sessionmaker
 
-from yaffo import process_status
-from yaffo.app import create_app
-from yaffo.background_tasks import watcher
-from yaffo.db.models import AssistantEvent
-from yaffo.site_agents.assistant import call_logs, settings
-from yaffo.site_agents.assistant.history import transcript_turns
-from yaffo.site_agents.assistant.redact import Redactor
-from yaffo.site_agents.assistant.tool_providers.diagnostics import file_details, health
-from yaffo.site_agents.assistant.tool_providers.diagnostics.fs import AssistantFS, FsError
-from yaffo.site_agents.model_clients import call_log
+from tests.yaffo.fakes import NORMAL_MODE, data_folder
+from yaffo.lib import process_status
+from yaffo.web.app import create_app
+from yaffo.lib.db import db
+from yaffo.lib.db.models import AssistantEvent
+from yaffo.lib.site_agents.assistant import call_logs, settings
+from yaffo.lib.site_agents.assistant.history import transcript_turns
+from yaffo.lib.site_agents.assistant.redact import Redactor
+from yaffo.lib.site_agents.assistant.tool_providers.diagnostics import file_details, health
+from yaffo.lib.site_agents.assistant.tool_providers.diagnostics.fs import AssistantFS, FsError
+from yaffo.lib.site_agents.model_clients import call_log
+from yaffo.tasks import watcher
+from tests.yaffo.fakes import FakeExifTool
 
 
 def test_process_status_is_validated_and_reports_stale_data(tmp_path):
-    process_status.write_status("watcher", 10, healthy=False, data_dir=tmp_path)
-    record = process_status.read_status("watcher", data_dir=tmp_path)
+    process_status.write_status("watcher", 10, healthy=False, data_dir=data_folder(tmp_path))
+    record = process_status.read_status("watcher", data_dir=data_folder(tmp_path))
     assert record["started_at"] == 10 and record["healthy"] is False
     assert record["beat_at"] <= time.time()
     (tmp_path / "watcher_status.json").write_text('{"started_at": "invalid"}')
-    assert process_status.read_status("watcher", data_dir=tmp_path) is None
+    assert process_status.read_status("watcher", data_dir=data_folder(tmp_path)) is None
     with pytest.raises(ValueError):
-        process_status.read_status("../secret", data_dir=tmp_path)
+        process_status.read_status("../secret", data_dir=data_folder(tmp_path))
 
 
 def test_metadata_is_opt_in(app):
-    assert "metadata" not in settings.enabled_diagnostics()
-    settings.set_diagnostics_enabled("metadata", True)
-    assert "metadata" in settings.enabled_diagnostics()
-    settings.set_diagnostics_enabled("metadata", False)
-    assert "metadata" not in settings.enabled_diagnostics()
+    assert "metadata" not in settings.enabled_diagnostics(db.session)
+    settings.set_diagnostics_enabled("metadata", True, db.session, NORMAL_MODE)
+    assert "metadata" in settings.enabled_diagnostics(db.session)
+    settings.set_diagnostics_enabled("metadata", False, db.session, NORMAL_MODE)
+    assert "metadata" not in settings.enabled_diagnostics(db.session)
 
 
-def test_metadata_date_is_bounded_and_does_not_decode_pixels(tmp_path, monkeypatch):
+def test_metadata_date_is_bounded_and_does_not_decode_pixels(tmp_path):
     photo = tmp_path / "IMG_20200102.jpg"
     calls = []
-    monkeypatch.setattr(file_details, "get_exiftool_path", lambda: tmp_path / "exiftool")
-    def run(args, **kwargs):
-        calls.append((args, kwargs))
-        return SimpleNamespace(stdout='[{"DateTimeOriginal":"2019:08:01 10:00:00"}]')
-    monkeypatch.setattr(file_details.subprocess, "run", run)
-    assert file_details.capture_date_source(photo) == {"source": "EXIF DateTimeOriginal", "date": "2019-08-01T10:00:00"}
-    assert calls[0][0][1:3] == ["-json", "-DateTimeOriginal"]
-    assert calls[0][1]["timeout"] == 3
-    monkeypatch.setattr(file_details.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout='[{}]'))
-    assert file_details.capture_date_source(photo)["source"] == "filename/path pattern"
-    monkeypatch.setattr(file_details, "get_exiftool_path", lambda: None)
-    assert file_details.capture_date_source(photo)["source"] == "unknown"
+
+    class Recording(FakeExifTool):
+        def read_tags(self, path, tags, timeout=None):
+            calls.append((path, tags, timeout))
+            return super().read_tags(path, tags, timeout)
+
+    dated = Recording(tags={"SourceFile": str(photo), "DateTimeOriginal": "2019:08:01 10:00:00"})
+    assert file_details.capture_date_source(photo, dated) == {
+        "source": "EXIF DateTimeOriginal", "date": "2019-08-01T10:00:00"}
+    assert calls == [(photo, ["DateTimeOriginal"], 3)]
+    undated = FakeExifTool(tags={"SourceFile": str(photo)})
+    assert file_details.capture_date_source(photo, undated)["source"] == "filename/path pattern"
+    assert file_details.capture_date_source(photo, FakeExifTool(installed=False))["source"] == "unknown"
 
 
 def test_metadata_refuses_root_escape_before_reading(tmp_path, monkeypatch):
     media = tmp_path / "media"
     media.mkdir()
-    fs = AssistantFS({"m": media}, data_dir=tmp_path)
+    fs = AssistantFS({"m": media}, data_dir=data_folder(tmp_path))
     with pytest.raises(FsError):
         fs.capture_date_source("m", "../secret.jpg")
     with pytest.raises(FsError):
@@ -93,7 +98,7 @@ def test_call_summaries_exist_without_debug_and_never_include_prompts(tmp_path, 
     monkeypatch.setattr(call_log.logger, "getEffectiveLevel", lambda: logging.INFO)
     logger = call_log.CallLogger(tmp_path / "model_logs")
     _write(logger)
-    fs = AssistantFS({}, data_dir=tmp_path)
+    fs = AssistantFS({}, data_dir=data_folder(tmp_path))
     summaries = fs.ai_call_summaries()
     assert len(summaries) == 1 and summaries[0]["model"] == "test"
     assert "secret" not in json.dumps(summaries)
@@ -101,15 +106,15 @@ def test_call_summaries_exist_without_debug_and_never_include_prompts(tmp_path, 
 
 
 def test_conversation_logs_are_retained_and_removed(tmp_path, monkeypatch):
-    monkeypatch.setattr(call_logs, "LOG_ROOT", tmp_path / "assistant_model_logs")
+    logs = data_folder(tmp_path).assistant_logs
     monkeypatch.setattr(call_log.logger, "getEffectiveLevel", lambda: logging.INFO)
-    path = call_logs.conversation_log_dir(12)
+    path = call_logs.conversation_log_dir(logs, 12)
     logger = call_log.CallLogger(path, persistent=True)
     _write(logger)
     assert len(list(path.glob("*/001.json"))) == 1
     call_log.CallLogger(path, persistent=True)
     assert len(list(path.glob("*/001.json"))) == 1
-    call_logs.delete_logs(12)
+    call_logs.delete_logs(logs, 12)
     _write(logger)
     assert not path.exists()
 
@@ -131,7 +136,7 @@ def test_log_summary_skips_malformed_and_symlinked_files(tmp_path):
     run = tmp_path / "model_logs" / "run"
     run.mkdir(parents=True)
     (run / "summary.json").write_text("not json")
-    fs = AssistantFS({}, data_dir=tmp_path)
+    fs = AssistantFS({}, data_dir=data_folder(tmp_path))
     assert fs.ai_call_summaries() == []
     (run / "summary.json").unlink()
     secret = tmp_path / "private.json"
@@ -142,7 +147,7 @@ def test_log_summary_skips_malformed_and_symlinked_files(tmp_path):
 
 def test_web_status_starts_once_when_serving_not_when_building_catalog(tmp_path, monkeypatch):
     started = []
-    monkeypatch.setattr("yaffo.app.start_web_status", lambda: started.append(True))
+    monkeypatch.setattr("yaffo.web.app.start_web_status", lambda _data_dir: started.append(True))
     monkeypatch.delenv("FLASK_DEBUG", raising=False)
     monkeypatch.delenv("YAFFO_P2P_ENABLED", raising=False)
     app = create_app(db_path=tmp_path / "web.db")
@@ -154,7 +159,7 @@ def test_web_status_starts_once_when_serving_not_when_building_catalog(tmp_path,
     assert started == [True]
 
 
-def test_watcher_marks_status_unhealthy_on_shutdown(monkeypatch):
+def test_watcher_marks_status_unhealthy_on_shutdown(app, monkeypatch, tmp_path):
     records = []
     class Observer:
         emitters = []
@@ -167,10 +172,9 @@ def test_watcher_marks_status_unhealthy_on_shutdown(monkeypatch):
         def is_alive(self):
             return True
     monkeypatch.setattr(watcher, "Observer", Observer)
-    monkeypatch.setattr(watcher, "_desired_media_dirs", lambda: set())
-    monkeypatch.setattr(watcher, "write_status", lambda role, started_at, **kw: records.append((role, kw)))
+    monkeypatch.setattr(watcher, "write_status", lambda role, started_at, data_dir, **kw: records.append((role, kw)))
     def stop(_seconds):
         raise KeyboardInterrupt
     monkeypatch.setattr(watcher.time, "sleep", stop)
-    watcher.main()
+    watcher.run(sessionmaker(db.engine), data_folder(tmp_path))
     assert records == [("watcher", {}), ("watcher", {"healthy": False})]

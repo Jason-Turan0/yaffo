@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from yaffo.site_agents.assistant.redact import EMAIL_MASK, MASK, Redactor
+from yaffo.lib.site_agents.assistant.redact import EMAIL_MASK, MASK, Redactor
 
 pytestmark = pytest.mark.unit
 
@@ -78,20 +78,20 @@ def test_a_symlinked_folder_matches_as_configured_and_resolved(tmp_path):
 
 def test_install_roots_name_each_configured_folder(monkeypatch):
     from types import SimpleNamespace
-    from yaffo.site_agents.assistant import redact as module
+    from yaffo.lib.site_agents.assistant import redact as module
     monkeypatch.setattr(module, "get_media_dir_entries",
                         lambda session: [SimpleNamespace(id="m1", path=Path("/Volumes/Photos"))])
     monkeypatch.setattr(module, "get_thumbnail_dir", lambda session: Path("/Users/alex/thumbs"))
-    roots = module.install_roots(session=None)
+    roots = module.install_roots(session=None, data_folder=Path("/data"))
     assert roots["media folder m1"] == Path("/Volumes/Photos")
     assert roots["thumbnail folder"] == Path("/Users/alex/thumbs")
-    assert roots["data folder"] == Path(module.ROOT_DIR)
-    redact = module.redactor_for(session=None)
+    assert roots["data folder"] == Path("/data")
+    redact = module.redactor_for(session=None, data_folder=Path("/data"))
     assert redact("/Volumes/Photos/x.jpg") == "[media folder m1]/x.jpg"
 
 
 def test_attached_context_is_redacted_like_tool_results():
-    from yaffo.background_tasks.tasks.assistant_run import _redacted_context
+    from yaffo.tasks.implementations.assistant_run import _redacted_context
     redact = Redactor(home=Path("/nowhere"), roots={"media folder m1": Path("/Volumes/Photos")})
     context = {"page": "/library/health", "error": "Could not read /Volumes/Photos/a.HEIC"}
     assert _redacted_context(context, redact) == {

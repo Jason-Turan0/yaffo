@@ -5,7 +5,7 @@ framing/padding contract.
 import numpy as np
 import pytest
 
-from yaffo.utils.clip_tokenizer import CONTEXT_LENGTH, tokenize
+from yaffo.lib.labeling.clip_tokenizer import CONTEXT_LENGTH, tokenize
 
 pytestmark = pytest.mark.unit
 

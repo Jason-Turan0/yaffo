@@ -3,8 +3,8 @@ import json
 
 import pytest
 
-from yaffo.site_agents.page.tool_providers.widget_template_tool import WidgetTemplateToolProvider
-from yaffo.site_agents.widget_templates import TEMPLATES, TEMPLATES_BY_NAME
+from yaffo.lib.site_agents.page.tool_providers.widget_template_tool import WidgetTemplateToolProvider
+from yaffo.lib.site_agents.widget_templates import TEMPLATES, TEMPLATES_BY_NAME
 
 pytestmark = pytest.mark.unit
 

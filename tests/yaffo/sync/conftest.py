@@ -1,7 +1,6 @@
 """Fixtures for the sync engine tests: a real SQLite file, a library folder registered
 as a media dir, real JPEG files with capture dates, and an OS trash that's a folder."""
 import json
-import shutil
 from pathlib import Path
 
 import pytest
@@ -9,13 +8,17 @@ from PIL import Image
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from yaffo.db import db
-from yaffo.db.models import (
+from tests.yaffo.fakes import FakeTrash, no_peer_transport
+from yaffo.lib.common import DATA_DIR
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     Album, AlbumItem, ApplicationSettings, MediaItem, SyncAdapter,
     MEDIA_STATUS_INDEXED, SYNC_HANDLER_FOLDER_SOURCE, SYNC_HANDLER_FOLDER_TARGET,
 )
-from yaffo.sync import folder_target, source_run
-from yaffo.sync.run_common import RunContext
+from yaffo.lib.media.exiftool import ExifTool
+from yaffo.lib.sync import source_run
+from yaffo.lib.sync.run_common import RunContext
+from yaffo.lib.secrets import FileSecrets
 
 MEDIA_DIR_ID = "6f1c0000-0000-4000-8000-000000000001"
 EXIF_DATETIME_ORIGINAL = 36867
@@ -89,18 +92,9 @@ def album(session):
 
 
 @pytest.fixture
-def trash(tmp_path, monkeypatch) -> Path:
-    """send2trash moves files here instead of the OS trash."""
-    bin_dir = tmp_path / "trash"
-    bin_dir.mkdir()
-
-    def fake_send2trash(path):
-        source = Path(path)
-        shutil.move(str(source), str(bin_dir / f"{len(list(bin_dir.iterdir()))}-{source.name}"))
-
-    monkeypatch.setattr(folder_target.send2trash, "send2trash", fake_send2trash)
-    monkeypatch.setattr(source_run.send2trash, "send2trash", fake_send2trash)
-    return bin_dir
+def trash(tmp_path) -> Path:
+    """What a run moves to the Trash lands here."""
+    return tmp_path / "trash"
 
 
 @pytest.fixture(autouse=True)
@@ -119,10 +113,12 @@ def no_events(monkeypatch):
 
 
 @pytest.fixture
-def run_context(tmp_path):
+def run_context(tmp_path, secrets, trash):
     indexed: list[list[str]] = []
     reindexed: list[list[int]] = []
     context = RunContext(
+        exiftool=ExifTool(DATA_DIR.assets), secrets=secrets, peer_transport=no_peer_transport,
+        trash=FakeTrash(trash),
         job_id=None,
         index_files=lambda session, paths, automation_id: indexed.append(list(paths)),
         reindex_items=lambda session, ids: reindexed.append(list(ids)),
@@ -142,6 +138,11 @@ def secrets_file(tmp_path, monkeypatch) -> Path:
 
 
 @pytest.fixture
+def secrets(secrets_file) -> FileSecrets:
+    return FileSecrets(secrets_file)
+
+
+@pytest.fixture
 def fake_onedrive(monkeypatch):
     """A fake Microsoft sign-in + Graph on a local port, with Yaffo pointed at it."""
     from scripts.fake_onedrive import FakeOneDrive
@@ -152,17 +153,17 @@ def fake_onedrive(monkeypatch):
 
 
 @pytest.fixture
-def onedrive_sync(session, library, fake_onedrive):
+def onedrive_sync(session, library, fake_onedrive, secrets):
     """A OneDrive source sync, signed in, importing Camera Roll into Imports/OneDrive,
     turned on. Returns a function so tests can adjust the fake first."""
-    from yaffo.db.models import SyncAdapter
-    from yaffo.sync import connections, setup
-    from yaffo.sync.preset_seed import ensure_presets
+    from yaffo.lib.db.models import SyncAdapter
+    from yaffo.lib.sync import connections, setup
+    from yaffo.lib.sync.preset_seed import ensure_presets
 
     def make(folder: str = "CAMROLL", label: str = "Camera Roll"):
         ensure_presets(session)
         adapter = session.query(SyncAdapter).filter_by(slug="preset.onedrive_source").one()
-        connections.upsert_after_sign_in(session, "onedrive", "fake-user-1", "jason@example.com",
+        connections.upsert_after_sign_in(session, secrets, "onedrive", "fake-user-1", "jason@example.com",
                                          ["Files.Read", "User.Read"], fake_onedrive.grant_token())
         automation = setup.create_sync(session, "OneDrive", adapter.id)
         setup.set_import_root(session, automation, MEDIA_DIR_ID, "Imports/OneDrive")

@@ -7,35 +7,24 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     AUTOMATION_STATUS_IN_PROGRESS, ApplicationSettings, CONVERSATION_TYPE_TEST, CONVERSATION_TYPE_USER, SyncAdapter,
 )
-from yaffo.db.repositories import service_builder_repository as services
-from yaffo.routes.utilities import sync_services
-from yaffo.sync import connections, secrets_store
+from yaffo.lib.db.repositories import service_builder_repository as services
+from yaffo.lib.sync import connections, secrets_store
 
 pytestmark = pytest.mark.unit
 
-PRESETS = Path(__file__).parents[3] / "yaffo" / "sync" / "presets"
+PRESETS = Path(__file__).parents[3] / "yaffo" / "lib" / "sync" / "presets"
 IMMICH_CONNECTION = ('"provider": "custom",\n    "connection": {"auth_kind": "api_key", "instance": ["base_url"], '
                      '"check": {"method": "GET", "url": "{base_url}/api/users/me", "account_label": ["email"]}, '
                      '"api_key": {"in": "header", "name": "x-api-key"}, "key_label": "Immich API key"},\n')
 
 
-@pytest.fixture(autouse=True)
-def secrets_file(tmp_path, monkeypatch) -> Path:
-    path = tmp_path / "secrets.json"
-    monkeypatch.setenv("YAFFO_SYNC_SECRETS_FILE", str(path))
-    return path
-
-
 @pytest.fixture
-def queued(monkeypatch):
-    calls = []
-    monkeypatch.setattr(sync_services, "generate_adapter_task", lambda adapter_id, message: calls.append(message))
-    monkeypatch.setattr("yaffo.site_agents.llm_config.selected_key_missing", lambda *a, **k: False)
-    return calls
+def with_key(api_keys):
+    api_keys.set("anthropic", "test-key")
 
 
 @pytest.fixture
@@ -74,13 +63,14 @@ def test_add_a_new_service_opens_an_empty_builder(client, app):
     assert "Draft" in html and 'id="service-publish"' not in html
 
 
-def test_the_chat_starts_the_builder_once_at_a_time(client, app, queued):
+def test_the_chat_starts_the_builder_once_at_a_time(client, app, with_key, queued):
     row = new_service(client)
 
     first = client.post(f"/utilities/automations/services/{row.slug}/chat", json={"message": "Import from my Immich"})
     second = client.post(f"/utilities/automations/services/{row.slug}/chat", json={"message": "again"})
 
-    assert first.status_code == 202 and second.status_code == 409 and queued == ["Import from my Immich"]
+    assert first.status_code == 202 and second.status_code == 409 and queued.calls == [
+        ("generate_adapter_task", row.id, "Import from my Immich")]
     status = client.get(f"/utilities/automations/services/{row.slug}/status").get_json()
     assert status["status"] == AUTOMATION_STATUS_IN_PROGRESS
     assert [(m["type"], m["content"]) for m in status["messages"]] == [(CONVERSATION_TYPE_USER, "Import from my Immich")]
@@ -142,7 +132,7 @@ def test_a_wrong_key_for_the_test_account_is_reported(client, app, immich):
     assert "refused that key" in client.get(response.headers["Location"]).get_data(as_text=True)
 
 
-def test_an_oauth_service_needs_the_users_own_app_first(client, app):
+def test_an_oauth_service_needs_the_users_own_app_first(client, app, secrets):
     row = new_service(client, "Dropbox")
     code = custom_immich().replace(IMMICH_CONNECTION, '''"provider": "custom",
     "connection": {"auth_kind": "oauth2", "base_urls": ["https://api.dropboxapi.com"], "redirect": "registered",
@@ -159,7 +149,7 @@ def test_an_oauth_service_needs_the_users_own_app_first(client, app):
 
     client.post(f"/utilities/automations/services/{row.slug}/app", data={"client_id": "app-1", "client_secret": "s"})
     db.session.refresh(row)
-    assert secrets_store.load_secret(row.app_secret_ref) == {"client_id": "app-1", "client_secret": "s"}
+    assert secrets_store.load_secret(secrets, row.app_secret_ref) == {"client_id": "app-1", "client_secret": "s"}
     started = client.post(f"/utilities/automations/services/{row.slug}/test-account")
     query = parse_qs(urlsplit(started.headers["Location"]).query)
     assert started.headers["Location"].startswith("https://www.dropbox.com/oauth2/authorize")
@@ -187,7 +177,7 @@ def test_publishing_without_a_passing_draft_is_refused(client, app):
         "service_error=publish_refused")
 
 
-def test_a_service_that_fails_the_current_check_offers_regenerate(client, app, queued):
+def test_a_service_that_fails_the_current_check_offers_regenerate(client, app, with_key, queued):
     row = new_service(client)
     services.save_draft(db.session, row.id, custom_immich())
     services.publish(db.session, row.id)
@@ -198,11 +188,13 @@ def test_a_service_that_fails_the_current_check_offers_regenerate(client, app, q
     assert "Needs updating" in html and "Regenerate" in html
 
     client.post(f"/utilities/automations/services/{row.slug}/regenerate")
-    assert queued and queued[0].startswith("Regenerate this service")
+    [(name, adapter_id, message)] = queued.calls
+    assert (name, adapter_id) == ("generate_adapter_task", row.id)
+    assert message.startswith("Regenerate this service")
 
 
 def test_a_service_in_use_cant_be_deleted(client, app, tmp_path):
-    from yaffo.sync import setup
+    from yaffo.lib.sync import setup
 
     row = new_service(client)
     services.save_draft(db.session, row.id, custom_immich())
@@ -218,7 +210,7 @@ def test_a_service_in_use_cant_be_deleted(client, app, tmp_path):
 
 
 def test_a_deleted_services_chat_goes_with_it(client, app):
-    from yaffo.db.models import CONVERSATION_TYPE_USER, Conversation
+    from yaffo.lib.db.models import CONVERSATION_TYPE_USER, Conversation
 
     old = new_service(client, "Old Flickr")
     old_id = old.id
@@ -233,7 +225,7 @@ def test_a_deleted_services_chat_goes_with_it(client, app):
     assert services.messages(db.session, fresh.id) == []
 
 
-def test_answering_a_docs_request_continues_the_builder(client, app, queued):
+def test_answering_a_docs_request_continues_the_builder(client, app, with_key, queued):
     row = new_service(client)
     services.ask_for_docs(db.session, row.id, {"immich.app": ["https://immich.app/docs"],
                                                 "example.org": ["https://example.org/x"]})
@@ -245,7 +237,8 @@ def test_answering_a_docs_request_continues_the_builder(client, app, queued):
                          json={"decision": "allow", "domains": ["immich.app"]})
 
     assert answer.get_json() == {"started": True}
-    assert queued == ["I allowed reading pages from immich.app. I didn't allow example.org. Continue."]
+    assert queued.calls == [("generate_adapter_task", row.id, "I allowed reading pages from immich.app. "
+                             "I didn't allow example.org. Continue.")]
     db.session.refresh(row)
     assert row.doc_domains == ["immich.app"]
     again = client.post(f"/utilities/automations/services/{row.slug}/permissions/{message['id']}",
@@ -253,7 +246,7 @@ def test_answering_a_docs_request_continues_the_builder(client, app, queued):
     assert again.status_code == 409
 
 
-def test_live_reads_can_be_allowed_and_revoked(client, app, queued, immich):
+def test_live_reads_can_be_allowed_and_revoked(client, app, with_key, queued, immich):
     row = new_service(client)
     services.save_draft(db.session, row.id, custom_immich())
     client.post(f"/utilities/automations/services/{row.slug}/test-account",
@@ -271,7 +264,7 @@ def test_live_reads_can_be_allowed_and_revoked(client, app, queued, immich):
     assert not services.live_reads_allowed(row)
 
 
-FLICKR = Path(__file__).parents[3] / "yaffo" / "site_agents" / "adapter" / "examples" / "flickr_target.star"
+FLICKR = Path(__file__).parents[3] / "yaffo" / "lib" / "site_agents" / "adapter" / "examples" / "flickr_target.star"
 
 
 @pytest.fixture
@@ -318,8 +311,8 @@ def test_an_oauth1_service_signs_in_its_test_account_with_the_users_app(client, 
 
 def test_a_sync_using_an_oauth1_service_signs_in_through_the_browser(client, app, flickr):
     from scripts.fake_flickr import CONSUMER_KEY, CONSUMER_SECRET
-    from yaffo.db.repositories import sync_repository
-    from yaffo.sync import setup
+    from yaffo.lib.db.repositories import sync_repository
+    from yaffo.lib.sync import setup
 
     row = new_service(client, "Flickr sets")
     services.save_draft(db.session, row.id, FLICKR.read_text())

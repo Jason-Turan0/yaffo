@@ -8,8 +8,8 @@ import re
 import pytest
 from sqlalchemy import event
 
-from yaffo.db import db
-from yaffo.db.models import ApplicationSettings, MediaItem
+from yaffo.lib.db import db
+from yaffo.lib.db.models import ApplicationSettings, MediaItem
 
 
 

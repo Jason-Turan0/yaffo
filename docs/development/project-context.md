@@ -8,22 +8,22 @@ index media.
 
 The app package is `yaffo/`
 
-- Flask web app: `yaffo/app.py`
-- Database: SQLAlchemy with SQLite in `yaffo/db/`
-- Routes: REST and HTMX endpoints in `yaffo/routes/`
-- Background tasks: task definitions in `yaffo/background_tasks/tasks/`, run on
+- Flask web app: `yaffo/web/app.py`
+- Database: SQLAlchemy with SQLite in `yaffo/lib/db/`
+- Routes: REST and HTMX endpoints in `yaffo/web/routes/`
+- Background tasks: task definitions in `yaffo/tasks/implementations/`, run on
   the `yaffo/taskq` SQLite queue and spawn worker host. See
   [Task Queue Standards](task-queue.md).
-- Automations: scheduled and event-driven behaviors in `yaffo/background_tasks/`.
+- Automations: scheduled and event-driven behaviors in `yaffo/lib/automation/`.
   See [Automations](automations.md).
 - AI page builder: agent, model clients, tools, and schemas in
-  `yaffo/site_agents/`. See [AI Page Builder](ai-page-builder.md).
+  `yaffo/lib/site_agents/`. See [AI Page Builder](ai-page-builder.md).
 - Runtime packaged scripts: `yaffo/scripts/`, including database initialization,
   development migrations, and `seed_automations.py`.
 
 ## Key Components
 
-Database models live in `yaffo/db/models.py`.
+Database models live in `yaffo/lib/db/models.py`.
 
 - `Photo`, `Face`, `Person`, `Tag` - core media, people, and tagging.
 - `PhotoLabel`, `ClassificationLabel` - CLIP auto-labeling.

@@ -5,9 +5,9 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from yaffo.db import db
-from yaffo.db.models import ClassificationLabel, MediaItem, MediaLabel
-from yaffo.db.repositories import classification_repository as repo
+from yaffo.lib.db import db
+from yaffo.lib.db.models import ClassificationLabel, MediaItem, MediaLabel
+from yaffo.lib.db.repositories import classification_repository as repo
 
 pytestmark = pytest.mark.unit
 

@@ -71,9 +71,9 @@ type RawResult = import("../runner").RawResult;
 const observation = {
     page: "library/browsing",
     urls: ["/"],
-    static: ["yaffo/static/js/gallery.js"],
-    templates: ["yaffo/templates/home.html"],
-    routes: ["yaffo/routes/home.py"],
+    static: ["yaffo/web/static/js/gallery.js"],
+    templates: ["yaffo/web/templates/home.html"],
+    routes: ["yaffo/web/routes/home.py"],
     serverObserver: "recorded" as const,
 };
 

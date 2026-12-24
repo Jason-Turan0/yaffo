@@ -69,8 +69,8 @@ signed by the sender's device key and checked against the pubkey in the
 | **Authorization** | `yaffo/p2p/handlers/sharing.py` — `granted_media_query` |
 | Batch transfers | `yaffo/p2p/transfers.py` |
 | LAN discovery (mDNS) | `yaffo/p2p/lan_discovery.py` |
-| Sharing UI + routes | `yaffo/routes/sharing.py`, `templates/sharing/` |
-| Albums UI + routes | `yaffo/routes/albums.py`, `templates/albums/` |
+| Sharing UI + routes | `yaffo/web/routes/sharing.py`, `templates/sharing/` |
+| Albums UI + routes | `yaffo/web/routes/albums.py`, `templates/albums/` |
 | Hub service | `hub/` |
 | Hub infrastructure (Terraform) | `deploy/hub/` |
 
@@ -337,7 +337,7 @@ to authorize them.
 ## Data model
 
 Committed numbered migrations under `yaffo/scripts/db/migrations/`, mirrored in
-`yaffo/db/models.py`: **006** creates `known_devices` + `share_grants`; **007**
+`yaffo/lib/db/models.py`: **006** creates `known_devices` + `share_grants`; **007**
 creates `albums` + `album_items` and adds `share_grants.album_id`.
 
 ### `known_devices` — one row per paired peer

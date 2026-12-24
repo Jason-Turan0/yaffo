@@ -1,7 +1,7 @@
 import pytest
 
-from yaffo.app import create_app
-from yaffo.db import db
+from yaffo.web.app import create_app
+from yaffo.lib.db import db
 
 
 @pytest.fixture

@@ -6,22 +6,24 @@ from pathlib import Path
 import pytest
 import requests
 
-from yaffo.db.models import SYNC_ADAPTER_STATUS_READY, SyncAdapter
-from yaffo.sync import credentials, setup
-from yaffo.sync.adapter_static import CURRENT_CONTRACT, analyze_adapter
-from yaffo.sync.adapters import load_adapter
-from yaffo.sync.engine import run_sync
-from yaffo.sync.preset_seed import grants_from_manifest
-from yaffo.sync.providers import (
+from yaffo.lib.db.models import SYNC_ADAPTER_STATUS_READY, SyncAdapter
+from yaffo.lib.sync import credentials, setup
+from yaffo.lib.sync.adapter_static import CURRENT_CONTRACT, analyze_adapter
+from yaffo.lib.sync.adapters import load_adapter
+from yaffo.lib.sync.engine import run_sync
+from yaffo.lib.sync.preset_seed import grants_from_manifest
+from yaffo.lib.sync.providers import (
     AUTH_API_KEY, AUTH_BASIC, AUTH_OAUTH2, ConnectionBlockError, normalize_instance_url, provider_from_block,
 )
-from yaffo.sync.schemas import AdapterVersion
+from yaffo.lib.sync.schemas import AdapterVersion
 
 from .conftest import MEDIA_DIR_ID
+from yaffo.lib.secrets import InMemorySecrets
+from yaffo.lib.sync import secrets_store
 
 pytestmark = pytest.mark.unit
 
-PRESETS = Path(__file__).parents[3] / "yaffo" / "sync" / "presets"
+PRESETS = Path(__file__).parents[3] / "yaffo" / "lib" / "sync" / "presets"
 
 PIXELFED = {
     "auth_kind": "api_key",
@@ -55,10 +57,13 @@ def test_an_oauth2_block_takes_its_app_from_the_keychain():
         "auth": {"authorize_url": "https://www.dropbox.com/oauth2/authorize",
                  "token_url": "https://api.dropboxapi.com/oauth2/token", "scopes": ["files.content.read"]},
         "check": {"url": "https://api.dropboxapi.com/2/users/get_current_account"}},
-        app_credentials=lambda: {"client_id": "app-1", "client_secret": "s3cret"})
+        app_secret_ref="sync.app.dropbox")
+    secrets = InMemorySecrets()
+    assert provider.app_credentials(secrets) == ("", None)  # not saved yet
+    secrets_store.store_secret(secrets, "sync.app.dropbox", {"client_id": "app-1", "client_secret": "s3cret"})
 
-    assert provider.auth_kind == AUTH_OAUTH2 and provider.client_id() == "app-1"
-    assert provider.client_secret() == "s3cret" and provider.base_scopes == ("files.content.read",)
+    assert provider.auth_kind == AUTH_OAUTH2 and provider.app_credentials(secrets) == ("app-1", "s3cret")
+    assert provider.base_scopes == ("files.content.read",)
 
 
 @pytest.mark.parametrize(("change", "message"), [
@@ -103,7 +108,7 @@ def test_the_static_check_holds_a_custom_adapter_to_its_own_hosts():
     assert "connection_on_preset" in {p.code for p in analyze_adapter(on_preset).problems}
 
 
-def test_a_custom_adapter_signs_in_and_runs_through_its_block(session, library, run_context):
+def test_a_custom_adapter_signs_in_and_runs_through_its_block(session, library, run_context, secrets):
     from scripts.fake_immich import FakeImmich
 
     code = _custom_immich_code()
@@ -120,11 +125,11 @@ def test_a_custom_adapter_signs_in_and_runs_through_its_block(session, library, 
     assert adapter.provider == "custom:custom.my_immich" and adapter.preset.instance
 
     with FakeImmich(photos=3, album="Family") as immich:
-        key = credentials.sign_in_with_secret(session, adapter.preset, {"api_key": "immich-test-key"},
+        key = credentials.sign_in_with_secret(session, secrets, adapter.preset, {"api_key": "immich-test-key"},
                                               {"base_url": normalize_instance_url(immich.base_url, allow_http=True)},
                                               http=requests.Session())
         automation = setup.create_sync(session, "Custom Immich", row.id)
-        setup.set_connection(session, automation, key)
+        setup.set_connection(session, secrets, automation, key)
         setup.set_import_root(session, automation, MEDIA_DIR_ID, "Imports/Custom")
         setup.set_options(session, automation, {"album": {"id": "album-1", "label": "Family"}})
         setup.turn_on(session, automation)

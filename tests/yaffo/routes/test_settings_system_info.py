@@ -1,26 +1,26 @@
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
 
+from yaffo.web.services import init_web_services, web_services
+
 pytestmark = pytest.mark.unit
 
 
-def test_settings_system_info_shows_exiftool_and_model_paths(client, monkeypatch, tmp_path):
+def _installed_at(app, *, exiftool=None, ffmpeg=None, labels=None, faces=None):
+    init_web_services(app, replace(
+        web_services(), exiftool=SimpleNamespace(path=exiftool), ffmpeg=SimpleNamespace(path=ffmpeg),
+        labels=SimpleNamespace(path=labels), faces=SimpleNamespace(path=faces)))
+
+
+def test_settings_system_info_shows_exiftool_and_model_paths(app, client, tmp_path):
     exiftool = tmp_path / "bin" / "exiftool"
     ffmpeg = tmp_path / "bin" / "ffmpeg"
     classification_model = tmp_path / "cache" / "models" / "clip" / "ViT-B-32__openai"
     face_model = tmp_path / "home" / ".insightface" / "models" / "buffalo_l"
 
-    monkeypatch.setattr("yaffo.routes.settings.get_exiftool_path", lambda: exiftool)
-    monkeypatch.setattr("yaffo.routes.settings.get_ffmpeg_path", lambda: ffmpeg)
-    monkeypatch.setattr(
-        "yaffo.routes.settings.get_classification_model_location",
-        lambda: SimpleNamespace(path=classification_model, source="downloaded"),
-    )
-    monkeypatch.setattr(
-        "yaffo.routes.settings.get_face_model_location",
-        lambda: SimpleNamespace(path=face_model, source="downloaded"),
-    )
+    _installed_at(app, exiftool=exiftool, ffmpeg=ffmpeg, labels=classification_model, faces=face_model)
 
     body = client.get("/settings").get_data(as_text=True)
 
@@ -37,9 +37,8 @@ def test_settings_system_info_shows_exiftool_and_model_paths(client, monkeypatch
     assert "An application component failed to download." not in body
 
 
-def test_settings_system_info_shows_exiftool_missing(client, monkeypatch):
-    monkeypatch.setattr("yaffo.routes.settings.get_exiftool_path", lambda: None)
-    monkeypatch.setattr("yaffo.routes.settings.get_ffmpeg_path", lambda: None)
+def test_settings_system_info_shows_exiftool_missing(app, client):
+    _installed_at(app)
 
     body = client.get("/settings").get_data(as_text=True)
 
@@ -51,15 +50,8 @@ def test_settings_system_info_shows_exiftool_missing(client, monkeypatch):
     assert 'data-icon="warning"' in body
 
 
-def test_settings_system_info_shows_pending_model_downloads(client, monkeypatch):
-    monkeypatch.setattr(
-        "yaffo.routes.settings.get_classification_model_location",
-        lambda: SimpleNamespace(path=None, source="pending"),
-    )
-    monkeypatch.setattr(
-        "yaffo.routes.settings.get_face_model_location",
-        lambda: SimpleNamespace(path=None, source="pending"),
-    )
+def test_settings_system_info_shows_pending_model_downloads(app, client):
+    _installed_at(app)
 
     body = client.get("/settings").get_data(as_text=True)
 

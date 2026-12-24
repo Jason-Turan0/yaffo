@@ -4,14 +4,15 @@ from io import BytesIO
 import pytest
 import requests
 
-from yaffo.db import db
-from yaffo.db.repositories import assistant_repository as conversations
-from yaffo.db.repositories import assistant_web_repository as permissions
-from yaffo.site_agents.assistant import settings
-from yaffo.site_agents.assistant.history import transcript_turns
-from yaffo.site_agents.assistant.redact import Redactor
-from yaffo.site_agents.assistant.tool_providers.web_tool import FETCH_DOCS, MAX_CALLS_PER_TURN, WebToolProvider
-from yaffo.sync import fetch_docs as docs
+from tests.yaffo.fakes import NORMAL_MODE
+from yaffo.lib.db import db
+from yaffo.lib.db.repositories import assistant_repository as conversations
+from yaffo.lib.db.repositories import assistant_web_repository as permissions
+from yaffo.lib.site_agents.assistant import settings
+from yaffo.lib.site_agents.assistant.history import transcript_turns
+from yaffo.lib.site_agents.assistant.redact import Redactor
+from yaffo.lib.site_agents.assistant.tool_providers.web_tool import FETCH_DOCS, MAX_CALLS_PER_TURN, WebToolProvider
+from yaffo.lib.sync import fetch_docs as docs
 
 pytestmark = pytest.mark.unit
 
@@ -36,7 +37,7 @@ class FakeHTTP:
 
 @pytest.fixture
 def web(app, monkeypatch):
-    settings.set_web_enabled(True)
+    settings.set_web_enabled(True, db.session, NORMAL_MODE)
     conversation = conversations.create_conversation(db.session, "Read the API docs")
     http = FakeHTTP()
     monkeypatch.setattr(docs.requests, "Session", lambda: http)
@@ -108,7 +109,7 @@ def test_disabling_web_blocks_an_existing_tool_and_its_historical_results(web):
     conversations.add_event(db.session, conversation_id, "user", "What did they say?")
     events = conversations.list_events(db.session, conversation_id)
     assert any("Web evidence" in text for _, text in transcript_turns(events, frozenset(), str, web=True))
-    settings.set_web_enabled(False)
+    settings.set_web_enabled(False, db.session, NORMAL_MODE)
     assert provider.call_tool(FETCH_DOCS, {"urls": [url]}).host_data["error"]
     assert http.requested == []
     assert not any("Web evidence" in text for _, text in transcript_turns(events, frozenset(), str, web=False))

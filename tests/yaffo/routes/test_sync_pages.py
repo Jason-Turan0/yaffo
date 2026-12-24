@@ -8,16 +8,18 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from yaffo.background_tasks.tasks import sync_run
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.trash import no_trash
+from yaffo.tasks.implementations import sync_run
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     Album, AlbumItem, ApplicationSettings, Automation, AutomationTrigger, Job, KnownDevice, MediaItem, SyncAdapter,
     SyncItem,
     EVENT_ALBUM_CHANGED, MEDIA_STATUS_INDEXED, SYNC_HANDLER_PEER_SOURCE,
 )
-from yaffo.db.repositories import sync_repository
-from yaffo.routes.utilities.sync_views import build_page
-from yaffo.sync import setup as sync_setup
+from yaffo.lib.db.repositories import sync_repository
+from yaffo.web.routes.utilities.sync_views import build_page
+from yaffo.lib.sync import setup as sync_setup
+from tests.yaffo.fakes import FakeExifTool, no_peer_transport
 
 pytestmark = pytest.mark.unit
 
@@ -473,9 +475,9 @@ def test_test_pages_the_full_send_preview(client, mom, outbox, library):
     assert list(outbox.iterdir()) == []
 
 
-def test_items_and_run_history_after_a_run(client, mom, outbox):
+def test_items_and_run_history_after_a_run(client, mom, outbox, secrets):
     automation = _ready_target(client, mom, outbox)
-    sync_run.run_and_record_sync(db.session, automation, "run-1")
+    sync_run.run_and_record_sync(db.session, automation, "run-1", FakeExifTool(), secrets, no_peer_transport, no_trash)
 
     items = client.get(f"/utilities/automations/{automation.slug}/sync/items").get_data(as_text=True)
     page = client.get(f"/utilities/automations/{automation.slug}").get_data(as_text=True)
@@ -488,9 +490,9 @@ def test_items_and_run_history_after_a_run(client, mom, outbox):
     assert 'id="sync-items"' in page and "1 written to folder" in page
 
 
-def test_sync_run_history_hides_import_and_index_batches(client, mom, outbox):
+def test_sync_run_history_hides_import_and_index_batches(client, mom, outbox, secrets):
     automation = _ready_target(client, mom, outbox)
-    sync_run.run_and_record_sync(db.session, automation, "run-1")
+    sync_run.run_and_record_sync(db.session, automation, "run-1", FakeExifTool(), secrets, no_peer_transport, no_trash)
     db.session.add_all([
         Job(id="import-batch", name="import_photos", status="COMPLETED", automation_id=automation.id),
         Job(id="index-batch", name="index_photos", status="RUNNING", automation_id=automation.id,
@@ -544,9 +546,9 @@ def test_an_unfiltered_selection_is_refused(client, mom, outbox):
     assert sync_repository.load_sync(automation).config.selection is None
 
 
-def test_deleting_a_sync_removes_its_ledger_but_not_the_copies(client, mom, outbox):
+def test_deleting_a_sync_removes_its_ledger_but_not_the_copies(client, mom, outbox, secrets):
     automation = _ready_target(client, mom, outbox)
-    sync_run.run_and_record_sync(db.session, automation, "run-1")
+    sync_run.run_and_record_sync(db.session, automation, "run-1", FakeExifTool(), secrets, no_peer_transport, no_trash)
 
     client.post(f"/utilities/automations/{automation.slug}/delete")
 
@@ -555,7 +557,7 @@ def test_deleting_a_sync_removes_its_ledger_but_not_the_copies(client, mom, outb
 
 
 def test_items_search_status_and_paging(client, library, monkeypatch):
-    from yaffo.routes.utilities import sync_views
+    from yaffo.web.routes.utilities import sync_views
 
     monkeypatch.setattr(sync_views, "ITEMS_PAGE_SIZE", 2)
     monkeypatch.setattr(sync_views, "ITEMS_PAGE_SIZES", (2, 25))

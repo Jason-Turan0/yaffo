@@ -11,25 +11,25 @@ preconditions:
 
 context:
   - tag: people-list-template
-    path: templates/people/list.html
+    path: web/templates/people/list.html
     description: People listing with add/edit/delete actions and per-person face/photo counts
   - tag: person-faces-template
-    path: templates/people/faces.html
+    path: web/templates/people/faces.html
     description: Per-person faces view with the ability to unassign faces
   - tag: people-routes
-    path: routes/people.py
+    path: web/routes/people.py
     description: Routes for people CRUD, api person create, and per-person face removal
   - tag: face_assignment
     attribute: yaffo-face_assignment
     description: Shared context — people are the assignment target for detected faces
   - tag: responsive-nav-js
-    path: static/nav.js
+    path: web/static/nav.js
     description: Narrow-screen Menu and the peer page-panel contract (moves/restores live panel DOM)
   - tag: responsive-nav-panel-template
-    path: templates/components/nav_panel.html
+    path: web/templates/components/nav_panel.html
     description: Declares a page panel and its peer navbar button; the registration contract
   - tag: responsive-shell
-    path: static/responsive.css
+    path: web/static/responsive.css
     description: Shared adaptive layout; owns the narrow-screen rules every page inherits
 
 data:

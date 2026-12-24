@@ -45,7 +45,7 @@ the watcher self-write suppression. Both are described in *Loop guard* below. Th
 **action *types*** (system handlers, the event catalog) are code; the
 **schedule/subscription *rows*** are fully runtime-editable with no consumer restart.
 
-## Data model (`yaffo/db/models.py`)
+## Data model (`yaffo/lib/db/models.py`)
 
 ### `Automation` — the definition
 | column | meaning |
@@ -54,10 +54,10 @@ the watcher self-write suppression. Both are described in *Loop guard* below. Th
 | `name`, `description` | display |
 | `is_system` | ships with the app; route-locked against edit/delete (themes pattern) |
 | `enabled` | master switch |
-| `handler` | **system**: key into `background_tasks.registry.HANDLERS`; **custom**: `NULL` |
+| `handler` | **system**: key into `automation.registry.HANDLERS`; **custom**: `NULL` |
 | `published_code` | **custom**: the **live** Starlark the dispatchers run; **system**: `NULL` |
 | `working_code` | **custom**: the in-progress draft the builder edits before publishing; **system**: `NULL` |
-| `config` | **system**: JSON of runtime-tunable settings (e.g. `{"threshold": 0.95}`); **custom**: `NULL`. Schema declared in `background_tasks/automation_config.py`, edited via the Configure modal |
+| `config` | **system**: JSON of runtime-tunable settings (e.g. `{"threshold": 0.95}`); **custom**: `NULL`. Schema declared in `automation/automation_config.py`, edited via the Configure modal |
 | `status` | generation lifecycle for custom (`IN_PROGRESS/READY/FAILED/ACCEPTED`); system rows are `READY` |
 
 `published_code` vs `working_code` is a page-style published/working split: the
@@ -92,7 +92,7 @@ supplies the status, progress, and errors shown in the UI's run history.
 - **Schedule-driven system** automations record via their concrete tasks (e.g.
   file_sync's import/index Jobs are tagged with `automation_id`).
 - **Event-driven system** automations (`auto_assign_faces`, `export_photo_tag`,
-  `assign_location_name`) record via `background_tasks/automation_runs.py`
+  `assign_location_name`) record via `automation/automation_runs.py`
   `record_run`: a RUNNING Job (named by slug) is opened, the handler's work runs and
   returns a one-line summary, then the Job is finalised to COMPLETED (summary in
   `job_data.output`) or FAILED (the work's exception captured, not re-raised). So an
@@ -110,7 +110,7 @@ supplies the status, progress, and errors shown in the UI's run history.
   enqueue error also appears as a FAILED run instead of only a log entry.
 
 Both `record_run` and `run_and_record` share `_open_run_job` and, like the custom
-path, **never hand their Jobs to `complete_job_task`** — so an automation run emits
+path, **never hand their Jobs to `finalize_job`** — so an automation run emits
 no job-completion event (and can't feed a trigger loop). Domain events an automation
 *chooses* to emit (e.g. `assign_location_name` emitting `media_modified` so
 `export_photo_tag` writes the file) are explicit `emit_event` calls inside the work,
@@ -125,9 +125,9 @@ there).
 
 ## Schedule path (poll)
 
-`tasks/dispatcher.py::dispatch_scheduled_tasks` is the **single** registered
-periodic task — `@task_queue.periodic_task(crontab(minute='*'))`. The task-queue
-host enqueues it once per minute (`taskq/host.py` `_tick_periodic`, with a
+`tasks/implementations/dispatcher.py::dispatch_scheduled_tasks` is the **single**
+automation scheduler, run every minute from `PERIODIC_TASKS` in `periodic.py`. The
+task-queue host enqueues it once per minute (`taskq/host.py` `_tick_periodic`, with a
 single-fire-per-minute guard). Each tick it loads enabled schedule triggers on
 enabled automations and, per trigger:
 
@@ -149,7 +149,7 @@ names skip unchanged values, label replacement skips unchanged assignments, and
 metadata export merges unique values. Custom scripts should use the idempotent
 host actions and avoid depending on a run executing only once.
 
-Cron math is `croniter` (`background_tasks/schedule.py`: `compute_next_run`,
+Cron math is `croniter` (`automation/schedule.py`: `compute_next_run`,
 `is_valid_cron`).
 
 **Why `next_run_at`, not exact cron-matching:** the dispatcher runs in a *worker*
@@ -164,16 +164,16 @@ expression exactly once per minute and so could match the wall clock statelessly
 The push twin of the schedule dispatcher.
 
 1. **Emit.** `events.emit_event(event_type, payload)` enqueues one
-   `dispatch_event_task`. Emission is wired into `tasks/complete_job.py`: after a
+   `dispatch_event_task`. Emission is wired into `job_completion.py`: after a
    job is committed `COMPLETED`, `emit_job_completed_event` maps `job.name →
    event_type` (`JOB_EVENT_MAP`) and emits with the resolved `media_item_ids`.
    **Granularity is per-job-completion** (one emission point, ~1 event per job) —
    chosen over per-photo to avoid fan-out storms on bulk imports.
-2. **Dispatch.** `tasks/dispatch_event.py::dispatch_event_task(event_type,
+2. **Dispatch.** `tasks/implementations/dispatch_event.py::dispatch_event_task(event_type,
    payload)` matches enabled `event` triggers by `event_type` on enabled
    automations and calls `invoke_automation` with an `EventContext`.
 
-`EventContext` (`background_tasks/events.py`) is the typed payload handed to a
+`EventContext` (`automation/events.py`) is the typed payload handed to a
 run: `event_type`, `job_id`, `media_item_ids`, and `groups` (related-media groupings —
 one list of media ids per duplicate set for `duplicates_found`, each ordered
 earliest-indexed first; empty for events without groupings). It threads through to
@@ -197,7 +197,7 @@ Event catalog (fixed, in `models.py`): `media_imported`, `media_indexed`,
 names the sync automations that had copies queued for removal
 (`sync_automation_ids`).
 
-**Trigger filters and the settle window** (`background_tasks/event_filters.py`):
+**Trigger filters and the settle window** (`tasks/event_filters.py`):
 - **Filters:** an event trigger's `config` can narrow what wakes it.
   - `album_changed`: `album_id`, and `changes` (a list).
   - `media_deleted`: `sync_automation_id`.
@@ -219,7 +219,7 @@ retries were exhausted, so subscribers see committed rows. Fires for both the
 labels nothing emits nothing.
 
 **`duplicates_found` is emitted directly from `find_duplicates_task`** (not via
-`JOB_EVENT_MAP`/`complete_job_task`, which a find_duplicates job never reaches): the
+`JOB_EVENT_MAP`/`finalize_job`, which a find_duplicates job never reaches): the
 task already holds the duplicate groups as file paths, so it resolves them to photo
 ids (`_resolve_group_photo_ids` — paths stay out of the sandbox) and emits both the
 flattened `media_item_ids` and the per-set `groups` with the keeper first. Fires for both
@@ -232,13 +232,13 @@ people/location: face assign (`routes/faces.py`), person rename + face removal
 `emit_event(EVENT_MEDIA_MODIFIED, {"media_item_ids": [...]})` after their commit. These
 are UI edits, not bulk jobs, so per-edit granularity is fine (no fan-out storm).
 
-## Tier routing (`background_tasks/automation_dispatch.py`)
+## Tier routing (`automation/automation_dispatch.py`)
 
 Both dispatchers funnel through `invoke_automation(automation, context) -> bool`:
 
 - **sync**: `automation.sync` is set → enqueue `sync_run_task` under a lock named
   for the automation, so one sync never runs twice at once
-  (`tasks/sync_run.py`, engine in `yaffo/sync/`).
+  (`enqueue_sync_run`; the task is `tasks/implementations/sync_run.py`, engine in `yaffo/lib/sync/`).
 
 - **system** — `automation.handler` is in `HANDLERS` → call the registered handler
   (which enqueues the concrete task, e.g. `file_sync_task`).
@@ -247,21 +247,20 @@ Both dispatchers funnel through `invoke_automation(automation, context) -> bool`
 - **misconfigured** — neither → log and return `False` (so the schedule dispatcher
   won't stamp `last_run_at`).
 
-### The handler registry (`background_tasks/registry.py`)
-`HANDLERS: dict[str, (Automation, EventContext|None) -> None]`, populated by
-`@register_handler(key)` at task-definition time. The registry imports **no task
-code**; handlers self-register when their task module loads, and dispatchers read
-`HANDLERS` at call time. This is what keeps the task ↔ dispatcher mapping free of
-import-order cycles. Both dispatchers pass an `EventContext`; a schedule has
+### The handler registry (`automation/registry.py`)
+`HANDLERS: dict[str, (Automation, EventContext|None) -> None]` maps each handler key to a
+function that queues the automation's task through its declaration in
+`yaffo/lib/task_refs.py`. It imports **no task code**, so **Run now** works in the web
+process, which never loads any. Both dispatchers pass an `EventContext`; a schedule has
 `event_type=None` with resolved `media_item_ids` and `scope_paths`.
 
-## The sandbox (`yaffo/background_tasks/automation_sandbox/`)
+## The sandbox (`yaffo/lib/automation/sandbox/`)
 
 Custom automation `code` is **Starlark** (Python-like, deterministic, hermetic:
 no I/O, no imports, no `while`) run via the `starlark-pyo3` binding.
 
 ```
-automation_sandbox/
+automation/sandbox/
   starlark_runner.py   generic hermetic wrapper: run_starlark(code, *, inputs, functions)
   automation_host.py   the host API exposed to scripts (the only host surface)
   executor.py          run_automation(session, automation, context)
@@ -282,7 +281,7 @@ automation_sandbox/
   first; delegates DB work to `db/repositories`), a `description` + `example`,
   `mutating` (state-changing → recorded-but-skipped in a test), and
   `summarize(args, session)` (a friendly one-line action for the test UI, resolving
-  ids to file/person names via `automation_sandbox/labels.py`). The **`name`,
+  ids to file/person names via `automation/sandbox/labels.py`). The **`name`,
   `signature`, and `returns` are introspected from `impl`** (its `__name__`, its
   params minus the leading `session`, and its return annotation), so the advertised
   docs can't drift from the function — annotate the impl (`-> None` reads as
@@ -293,7 +292,7 @@ automation_sandbox/
   |---|---|---|
   | `data_query(query)` | read | `data_query_repository.resolve_query`; `media_items` rows are enriched with `media_dir_id` + `relative_path` (see *Media dirs*). Sources are every exposed table — incl. `classification_labels` + `media_labels` (the auto-classifier's labels, read-only; stitch to media items client-side on `media_labels.media_item_id` / `.label_id`) |
   | `report_progress(completed, total)` | run control | update this run's Job `task_count`/`completed_count` → live percent + "N of TOTAL processed" in the run history |
-  | `face_similarity(media_item_id, person_id)` | read | per-face similarity to a person (`domain/compare_utils`) |
+  | `face_similarity(media_item_id, person_id)` | read | per-face similarity to a person (`faces/similarity`) |
   | `match_people(media_item_id)` | read | per-face similarity to all known people |
   | `tag_media_items(tags)` | mutating (batch) | add `Tag`s in one write — `[{media_item_id, name, value?}]` |
   | `assign_faces(assignments)` | mutating (batch) | link faces to people in one write — `[{face_id, person_id}]` (skips unknown people / already-assigned) |
@@ -336,7 +335,7 @@ automation_sandbox/
   `event_type`/`job_id`/`media_item_ids`/`scope_paths`; schedules have selected
   media IDs and `event_type=None`) and
   `functions=build_host_functions(session)`. Returns the `StarlarkResult`.
-- **`tasks/run_automation.py::run_automation_code_task`** — the registered
+- **`tasks/implementations/run_automation.py::run_automation_code_task`** — the registered
   task wrapping the executor (loads the automation, rebuilds the `EventContext`,
   records the run as a Job via `run_and_record`).
 
@@ -344,11 +343,11 @@ The sandbox parses authored code with the **extended Starlark dialect**, so
 scripts may use top-level `for`/`if`/f-strings/lambda while staying hermetic
 (`load` is inert with no file loader; still no `while`/recursion/I/O).
 
-## Test / preview harness (`automation_sandbox/preview.py`)
+## Test / preview harness (`automation/sandbox/preview.py`)
 
 A **dry run** that shows what a script *would* do without doing it. `Test`
 re-runs the last-selected file/folder; `Test on a folder…` / `Test on a file…`
-open the native picker (`select_folder?mode=folder|file`, see `utils/file_system.py`)
+open the native picker (`select_folder?mode=folder|file`, see `web/helpers/file_system.py`)
 and run against the indexed photos at/under that path
 (`media_repository.get_media_item_ids_under_path`). The route is `POST
 .../<slug>/test-files` → `preview_automation(session, automation, media_item_ids)`.
@@ -370,11 +369,11 @@ and run against the indexed photos at/under that path
 
 Scripts never see absolute paths. Each configured media dir has a stable **uuid4**
 guid, stored in the `media_dirs` setting as `[{id, path}]` (helpers in
-`utils/settings.py`: `get_media_dir_entries`, `media_dir_by_id`, `add_media_dir`,
+`app_settings.py`: `get_media_dir_entries`, `media_dir_by_id`, `add_media_dir`,
 `remove_media_dir`; the add-media-dir route assigns the guid; legacy string entries
 are migrated by `scripts/backfill_media_dir_ids.py`). The automation `data_query`
 wrapper enriches photo rows with `media_dir_id` + `relative_path`
-(`automation_sandbox/media_dirs.py::enrich_photo_rows`, derived from
+(`automation/sandbox/media_dirs.py::enrich_photo_rows`, derived from
 `full_file_path`, which stays server-side); the shared `resolve_query` (page
 builder) is untouched. `move_media_items` addresses each destination by `media_dir_id` +
 `target_path` and **refuses any target that resolves outside that media dir** (and
@@ -385,7 +384,7 @@ between media dirs but can't write elsewhere.
 
 Custom automations are authored by an AI chat that writes their Starlark, mirroring
 the theme builder: async via the task queue, durable on the automation, browser observes by
-polling. Reuses the shared agent/model infrastructure in `yaffo/site_agents` (the
+polling. Reuses the shared agent/model infrastructure in `yaffo/lib/site_agents` (the
 package — formerly `page_builder` — that the page and theme builders also use).
 
 - **Persistence** (`db/repositories/automation_repository.py`): `add_message`
@@ -417,7 +416,7 @@ package — formerly `page_builder` — that the page and theme builders also us
   section (call `report_progress` while looping)) +
   `automation_user_prompt.py` (volatile: request + current code).
 - **Agent + task** — `agent.create_automation_builder_agent` (data-query +
-  write-code + add-trigger tools); `tasks/generate_automation.py::generate_automation_task` runs
+  write-code + add-trigger tools); `tasks/implementations/generate_automation.py::generate_automation_task` runs
   it, persisting the conversation and driving `IN_PROGRESS → READY/FAILED`, with
   cooperative cancel via `get_automation_status`.
 
@@ -471,10 +470,10 @@ the **Test** panel (above) and the published `code`.
 
 ### `file_sync`
 
-`tasks/file_sync.py` — a system automation (`handler='file_sync'`, seeded
-disabled, hourly). Its handler `enqueue_file_sync` enqueues `file_sync_task`
-(wrapped in `@task_queue.lock_task('file-sync')` so slow scans can't overlap), which
-runs `utils/file_sync.run_file_sync`: the same disk↔index reconcile as the manual
+`tasks/implementations/file_sync.py` — a system automation (`handler='file_sync'`, seeded
+disabled, hourly). Its handler enqueues `file_sync_task` (declared with
+`lock_name="file-sync"` so slow scans can't overlap), which
+runs `indexing/file_sync.run_file_sync`: the same disk↔index reconcile as the manual
 index-photos button (`scan_media_dirs` + `perform_sync` are shared with the
 route), so its import/index Jobs show up in the UI exactly like a hand-triggered
 sync — tagged with `automation_id` as the run history.
@@ -490,7 +489,7 @@ perform this maintenance.
 
 ### `auto_assign_faces`
 
-`tasks/auto_assign_faces_automation.py` — a system automation
+`tasks/implementations/auto_assign_faces_automation.py` — a system automation
 (`handler='auto_assign_faces'`, seeded disabled with a `media_indexed` **event**
 trigger). On each indexed batch its handler `enqueue_auto_assign_faces` enqueues
 `auto_assign_faces_automation_task(automation_id, media_item_ids)`, which for every
@@ -505,9 +504,9 @@ the old manual "Auto-Assign People" utility page — that page, its route, and i
 
 ### `duplicate_scan`
 
-`tasks/duplicate_scan.py` — a system automation (`handler='duplicate_scan'`, seeded
+`tasks/implementations/duplicate_scan.py` — a system automation (`handler='duplicate_scan'`, seeded
 disabled with a **daily** `0 3 * * *` schedule trigger). Its handler
-`enqueue_duplicate_scan` enqueues `duplicate_scan_task`, which opens a
+enqueues `duplicate_scan_task`, which opens a
 `find_duplicates` Job over the trigger's selected indexed photos,
 tags it with `automation_id`, and hands it to the existing `find_duplicates_task`
 — the exact perceptual-hash scan the manual **Remove Duplicates** tool runs, so its
@@ -518,11 +517,11 @@ results show up there identically. Same shape as `file_sync`: a lightweight hand
 
 ### `export_photo_tag`
 
-`tasks/export_photo_tag.py` — a system automation (`handler='export_photo_tag'`,
+`tasks/implementations/export_photo_tag.py` — a system automation (`handler='export_photo_tag'`,
 seeded disabled with a `media_modified` **event** trigger). When a photo's people
 or location change in the UI, its handler `enqueue_export_photo_tag` enqueues
 `export_photo_tag_task(automation_id, media_item_ids)`, which writes the photo's tags
-back into the **file's** metadata via `utils.write_metadata.write_photo_metadata`
+back into the **file's** metadata via `media.write_metadata.write_photo_metadata`
 (the same writer the old manual "Sync Metadata" utility used). Two independent
 **config** toggles decide what's written: `export_location_tag_enabled` (the
 photo's `location_name`) and `export_people_tag_enabled` (names of people linked to
@@ -544,15 +543,15 @@ batch button, the on-disk file stays in sync as you tag.
 
 ### `assign_location_name`
 
-`tasks/assign_location_name_automation.py` — a system automation
+`tasks/implementations/assign_location_name_automation.py` — a system automation
 (`handler='assign_location_name'`, seeded disabled with a `media_indexed` **event**
 trigger). On each indexed batch its handler `enqueue_assign_location_name` enqueues
 `assign_location_name_automation_task(automation_id, media_item_ids)`, which gives each
 GPS-tagged photo a `location_name` via two strategies tried cheapest-first per
 photo: **(1) reuse** the name of the closest already-named photo within
 `nearby_radius_meters` (`media_repository.get_named_coordinates` +
-`utils/geo.haversine_meters`), then **(2) reverse-geocode** the coordinates via
-`utils/reverse_geocode.reverse_geocode` (the same Nominatim helper the Locations
+`geo/distance.haversine_meters`), then **(2) reverse-geocode** the coordinates via
+`geo/reverse_geocode.reverse_geocode` (the same Nominatim helper the Locations
 screen uses — extracted from `routes/locations.py` so both share one
 implementation), throttled to ~1 req/sec. A photo named in step 2 joins the reuse
 candidates for the rest of the batch, so a cluster of fresh photos costs one online
@@ -567,7 +566,7 @@ export_photo_tag` chain (not a loop: export_photo_tag emits nothing).
 
 ### `geotag_from_neighbors`
 
-`tasks/geotag_from_neighbors_automation.py` — a system automation
+`tasks/implementations/geotag_from_neighbors_automation.py` — a system automation
 (`handler='geotag_from_neighbors'`, seeded disabled with a `media_indexed` **event**
 trigger). On each indexed batch its handler enqueues
 `geotag_from_neighbors_automation_task(automation_id, media_item_ids)`, which gives each
@@ -590,7 +589,7 @@ timezone note below.
 ### Configurable system automations
 
 A system automation can expose runtime-tunable settings without a code change.
-`background_tasks/automation_config.py` is the single source of truth: a list of
+`automation/automation_config.py` is the single source of truth: a list of
 `ConfigField`s keyed by handler, read in two non-diverging places — the route
 (`automations_update_config` validates each field against its `[min, max]` and
 writes `Automation.config`; bounds are the trust boundary) and the running task
@@ -628,11 +627,10 @@ to the `auto_assign_faces` system built-in above. The seeder still deletes the o
   run table and gets the existing progress/UI for free.
 - **Failures are data.** The sandbox never raises on bad scripts; the executor and
   dispatchers log and move on.
-- **Cycle-break idiom.** Modules that must dispatch tasks but are imported *by*
-  tasks (`events.emit_event`, `automation_dispatch.invoke_automation`,
-  `index_jobs.enqueue_index_jobs`) import the task **in-function**, matching the
-  pre-existing `schedule_job_completion`. The `IndexJobs` DTO was split into
-  `utils/index_jobs_dto.py` for the same reason.
+- **Dispatch by declaration.** Modules that queue tasks but are imported *by* tasks
+  (`events.emit_event`, `automation_dispatch.invoke_automation`,
+  `index_jobs.enqueue_index_jobs`) use the `TaskRef`s in `yaffo/lib/task_refs.py`, so there
+  is no import cycle to break.
 
 ## Loop guard
 
@@ -655,7 +653,7 @@ the cases are concrete:
 explicit emit.** The mutating host actions (`tag_media_items`, `move_media_items`, `assign_faces`,
 `rename_files`, `delete_media_items`) are expected to fire `media_modified` (the same event
 the routes already emit for those exact edits). That emission happens *inside the host
-action implementation* (`automation_sandbox/automation_actions.py`), which only ever
+action implementation* (`automation/sandbox/automation_actions.py`), which only ever
 receives a `session`/reporter — it has no automation id or triggering context in scope.
 So a custom automation on `media_modified` that calls `tag_media_items` would re-trigger itself,
 and the emit site **cannot be handed the chain explicitly** — it comes "from outside",
@@ -669,7 +667,7 @@ below the script.
 2. **Filesystem-mediated loops via the watcher** — an automation (or a system task
    like `export_photo_tag`) **writes a watched file**; `watcher.py` (a *separate
    process* running watchdog) detects the OS event, debounces, and
-   `enqueue_index_jobs`; the index job completes and `complete_job_task` emits
+   `enqueue_index_jobs`; the index job completes and `finalize_job` emits
    **`media_indexed`** — which re-triggers automations. The causal chain **cannot
    cross this boundary**: the write leaves the process entirely, comes back as an OS
    event with no metadata, and the re-emit happens in a fresh worker with an empty
@@ -765,12 +763,12 @@ are complementary if we want both.
 
 **Mechanism 1 (in-process causal chain):**
 
-1. **`background_tasks/events.py`** — `EventContext.origin_automation_ids:
+1. **`automation/events.py`** — `EventContext.origin_automation_ids:
    list[int] = []`; the `_event_chain` contextvar + `event_chain_scope`; `emit_event`
-   stamps the payload from the contextvar. External callers (routes, `complete_job`
+   stamps the payload from the contextvar. External callers (routes, `finalize_job`
    job-completion) are unchanged → empty c
 2. hain → genuine origins.
-2. **`tasks/dispatch_event.py`** (the guard) — read `origin_automation_ids` from the
+2. **`tasks/implementations/dispatch_event.py`** (the guard) — read `origin_automation_ids` from the
    payload into the `EventContext`; in the dispatch loop, `if automation.id in
    context.origin_automation_ids:` log `"loop guard: skipping <slug> (already in
    chain)"` and `continue`. Other subscribers not in the chain still run.
@@ -792,13 +790,13 @@ are complementary if we want both.
    (atomic match-and-delete, signature + TTL) / `sweep_suppressions`. The queue DB is
    the natural home: it's already the cross-process store the writer (a worker) and the
    watcher (a separate process) share.
-2. **Helper** — `background_tasks/watcher_suppression.py`: `record_self_write` /
+2. **Helper** — `automation/watcher_suppression.py`: `record_self_write` /
    `should_suppress` / `sweep_expired`, keyed on a `"<size>:<mtime_ns>"` signature
    (exact integer compare across processes), TTL `SUPPRESSION_TTL_SECONDS` (120s).
 3. **At the write site** — `export_photo_tag._export_tags` calls
    `record_self_write(photo_path)` after each successful `write_photo_metadata`. Future
    file-writing host actions record the same way.
-4. **`background_tasks/watcher.py`** — `_filter_self_writes` drops settled adds for
+4. **`tasks/watcher.py`** — `_filter_self_writes` drops settled adds for
    which `should_suppress` hits (consuming the entry) before `_enqueue`; `sweep_expired`
    runs each poll.
 
@@ -829,7 +827,7 @@ Watcher suppression (unit, no real observer):
   `Job` whose completion emits (the watcher's index job is the one concrete instance,
   handled by Mechanism 2). No other automation enqueues an emitting job today (only
   `file_sync`, schedule-triggered). A fully general fix — chain stored *on the Job* and
-  re-established by `complete_job_task` — is noted, not built; Mechanism 2 covers the
+  re-established by `finalize_job` — is noted, not built; Mechanism 2 covers the
   case that actually loops.
 - **`find_duplicates`** emits `duplicates_found` outside the handler-context path, so
   with an empty chain. Harmless while `duplicate_scan` is schedule-triggered.
@@ -903,46 +901,46 @@ accepts optional per-item positions for restoring removed membership.
 - **~~GPS Parsing from file is probably incorrect~~ (fixed)** The "located to China"
   symptom was a longitude sign bug — exiftool's `-n` reports `EXIF:GPSLongitude` as
   an unsigned magnitude (hemisphere in the `…Ref` tag), so `90° W` was stored as
-  `+90` (→ China). Fixed in `utils/index_photos.get_signed_gps_from_exiftool`
+  `+90` (→ China). Fixed in `indexing/index_photos.get_signed_gps_from_exiftool`
   (prefers the signed `Composite:GPS*`, else applies the Ref); existing rows were
   corrected by re-reading the files.
 ## File map
 
 | Concern | File |
 |---|---|
-| Models, event catalog, constants | `yaffo/db/models.py` |
+| Models, event catalog, constants | `yaffo/lib/db/models.py` |
 | Schema + seed | `yaffo/scripts/init_db.py` |
-| Cron math | `yaffo/background_tasks/schedule.py` |
-| Schedule dispatcher | `yaffo/background_tasks/tasks/dispatcher.py` |
-| Event emit + job→event map + loop-guard chain (`event_chain_scope`) | `yaffo/background_tasks/events.py` |
-| Event dispatcher (+ loop-guard skip) | `yaffo/background_tasks/tasks/dispatch_event.py` |
-| Loop guard — watcher self-write suppression | `yaffo/background_tasks/watcher_suppression.py`, `Store.{add,consume,sweep}_suppression*` in `yaffo/taskq/store.py`, filter in `yaffo/background_tasks/watcher.py` |
-| Emission hook | `yaffo/background_tasks/tasks/complete_job.py` |
-| Tier routing | `yaffo/background_tasks/automation_dispatch.py` |
-| Handler registry | `yaffo/background_tasks/registry.py` |
-| Sandbox runner + executor | `yaffo/background_tasks/automation_sandbox/{starlark_runner,executor}.py` |
-| Host API (registry + docs) | `yaffo/background_tasks/automation_sandbox/automation_host.py` |
-| Host actions / comparisons / labels | `yaffo/background_tasks/automation_sandbox/{automation_actions,automation_compare,labels}.py` |
-| Media-dir guids + row enrichment | `yaffo/utils/settings.py`, `yaffo/background_tasks/automation_sandbox/media_dirs.py`, `scripts/backfill_media_dir_ids.py` |
-| Test / preview harness | `yaffo/background_tasks/automation_sandbox/preview.py` (+ `routes` `test-files`, `utils/file_system.py` picker) |
-| Executor task | `yaffo/background_tasks/tasks/run_automation.py` |
-| Run → Job recording (system `record_run` + custom `run_and_record`) | `yaffo/background_tasks/automation_runs.py` |
-| Built-in file_sync | `yaffo/background_tasks/tasks/file_sync.py`, `yaffo/utils/file_sync.py` |
-| Built-in auto_assign_faces | `yaffo/background_tasks/tasks/auto_assign_faces_automation.py` |
-| Built-in duplicate_scan | `yaffo/background_tasks/tasks/duplicate_scan.py` |
-| Built-in export_photo_tag | `yaffo/background_tasks/tasks/export_photo_tag.py` (+ emit hooks in `routes/{faces,people,locations}.py`) |
-| Built-in assign_location_name | `yaffo/background_tasks/tasks/assign_location_name_automation.py` (+ `utils/reverse_geocode.py`, `utils/geo.py`, `media_repository.{get_coords_for_media_items,get_named_coordinates,bulk_set_location_names}`) |
-| Built-in geotag_from_neighbors | `yaffo/background_tasks/tasks/geotag_from_neighbors_automation.py` (+ `media_repository.{get_media_items_missing_gps,get_gps_timestamps}`) |
+| Cron math | `yaffo/lib/automation/schedule.py` |
+| Schedule dispatcher | `yaffo/tasks/implementations/dispatcher.py` |
+| Event emit + job→event map + loop-guard chain (`event_chain_scope`) | `yaffo/lib/automation/events.py` |
+| Event dispatcher (+ loop-guard skip) | `yaffo/tasks/implementations/dispatch_event.py` |
+| Loop guard — watcher self-write suppression | `yaffo/lib/automation/watcher_suppression.py`, `Store.{add,consume,sweep}_suppression*` in `yaffo/taskq/store.py`, filter in `yaffo/tasks/watcher.py` |
+| Emission hook | `yaffo/tasks/job_completion.py` |
+| Tier routing | `yaffo/lib/automation/automation_dispatch.py` |
+| Handler registry | `yaffo/lib/automation/registry.py` |
+| Sandbox runner + executor | `yaffo/lib/automation/sandbox/{starlark_runner,executor}.py` |
+| Host API (registry + docs) | `yaffo/lib/automation/sandbox/automation_host.py` |
+| Host actions / comparisons / labels | `yaffo/lib/automation/sandbox/{automation_actions,automation_compare,labels}.py` |
+| Media-dir guids + row enrichment | `yaffo/lib/app_settings.py`, `yaffo/lib/automation/sandbox/media_dirs.py`, `scripts/backfill_media_dir_ids.py` |
+| Test / preview harness | `yaffo/lib/automation/sandbox/preview.py` (+ `routes` `test-files`, `web/helpers/file_system.py` picker) |
+| Executor task | `yaffo/tasks/implementations/run_automation.py` |
+| Run → Job recording (system `record_run` + custom `run_and_record`) | `yaffo/lib/automation/automation_runs.py` |
+| Built-in file_sync | `yaffo/tasks/implementations/file_sync.py`, `yaffo/lib/indexing/file_sync.py` |
+| Built-in auto_assign_faces | `yaffo/tasks/implementations/auto_assign_faces_automation.py` |
+| Built-in duplicate_scan | `yaffo/tasks/implementations/duplicate_scan.py` |
+| Built-in export_photo_tag | `yaffo/tasks/implementations/export_photo_tag.py` (+ emit hooks in `routes/{faces,people,locations}.py`) |
+| Built-in assign_location_name | `yaffo/tasks/implementations/assign_location_name_automation.py` (+ `geo/reverse_geocode.py`, `geo/distance.py`, `media_repository.{get_coords_for_media_items,get_named_coordinates,bulk_set_location_names}`) |
+| Built-in geotag_from_neighbors | `yaffo/tasks/implementations/geotag_from_neighbors_automation.py` (+ `media_repository.{get_media_items_missing_gps,get_gps_timestamps}`) |
 | Tag inspector (debug) | `scripts/print_photo_tags.py` (`inv tags <path>`) |
-| System-automation config schema | `yaffo/background_tasks/automation_config.py` |
+| System-automation config schema | `yaffo/lib/automation/automation_config.py` |
 | Seed examples | `yaffo/scripts/seed_automations.py` |
-| Sync automations (engine, built-in Folder source/target, setup, preview) | `yaffo/sync/`, `background_tasks/tasks/sync_run.py`, `routes/utilities/sync_views.py` (see [Sync Adapters](automation-sync-adapters.md)) |
-| Event trigger filters + settle window | `yaffo/background_tasks/event_filters.py` |
-| Builder persistence (publish/chat) | `yaffo/db/repositories/automation_repository.py` |
-| Builder tools (write-code + add-trigger) | `yaffo/site_agents/automation/tool_providers/{automation_tool,automation_trigger_tool}.py` |
-| Builder prompts | `yaffo/site_agents/automation/prompt_generator/automation_{system,user}_prompt.py` |
-| Builder agent + task | `yaffo/site_agents/agent.py`, `yaffo/background_tasks/tasks/generate_automation.py` |
-| UI routes | `yaffo/routes/utilities/automations.py` (+ `common.automations_sidebar_context`) |
-| UI templates / static | `yaffo/templates/utilities/{_base,automations,automations_triggers,automations_triggers_edit}.html`, `yaffo/static/utilities/{_base,automations}.{js,css}` |
-| Cron editor component | `yaffo/static/components/cron_builder.{js,css}` |
+| Sync automations (engine, built-in Folder source/target, setup, preview) | `yaffo/lib/sync/`, `tasks/implementations/sync_run.py`, `routes/utilities/sync_views.py` (see [Sync Adapters](automation-sync-adapters.md)) |
+| Event trigger filters + settle window | `yaffo/tasks/event_filters.py` |
+| Builder persistence (publish/chat) | `yaffo/lib/db/repositories/automation_repository.py` |
+| Builder tools (write-code + add-trigger) | `yaffo/lib/site_agents/automation/tool_providers/{automation_tool,automation_trigger_tool}.py` |
+| Builder prompts | `yaffo/lib/site_agents/automation/prompt_generator/automation_{system,user}_prompt.py` |
+| Builder agent + task | `yaffo/lib/site_agents/agent.py`, `yaffo/tasks/implementations/generate_automation.py` |
+| UI routes | `yaffo/web/routes/utilities/automations.py` (+ `common.automations_sidebar_context`) |
+| UI templates / static | `yaffo/web/templates/utilities/{_base,automations,automations_triggers,automations_triggers_edit}.html`, `yaffo/web/static/utilities/{_base,automations}.{js,css}` |
+| Cron editor component | `yaffo/web/static/components/cron_builder.{js,css}` |
 | Tests | `tests/yaffo/background_tasks/` (incl. `test_automation_{host,actions}`, `test_starlark_{runner,containment}`, `test_preview`, `test_loop_guard`, `test_watcher_suppression`, `test_generate_automation` — tool→progress-label guard), `tests/yaffo/site_agents/tool_providers/test_data_query_tool.py`, `tests/yaffo/routes/test_automations_page.py` |

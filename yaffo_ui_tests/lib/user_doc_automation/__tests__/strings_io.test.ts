@@ -38,7 +38,7 @@ describe("changedStrings catalogue loading", () => {
 
         expect(execFileSync.mock.calls.map((call) => call[1])).toEqual([
             ["show", "verified-sha:messages.pot"],
-            ["show", "verified-sha:yaffo/static/locales/en.json"],
+            ["show", "verified-sha:yaffo/web/static/locales/en.json"],
         ]);
         expect(execFileSync.mock.calls[0][2]).toEqual(expect.objectContaining({
             stdio: ["ignore", "pipe", "pipe"],
@@ -52,7 +52,7 @@ describe("changedStrings catalogue loading", () => {
             const refPath = args[1];
             if (refPath === "base:messages.pot") return beforePot;
             if (refPath === "head:messages.pot") return afterPot;
-            if (refPath === "base:yaffo/static/locales/en.json") return beforeJson;
+            if (refPath === "base:yaffo/web/static/locales/en.json") return beforeJson;
             return afterJson;
         });
 
@@ -73,11 +73,11 @@ describe("changedStrings catalogue loading", () => {
         expect(warn.mock.calls.map(([message]) => message)).toEqual([
             "String catalogue messages.pot is unavailable at watermark missing-ref; " +
                 "skipping its quoted-string comparison.",
-            "String catalogue yaffo/static/locales/en.json is unavailable at watermark missing-ref; " +
+            "String catalogue yaffo/web/static/locales/en.json is unavailable at watermark missing-ref; " +
                 "skipping its quoted-string comparison.",
             "String catalogue messages.pot is unavailable at the working tree; " +
                 "skipping its quoted-string comparison.",
-            "String catalogue yaffo/static/locales/en.json is unavailable at the working tree; " +
+            "String catalogue yaffo/web/static/locales/en.json is unavailable at the working tree; " +
                 "skipping its quoted-string comparison.",
         ]);
     });
@@ -85,7 +85,7 @@ describe("changedStrings catalogue loading", () => {
     it("limits detection to the two English source catalogues", () => {
         expect(CATALOGUE_FILES).toEqual([
             "messages.pot",
-            "yaffo/static/locales/en.json",
+            "yaffo/web/static/locales/en.json",
         ]);
     });
 });

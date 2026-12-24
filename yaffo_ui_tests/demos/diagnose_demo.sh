@@ -21,7 +21,7 @@ YELLOW='\033[1;33m'
 BOLD='\033[1m'
 NC='\033[0m'
 
-HOME_PY="../yaffo/routes/home.py"
+HOME_PY="../yaffo/web/routes/home.py"
 
 banner() {
     echo ""

@@ -10,10 +10,10 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from yaffo.background_tasks.automation_sandbox import automation_actions as actions
-from yaffo.db import db
-from yaffo.db.models import MediaItem
-from yaffo.db.repositories import album_repository
+from yaffo.lib.automation.sandbox import automation_actions as actions
+from yaffo.lib.db import db
+from yaffo.lib.db.models import MediaItem
+from yaffo.lib.db.repositories import album_repository
 
 pytestmark = pytest.mark.unit
 
@@ -95,10 +95,10 @@ def test_delete_album_keeps_the_photos(session):
 def test_a_dry_run_records_album_mutations_without_performing_them(session):
     """Album actions are flagged mutating, so a test/preview of an automation records
     the call and changes nothing — the same contract the other write actions have."""
-    from yaffo.background_tasks.automation_sandbox.automation_host import (
+    from yaffo.lib.automation.sandbox.automation_host import (
         build_recording_host_functions,
     )
-    from yaffo.background_tasks.automation_sandbox.starlark_runner import run_starlark
+    from yaffo.lib.automation.sandbox.starlark_runner import run_starlark
 
     functions, calls = build_recording_host_functions(session)
 

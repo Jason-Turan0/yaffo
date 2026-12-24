@@ -1,16 +1,15 @@
 """Assistant maintenance functions and the file-sync run. Queue calls
-are patched; these tests never touch the real task queue."""
+are patched or use a throwaway queue; these tests never touch the real one."""
 import json
 
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from yaffo.background_tasks.automation_sandbox import automation_actions
-from yaffo.background_tasks.automation_sandbox import maintenance_actions as maintenance
-from yaffo.utils import file_sync
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.automation.sandbox import automation_actions
+from yaffo.lib.automation.sandbox import maintenance_actions as maintenance
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     FACE_STATUS_ASSIGNED,
     FACE_STATUS_IGNORED,
     FACE_STATUS_PROCESSING,
@@ -27,7 +26,10 @@ from yaffo.db.models import (
     Person,
     PersonFace,
 )
-from yaffo.utils.index_jobs_dto import IndexJobs
+from yaffo.lib.indexing.index_jobs_dto import IndexJobs
+from yaffo.lib.indexing import file_sync
+from yaffo.lib.task_refs import ASSIGN_FACES_TO_PERSON, AUTO_ASSIGN_FACES, DISPATCH_EVENT
+from yaffo.taskq import TaskQueue
 
 pytestmark = pytest.mark.unit
 
@@ -390,3 +392,15 @@ def test_repair_leaves_processing_faces_alone_while_face_tasks_run(session, monk
     maintenance.repair_face_statuses(session)
 
     assert session.get(Face, 1).status == FACE_STATUS_PROCESSING
+
+
+@pytest.mark.parametrize("ref", [ASSIGN_FACES_TO_PERSON, AUTO_ASSIGN_FACES])
+def test_face_tasks_are_active_while_one_is_queued(ref, tmp_path, monkeypatch):
+    queue = TaskQueue(str(tmp_path / "queue.db"))
+    monkeypatch.setattr(maintenance, "task_queue", queue)
+    queue.enqueue(DISPATCH_EVENT, "media_modified", {})
+    assert not maintenance.face_tasks_active()
+
+    queue.enqueue(ref, 1, [1])
+
+    assert maintenance.face_tasks_active()

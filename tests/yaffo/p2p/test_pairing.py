@@ -4,6 +4,7 @@ import time
 
 import pytest
 
+from tests.yaffo.fakes import NORMAL_MODE
 from yaffo.p2p.identity import InMemorySecretStore, load_or_create_identity
 from yaffo.p2p.pairing import (
     PairingCode,
@@ -22,7 +23,7 @@ def identity():
 
 
 def test_pairing_code_round_trip(identity):
-    code = new_pairing_code(identity.device_id, identity.public_key_b64)
+    code = new_pairing_code(NORMAL_MODE, identity.device_id, identity.public_key_b64)
     assert PairingCode.decode(code.encode()) == code
 
 
@@ -32,7 +33,7 @@ def test_malformed_code_raises(identity):
 
 
 def test_expired_code_is_detected(identity):
-    code = new_pairing_code(identity.device_id, identity.public_key_b64)
+    code = new_pairing_code(NORMAL_MODE, identity.device_id, identity.public_key_b64)
     assert not code.is_expired()
     code.expires_at = time.time() - 1
     assert code.is_expired()
@@ -40,8 +41,8 @@ def test_expired_code_is_detected(identity):
 
 def test_nonces_are_single_use_material(identity):
     """Two codes never share a nonce — the nonce is what burns on first use."""
-    first = new_pairing_code(identity.device_id, identity.public_key_b64)
-    second = new_pairing_code(identity.device_id, identity.public_key_b64)
+    first = new_pairing_code(NORMAL_MODE, identity.device_id, identity.public_key_b64)
+    second = new_pairing_code(NORMAL_MODE, identity.device_id, identity.public_key_b64)
     assert first.nonce != second.nonce
 
 

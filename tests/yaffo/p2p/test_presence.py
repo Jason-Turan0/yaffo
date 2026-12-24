@@ -5,9 +5,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from yaffo.db.models import EVENT_DEVICE_ONLINE, AutomationTrigger
-from yaffo.background_tasks.event_filters import trigger_matches
-from yaffo.background_tasks.events import EventContext
+from yaffo.lib.db.models import EVENT_DEVICE_ONLINE, AutomationTrigger
+from yaffo.tasks.event_filters import trigger_matches
+from yaffo.lib.automation.events import EventContext
 from yaffo.p2p.presence import PATH_HUB, PATH_LAN, PresenceWatcher
 
 pytestmark = pytest.mark.unit

@@ -9,11 +9,11 @@ from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
-from yaffo.common import BUNDLE_ROOT
+from yaffo.lib.common import BUNDLE_ROOT
 
 ROOT = BUNDLE_ROOT
-TEMPLATES_DIR = ROOT / "yaffo" / "templates"
-JAVASCRIPT_DIR = ROOT / "yaffo" / "static"
+TEMPLATES_DIR = ROOT / "yaffo" / "web" / "templates"
+JAVASCRIPT_DIR = ROOT / "yaffo" / "web" / "static"
 BASELINE_PATH = ROOT / "tests" / "yaffo" / "i18n_hardcoded_baseline.json"
 
 JINJA_COMMENT_RE = re.compile(r"{#.*?#}", re.DOTALL)

@@ -2,12 +2,12 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 // Resolve against the repo root (Vitest's working directory).
-const STATIC_DIR = path.join(process.cwd(), 'yaffo', 'static');
+const STATIC_DIR = path.join(process.cwd(), 'yaffo', 'web', 'static');
 
 let reloadCounter = 0;
 
 /**
- * Load a yaffo/static module into the current jsdom global.
+ * Load a yaffo/web/static module into the current jsdom global.
  *
  * The app's modules attach to `window.PHOTO_ORGANIZER` as a side effect of
  * evaluation (no ESM exports). We import the source through Vitest's pipeline —
@@ -15,7 +15,7 @@ let reloadCounter = 0;
  * the real file. A cache-busting query forces a fresh evaluation on every call,
  * restoring the per-test isolation a one-shot `import` would lose.
  *
- * @param {string} relPath - path under yaffo/static, e.g. "utils.js".
+ * @param {string} relPath - path under yaffo/web/static, e.g. "utils.js".
  * @returns {Promise<object>} window.PHOTO_ORGANIZER after evaluation.
  */
 export async function loadModule(relPath) {

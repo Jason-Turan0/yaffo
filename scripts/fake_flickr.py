@@ -35,7 +35,7 @@ from urllib.parse import unquote, urlencode
 from flask import Flask, Response, jsonify, redirect, request
 from waitress.server import create_server
 
-from yaffo.sync.oauth1 import signature_base
+from yaffo.lib.sync.oauth1 import signature_base
 
 CONSUMER_KEY = "flickr-app-key"
 CONSUMER_SECRET = "flickr-app-secret"

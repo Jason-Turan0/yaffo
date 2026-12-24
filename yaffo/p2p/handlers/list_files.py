@@ -1,9 +1,9 @@
 from pathlib import Path
 from typing import Optional
 
-from yaffo.db import db
-from yaffo.db.models import MediaItem
-from yaffo.db.repositories import media_dir_repository
+from yaffo.lib.db import db
+from yaffo.lib.db.models import MediaItem
+from yaffo.lib.db.repositories import media_dir_repository
 from yaffo.p2p.handlers.sharing import (
     DEFAULT_LIST_FILES_LIMIT,
     MAX_LIST_FILES_LIMIT,

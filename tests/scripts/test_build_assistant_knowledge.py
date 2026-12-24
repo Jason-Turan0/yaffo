@@ -24,8 +24,8 @@ def test_shipped_bundle_matches_the_docs():
     ("Assign a Cluster", "assign-a-cluster"),
     ("`auto_assign_faces`", "auto_assign_faces"),
     ("Triggers: When an Automation Runs", "triggers-when-an-automation-runs"),
-    ("Tier routing (`background_tasks/automation_dispatch.py`)",
-     "tier-routing-background_tasksautomation_dispatchpy"),
+    ("Tier routing (`automation/automation_dispatch.py`)",
+     "tier-routing-automationautomation_dispatchpy"),
     ("Café & Crème", "cafe-creme"),
 ])
 def test_slugify_matches_mkdocs_heading_ids(heading, anchor):

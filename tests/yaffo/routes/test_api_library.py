@@ -2,8 +2,8 @@
 import pytest
 import requests
 
-from yaffo.db import db
-from yaffo.db.models import MediaItem, Tag
+from yaffo.lib.db import db
+from yaffo.lib.db.models import MediaItem, Tag
 
 pytestmark = pytest.mark.unit
 
@@ -39,7 +39,7 @@ def test_unknown_tag_has_no_values(client, tagged):
 def test_locations_combine_library_places_and_geocoding(client, tagged, monkeypatch):
     def offline(*_args, **_kwargs):
         raise requests.ConnectionError("offline")
-    monkeypatch.setattr("yaffo.routes.api.requests.get", offline)
+    monkeypatch.setattr("yaffo.web.routes.api.requests.get", offline)
 
     response = client.get("/api/locations", query_string={"q": "lis"})
 

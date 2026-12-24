@@ -30,28 +30,28 @@ afterEach(() => {
 describe("pageDependencies", () => {
     it("combines, deduplicates, and sorts observed and declared dependencies", () => {
         expect(pageDependencies({
-            routes: ["yaffo/routes/home.py"],
-            templates: ["yaffo/templates/base.html"],
-            static: ["yaffo/static/app.js", "yaffo/templates/base.html"],
-        }, ["pyproject.toml", "yaffo/routes/home.py"])).toEqual([
+            routes: ["yaffo/web/routes/home.py"],
+            templates: ["yaffo/web/templates/base.html"],
+            static: ["yaffo/web/static/app.js", "yaffo/web/templates/base.html"],
+        }, ["pyproject.toml", "yaffo/web/routes/home.py"])).toEqual([
             "pyproject.toml",
-            "yaffo/routes/home.py",
-            "yaffo/static/app.js",
-            "yaffo/templates/base.html",
+            "yaffo/web/routes/home.py",
+            "yaffo/web/static/app.js",
+            "yaffo/web/templates/base.html",
         ]);
     });
 });
 
 describe("dependencyHashes", () => {
     it("records file content hashes and explicit nulls for missing files", () => {
-        write(join(repoDir, "yaffo/routes/home.py"), "route contents");
+        write(join(repoDir, "yaffo/web/routes/home.py"), "route contents");
 
         expect(dependencyHashes({
-            routes: ["yaffo/routes/home.py"],
-            templates: ["yaffo/templates/missing.html"],
+            routes: ["yaffo/web/routes/home.py"],
+            templates: ["yaffo/web/templates/missing.html"],
         }, [], repoDir)).toEqual({
-            "yaffo/routes/home.py": sha("route contents"),
-            "yaffo/templates/missing.html": null,
+            "yaffo/web/routes/home.py": sha("route contents"),
+            "yaffo/web/templates/missing.html": null,
         });
     });
 });

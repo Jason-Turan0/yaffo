@@ -9,34 +9,34 @@ preconditions:
 
 context:
   - tag: albums-base-template
-    path: templates/albums/_base.html
+    path: web/templates/albums/_base.html
     description: Albums layout — sidebar list of albums with count/Shared chips, and the "New album" modal
   - tag: albums-overview-template
-    path: templates/albums/index.html
+    path: web/templates/albums/index.html
     description: Albums overview — cover tiles, one per album (the landing screen)
   - tag: albums-album-template
-    path: templates/albums/album.html
+    path: web/templates/albums/album.html
     description: One album — header actions (Add photos, Edit, Edit details, Share, Delete), the members grid, edit mode, and the Share modal
   - tag: albums-add-template
-    path: templates/albums/add.html
+    path: web/templates/albums/add.html
     description: Bulk-add screen — home's filter sidebar plus a selectable results grid
   - tag: albums-routes
-    path: routes/albums.py
+    path: web/routes/albums.py
     description: Routes for album CRUD, membership, cover, reorder, bulk add, and album sharing
   - tag: albums-js
-    path: static/albums/albums.js
+    path: web/static/albums/albums.js
     description: Client wiring — new/edit/share modals, delete confirm, edit mode, drag-to-reorder
   - tag: selection-bar
-    path: static/components/selection_bar.js
+    path: web/static/components/selection_bar.js
     description: The shared selection component used by the album's edit mode and the add screen
   - tag: responsive-nav-js
-    path: static/nav.js
+    path: web/static/nav.js
     description: Narrow-screen Menu and the peer page-panel contract (moves/restores live panel DOM)
   - tag: responsive-nav-panel-template
-    path: templates/components/nav_panel.html
+    path: web/templates/components/nav_panel.html
     description: Declares a page panel and its peer navbar button; the registration contract
   - tag: responsive-shell
-    path: static/responsive.css
+    path: web/static/responsive.css
     description: Shared adaptive layout; owns the narrow-screen rules every page inherits
 
 data:

@@ -162,9 +162,9 @@ You cannot write files. Edits are returned as your answer and written for you.
 - **memory** — this page's notes. ${options.memoryNote}
 - **filesystem** — read the app to find selectors and URLs. Absolute paths, so you do
   not have to search for them:
-  - routes: \`${options.appRoot}/routes/\`
-  - templates: \`${options.appRoot}/templates/\`
-  - static JS/CSS: \`${options.appRoot}/static/\`
+  - routes: \`${options.appRoot}/web/routes/\`
+  - templates: \`${options.appRoot}/web/templates/\`
+  - static JS/CSS: \`${options.appRoot}/web/static/\`
   - this page: \`${options.markdownPath}\`
 - **browser** — the running app is at ${options.baseUrl}. Drive it to confirm a
   selector exists and a shot frames well before committing to it.

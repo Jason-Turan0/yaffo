@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS task (
     status TEXT NOT NULL DEFAULT 'ready',
     eta REAL,
     lock_name TEXT,
-    context INTEGER NOT NULL DEFAULT 0,
+    context INTEGER NOT NULL DEFAULT 0,  -- unused; older versions wrote it
     group_id TEXT,
     continuation_json TEXT,
     result_json TEXT,
@@ -94,7 +94,6 @@ class TaskRow:
     status: str
     eta: Optional[float]
     lock_name: Optional[str]
-    context: bool
     group_id: Optional[str]
     continuation: Optional[list]
     result: Any
@@ -110,7 +109,6 @@ class TaskRow:
             status=row["status"],
             eta=row["eta"],
             lock_name=row["lock_name"],
-            context=bool(row["context"]),
             group_id=row["group_id"],
             continuation=json.loads(row["continuation_json"]) if row["continuation_json"] else None,
             result=json.loads(row["result_json"]) if row["result_json"] is not None else None,
@@ -189,7 +187,6 @@ class Store:
         args: list,
         kwargs: dict,
         *,
-        context: bool = False,
         lock_name: Optional[str] = None,
         priority: int = 0,
         eta: Optional[float] = None,
@@ -199,12 +196,12 @@ class Store:
         task_id = str(uuid.uuid4())
         self._conn().execute(
             """INSERT INTO task (id, name, args_json, kwargs_json, status, eta,
-                                 lock_name, context, group_id, continuation_json, created_at,
+                                 lock_name, group_id, continuation_json, created_at,
                                  priority)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 task_id, name, json.dumps(args), json.dumps(kwargs), STATUS_READY,
-                eta, lock_name, int(context), group_id,
+                eta, lock_name, group_id,
                 json.dumps(continuation) if continuation is not None else None,
                 time.time(), priority,
             ),

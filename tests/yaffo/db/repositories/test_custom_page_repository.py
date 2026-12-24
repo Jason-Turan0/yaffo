@@ -8,8 +8,8 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     PAGE_VERSION_STATUS_ACCEPTED,
     PAGE_VERSION_STATUS_FAILED,
     PAGE_VERSION_STATUS_IN_PROGRESS,
@@ -18,7 +18,7 @@ from yaffo.db.models import (
     PageVersion,
     Widget,
 )
-from yaffo.db.repositories import custom_page_repository as repo
+from yaffo.lib.db.repositories import custom_page_repository as repo
 
 pytestmark = pytest.mark.unit
 

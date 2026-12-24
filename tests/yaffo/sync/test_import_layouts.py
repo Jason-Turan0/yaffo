@@ -5,11 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from yaffo.db.repositories import sync_repository
-from yaffo.sync import setup
-from yaffo.sync.engine import run_sync
-from yaffo.sync.source_run import destination_folder
-from yaffo.sync.schemas import LAYOUT_FLAT, LAYOUT_SOURCE_FOLDERS, LAYOUT_YEAR, LAYOUT_YEAR_MONTH
+from yaffo.lib.db.repositories import sync_repository
+from yaffo.lib.sync import setup
+from yaffo.lib.sync.engine import run_sync
+from yaffo.lib.sync.source_run import destination_folder
+from tests.yaffo.fakes import FakeExifTool
+from yaffo.lib.sync.schemas import LAYOUT_FLAT, LAYOUT_SOURCE_FOLDERS, LAYOUT_YEAR, LAYOUT_YEAR_MONTH
 
 from .conftest import MEDIA_DIR_ID, write_jpeg
 
@@ -63,8 +64,8 @@ def test_changing_the_layout_needs_approval_again(session, library, card):
 
 def test_a_source_folder_can_never_climb_out_of_the_import_root(tmp_path):
     record = {"folder": "../../etc/./a%2F..%2Fb/ c "}
-    assert destination_folder(LAYOUT_SOURCE_FOLDERS, tmp_path / "x.jpg", record) == ("etc", "a", "b", "c")
-    assert destination_folder(LAYOUT_SOURCE_FOLDERS, tmp_path / "x.jpg", {}) == ()
+    assert destination_folder(LAYOUT_SOURCE_FOLDERS, tmp_path / "x.jpg", record, FakeExifTool()) == ("etc", "a", "b", "c")
+    assert destination_folder(LAYOUT_SOURCE_FOLDERS, tmp_path / "x.jpg", {}, FakeExifTool()) == ()
 
 
 def test_onedrive_keeps_its_folders_with_few_lookups(session, library, onedrive_sync, fake_onedrive, run_context):

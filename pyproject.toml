@@ -6,13 +6,13 @@ exclude = ["yaffo_ui_tests", "yaffo_ui_tests.*"]
 yaffo = [
     "assistant_knowledge/*",
     "resources/**/*",
-    "site_agents/adapter/examples/*.star",
-    "static/**/*",
-    "sync/data/*.dat",
-    "sync/presets/*.star",
-    "templates/**/*",
+    "lib/site_agents/adapter/examples/*.star",
+    "web/static/**/*",
+    "lib/sync/data/*.dat",
+    "lib/sync/presets/*.star",
+    "web/templates/**/*",
     "translations/**/*",
-    "utils/clip_tokenizer/*.gz",
+    "lib/labeling/clip_tokenizer/*.gz",
 ]
 
 [tool.setuptools.dynamic]
@@ -92,6 +92,7 @@ dependencies = [
 dev = [
     "pytest==8.3.4",
     "pytest-cov==6.0.0",
+    "pytest-xdist==3.9.0",
     "ruff==0.16.1",
     "deep-translator==1.11.4",
     "snakeviz",
@@ -107,10 +108,10 @@ docs = [
 ]
 
 [project.scripts]
-yaffo = "yaffo.launcher:main"
+yaffo = "yaffo.install.launcher:main"
 
 [project.gui-scripts]
-yaffo-gui = "yaffo.launcher:main"
+yaffo-gui = "yaffo.install.launcher:main"
 
 [project.urls]
 Homepage = "https://github.com/Jason-Turan0/yaffo"
@@ -123,8 +124,9 @@ branch = true
 omit = [
     # Operational scripts run by hand (CLI tools, DB migrations, seed data).
     "yaffo/scripts/*",
-    # Process entry point: YAFFO_ROLE dispatch + pystray launch glue.
+    # Process entry points: YAFFO_ROLE dispatch, and server + pystray launch glue.
     "yaffo/__main__.py",
+    "yaffo/entrypoints/web.py",
 ]
 
 [tool.coverage.report]
@@ -141,4 +143,7 @@ exclude_lines = [
 target-version = "py313"
 
 [tool.ruff.lint]
-select = ["E4", "E7", "E9", "F"]
+# PLC0415: imports go at the top of the file. RUF100: no unneeded noqa comments.
+select = ["E4", "E7", "E9", "F", "PLC0415", "RUF100"]
+# Not enabled, but its noqa comments say why each broad except is there. Keep them.
+external = ["BLE001"]

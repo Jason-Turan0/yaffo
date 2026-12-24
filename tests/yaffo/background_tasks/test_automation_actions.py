@@ -4,8 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from yaffo.background_tasks.automation_sandbox import automation_actions, media_dirs
-from yaffo.db.repositories.media_dir_repository import MediaDir
+from yaffo.lib.trash import no_trash
+from yaffo.lib.automation.sandbox import automation_actions, media_dirs
+from yaffo.lib.db.repositories.media_dir_repository import MediaDir
 
 pytestmark = pytest.mark.unit
 
@@ -33,11 +34,11 @@ def test_move_photo_moves_within_media_dir(monkeypatch, tmp_path):
     src.write_text("x")
     saved = {}
 
-    _patch(monkeypatch, "yaffo.background_tasks.automation_sandbox.automation_actions."
+    _patch(monkeypatch, "yaffo.lib.automation.sandbox.automation_actions."
            "media_repository.get_media_item_path", lambda s, pid: str(src))
-    _patch(monkeypatch, "yaffo.background_tasks.automation_sandbox.automation_actions."
+    _patch(monkeypatch, "yaffo.lib.automation.sandbox.automation_actions."
            "media_repository.update_media_item_path", lambda s, pid, path: saved.update(path=path))
-    _patch(monkeypatch, "yaffo.background_tasks.automation_sandbox.automation_actions.media_dir_by_id",
+    _patch(monkeypatch, "yaffo.lib.automation.sandbox.automation_actions.media_dir_by_id",
            lambda s, mid: MediaDir(id=mid, path=media_root))
 
     automation_actions.move_media_item(object(), 1, "GUID", "2024/06")
@@ -54,11 +55,11 @@ def test_move_photo_refuses_escape(monkeypatch, tmp_path):
     src.write_text("x")
     saved = {}
 
-    _patch(monkeypatch, "yaffo.background_tasks.automation_sandbox.automation_actions."
+    _patch(monkeypatch, "yaffo.lib.automation.sandbox.automation_actions."
            "media_repository.get_media_item_path", lambda s, pid: str(src))
-    _patch(monkeypatch, "yaffo.background_tasks.automation_sandbox.automation_actions."
+    _patch(monkeypatch, "yaffo.lib.automation.sandbox.automation_actions."
            "media_repository.update_media_item_path", lambda s, pid, path: saved.update(path=path))
-    _patch(monkeypatch, "yaffo.background_tasks.automation_sandbox.automation_actions.media_dir_by_id",
+    _patch(monkeypatch, "yaffo.lib.automation.sandbox.automation_actions.media_dir_by_id",
            lambda s, mid: MediaDir(id=mid, path=media_root))
 
     automation_actions.move_media_item(object(), 1, "GUID", "../../etc")
@@ -73,11 +74,11 @@ def test_move_photo_noop_when_destination_equals_source(monkeypatch, tmp_path):
     src.write_text("x")
     saved = {}
 
-    _patch(monkeypatch, "yaffo.background_tasks.automation_sandbox.automation_actions."
+    _patch(monkeypatch, "yaffo.lib.automation.sandbox.automation_actions."
            "media_repository.get_media_item_path", lambda s, pid: str(src))
-    _patch(monkeypatch, "yaffo.background_tasks.automation_sandbox.automation_actions."
+    _patch(monkeypatch, "yaffo.lib.automation.sandbox.automation_actions."
            "media_repository.update_media_item_path", lambda s, pid, path: saved.update(path=path))
-    _patch(monkeypatch, "yaffo.background_tasks.automation_sandbox.automation_actions.media_dir_by_id",
+    _patch(monkeypatch, "yaffo.lib.automation.sandbox.automation_actions.media_dir_by_id",
            lambda s, mid: MediaDir(id=mid, path=media_root))
 
     # Target resolves to where the file already is (re-running an organize) -> no-op.
@@ -86,7 +87,7 @@ def test_move_photo_noop_when_destination_equals_source(monkeypatch, tmp_path):
     assert src.exists() and not saved  # left in place, no path update
 
 
-_ACTIONS = "yaffo.background_tasks.automation_sandbox.automation_actions."
+_ACTIONS = "yaffo.lib.automation.sandbox.automation_actions."
 
 
 class _TagQuerySession:
@@ -196,12 +197,11 @@ def test_delete_photos_trashes_files_then_removes_rows(monkeypatch, tmp_path, em
 
     _patch(monkeypatch, _ACTIONS + "media_repository.get_paths_by_ids",
            lambda s, ids: {1: str(a), 2: str(b)})
-    monkeypatch.setattr(automation_actions.send2trash, "send2trash", lambda p: trashed.append(p))
     _patch(monkeypatch, _ACTIONS + "media_repository.delete_media_items", _capture_delete)
 
-    automation_actions.delete_media_items(object(), [1, 2])
+    automation_actions.delete_media_items(object(), [1, 2], trash=trashed.append)
 
-    assert sorted(trashed) == sorted([str(a), str(b)])
+    assert sorted(trashed) == sorted([a, b])
     assert captured["ids"] == [1, 2]  # both rows removed after their files were trashed
     assert emitted_events == []  # the photos are gone -> no photo_modified for them
 
@@ -220,10 +220,9 @@ def test_delete_photos_keeps_row_when_trash_fails(monkeypatch, tmp_path):
         captured["ids"] = ids
         return []
 
-    monkeypatch.setattr(automation_actions.send2trash, "send2trash", _boom)
     _patch(monkeypatch, _ACTIONS + "media_repository.delete_media_items", _capture_delete)
 
-    automation_actions.delete_media_items(object(), [1])
+    automation_actions.delete_media_items(object(), [1], trash=_boom)
 
     assert captured["ids"] == []  # file couldn't be trashed -> index row left intact
 
@@ -234,7 +233,7 @@ def test_delete_photos_unlinks_returned_face_thumbnails(monkeypatch, tmp_path):
     _patch(monkeypatch, _ACTIONS + "media_repository.get_paths_by_ids", lambda s, ids: {})
     _patch(monkeypatch, _ACTIONS + "media_repository.delete_media_items", lambda s, ids: [str(thumb)])
 
-    automation_actions.delete_media_items(object(), [1])
+    automation_actions.delete_media_items(object(), [1], trash=no_trash)
 
     assert not thumb.exists()  # face thumbnail cleaned up
 
@@ -311,10 +310,10 @@ def test_report_progress_noop_without_a_reporter():
 
 
 def test_enrich_photo_rows_adds_media_dir_id_and_relative_path(monkeypatch):
-    _patch(monkeypatch, "yaffo.background_tasks.automation_sandbox.media_dirs."
+    _patch(monkeypatch, "yaffo.lib.automation.sandbox.media_dirs."
            "media_repository.get_paths_by_ids",
            lambda s, ids: {1: "/lib/2024/IMG.jpg", 2: "/elsewhere/x.jpg"})
-    _patch(monkeypatch, "yaffo.background_tasks.automation_sandbox.media_dirs.get_media_dir_entries",
+    _patch(monkeypatch, "yaffo.lib.automation.sandbox.media_dirs.get_media_dir_entries",
            lambda s: [MediaDir(id="GUID", path=Path("/lib"))])
 
     rows = media_dirs.enrich_media_rows(object(), [{"id": 1, "year": 2024}, {"id": 2}])
@@ -323,3 +322,22 @@ def test_enrich_photo_rows_adds_media_dir_id_and_relative_path(monkeypatch):
     assert rows[0]["relative_path"] == "2024/IMG.jpg"
     assert rows[1]["media_dir_id"] is None  # not under any media dir
     assert rows[1]["relative_path"] is None
+
+
+def test_a_move_or_rename_never_overwrites_another_photo(monkeypatch, tmp_path):
+    src, other = tmp_path / "in" / "IMG.jpg", tmp_path / "2024" / "IMG.jpg"
+    for path in (src, other):
+        path.parent.mkdir()
+        path.write_text(path.parent.name)
+    where = {"path": str(src)}
+    _patch(monkeypatch, _ACTIONS + "media_repository.get_media_item_path", lambda s, pid: where["path"])
+    _patch(monkeypatch, _ACTIONS + "media_repository.update_media_item_path",
+           lambda s, pid, path: where.update(path=path))
+    _patch(monkeypatch, _ACTIONS + "media_dir_by_id", lambda s, mid: MediaDir(id=mid, path=tmp_path))
+
+    automation_actions.move_media_item(object(), 1, "G", "2024")
+    assert where["path"] == str(tmp_path / "2024" / "IMG (2).jpg")
+    automation_actions.rename_file(object(), 1, "IMG.jpg")
+
+    assert other.read_text() == "2024"
+    assert Path(where["path"]).read_text() == "in"

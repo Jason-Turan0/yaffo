@@ -17,10 +17,10 @@ Assignments are untouched: this only rewrites the score column.
 
 Run:  python -m scripts.recompute_person_similarities
 """
-from yaffo.app import create_app
-from yaffo.db import db
-from yaffo.db.models import Person
-from yaffo.db.repositories.person_repository import (
+from yaffo.web.app import create_app
+from yaffo.lib.db import db
+from yaffo.lib.db.models import Person
+from yaffo.lib.db.repositories.person_repository import (
     get_similarity_bounds,
     recompute_person_similarities,
 )

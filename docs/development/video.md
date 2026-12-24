@@ -42,7 +42,7 @@ flowchart TD
 
 ### `media_items` columns
 
-The video-specific columns on `MediaItem` (`yaffo/db/models.py`). All are nullable
+The video-specific columns on `MediaItem` (`yaffo/lib/db/models.py`). All are nullable
 and left NULL on photo rows, except the discriminator.
 
 | Column | Type | Notes |
@@ -63,7 +63,7 @@ additive `ALTER TABLE`s, `media_type` backfilled to `"photo"`, plus an index on
 `media_type`. The `photos → media_items` rename itself is migration `001`, and the
 event-name rename (`photo_* → media_*`) is `002`.
 
-### Extension sets and helpers (`yaffo/common.py`)
+### Extension sets and helpers (`yaffo/lib/common.py`)
 
 ```python
 PLAYABLE_VIDEO_EXTENSIONS = {".mp4", ".mov", ".m4v"}
@@ -85,14 +85,14 @@ an HTML5 `<video>`, so the UI offers "open in default player" instead.
 from `db/models.py`, so both import paths work.
 
 `is_browser_playable_video` is registered as a Jinja global and `format_duration`
-(M:SS / H:MM:SS) as a Jinja filter in `yaffo/template_filters.py`.
+(M:SS / H:MM:SS) as a Jinja filter in `yaffo/web/template_filters.py`.
 
 ## Indexing pipeline
 
 The scan → import → index chord is shared wholesale; only the per-file index step
 branches.
 
-- **Discovery** — `yaffo/utils/file_sync.py` filters on `MEDIA_EXTENSIONS`, so the
+- **Discovery** — `yaffo/lib/indexing/file_sync.py` filters on `MEDIA_EXTENSIONS`, so the
   scanner and the watcher pick up video with no video-specific code.
 - **Import** — `import_photo_task` stamps `media_type=media_type_for_path(path)`
   on the new row. Otherwise unchanged.
@@ -106,7 +106,7 @@ branches.
   subscribed automation (geotagging, label classification, face assignment) fires
   for video with no change.
 
-### `index_video` (`yaffo/utils/index_video.py`)
+### `index_video` (`yaffo/lib/indexing/index_video.py`)
 
 1. **Metadata via exiftool** (already a dependency). Date is taken from the first
    present tag of `DateTimeOriginal`, `CreationDate`, `CreateDate`,
@@ -135,8 +135,8 @@ clip is still indexed for metadata.
 
 ### Poster and frame extraction
 
-Both go through the app-managed ffmpeg binary via
-`yaffo/utils/ffmpeg_path.py::get_ffmpeg_path()`, invoked as a subprocess with a
+Both go through `Ffmpeg.grab_frame` (`yaffo/lib/media/ffmpeg.py`), which the caller
+passes in. It runs the app-managed ffmpeg binary as a subprocess with a
 fast `-ss` seek, a single `-frames:v 1`, and a 60s timeout. ffmpeg applies the
 container's rotation, so the extracted frame is already oriented correctly.
 
@@ -157,7 +157,7 @@ Sampled frames for faces and labeling share one helper so both sample identicall
 
 ### Faces on sampled frames
 
-`detect_video_faces` runs the existing `detect_faces` on each sampled frame and
+`detect_video_faces` runs the photo `FaceDetector` on each sampled frame and
 returns `faces_data` in exactly the photo shape, so downstream face storage,
 clustering, and person assignment are unchanged.
 
@@ -180,7 +180,7 @@ Face thumbnails are cropped from the frame files into the persistent
 
 ## Serving and playback
 
-`yaffo/routes/media.py`:
+`yaffo/web/routes/media.py`:
 
 - `GET /media/<id>` streams the original file with `send_file(..., conditional=True)`,
   which emits `Accept-Ranges` and honors `Range`, so `<video>` seeking works
@@ -231,7 +231,7 @@ special casing.
 - **Geotagging / location naming** — no video-specific code. GPS is read at index
   time and `assign_location_name` / `geotag_from_neighbors` treat a clip like any
   other item.
-- **Metadata write-back** (`yaffo/utils/write_metadata.py`) — `_write_video_metadata`
+- **Metadata write-back** (`yaffo/lib/media/write_metadata.py`) — `_write_video_metadata`
   writes `XMP:Subject` keywords (labels, custom tags, the favorite marker) merged
   with existing ones, plus `XMP:Location` and `XMP:DateTimeOriginal`, via exiftool
   `-overwrite_original`. XMP rather than the QuickTime-native fields, which players
@@ -253,12 +253,12 @@ to avoid shipping a decoder. **What shipped is a bundled ffmpeg** — one
 cross-platform code path instead of a per-OS implementation, and the same binary
 serves posters, sampled frames, and the dedup fallback.
 
-`yaffo/download_assets.py::download_ffmpeg()` fetches a static build from
+`yaffo/install/download_assets.py::download_ffmpeg()` fetches a static build from
 `eugeneware/ffmpeg-static` (pinned at release `b6.1.1`) for the current
 platform/arch into `FFMPEG_DIR`, alongside its `ffmpeg.LICENSE`. Platforms are
 mapped explicitly (darwin arm64/x64, win32 x64, linux x64/arm64); an unmapped
 platform logs a warning and skips, and the app degrades to metadata-only indexing.
-It is one of the assets `yaffo/setup.py` and `__main__.py` provision, and the
+It is one of the assets `yaffo/install/setup.py` and `__main__.py` provision, and the
 Settings page reports its path and flags a failed asset download.
 
 Two separate concerns, kept apart:

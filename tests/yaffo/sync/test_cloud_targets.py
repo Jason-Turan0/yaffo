@@ -10,23 +10,23 @@ from io import BytesIO
 import pytest
 import requests
 
-from yaffo.sync.adapter_static import analyze_adapter
-from yaffo.sync import access, setup
-from yaffo.sync.adapters import load_adapter
-from yaffo.sync.preset_seed import ensure_presets
-from yaffo.sync.options import OptionError, validate_options
-from yaffo.sync.schemas import Selection
-from yaffo.sync.target_run import run_target
-from yaffo.db.models import AlbumItem, SyncAdapter, SYNC_ITEM_PENDING, SYNC_ITEM_SENT
-from yaffo.db.repositories import sync_repository
-from yaffo.sync.providers import ONEDRIVE
-from yaffo.sync.schemas import GRANT_ENDPOINT, GRANT_FOLLOWUP, WebGrant
-from yaffo.sync.starlark_adapter import HookCall
-from yaffo.sync.web import CONNECTION_TOKEN, WebClient
+from yaffo.lib.sync.adapter_static import analyze_adapter
+from yaffo.lib.sync import access, setup
+from yaffo.lib.sync.adapters import load_adapter
+from yaffo.lib.sync.preset_seed import ensure_presets
+from yaffo.lib.sync.options import OptionError, validate_options
+from yaffo.lib.sync.schemas import Selection
+from yaffo.lib.sync.target_run import run_target
+from yaffo.lib.db.models import AlbumItem, SyncAdapter, SYNC_ITEM_PENDING, SYNC_ITEM_SENT
+from yaffo.lib.db.repositories import sync_repository
+from yaffo.lib.sync.providers import ONEDRIVE
+from yaffo.lib.sync.schemas import GRANT_ENDPOINT, GRANT_FOLLOWUP, WebGrant
+from yaffo.lib.sync.starlark_adapter import HookCall
+from yaffo.lib.sync.web import CONNECTION_TOKEN, WebClient
 
 pytestmark = pytest.mark.unit
 
-PRESETS = Path(__file__).parents[3] / "yaffo" / "sync" / "presets"
+PRESETS = Path(__file__).parents[3] / "yaffo" / "lib" / "sync" / "presets"
 
 
 def _grant(method, pattern, kind=GRANT_ENDPOINT):
@@ -243,7 +243,7 @@ def test_google_target_run_recovers_pending_upload_without_duplicate(
     adapter = load_adapter(session, adapter_row.id)
     service = GoogleService()
 
-    def attach(_session, loaded, _config, **_kwargs):
+    def attach(_session, _secrets, loaded, _config, **_kwargs):
         loaded.handler.attach(service)
         return service
 
@@ -282,7 +282,7 @@ def test_google_target_reconciles_an_uncertain_batch_response(
     service = GoogleService()
     service.lose_create_reply = True
 
-    def attach(_session, loaded, _config, **_kwargs):
+    def attach(_session, _secrets, loaded, _config, **_kwargs):
         loaded.handler.attach(service)
         return service
 
@@ -309,7 +309,7 @@ def test_google_target_removes_old_copy_with_missing_album_state(
     adapter = load_adapter(session, adapter_row.id)
     service = GoogleService()
 
-    def attach(_session, loaded, _config, **_kwargs):
+    def attach(_session, _secrets, loaded, _config, **_kwargs):
         loaded.handler.attach(service)
         return service
 
@@ -339,7 +339,7 @@ def test_google_target_marks_remote_deletion_without_reupload(
     adapter = load_adapter(session, adapter_row.id)
     service = GoogleService()
 
-    def attach(_session, loaded, _config, **_kwargs):
+    def attach(_session, _secrets, loaded, _config, **_kwargs):
         loaded.handler.attach(service)
         return service
 
@@ -372,12 +372,16 @@ import json, os, sys
 from pathlib import Path
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
-from yaffo.db.models import Automation
-from yaffo.db.repositories import sync_repository
-from yaffo.sync import access
-from yaffo.sync.adapters import load_adapter
-from yaffo.sync.run_common import RunContext
-from yaffo.sync.target_run import run_target
+from yaffo.lib.db.models import Automation
+from yaffo.lib.db.repositories import sync_repository
+from yaffo.lib.sync import access
+from yaffo.lib.sync.adapters import load_adapter
+from yaffo.lib.sync.run_common import RunContext
+from yaffo.lib.common import DATA_DIR
+from yaffo.lib.secrets import InMemorySecrets
+from yaffo.lib.trash import no_trash
+from yaffo.lib.media.exiftool import ExifTool
+from yaffo.lib.sync.target_run import run_target
 
 remote_file = Path(sys.argv[2])
 class Remote:
@@ -405,13 +409,15 @@ with Session(engine) as session:
     automation = session.get(Automation, int(sys.argv[3]))
     column = sync_repository.load_sync(automation)
     adapter = load_adapter(session, column.config.adapter_id)
-    def attach(_session, loaded, _config, **kwargs):
+    def attach(_session, _secrets, loaded, _config, **kwargs):
         remote = Remote()
         loaded.handler.attach(remote)
         return remote
     access.attach = attach
     run_target(session, automation, column, adapter,
-               RunContext(scratch_dir=Path(sys.argv[2]).parent))
+               RunContext(exiftool=ExifTool(DATA_DIR.assets), secrets=InMemorySecrets(),
+                          peer_transport=None, trash=no_trash,
+                          scratch_dir=Path(sys.argv[2]).parent))
 """
     env = {**os.environ, "YAFFO_DATA_DIR": str(tmp_path), "PYTHONPATH": str(PRESETS.parents[2])}
     child = subprocess.run([sys.executable, "-c", child_code, str(session.bind.url.database),
@@ -427,7 +433,7 @@ with Session(engine) as session:
     service.albums["Family"] = "album-1"
     service.media = [{**item, "album_id": "album-1"} for item in json.loads(remote_file.read_text())]
 
-    def attach(_session, loaded, _config, **_kwargs):
+    def attach(_session, _secrets, loaded, _config, **_kwargs):
         loaded.handler.attach(service)
         return service
 

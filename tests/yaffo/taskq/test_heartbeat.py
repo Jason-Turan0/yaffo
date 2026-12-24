@@ -4,6 +4,7 @@ import time
 import pytest
 
 from yaffo.taskq.host import Host
+from yaffo.taskq.worker import worker_main
 from yaffo.taskq.store import STATUS_ERROR, Store
 
 pytestmark = pytest.mark.unit
@@ -20,7 +21,8 @@ def test_heartbeat_round_trip(tmp_path):
 
 
 def test_host_beats_at_most_every_interval(tmp_path):
-    host = Host(str(tmp_path / "q.db"), periodic=[], num_workers=0, max_tasks_per_worker=1)
+    host = Host(str(tmp_path / "q.db"), periodic=[], num_workers=0, max_tasks_per_worker=1,
+                worker_entry=worker_main)
     host._beat()
     first = host.store.read_heartbeat()
     host._beat()

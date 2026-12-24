@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
-from yaffo.logging_config import get_logger
+from yaffo.lib.logging_config import get_logger
 from yaffo.p2p.errors import P2PServiceError
 from yaffo.p2p.handlers.list_files import build_list_files_request
 from yaffo.p2p.handlers.sharing import MAX_LIST_FILES_LIMIT
@@ -45,7 +45,7 @@ from yaffo.p2p.puller import (
 from yaffo.p2p.quic_transport import TransportError
 from yaffo.p2p.signaling import CallError
 
-logger = get_logger(__name__, "webapp")
+logger = get_logger(__name__)
 
 API_VERSION = 1
 IDLE_EXPIRY_SECONDS = 120.0

@@ -23,9 +23,8 @@ from watchdog.events import (
 )
 from watchdog.observers import Observer
 
-from yaffo.background_tasks import watcher
-from yaffo.utils.thumbnail_marker import THUMBNAIL_DIR_MARKER
-from yaffo.background_tasks.watcher import (
+from yaffo.lib.indexing.thumbnail_marker import THUMBNAIL_DIR_MARKER
+from yaffo.tasks.watcher import (
     DirOp,
     Drained,
     FileMove,
@@ -34,6 +33,7 @@ from yaffo.background_tasks.watcher import (
     _resolve_dir_ops,
     _under_watched,
 )
+from yaffo.tasks import watcher
 
 pytestmark = pytest.mark.unit
 
@@ -302,26 +302,15 @@ class TestHelpers:
         assert _is_indexable(tmp_path / "photos" / "a.jpg")
 
 
-class _DummySessionFactory:
-    """Stands in for the scoped SessionFactory: callable -> dummy session, + remove()."""
-    def __call__(self):
-        from types import SimpleNamespace
-        return SimpleNamespace(close=lambda: None)
-
-    def remove(self):
-        pass
-
-
 class TestMoveInIndex:
     """_move_in_index turns settled file moves into in-place index updates, with
-    fresh-index / remove fallbacks. move_media_item_path + SessionFactory are stubbed."""
+    fresh-index / remove fallbacks. move_media_item_path is stubbed, so no session is used."""
 
     def _run(self, monkeypatch, moves, watched, *, moved=True):
         calls = []
         monkeypatch.setattr(watcher, "move_media_item_path",
                             lambda s, old, new: calls.append((old, new)) or moved)
-        monkeypatch.setattr(watcher, "SessionFactory", _DummySessionFactory())
-        adds, removes = watcher._move_in_index(moves, watched)
+        adds, removes = watcher._move_in_index(None, moves, watched)
         return adds, removes, calls
 
     def test_in_place_update_when_dest_in_watched(self, tmp_path, monkeypatch):
@@ -382,7 +371,7 @@ class TestMovePhotoPath:
     def session(self, tmp_path):
         from sqlalchemy import create_engine
         from sqlalchemy.orm import Session as SASession
-        from yaffo.db import db
+        from yaffo.lib.db import db
         engine = create_engine(f"sqlite:///{tmp_path / 'wt.db'}")
         db.metadata.create_all(engine)
         with SASession(engine) as sess:
@@ -390,8 +379,8 @@ class TestMovePhotoPath:
         engine.dispose()
 
     def test_updates_path_in_place_preserving_id(self, session):
-        from yaffo.db.models import MediaItem
-        from yaffo.db.repositories.media_repository import move_media_item_path
+        from yaffo.lib.db.models import MediaItem
+        from yaffo.lib.db.repositories.media_repository import move_media_item_path
         media_item = MediaItem(full_file_path="/m/old.jpg", status="INDEXED")
         session.add(media_item)
         session.commit()
@@ -402,7 +391,7 @@ class TestMovePhotoPath:
         assert moved.full_file_path == "/m/new.jpg"  # same row, new path
 
     def test_returns_false_when_no_photo_at_old_path(self, session):
-        from yaffo.db.repositories.media_repository import move_media_item_path
+        from yaffo.lib.db.repositories.media_repository import move_media_item_path
         assert move_media_item_path(session, "/m/missing.jpg", "/m/new.jpg") is False
 
 

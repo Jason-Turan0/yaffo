@@ -10,9 +10,9 @@ from sqlalchemy import create_engine
 from sqlalchemy.dialects import sqlite as sqlite_dialect
 from sqlalchemy.orm import Session
 
-from yaffo.db import db
-from yaffo.db.models import Album, AlbumItem, Person, MediaItem
-from yaffo.db.repositories import data_query_repository as dq
+from yaffo.lib.db import db
+from yaffo.lib.db.models import Album, AlbumItem, Person, MediaItem
+from yaffo.lib.db.repositories import data_query_repository as dq
 
 pytestmark = pytest.mark.unit
 

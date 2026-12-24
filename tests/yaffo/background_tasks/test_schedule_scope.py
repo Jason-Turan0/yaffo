@@ -4,18 +4,19 @@ from datetime import datetime
 
 import pytest
 from sqlalchemy import create_engine
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
-from yaffo.background_tasks.schedule_scope import media_item_ids, selected_paths
-from yaffo.db import db
-from yaffo.db.models import Automation, AutomationTrigger, Job, MediaItem, JOB_STATUS_FAILED, TRIGGER_TYPE_SCHEDULE
-from yaffo.db.repositories import media_dir_repository
+from yaffo.lib.automation.schedule_scope import media_item_ids, selected_paths
+from yaffo.lib.db import db
+from yaffo.lib.db.models import Automation, AutomationTrigger, Job, MediaItem, JOB_STATUS_FAILED, TRIGGER_TYPE_SCHEDULE
+from yaffo.lib.db.repositories import media_dir_repository
+from yaffo.taskq import TaskContext
 
 pytestmark = pytest.mark.unit
 
 
 def test_schedule_resolves_media_dirs_and_folders(tmp_path, monkeypatch):
-    from yaffo.background_tasks.tasks import dispatcher
+    from yaffo.tasks.implementations import dispatcher
 
     engine = create_engine(f"sqlite:///{tmp_path / 'schedule.db'}")
     db.metadata.create_all(engine)
@@ -52,13 +53,10 @@ def test_schedule_resolves_media_dirs_and_folders(tmp_path, monkeypatch):
             selected_paths(session, {"scope_type": "paths", "folder_paths": [str(tmp_path / "outside")]})
 
     seen = []
-    def session_factory():
-        return Session(engine)
-    session_factory.remove = lambda: None
-    monkeypatch.setattr(dispatcher, "SessionFactory", session_factory)
+    context = TaskContext("tick", sessionmaker(engine))
     monkeypatch.setattr(dispatcher, "invoke_automation", lambda automation, context: seen.append(context) or True)
     monkeypatch.setattr(dispatcher, "utcnow", lambda: datetime(2026, 1, 1, 0, 1))
-    dispatcher.dispatch_scheduled_tasks.fn()
+    dispatcher.dispatch_scheduled_tasks(task=context)
     assert len(seen) == 1
     assert seen[0].event_type is None
     assert seen[0].media_item_ids == [1, 3]
@@ -70,7 +68,7 @@ def test_schedule_resolves_media_dirs_and_folders(tmp_path, monkeypatch):
         trigger.next_run_at = datetime(2026, 1, 1, 0, 1)
         session.commit()
     monkeypatch.setattr(dispatcher, "utcnow", lambda: datetime(2026, 1, 1, 0, 2))
-    dispatcher.dispatch_scheduled_tasks.fn()
+    dispatcher.dispatch_scheduled_tasks(task=context)
     with Session(engine) as session:
         failed = session.query(Job).one()
         trigger = session.query(AutomationTrigger).one()
@@ -79,7 +77,7 @@ def test_schedule_resolves_media_dirs_and_folders(tmp_path, monkeypatch):
         assert failed.error_count == 1
         assert trigger.last_run_at == datetime(2026, 1, 1, 0, 1)
         assert trigger.next_run_at > datetime(2026, 1, 1, 0, 2)
-    dispatcher.dispatch_scheduled_tasks.fn()
+    dispatcher.dispatch_scheduled_tasks(task=context)
     with Session(engine) as session:
         assert session.query(Job).count() == 1
     engine.dispose()

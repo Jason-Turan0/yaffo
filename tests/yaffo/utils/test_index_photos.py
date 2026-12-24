@@ -8,12 +8,12 @@ import numpy as np
 from PIL import Image
 import piexif
 
-from yaffo.db.models import Face, MediaItem, MediaLabel, PersonFace, Tag
-from yaffo.utils.index_photos import (
+from yaffo.lib.common import DATA_DIR
+from yaffo.lib.db.models import Face, MediaItem, MediaLabel, PersonFace, Tag
+from yaffo.lib.indexing.index_photos import (
     get_photo_files,
     save_face_thumbnail,
     convert_to_degrees,
-    get_exif_data_with_exiftool,
     get_signed_gps_from_exiftool,
     get_gps_coordinates,
     get_exif_tags,
@@ -23,7 +23,15 @@ from yaffo.utils.index_photos import (
     delete_media_items_by_paths,
     delete_media_items_under_dir,
 )
-from yaffo.utils.face_analysis import DetectedFace
+from yaffo.lib.faces.face_analysis import DetectedFace, detection_settings_from_config
+from yaffo.lib.model_errors import ModelNotInstalled
+from tests.yaffo.fakes import FakeFaceDetector
+
+from yaffo.lib.media.exiftool import ExifTool
+from yaffo.lib.media.image import image_from_path, upright_image_from_path
+
+DETECTION = detection_settings_from_config(None)
+EXIFTOOL = ExifTool(DATA_DIR.assets)
 
 
 class TestDeviceFromExif:
@@ -53,23 +61,19 @@ def test_index_photo_continues_when_face_detection_fails(monkeypatch, tmp_path):
     photo_path = tmp_path / "photo.jpg"
     photo_path.write_bytes(b"fake")
 
-    monkeypatch.setattr("yaffo.utils.index_photos.get_exif_data_with_exiftool", lambda path: None)
     # A real PIL image, not a stand-in: index_photo reads its EXIF orientation and
     # transposes it before detection.
-    monkeypatch.setattr("yaffo.utils.index_photos.image_from_path",
+    monkeypatch.setattr("yaffo.lib.indexing.index_photos.image_from_path",
                         lambda path: Image.new("RGB", (10, 10)))
-    monkeypatch.setattr("yaffo.utils.index_photos.image_to_numpy", lambda image: np.zeros((10, 10, 3), dtype=np.uint8))
-    monkeypatch.setattr("yaffo.utils.index_photos.get_gps_coordinates", lambda image: (None, None, None))
+    monkeypatch.setattr("yaffo.lib.indexing.index_photos.image_to_numpy", lambda image: np.zeros((10, 10, 3), dtype=np.uint8))
+    monkeypatch.setattr("yaffo.lib.indexing.index_photos.get_gps_coordinates", lambda image: (None, None, None))
     monkeypatch.setattr(
-        "yaffo.utils.index_photos.get_photo_date_info",
+        "yaffo.lib.indexing.index_photos.get_photo_date_info",
         lambda path, exif_data: SimpleNamespace(date=None, year=2024, month=6),
     )
-    monkeypatch.setattr(
-        "yaffo.utils.index_photos.detect_faces",
-        lambda image: (_ for _ in ()).throw(RuntimeError("model missing")),
-    )
 
-    result = index_photo(photo_path, tmp_path / "thumbs")
+    faces = FakeFaceDetector(error=ModelNotInstalled("the face model is not installed"))
+    result = index_photo(photo_path, tmp_path / "thumbs", faces, DETECTION, None)
 
     assert result is not None
     assert result["faces_data"] == []
@@ -88,24 +92,17 @@ def test_index_photo_detects_on_the_upright_image_and_records_the_orientation(mo
     exif[274] = 6  # rotate 90 CW: 40x20 landscape on disk, 20x40 upright on screen
     Image.new("RGB", (40, 20), "white").save(photo_path, exif=exif)
 
-    monkeypatch.setattr("yaffo.utils.index_photos.get_exif_data_with_exiftool", lambda path: None)
     monkeypatch.setattr(
-        "yaffo.utils.index_photos.get_photo_date_info",
+        "yaffo.lib.indexing.index_photos.get_photo_date_info",
         lambda path, exif_data: SimpleNamespace(date=None, year=2024, month=6),
     )
-    seen = {}
+    faces = FakeFaceDetector()
 
-    def record_shape(image):
-        seen["shape"] = image.shape
-        return []
-
-    monkeypatch.setattr("yaffo.utils.index_photos.detect_faces", record_shape)
-
-    result = index_photo(photo_path, tmp_path / "thumbs")
+    result = index_photo(photo_path, tmp_path / "thumbs", faces, DETECTION, None)
 
     assert result["orientation"] == 6
     # (height, width, channels) — upright, so the raw 40x20 arrives as 20 wide x 40 tall.
-    assert seen["shape"] == (40, 20, 3)
+    assert faces.shapes == [(40, 20, 3)]
 
 
 @pytest.fixture
@@ -227,7 +224,8 @@ class TestSaveFaceThumbnail:
         # Mock face location (top, right, bottom, left)
         face_location = (50, 150, 150, 50)
 
-        thumb_path = save_face_thumbnail(test_image_path, 0, temp_dir, face_location)
+        thumb_path = save_face_thumbnail(
+            upright_image_from_path(test_image_path), test_image_path.stem, 0, temp_dir, face_location)
 
         assert thumb_path.exists()
         assert thumb_path.suffix == '.jpg'
@@ -239,7 +237,8 @@ class TestSaveFaceThumbnail:
             pytest.skip("test.jpg not provided yet")
 
         face_location = (50, 150, 150, 50)
-        thumb_path = save_face_thumbnail(test_image_path, 0, temp_dir, face_location)
+        thumb_path = save_face_thumbnail(
+            upright_image_from_path(test_image_path), test_image_path.stem, 0, temp_dir, face_location)
 
         # Check thumbnail dimensions (should be max 150x150)
         img = Image.open(thumb_path)
@@ -252,8 +251,10 @@ class TestSaveFaceThumbnail:
 
         face_location = (50, 150, 150, 50)
 
-        thumb1 = save_face_thumbnail(test_image_path, 0, temp_dir, face_location)
-        thumb2 = save_face_thumbnail(test_image_path, 1, temp_dir, face_location)
+        thumb1 = save_face_thumbnail(
+            upright_image_from_path(test_image_path), test_image_path.stem, 0, temp_dir, face_location)
+        thumb2 = save_face_thumbnail(
+            upright_image_from_path(test_image_path), test_image_path.stem, 1, temp_dir, face_location)
 
         # Should create unique filenames
         assert thumb1 != thumb2
@@ -419,13 +420,10 @@ class TestGetExifTags:
         assert len(tags) == 0
 
 class TestIndexPhoto:
-    @patch('yaffo.utils.index_photos.detect_faces')
-    @patch('yaffo.utils.index_photos.save_face_thumbnail')
-    def test_index_photo_no_faces(self, mock_save_thumb, mock_detect, test_image_with_exif, temp_dir):
-        # No faces detected
-        mock_detect.return_value = []
-
-        result = index_photo(test_image_with_exif, temp_dir)
+    @patch('yaffo.lib.indexing.index_photos.save_face_thumbnail')
+    def test_index_photo_no_faces(self, mock_save_thumb, test_image_with_exif, temp_dir):
+        result = index_photo(
+            test_image_with_exif, temp_dir, FakeFaceDetector(), DETECTION, EXIFTOOL.read(test_image_with_exif))
 
         assert result is not None
         assert 'latitude' in result
@@ -434,17 +432,17 @@ class TestIndexPhoto:
         assert 'faces_data' in result
         assert len(result['faces_data']) == 0
 
-    @patch('yaffo.utils.index_photos.detect_faces')
-    @patch('yaffo.utils.index_photos.save_face_thumbnail')
-    def test_index_photo_with_faces(self, mock_save_thumb, mock_detect, test_image_with_exif, temp_dir):
+    @patch('yaffo.lib.indexing.index_photos.save_face_thumbnail')
+    def test_index_photo_with_faces(self, mock_save_thumb, test_image_with_exif, temp_dir):
         # One detected face (boxes in top/right/bottom/left, 512-d ArcFace embedding)
-        mock_detect.return_value = [DetectedFace(
+        faces = FakeFaceDetector([DetectedFace(
             location_top=50, location_right=150, location_bottom=150, location_left=50,
             embedding=np.array([0.1] * 512, dtype=np.float32),
-        )]
+        )])
         mock_save_thumb.return_value = temp_dir / "face_thumb.jpg"
 
-        result = index_photo(test_image_with_exif, temp_dir)
+        result = index_photo(
+            test_image_with_exif, temp_dir, faces, DETECTION, EXIFTOOL.read(test_image_with_exif))
 
         assert result is not None
         assert len(result['faces_data']) == 1
@@ -459,14 +457,13 @@ class TestIndexPhoto:
         assert face['location_right'] == 150
 
     def test_index_photo_extracts_gps(self, test_image_with_exif, temp_dir):
-        with patch('yaffo.utils.index_photos.detect_faces') as mock_detect:
-            mock_detect.return_value = []
+        result = index_photo(
+            test_image_with_exif, temp_dir, FakeFaceDetector(), DETECTION,
+            EXIFTOOL.read(test_image_with_exif))
 
-            result = index_photo(test_image_with_exif, temp_dir)
-
-            assert result is not None
-            assert result['latitude'] is not None
-            assert result['longitude'] is not None
+        assert result is not None
+        assert result['latitude'] is not None
+        assert result['longitude'] is not None
 
 
 class TestRealFileHemispheres:
@@ -487,13 +484,11 @@ class TestRealFileHemispheres:
         ("DSCN0010_SE.jpg", -43.467448, 11.885127),
         ("DSCN0010_SW.jpg", -43.467448, -11.885127),
     ])
-    @patch('yaffo.utils.index_photos.detect_faces')
     def test_index_photo_signs_coordinates_by_hemisphere(
-        self, mock_detect, gps_dir, temp_dir, filename, expected_lat, expected_lon
+        self, gps_dir, temp_dir, filename, expected_lat, expected_lon
     ):
-        mock_detect.return_value = []
-
-        result = index_photo(gps_dir / filename, temp_dir)
+        result = index_photo(
+            gps_dir / filename, temp_dir, FakeFaceDetector(), DETECTION, EXIFTOOL.read(gps_dir / filename))
 
         assert result is not None
         assert abs(result['latitude'] - expected_lat) < 0.0001
@@ -503,8 +498,8 @@ class TestRealFileHemispheres:
 class TestDeleteOrphanedPhotos:
     # Queuing removal from sync targets has its own tests (tests/yaffo/sync); here the
     # mocked session only answers the delete's own queries.
-    @patch('yaffo.utils.index_photos.announce_deleted')
-    @patch('yaffo.utils.index_photos.queue_target_removals', return_value=[])
+    @patch('yaffo.lib.indexing.index_photos.announce_deleted')
+    @patch('yaffo.lib.indexing.index_photos.queue_target_removals', return_value=[])
     def test_delete_orphaned_photos_success(self, mock_queue, mock_announce, mock_db_session):
         media_item_ids = [1, 2, 3]
 
@@ -548,7 +543,7 @@ class TestDeleteOrphanedPhotos:
 
 
 class TestDeletePhotosByPaths:
-    @patch('yaffo.utils.index_photos.delete_orphaned_media_items')
+    @patch('yaffo.lib.indexing.index_photos.delete_orphaned_media_items')
     def test_resolves_paths_to_ids(self, mock_delete, mock_db_session):
         mock_db_session.query.return_value.filter.return_value.all.return_value = [(1,), (2,)]
         mock_delete.return_value = 2
@@ -564,7 +559,7 @@ class TestDeletePhotosByPaths:
 
 
 class TestDeletePhotosUnderDir:
-    @patch('yaffo.utils.index_photos.delete_orphaned_media_items')
+    @patch('yaffo.lib.indexing.index_photos.delete_orphaned_media_items')
     def test_selects_only_photos_under_directory(self, mock_delete, mock_db_session):
         rows = [
             (1, '/media/organized/2020/a.jpg'),
@@ -580,7 +575,7 @@ class TestDeletePhotosUnderDir:
         mock_delete.assert_called_once_with(mock_db_session, [1, 2])
         assert result == 2
 
-    @patch('yaffo.utils.index_photos.delete_orphaned_media_items')
+    @patch('yaffo.lib.indexing.index_photos.delete_orphaned_media_items')
     def test_no_matches_deletes_nothing(self, mock_delete, mock_db_session):
         mock_db_session.query.return_value.all.return_value = [
             (1, '/media/organized/2021/a.jpg'),
@@ -591,45 +586,6 @@ class TestDeletePhotosUnderDir:
 
         mock_delete.assert_called_once_with(mock_db_session, [])
         assert result == 0
-
-
-class TestGetExifDataWithExiftool:
-    @patch('yaffo.utils.index_photos.subprocess.run')
-    @patch('yaffo.utils.index_photos._EXIFTOOL_PATH', '/usr/bin/exiftool')
-    def test_get_exif_data_success(self, mock_run):
-        test_path = Path("/test/photo.jpg")
-
-        mock_result = Mock()
-        mock_result.returncode = 0
-        mock_result.stdout = '[{"Make": "Canon", "Model": "EOS 5D"}]'
-        mock_run.return_value = mock_result
-
-        result = get_exif_data_with_exiftool(test_path)
-
-        assert result is not None
-        assert result['Make'] == 'Canon'
-        assert result['Model'] == 'EOS 5D'
-
-    @patch('yaffo.utils.index_photos._EXIFTOOL_PATH', None)
-    def test_get_exif_data_no_exiftool(self):
-        test_path = Path("/test/photo.jpg")
-
-        result = get_exif_data_with_exiftool(test_path)
-
-        assert result is None
-
-    @patch('yaffo.utils.index_photos.subprocess.run')
-    @patch('yaffo.utils.index_photos._EXIFTOOL_PATH', '/usr/bin/exiftool')
-    def test_get_exif_data_error(self, mock_run):
-        test_path = Path("/test/photo.jpg")
-
-        mock_result = Mock()
-        mock_result.returncode = 1
-        mock_run.return_value = mock_result
-
-        result = get_exif_data_with_exiftool(test_path)
-
-        assert result is None
 
 
 class TestDSCN0010RealFile:
@@ -717,12 +673,10 @@ class TestDSCN0010RealFile:
         assert 'ISOSpeedRatings' in tag_dict
         assert tag_dict['ISOSpeedRatings'] == '64'
 
-    @patch('yaffo.utils.index_photos.detect_faces')
-    def test_index_photo_extracts_all_metadata(self, mock_detect, dscn0010_path: Path, temp_dir):
+    def test_index_photo_extracts_all_metadata(self, dscn0010_path: Path, temp_dir):
         """index_photo should extract date, GPS, and the capture device from DSCN0010.jpg."""
-        mock_detect.return_value = []
-
-        result = index_photo(dscn0010_path, temp_dir)
+        result = index_photo(
+            dscn0010_path, temp_dir, FakeFaceDetector(), DETECTION, EXIFTOOL.read(dscn0010_path))
 
         assert result is not None
         assert result['latitude'] is not None
@@ -743,14 +697,14 @@ class TestOrphanedThumbnailsKeepPosters:
     def _session(self):
         from sqlalchemy import create_engine
         from sqlalchemy.orm import Session
-        from yaffo.db import db
+        from yaffo.lib.db import db
         engine = create_engine("sqlite:///:memory:")
         db.metadata.create_all(engine)
         return Session(engine)
 
     def test_poster_is_not_orphaned_but_stray_file_is(self, tmp_path):
-        from yaffo.db.models import MediaItem, Face, MEDIA_TYPE_VIDEO
-        from yaffo.utils.index_photos import get_orphaned_thumbnails
+        from yaffo.lib.db.models import MediaItem, Face, MEDIA_TYPE_VIDEO
+        from yaffo.lib.indexing.index_photos import get_orphaned_thumbnails
 
         poster = tmp_path / "poster_abc.jpg"
         poster.write_bytes(b"\xff\xd8\xff")
@@ -782,9 +736,9 @@ def test_clearing_faces_takes_their_person_assignments_with_them(tmp_path):
     from sqlalchemy import create_engine
     from sqlalchemy.orm import Session
 
-    from yaffo.db import db
-    from yaffo.db.models import Face, MediaItem, Person, PersonFace
-    from yaffo.utils.index_photos import clear_faces_for_media_items
+    from yaffo.lib.db import db
+    from yaffo.lib.db.models import Face, MediaItem, Person, PersonFace
+    from yaffo.lib.indexing.index_photos import clear_faces_for_media_items
 
     engine = create_engine(f"sqlite:///{tmp_path / 'faces.db'}")
     db.metadata.create_all(engine)
@@ -815,11 +769,11 @@ def test_reset_for_reindex_returns_items_to_imported_and_strips_their_faces(tmp_
     from sqlalchemy import create_engine
     from sqlalchemy.orm import Session
 
-    from yaffo.db import db
-    from yaffo.db.models import (
+    from yaffo.lib.db import db
+    from yaffo.lib.db.models import (
         Face, MediaItem, Person, PersonFace, MEDIA_STATUS_IMPORTED, MEDIA_STATUS_INDEXED,
     )
-    from yaffo.utils.index_photos import reset_media_items_for_reindex
+    from yaffo.lib.indexing.index_photos import reset_media_items_for_reindex
 
     engine = create_engine(f"sqlite:///{tmp_path / 'reset.db'}")
     db.metadata.create_all(engine)
@@ -855,8 +809,8 @@ def test_reset_for_reindex_is_a_no_op_for_an_empty_list(tmp_path):
     from sqlalchemy import create_engine
     from sqlalchemy.orm import Session
 
-    from yaffo.db import db
-    from yaffo.utils.index_photos import reset_media_items_for_reindex
+    from yaffo.lib.db import db
+    from yaffo.lib.indexing.index_photos import reset_media_items_for_reindex
 
     engine = create_engine(f"sqlite:///{tmp_path / 'empty.db'}")
     db.metadata.create_all(engine)
@@ -865,3 +819,23 @@ def test_reset_for_reindex_is_a_no_op_for_an_empty_list(tmp_path):
 
     assert reset.thumbnails == []
     assert reset.person_ids == []
+
+
+def test_index_photo_decodes_once_however_many_faces(tmp_path):
+    photo_path = tmp_path / "group.jpg"
+    exif = Image.Exif()
+    exif[274] = 6
+    source = Image.new("RGB", (400, 200), "white")
+    source.paste("red", (0, 0, 100, 100))
+    source.save(photo_path, exif=exif)
+    # Raw top-left turns 90 degrees clockwise to the upright image's top-right.
+    boxes = [(10, 190, 90, 110), (210, 90, 290, 10)]
+    faces = FakeFaceDetector([DetectedFace(*box, embedding=np.zeros(512, dtype=np.float32)) for box in boxes])
+
+    with patch("yaffo.lib.indexing.index_photos.image_from_path", wraps=image_from_path) as load:
+        result = index_photo(photo_path, tmp_path, faces, DETECTION, {"SourceFile": str(photo_path)})
+
+    assert load.call_count == 1
+    red, white = [Image.open(f["full_file_path"]).getpixel((40, 40)) for f in result["faces_data"]]
+    assert red[0] > 200 and red[1] < 60
+    assert min(white) > 200

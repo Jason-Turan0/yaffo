@@ -2,8 +2,7 @@ import socket
 
 import pytest
 
-from yaffo import __main__ as entry
-from yaffo.scripts.db import migrate
+from yaffo.entrypoints import web as entry
 
 pytestmark = pytest.mark.unit
 
@@ -33,9 +32,10 @@ def test_second_instance_opens_browser_and_starts_nothing(held_port, monkeypatch
     opened = []
     monkeypatch.delenv("YAFFO_DEMO_MODE", raising=False)
     monkeypatch.setattr(entry.webbrowser, "open", opened.append)
-    monkeypatch.setattr(migrate, "run_migrations", lambda: pytest.fail("second instance ran migrations"))
-    monkeypatch.setattr(entry, "_start_background", lambda: pytest.fail("second instance started children"))
+    monkeypatch.setattr(entry, "configure_logging", lambda _file: None)
+    monkeypatch.setattr(entry, "run_migrations", lambda _data_dir: pytest.fail("second instance ran migrations"))
+    monkeypatch.setattr(entry, "_start_background", lambda *args: pytest.fail("second instance started children"))
 
-    entry._run_web()
+    entry.main()
 
     assert opened == [f"http://127.0.0.1:{entry.PORT}"]

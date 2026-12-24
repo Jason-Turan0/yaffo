@@ -25,14 +25,14 @@ import json
 from pathlib import Path
 from typing import Awaitable, Callable, Optional, Protocol
 
-from yaffo.logging_config import get_logger
+from yaffo.lib.logging_config import get_logger
 from yaffo.p2p.handlers.pull_file import build_pull_file_request
 from yaffo.p2p.handlers.sharing import DEFAULT_PULL_CHUNK_BYTES
 from yaffo.p2p.quic_transport import TransportError
 from yaffo.p2p.rate_limits import RATE_LIMITED_CODE
 from yaffo.p2p.signaling import CallError
 
-logger = get_logger(__name__, "webapp")
+logger = get_logger(__name__)
 
 # Chunk requests carry ~1 MiB of base64 payload; allow for slow relayed
 # paths without letting a dead peer stall a worker forever.

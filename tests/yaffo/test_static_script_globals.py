@@ -12,7 +12,7 @@ import pytest
 
 pytestmark = pytest.mark.unit
 
-STATIC = Path(__file__).resolve().parents[2] / "yaffo" / "static"
+STATIC = Path(__file__).resolve().parents[2] / "yaffo" / "web" / "static"
 TOP_LEVEL = re.compile(r"^(?:const|let|var|class|function|async function)\s+([A-Za-z_$][\w$]*)", re.M)
 
 

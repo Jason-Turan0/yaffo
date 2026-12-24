@@ -2,8 +2,8 @@
 Used by the media page's Open File / Open Folder and the assistant's open links."""
 import pytest
 
-from yaffo.db import db
-from yaffo.db.models import MediaItem
+from yaffo.lib.db import db
+from yaffo.lib.db.models import MediaItem
 
 pytestmark = pytest.mark.unit
 
@@ -12,7 +12,7 @@ pytestmark = pytest.mark.unit
 def opened(monkeypatch):
     """Record what the route would hand the OS instead of opening it."""
     calls = []
-    monkeypatch.setattr("yaffo.routes.api.open_in_os", lambda path, reveal=False: calls.append((path, reveal)))
+    monkeypatch.setattr("yaffo.web.routes.api.open_in_os", lambda path, reveal=False: calls.append((path, reveal)))
     return calls
 
 
@@ -22,7 +22,7 @@ def media_root(tmp_path, monkeypatch):
     root = tmp_path / "Photos"
     (root / "2019").mkdir(parents=True)
     (root / "2019" / "a.jpg").write_bytes(b"x")
-    monkeypatch.setattr("yaffo.site_agents.assistant.file_targets.get_media_dir_entries",
+    monkeypatch.setattr("yaffo.lib.site_agents.assistant.file_targets.get_media_dir_entries",
                         lambda session: [SimpleNamespace(id="m1", path=root)])
     return root
 
@@ -57,14 +57,14 @@ def test_opening_refuses_anything_else(client, opened, media_root, body):
 def test_opening_reports_when_the_os_cannot_open(client, media_root, monkeypatch):
     def fail(path, reveal=False):
         raise OSError("no handler")
-    monkeypatch.setattr("yaffo.routes.api.open_in_os", fail)
+    monkeypatch.setattr("yaffo.web.routes.api.open_in_os", fail)
     response = client.post("/api/openings", json={"media_dir_id": "m1", "path": "", "show": "file"})
     assert response.status_code == 500 and response.get_json()["code"] == "open_failed"
 
 
 def test_opening_needs_no_assistant(client, opened, media_root, monkeypatch):
     """The media page opens files whether or not the assistant is turned on."""
-    monkeypatch.setattr("yaffo.site_agents.assistant.settings.is_enabled", lambda session=None: False)
+    monkeypatch.setattr("yaffo.lib.site_agents.assistant.settings.is_enabled", lambda session=None: False)
     photo = media_root / "2019" / "a.jpg"
     item = MediaItem(full_file_path=str(photo))
     db.session.add(item)

@@ -3,7 +3,7 @@ import time
 
 import pytest
 
-from yaffo.site_agents.assistant.run_queue import (
+from yaffo.lib.site_agents.assistant.run_queue import (
     QUEUE_HOST_STOPPED, QUEUE_WAITING, run_queue_status,
 )
 from yaffo.taskq import PRIORITY_INTERACTIVE

@@ -8,10 +8,10 @@ from datetime import date
 import numpy as np
 import pytest
 
-from yaffo.db import db
-from yaffo.db.models import FACE_STATUS_ASSIGNED, Face, MediaItem, Person, PersonEmbedding, PersonFace
-from yaffo.db.repositories.person_repository import update_person_embedding
-from yaffo.domain.compare_utils import serialize_embedding
+from yaffo.lib.db import db
+from yaffo.lib.db.models import FACE_STATUS_ASSIGNED, Face, MediaItem, Person, PersonEmbedding, PersonFace
+from yaffo.lib.db.repositories.person_repository import update_person_embedding
+from yaffo.lib.faces.similarity import serialize_embedding
 
 pytestmark = pytest.mark.unit
 

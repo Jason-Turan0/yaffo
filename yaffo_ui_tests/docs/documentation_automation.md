@@ -8,7 +8,7 @@
 > mechanics (settle, framing, WebP encode, pixel comparison), the containerized capture
 > worker and its host half, dependency observation, both detectors, the correctness
 > gates, the agentic loop (evidence, triage, fix, tool loop, preflight, sandbox facts),
-> and six entry points. The server-side observer is `yaffo/doc_observer.py`.
+> and six entry points. The server-side observer is `yaffo/web/doc_observer.py`.
 >
 > **Content** — `yaffo_ui_tests/user_doc_automation/spec.yaml` declares **27 guide
 > pages**. There are **25 walkthroughs and lockfiles covering 83 committed
@@ -266,7 +266,7 @@ differently enough to warrant separate handling:
 | Source | Text | A rename looks like |
 |---|---|---|
 | `messages.pot` | Server-rendered English strings | a msgid disappearing, with nothing linking it to its replacement |
-| `yaffo/static/locales/en.json` | Client-side English strings | a **value change under a stable key**, so both sides are recoverable |
+| `yaffo/web/static/locales/en.json` | Client-side English strings | a **value change under a stable key**, so both sides are recoverable |
 
 Only the English sources are read. Other locales are downstream translations;
 a change to `de.json` cannot make an English page wrong. That asymmetry is worth the
@@ -351,18 +351,18 @@ capture. Missing files hash as `null`, so deletion is a detectable change too.
 ### Recorded dependencies
 
 Dependencies are recorded per walkthrough run. The server-side observer is
-`yaffo/doc_observer.py`; browser-side observation is in
+`yaffo/web/doc_observer.py`; browser-side observation is in
 `lib/user_doc_automation/observe.ts`.
 
 | Layer | Mechanism | Yields |
 |---|---|---|
-| Routes | `after_request` records `request.endpoint`, resolved through the view function's module | Route modules under `yaffo/routes/` |
+| Routes | `after_request` records `request.endpoint`, resolved through the view function's module | Route modules under `yaffo/web/routes/` |
 | Templates | Wrap the Jinja loader and record `get_source` calls | Top-level templates, includes, imports, and inheritance parents |
 | Static | Playwright request listener, filtered to same-origin `/static/` | Loaded JavaScript, CSS, and other static assets |
 
 Logic-level coverage is not collected. Dependencies outside these observations,
 such as helpers that compute displayed values, belong in `also_depends_on` in
-`spec.yaml`. Examples include `filter_config.py`, `common.py`, `models.py`, and
+`spec.yaml`. Examples include `filters/layout.py`, `common.py`, `models.py`, and
 `themes.py` when the walkthrough does not otherwise observe them.
 
 `init_doc_observer` registers the server observer only when
@@ -396,7 +396,7 @@ browser-side request log.
   nav change triggers a full re-capture, which therefore has to stay cheap.
 - **Some prose has no observable dependency.** `getting-started.md` documents
   `pipx install yaffo` and `yaffo setup`; no Playwright shot will ever touch
-  `yaffo/setup.py`. `spec.yaml` therefore carries a hand-declared `also_depends_on:`
+  `yaffo/install/setup.py`. `spec.yaml` therefore carries a hand-declared `also_depends_on:`
   list per page, merged with the observed set — the same idea as the `context:` blocks
   in the test specs, but confined to what driving the app cannot reach, so it stays
   small.
@@ -414,7 +414,7 @@ The observer itself is safe: buckets are keyed by run id and consumed on read, s
 runs never share or clear each other's records.
 
 The blocker is that **the app has global mutable state and walkthroughs write it**.
-`yaffo/routes/home.py::_resolve_library_view` persists `library_view` whenever the
+`yaffo/web/routes/home.py::_resolve_library_view` persists `library_view` whenever the
 URL's `view` disagrees with the saved value, so `/?view=grid` is not a read — it is a
 write to a shared setting. Two concurrent walkthroughs, one pinning grid and one
 timeline, would flip it under each other, possibly mid-render. The same applies to
@@ -647,7 +647,7 @@ The annotations are HTML overlays and are never burned into the captured image.
 
 Some content differs run to run for reasons that have nothing to do with the app
 changing. `locations-map` is the live case: `ol.source.OSM()` in
-`yaffo/static/locations/list.js` fetches basemap tiles over the network, so the
+`yaffo/web/static/locations/list.js` fetches basemap tiles over the network, so the
 imagery under the markers is never twice the same.
 
 Three ways to handle it, best first:
@@ -714,8 +714,8 @@ pages:
       the deeper pages cover, in its own shots.
     walkthrough: true
     also_depends_on:
-      - yaffo/setup.py
-      - yaffo/launcher.py
+      - yaffo/install/setup.py
+      - yaffo/install/launcher.py
 ```
 
 - **`covers`** is the page's charter: what it is *obliged* to cover, as distinct from
@@ -729,7 +729,7 @@ pages:
   terminal workflow.
 - **`also_depends_on`** is the escape hatch for prose with no observable dependency.
   `getting-started.md` documents `pipx install yaffo` and `yaffo setup`; no walkthrough will
-  ever touch `yaffo/setup.py`. A page property, not a shot property, and small because
+  ever touch `yaffo/install/setup.py`. A page property, not a shot property, and small because
   it only covers what driving the app cannot reach.
 
 There is deliberately no `owns` field. A page owns exactly the images it references,

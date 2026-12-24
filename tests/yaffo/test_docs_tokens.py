@@ -2,7 +2,7 @@
 
 docs/stylesheets/extra.css maps Material's --md-* variables onto Yaffo's design
 tokens, but MkDocs only publishes files underneath docs_dir, so it cannot import
-yaffo/static/tokens.css — the values are copied in by hand. Each copied
+yaffo/web/static/tokens.css — the values are copied in by hand. Each copied
 declaration carries the token it came from in a trailing comment:
 
     --md-default-bg-color: #f8f9fa;   /* --color-bg */
@@ -25,8 +25,8 @@ pytestmark = pytest.mark.unit
 
 ROOT = Path(__file__).resolve().parents[2]
 BRIDGE = ROOT / "docs" / "stylesheets" / "extra.css"
-CLASSIC_TOKENS = ROOT / "yaffo" / "static" / "tokens.css"
-DARKROOM_TOKENS = ROOT / "yaffo" / "static" / "themes" / "darkroom" / "tokens.css"
+CLASSIC_TOKENS = ROOT / "yaffo" / "web" / "static" / "tokens.css"
+DARKROOM_TOKENS = ROOT / "yaffo" / "web" / "static" / "themes" / "darkroom" / "tokens.css"
 
 # `--md-thing: value;   /* --token-name maybe some prose */`
 ANNOTATED = re.compile(

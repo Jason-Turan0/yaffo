@@ -9,8 +9,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from yaffo.db import db
-from yaffo.db.models import (
+from tests.yaffo.fakes import NORMAL_MODE
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     GRANT_SCOPE_ALBUM,
     GRANT_SCOPE_FOLDER,
     GRANT_SCOPE_MEDIA_DIR,
@@ -23,12 +24,12 @@ from yaffo.db.models import (
     TRUST_STATE_REVOKED,
     TRUST_STATE_TRUSTED,
 )
-from yaffo.db.repositories import album_repository, media_dir_repository, p2p_repository
+from yaffo.lib.db.repositories import album_repository, media_dir_repository, p2p_repository
 from yaffo.p2p.pairing import PairingError, new_pairing_code
 from yaffo.p2p.service import P2PServiceError
 from yaffo.p2p.signaling import CallError
-from yaffo.sync import setup as sync_setup
-from yaffo.utils.settings import SHARED_DOWNLOAD_DIR_SETTING
+from yaffo.lib.sync import setup as sync_setup
+from yaffo.lib.app_settings import SHARED_DOWNLOAD_DIR_SETTING
 
 pytestmark = pytest.mark.unit
 
@@ -131,7 +132,7 @@ class FakeP2PService:
         return self.local
 
     def generate_pairing_code(self):
-        return new_pairing_code(MY_ID, "pubkey")
+        return new_pairing_code(NORMAL_MODE, MY_ID, "pubkey")
 
     def send_accept_pairing_code(self, code_text):
         self.accepted_codes.append(code_text)
@@ -143,7 +144,7 @@ class FakeP2PService:
         self.revoked_ids.append(device_id)
         if self.revoke_error is not None:
             raise self.revoke_error
-        p2p_repository.mark_device_revoked(db.session, device_id)
+        p2p_repository.mark_device_revoked(db.session, NORMAL_MODE, device_id)
         return self.revoke_result
 
     def send_revoke_peer(self, device_id):
@@ -332,7 +333,7 @@ def test_sidebar_lists_outbound_shares(app, client, service, tmp_path):
     with app.app_context():
         media_dir = media_dir_repository.add_media_dir(db.session, str(tmp_path / "library"))
         p2p_repository.create_grant(
-            db.session,
+            db.session, NORMAL_MODE,
             PEER_ONLINE,
             GRANT_SCOPE_MEDIA_DIR,
             media_dir_id=media_dir.id,
@@ -358,16 +359,16 @@ def test_device_page_warns_only_for_shares_returning_imports_to_the_source(app, 
         sync = sync_setup.create_sync(db.session, "Import from laptop", 3)
         sync_setup.set_import_root(db.session, sync, media_dir.id, "Imports/Laptop")
         sync_setup.set_options(db.session, sync, {"device": {"id": PEER_ONLINE, "label": "laptop"}})
-        p2p_repository.create_grant(db.session, PEER_ONLINE, GRANT_SCOPE_MEDIA_DIR, media_dir_id=media_dir.id)
-        p2p_repository.create_grant(db.session, PEER_ONLINE, GRANT_SCOPE_FOLDER,
+        p2p_repository.create_grant(db.session, NORMAL_MODE, PEER_ONLINE, GRANT_SCOPE_MEDIA_DIR, media_dir_id=media_dir.id)
+        p2p_repository.create_grant(db.session, NORMAL_MODE, PEER_ONLINE, GRANT_SCOPE_FOLDER,
                                     media_dir_id=media_dir.id, relative_path="Other")
-        p2p_repository.create_grant(db.session, PEER_OFFLINE, GRANT_SCOPE_MEDIA_DIR, media_dir_id=media_dir.id)
+        p2p_repository.create_grant(db.session, NORMAL_MODE, PEER_OFFLINE, GRANT_SCOPE_MEDIA_DIR, media_dir_id=media_dir.id)
         album = album_repository.create_album(db.session, "Imported")
         db.session.add(MediaItem(full_file_path=str(library / "Imports" / "Laptop" / "a.jpg")))
         db.session.flush()
         media = db.session.query(MediaItem).one()
         album_repository.add_items(db.session, album.id, [media.id])
-        p2p_repository.create_grant(db.session, PEER_ONLINE, GRANT_SCOPE_ALBUM, album_id=album.id)
+        p2p_repository.create_grant(db.session, NORMAL_MODE, PEER_ONLINE, GRANT_SCOPE_ALBUM, album_id=album.id)
 
     sidebar = client.get("/sharing/sidebar").get_data(as_text=True)
     source_page = client.get(f"/sharing/devices/{PEER_ONLINE}").get_data(as_text=True)
@@ -581,7 +582,7 @@ def test_sidebar_names_an_album_grant_by_its_album(app, client, service):
     _seed_devices(app)
     with app.app_context():
         album = album_repository.create_album(db.session, "Summer 2024")
-        p2p_repository.create_grant(db.session, PEER_ONLINE, GRANT_SCOPE_ALBUM, album_id=album.id)
+        p2p_repository.create_grant(db.session, NORMAL_MODE, PEER_ONLINE, GRANT_SCOPE_ALBUM, album_id=album.id)
 
     body = client.get("/sharing/sidebar").get_data(as_text=True)
 
@@ -656,7 +657,7 @@ def test_sidebar_revoke_share_grant(app, client, service, tmp_path):
     with app.app_context():
         media_dir = media_dir_repository.add_media_dir(db.session, str(tmp_path / "library"))
         grant = p2p_repository.create_grant(
-            db.session,
+            db.session, NORMAL_MODE,
             PEER_ONLINE,
             GRANT_SCOPE_MEDIA_DIR,
             media_dir_id=media_dir.id,

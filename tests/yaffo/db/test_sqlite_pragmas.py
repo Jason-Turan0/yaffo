@@ -6,8 +6,8 @@ import sqlite3
 import pytest
 from sqlalchemy import create_engine, text
 
-import yaffo.db as yaffo_db
-from yaffo.db import _BUSY_TIMEOUT_MS, _SYNCHRONOUS
+import yaffo.lib.db as yaffo_db
+from yaffo.lib.db import _BUSY_TIMEOUT_MS, _SYNCHRONOUS
 
 pytestmark = pytest.mark.unit
 

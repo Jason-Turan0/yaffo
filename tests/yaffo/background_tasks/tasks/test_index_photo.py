@@ -8,20 +8,28 @@ constraint can't catch a re-insert -- without the clear-then-insert guard a repl
 would silently double every face.
 """
 import hashlib
+import sqlite3
 import uuid
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
+from flask import has_app_context
 from sqlalchemy import create_engine
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
-from yaffo.db import db
-from yaffo.db.models import Job, MediaItem, Face, JOB_STATUS_RUNNING, MEDIA_STATUS_INDEXED
-from yaffo.background_tasks.config import task_queue
-from yaffo.background_tasks.utils import SessionFactory, engine as prod_engine
-import yaffo.background_tasks.tasks.index_photo as index_photo_mod
-from yaffo.background_tasks.tasks.index_photo import index_photo_task
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
+    AUTOMATION_HANDLER_FILE_SYNC, AUTOMATION_STATUS_READY, Automation, Face, Job, MediaItem,
+    JOB_STATUS_RUNNING, MEDIA_STATUS_INDEXED,
+)
+import yaffo.tasks.implementations.index_photo as index_photo_mod
+from yaffo.tasks.implementations.index_photo import index_photo_task
+from yaffo.lib.faces.face_analysis import DetectionSettings
+from yaffo.lib.indexing.index_errors import IndexFailure
+from yaffo.taskq import TaskContext
+from tests.yaffo.fakes import FakeExifTool, FakeFaceDetector, FakeFfmpeg
 
 pytestmark = pytest.mark.unit
 
@@ -30,7 +38,7 @@ def _fake_index_photo_factory(thumbnail_dir: Path):
     """Stand in for the real (dlib-backed) index_photo: write a real crop file under
     a fresh uuid name each call -- exactly the non-deterministic path that defeats
     the unique constraint -- and return one face pointing at it."""
-    def fake_index_photo(path: Path, thumb_dir: Path) -> dict:
+    def fake_index_photo(path: Path, thumb_dir: Path, faces, detection, exif) -> dict:
         thumb = thumbnail_dir / f"face_{path.stem}_{uuid.uuid4().hex[:8]}.jpg"
         thumb.write_bytes(b"\xff\xd8\xff")
         return {
@@ -49,28 +57,27 @@ def _fake_index_photo_factory(thumbnail_dir: Path):
 
 @pytest.fixture
 def db_for_index(tmp_path, monkeypatch):
-    """A temp DB bound to the global SessionFactory, with the face-detection leaf and
-    the thumbnail-dir lookup stubbed so the task runs without dlib."""
+    """A temp DB for the task's sessions, with the face-detection leaf and the
+    thumbnail-dir lookup stubbed so the task runs without dlib."""
     engine = create_engine(
         f"sqlite:///{tmp_path / 'test.db'}",
         connect_args={'check_same_thread': False},
     )
     db.metadata.create_all(engine)
-    SessionFactory.configure(bind=engine)
-    task_queue.immediate = True  # run the queue-wrapped task inline, not enqueued
 
     thumbnail_dir = tmp_path / "thumbs"
     thumbnail_dir.mkdir()
-    monkeypatch.setattr(index_photo_mod, "get_current_thumbnail_dir", lambda: thumbnail_dir)
+    monkeypatch.setattr(index_photo_mod, "get_current_thumbnail_dir", lambda session_factory: thumbnail_dir)
     monkeypatch.setattr(index_photo_mod, "index_photo", _fake_index_photo_factory(thumbnail_dir))
 
-    try:
-        yield engine, thumbnail_dir
-    finally:
-        task_queue.immediate = False
-        SessionFactory.remove()
-        SessionFactory.configure(bind=prod_engine)
-        engine.dispose()
+    yield engine, thumbnail_dir
+    engine.dispose()
+
+
+def _run(engine, job_id: str, files: list[str]) -> None:
+    index_photo_task(job_id, files, task=TaskContext(
+        "task-1", sessionmaker(engine), SimpleNamespace(
+            faces=FakeFaceDetector(), exiftool=FakeExifTool(), ffmpeg=FakeFfmpeg())))
 
 
 def test_reindex_replaces_faces_not_duplicates(db_for_index, tmp_path):
@@ -85,7 +92,7 @@ def test_reindex_replaces_faces_not_duplicates(db_for_index, tmp_path):
         s.commit()
 
     # First index pass.
-    index_photo_task(job_id, [str(photo_file)])
+    _run(engine, job_id, [str(photo_file)])
 
     with Session(engine) as s:
         media_item = s.query(MediaItem).one()
@@ -96,7 +103,7 @@ def test_reindex_replaces_faces_not_duplicates(db_for_index, tmp_path):
     assert first_thumb.exists()
 
     # Replay the same task -- simulates a requeue after a host crash.
-    index_photo_task(job_id, [str(photo_file)])
+    _run(engine, job_id, [str(photo_file)])
 
     with Session(engine) as s:
         faces = s.query(Face).all()
@@ -129,9 +136,9 @@ def test_midbatch_cancellation_indexes_up_to_the_check_and_counts_the_rest(db_fo
     engine, _ = db_for_index
     files = _batch(engine, tmp_path, 12)
     statuses = iter([JOB_STATUS_RUNNING, "CANCELLED"])  # the start check, then the check at photo 5
-    monkeypatch.setattr(index_photo_mod, "get_job_status", lambda job_id: next(statuses))
+    monkeypatch.setattr(index_photo_mod, "get_job_status", lambda session_factory, job_id: next(statuses))
 
-    index_photo_task("job-1", files)
+    _run(engine, "job-1", files)
 
     with Session(engine) as s:
         job = s.get(Job, "job-1")
@@ -149,7 +156,7 @@ def test_an_index_batch_stamps_its_start_and_refreshes_the_estimate(db_for_index
         job.task_count = 6  # half the job still to go
         s.commit()
 
-    index_photo_task("job-1", files)
+    _run(engine, "job-1", files)
 
     with Session(engine) as s:
         job = s.get(Job, "job-1")
@@ -158,15 +165,15 @@ def test_an_index_batch_stamps_its_start_and_refreshes_the_estimate(db_for_index
 
 
 def test_a_permanent_failure_marks_the_item_failed_and_a_success_clears_it(db_for_index, tmp_path, monkeypatch):
-    from yaffo.db.models import MEDIA_STATUS_FAILED
-    from yaffo.utils.index_errors import IndexFailure, file_signature
+    from yaffo.lib.db.models import MEDIA_STATUS_FAILED
+    from yaffo.lib.indexing.index_errors import IndexFailure, file_signature
     engine, thumbnail_dir = db_for_index
     files = _batch(engine, tmp_path, 1)
     real_index_photo = index_photo_mod.index_photo
-    monkeypatch.setattr(index_photo_mod, "index_photo", lambda path, thumbs: IndexFailure(
+    monkeypatch.setattr(index_photo_mod, "index_photo", lambda path, thumbs, faces, detection, exif: IndexFailure(
         "decode_error", "OSError: image file is truncated", permanent=True))
 
-    index_photo_task("job-1", files)
+    _run(engine, "job-1", files)
 
     with Session(engine) as s:
         item = s.query(MediaItem).one()
@@ -176,7 +183,7 @@ def test_a_permanent_failure_marks_the_item_failed_and_a_success_clears_it(db_fo
         assert s.get(Job, "job-1").error_count == 1
 
     monkeypatch.setattr(index_photo_mod, "index_photo", real_index_photo)  # the stubbed success
-    index_photo_task("job-1", files)  # the user retries
+    _run(engine, "job-1", files)  # the user retries
 
     with Session(engine) as s:
         item = s.query(MediaItem).one()
@@ -186,13 +193,13 @@ def test_a_permanent_failure_marks_the_item_failed_and_a_success_clears_it(db_fo
 
 
 def test_a_file_that_couldnt_be_reached_stays_imported_for_the_next_sync(db_for_index, tmp_path, monkeypatch):
-    from yaffo.utils.index_errors import IndexFailure
+    from yaffo.lib.indexing.index_errors import IndexFailure
     engine, _ = db_for_index
     files = _batch(engine, tmp_path, 1)
-    monkeypatch.setattr(index_photo_mod, "index_photo", lambda path, thumbs: IndexFailure(
+    monkeypatch.setattr(index_photo_mod, "index_photo", lambda path, thumbs, faces, detection, exif: IndexFailure(
         "unreadable", "OSError: [Errno 5] Input/output error", permanent=False))
 
-    index_photo_task("job-1", files)
+    _run(engine, "job-1", files)
 
     with Session(engine) as s:
         item = s.query(MediaItem).one()
@@ -204,7 +211,70 @@ def test_indexing_records_the_files_sha1(db_for_index, tmp_path):
     engine, _ = db_for_index
     files = _batch(engine, tmp_path, 1)
 
-    index_photo_task("job-1", files)
+    _run(engine, "job-1", files)
 
     with Session(engine) as s:
         assert s.query(MediaItem).one().sha1 == hashlib.sha1(Path(files[0]).read_bytes()).hexdigest()
+
+
+@pytest.mark.parametrize("indexer, filename", [("index_photo", "a.jpg"), ("index_video", "a.mov")])
+def test_saved_detection_settings_reach_the_indexer(db_for_index, tmp_path, monkeypatch, indexer, filename):
+    """Workers have no Flask app context: the settings must come from the task's own
+    session, not fall back to the defaults."""
+    engine, _ = db_for_index
+    with Session(engine) as s:
+        s.add(Automation(
+            slug="file_sync", name="File sync", is_system=True,
+            handler=AUTOMATION_HANDLER_FILE_SYNC, status=AUTOMATION_STATUS_READY,
+            config={"face_detection_threshold": "low", "face_detection_size": "large"},
+        ))
+        s.add(Job(id="job-1", name="index_photos", status=JOB_STATUS_RUNNING, task_count=1))
+        s.commit()
+    seen = []
+
+    def record(path, thumbs, faces, detection, exif, *ffmpeg):
+        seen.append(detection)
+        return IndexFailure("unreadable", "stubbed", permanent=False)
+
+    monkeypatch.setattr(index_photo_mod, indexer, record)
+
+    _run(engine, "job-1", [str(tmp_path / filename)])
+
+    assert not has_app_context()
+    assert seen == [DetectionSettings(threshold=0.35, size=(960, 960))]
+
+
+def test_detection_runs_with_no_write_open_and_settings_are_read_once_per_batch(db_for_index, tmp_path, monkeypatch):
+    """Several workers index into one SQLite file, so a batch may only hold the write
+    lock while it saves its results, never through detection."""
+    engine, thumbnail_dir = db_for_index
+    files = _batch(engine, tmp_path, 7)  # past the second cancellation check
+    reads: list[str] = []
+
+    def thumbnail_dir_setting(session_factory):
+        reads.append("thumbnail_dir")
+        return thumbnail_dir
+
+    def detection_settings(session_factory):
+        reads.append("detection")
+        return DetectionSettings(threshold=0.5, size=(640, 640))
+    monkeypatch.setattr(index_photo_mod, "get_current_thumbnail_dir", thumbnail_dir_setting)
+    monkeypatch.setattr(index_photo_mod, "get_current_detection_settings", detection_settings)
+    fake_index_photo = index_photo_mod.index_photo
+    detected = []
+
+    def index_while_another_worker_writes(path, thumbs, faces, detection, exif):
+        other = sqlite3.connect(tmp_path / "test.db", timeout=0)
+        other.execute("BEGIN IMMEDIATE")  # raises "database is locked" if the task holds the lock
+        other.rollback()
+        other.close()
+        detected.append(str(path))
+        return fake_index_photo(path, thumbs, faces, detection, exif)
+    monkeypatch.setattr(index_photo_mod, "index_photo", index_while_another_worker_writes)
+
+    _run(engine, "job-1", files)
+
+    assert detected == files
+    assert reads == ["thumbnail_dir", "detection"]
+    with Session(engine) as s:
+        assert s.get(Job, "job-1").completed_count == 7

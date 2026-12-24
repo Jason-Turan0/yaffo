@@ -42,7 +42,7 @@ fi
 /opt/yaffo/venv/bin/python - <<'PY'
 from pathlib import Path
 
-from yaffo.utils.clip_tokenizer.tokenizer import _BPE_PATH
+from yaffo.lib.labeling.clip_tokenizer.tokenizer import _BPE_PATH
 
 if not Path(_BPE_PATH).is_file():
     raise SystemExit(f"missing packaged CLIP tokenizer vocabulary: {_BPE_PATH}")

@@ -1,0 +1,675 @@
+"""Automations utility: list/build custom automations under /utilities/automations.
+
+A first-class utility (sidebar panel in templates/utilities/_base.html). The detail
+page renders inside the utilities layout (utility_content). A chat request records
+the prompt, flips the automation to IN_PROGRESS, and enqueues
+generate_automation_task; the run lives on the automation, so the browser polls
+/status. Publish copies working_code -> published_code. System automations are
+code-backed built-ins: read-only chat, can't be deleted.
+"""
+from pathlib import Path
+from dataclasses import asdict, dataclass
+from datetime import timezone
+
+from flask import Flask, abort, jsonify, make_response, redirect, render_template, request, url_for
+from flask_babel import gettext
+
+from yaffo.lib.automation.automation_config import config_fields_for, config_value
+from yaffo.lib.automation.automation_dispatch import invoke_automation
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import FILE_SYNC, GENERATE_AUTOMATION
+from yaffo.lib.automation.sandbox.preview import preview_automation
+from yaffo.lib.automation.events import EventContext, MANUAL_RUN_EVENT_TYPE
+from yaffo.lib.automation.schedule import is_valid_cron
+from yaffo.lib.db import db
+from yaffo.taskq.store import STATUS_READY, STATUS_RUNNING
+from yaffo.lib.db.models import (
+    AUTOMATION_HANDLER_FILE_SYNC,
+    Automation,
+    AutomationTrigger,
+    AUTOMATION_STATUS_ACCEPTED,
+    AUTOMATION_STATUS_IN_PROGRESS,
+    AUTOMATION_STATUS_READY,
+    CONVERSATION_TYPE_USER,
+    EVENTS,
+    SyncItem,
+)
+from yaffo.lib.db.repositories import automation_repository as repo
+from yaffo.lib.db.repositories import media_dir_repository
+from yaffo.lib.db.repositories import media_repository
+from yaffo.lib.distance_units import (
+    distance_to_kilometers,
+    get_saved_distance_unit,
+    kilometers_to_distance,
+    normalize_distance_unit,
+    supported_distance_unit_options,
+)
+from yaffo.lib.site_agents import llm_config
+from yaffo.web.routes.utilities.common import automations_sidebar_context
+from yaffo.web.routes.utilities.run_history import RunView, run_views
+from yaffo.lib.db.repositories import service_builder_repository as services
+from yaffo.web.routes.utilities import sync_views
+from yaffo.lib.sync import connections
+from yaffo.lib.sync.schemas import SELECTION_SCRIPT
+from yaffo.web.services import web_services
+
+
+# Rows in an automation's run history.
+RUN_HISTORY_ROWS = 10
+
+
+def _queue_store():
+    """The task queue's store (a function so tests can swap in a throwaway one)."""
+    return task_queue.store
+
+
+def file_sync_queued() -> bool:
+    """Whether a file sync is waiting in the queue or running now."""
+    counts = _queue_store().status_counts([FILE_SYNC.name])
+    return bool(counts.get(STATUS_READY, 0) + counts.get(STATUS_RUNNING, 0))
+
+
+
+@dataclass(frozen=True)
+class RouteError:
+    error: str
+    code: str
+
+
+@dataclass(frozen=True)
+class AutomationMessagePayload:
+    type: str
+    content: str
+
+
+@dataclass(frozen=True)
+class AutomationStatusPayload:
+    slug: str
+    status: str
+    started_at: str | None
+    working_code: str | None
+    published_code: str | None
+    messages: list[AutomationMessagePayload]
+
+
+@dataclass(frozen=True)
+class AutomationRunStarted:
+    slug: str
+    media_count: int | None
+
+
+def _recent_runs(automation: Automation | None) -> list[RunView]:
+    if automation is None:
+        return []
+    # Read further back than the rows shown so repeated in-sync checks collapse.
+    # A source sync's index batches are background work, not separate sync runs.
+    jobs = repo.get_recent_jobs(db.session, automation.id, limit=RUN_HISTORY_ROWS * 6,
+                                exclude_index_batches=automation.is_sync)
+    return run_views(db.session, jobs, limit=RUN_HISTORY_ROWS)
+
+
+def init_automations_routes(app: Flask):
+    def _error(message: str, code: str, status: int):
+        return jsonify(asdict(RouteError(error=message, code=code))), status
+
+    def _distance_config_value(automation: Automation, field) -> tuple[float, str]:
+        config = automation.config or {}
+        preferred_unit = get_saved_distance_unit(db.session)
+        unit = normalize_distance_unit(config.get(field.unit_key or "")) or preferred_unit
+        raw_value = config.get(field.key)
+        if isinstance(raw_value, (int, float)):
+            return raw_value, unit
+        stored_kilometers = config.get(f"{field.key}_kilometers")
+        if isinstance(stored_kilometers, (int, float)):
+            return round(kilometers_to_distance(float(stored_kilometers), unit), 2), unit
+        return field.default, unit
+
+    def _localized_event_labels() -> dict[str, str]:
+        return {
+            event_type: {
+                "Media imported": gettext("Media imported"),
+                "Media indexed": gettext("Media indexed"),
+                "Duplicates found": gettext("Duplicates found"),
+                "Media modified": gettext("Media modified"),
+                "Media labeled": gettext("Media labeled"),
+                "Album changed": gettext("Album changed"),
+                "Media deleted": gettext("Media deleted"),
+            }.get(label, label)
+            for event_type, label in EVENTS.items()
+        }
+
+    def _config_fields(automation: Automation | None) -> list[dict]:
+        """The Configure-panel context: each declared field plus its live value."""
+        if automation is None:
+            return []
+        fields = []
+        for f in config_fields_for(automation):
+            field = {
+                "key": f.key, "label": str(f.label),
+                "help": str(f.help) if f.help is not None else None,
+                "min": f.min, "max": f.max, "step": f.step, "type": f.type,
+                "required": f.required,
+                "value": config_value(automation, f),
+                "options": [
+                    {
+                        "value": option.value,
+                        "label": str(option.label),
+                        "help": str(option.help) if option.help is not None else None,
+                    }
+                    for option in f.options
+                ],
+            }
+            if f.type == "distance":
+                value, unit = _distance_config_value(automation, f)
+                field.update({
+                    "unit": unit,
+                    "unit_key": f.unit_key,
+                    "units": supported_distance_unit_options(),
+                    "value": value,
+                })
+            fields.append(field)
+        return fields
+
+    def _render_page(selected_slug: str | None):
+        selected = repo.get_by_slug(db.session, selected_slug) if selected_slug else None
+        if selected is not None and selected.is_sync:
+            return sync_views.render_sync_page(selected, _recent_runs(selected), _triggers_context(selected))
+        media_dirs = media_dir_repository.list_media_dirs(db.session)
+        return render_template(
+            "utilities/automations.html",
+            selected=selected,
+            selected_slug=selected_slug,
+            # Default the file/folder picker to the user's first media dir (their library)
+            # rather than home; None when none is configured.
+            default_media_dir=(media_dirs[0]["path"] if media_dirs else None),
+            config_fields=_config_fields(selected),
+            **(_triggers_context(selected) if selected is not None else {}),
+            recent_runs=_recent_runs(selected),
+            **automations_sidebar_context(),
+        )
+
+    def _triggers_context(automation: Automation, error: str | None = None) -> dict:
+        return {
+            "triggers": sorted(automation.triggers, key=lambda t: t.id),
+            "slug": automation.slug,
+            "events": _localized_event_labels(),
+            "error": error,
+            "media_dirs": media_dir_repository.list_media_dirs(db.session),
+        }
+
+    def _render_triggers(automation: Automation, error: str | None = None):
+        return render_template(
+            "utilities/automations_triggers.html", **_triggers_context(automation, error)
+        )
+
+    def _find_trigger(automation: Automation, raw_id) -> AutomationTrigger | None:
+        try:
+            trigger_id = int(raw_id)
+        except (TypeError, ValueError):
+            return None
+        return next((t for t in automation.triggers if t.id == trigger_id), None)
+
+    def _hx_refresh():
+        response = make_response("", 204)
+        response.headers["HX-Refresh"] = "true"
+        return response
+
+    def _status_payload(automation: Automation) -> dict:
+        started_at = next(
+            (m.created_at for m in reversed(automation.messages) if m.type == CONVERSATION_TYPE_USER),
+            None,
+        )
+        payload = AutomationStatusPayload(
+            slug=automation.slug,
+            status=automation.status,
+            # created_at is naive UTC (datetime.utcnow); stamp it so the browser's
+            # Date parser reads it as UTC, not local — the chat's elapsed counter
+            # subtracts it from Date.now(). (Mirrors site_agents serializers._utc_iso.)
+            started_at=started_at.replace(tzinfo=timezone.utc).isoformat() if started_at else None,
+            working_code=automation.working_code,
+            published_code=automation.published_code,
+            messages=[AutomationMessagePayload(type=m.type, content=m.content) for m in automation.messages],
+        )
+        return asdict(payload)
+
+    @app.route("/utilities/automations", methods=["GET"])
+    def automations_index():
+        first = db.session.query(Automation).order_by(Automation.name).first()
+        if first is not None:
+            return redirect(url_for("automations_show", slug=first.slug))
+        return _render_page(None)
+
+    @app.route("/utilities/automations/<slug>", methods=["GET"])
+    def automations_show(slug: str):
+        if repo.get_by_slug(db.session, slug) is None:
+            abort(404)
+        return _render_page(slug)
+
+    @app.route("/utilities/automations/create", methods=["POST"])
+    def automations_create():
+        name = (request.form.get("name") or "").strip()
+        if not name:
+            return _error(gettext("Automation name is required"), "automation_name_required", 400)
+        kind = request.form.get("kind") or "custom"
+        if kind == "service":
+            service = services.create_service(db.session, name)
+            return redirect(url_for("sync_service", slug=service.slug))
+        if kind != "custom":
+            automation = sync_views.create_from_form(db.session, name, kind, request.form.get("adapter_id"))
+            if automation is None:
+                return _error(gettext("Choose a service"), "sync_service_required", 400)
+            return redirect(url_for("automations_show", slug=automation.slug))
+        slug = repo.unique_slug(db.session, name)
+        db.session.add(Automation(
+            slug=slug, name=name, is_system=False, enabled=False,
+            status=AUTOMATION_STATUS_ACCEPTED,
+        ))
+        db.session.commit()
+        return redirect(url_for("automations_show", slug=slug))
+
+    @app.route("/utilities/automations/<slug>/triggers/edit", methods=["GET"])
+    def automations_edit_triggers(slug: str):
+        """The full trigger editor on its own screen (the detail page only shows a
+        read-only summary), so the cron builder has room to breathe."""
+        automation = repo.get_by_slug(db.session, slug)
+        if automation is None:
+            abort(404)
+        return render_template(
+            "utilities/automations_triggers_edit.html",
+            selected=automation,
+            selected_slug=slug,
+            **_triggers_context(automation),
+            **automations_sidebar_context(),
+        )
+
+    @app.route("/utilities/automations/<slug>/edit", methods=["GET"])
+    def automations_edit(slug: str):
+        """The custom automation builder screen: conversation plus generated code.
+
+        Kept separate from the automation detail page so the default automation view
+        stays focused on run history and operational controls."""
+        automation = repo.get_by_slug(db.session, slug)
+        if automation is None or automation.is_system:
+            abort(404)
+        media_dirs = media_dir_repository.list_media_dirs(db.session)
+        selection = ((automation.sync or {}).get("config") or {}).get("selection") or {}
+        selector_mode = selection.get("kind") == SELECTION_SCRIPT
+        return render_template(
+            "utilities/automations_edit.html",
+            selected=automation,
+            selected_slug=slug,
+            default_media_dir=(media_dirs[0]["path"] if media_dirs else None),
+            selected_status=automation.status,
+            selector_mode=selector_mode,
+            selected_has_draft=(
+                automation.status == AUTOMATION_STATUS_READY
+                and automation.working_code is not None
+            ),
+            **automations_sidebar_context(),
+        )
+
+    @app.route("/utilities/automations/<slug>/details", methods=["POST"])
+    def automations_update_details(slug: str):
+        """Rename / re-describe a custom automation. The slug stays fixed (it's the
+        stable id in URLs and the sidebar), so only the display name and description
+        change. System automations are route-locked like elsewhere."""
+        automation = repo.get_by_slug(db.session, slug)
+        if automation is None:
+            abort(404)
+        if automation.is_system:
+            return _error(gettext("System automations cannot be edited."), "system_automation_locked", 400)
+        name = (request.form.get("name") or "").strip()
+        if not name:
+            return _error(gettext("Automation name is required"), "automation_name_required", 400)
+        automation.name = name
+        automation.description = (request.form.get("description") or "").strip() or None
+        db.session.commit()
+        return redirect(url_for("automations_show", slug=slug))
+
+    @app.route("/utilities/automations/<slug>/config", methods=["POST"])
+    def automations_update_config(slug: str):
+        """Save a system automation's runtime settings (e.g. the auto-assign-faces
+        match threshold) into Automation.config. Allowed on system automations: like
+        a schedule, config is runtime state the task reads live, even though the
+        automation's code/identity stays route-locked. Fields/bounds come from the
+        declared schema (automation_config), which is the trust boundary."""
+        automation = repo.get_by_slug(db.session, slug)
+        if automation is None:
+            abort(404)
+        fields = config_fields_for(automation)
+        if not fields:
+            return _error(
+                gettext("This automation has no configurable settings."),
+                "automation_not_configurable",
+                400,
+            )
+        config = dict(automation.config or {})
+        for field in fields:
+            raw = (request.form.get(field.key) or "").strip()
+            if field.type == "bool":
+                value = raw in ("on", "true", "True")
+            elif field.type == "distance":
+                if field.unit_key is None:
+                    raise NotImplementedError("distance fields require unit_key")
+                try:
+                    value = float(raw)
+                except ValueError:
+                    return _error(
+                        gettext("%(label)s must be a number.", label=str(field.label)),
+                        "config_value_not_numeric",
+                        400,
+                    )
+                if (field.min is not None and value < field.min) or \
+                        (field.max is not None and value > field.max):
+                    return _error(
+                        gettext(
+                            "%(label)s must be between %(min)s and %(max)s.",
+                            label=str(field.label),
+                            min=field.min,
+                            max=field.max,
+                        ),
+                        "config_value_out_of_range",
+                        400,
+                    )
+                unit = normalize_distance_unit(request.form.get(field.unit_key))
+                if unit is None:
+                    return _error(
+                        gettext("Unsupported distance unit"),
+                        "unsupported_distance_unit",
+                        400,
+                    )
+                config[field.unit_key] = unit
+                config[f"{field.key}_kilometers"] = distance_to_kilometers(value, unit)
+            elif field.type in ("float", "int"):
+                try:
+                    value = float(raw) if field.type == "float" else int(raw)
+                except ValueError:
+                    return _error(
+                        gettext("%(label)s must be a number.", label=str(field.label)),
+                        "config_value_not_numeric",
+                        400,
+                    )
+                if (field.min is not None and value < field.min) or \
+                        (field.max is not None and value > field.max):
+                    return _error(
+                        gettext(
+                            "%(label)s must be between %(min)s and %(max)s.",
+                            label=str(field.label),
+                            min=field.min,
+                            max=field.max,
+                        ),
+                        "config_value_out_of_range",
+                        400,
+                    )
+            elif field.type == "string":
+                if field.required and not raw:
+                    return _error(
+                        gettext("%(label)s is required.", label=str(field.label)),
+                        "config_value_required",
+                        400,
+                    )
+                value = raw
+            elif field.type == "select":
+                allowed = {option.value for option in field.options}
+                if raw not in allowed:
+                    return _error(
+                        gettext("%(label)s has an unsupported value.", label=str(field.label)),
+                        "config_value_unsupported",
+                        400,
+                    )
+                value = raw
+            else:
+                raise NotImplementedError(field.type)
+            config[field.key] = value
+        automation.config = config
+        db.session.commit()
+        return redirect(url_for("automations_show", slug=slug))
+
+    @app.route("/utilities/automations/<slug>/delete", methods=["POST"])
+    def automations_delete(slug: str):
+        automation = repo.get_by_slug(db.session, slug)
+        if automation is None:
+            abort(404)
+        if automation.is_system:
+            return _error(gettext("System automations cannot be deleted"), "system_automation_locked", 400)
+        # SQLite doesn't enforce the cascade, so a sync's ledger goes explicitly. Nothing
+        # is removed remotely and no imported file is deleted. Its account is released
+        # (row and keychain entry) once no other sync uses it.
+        connection_key = sync_views.connection_key_of(automation)
+        db.session.query(SyncItem).filter(SyncItem.automation_id == automation.id).delete(
+            synchronize_session=False)
+        db.session.delete(automation)
+        db.session.commit()
+        connections.release_if_unreferenced(db.session, web_services().secrets, connection_key)
+        return redirect(url_for("automations_index"))
+
+    @app.route("/utilities/automations/<slug>/enabled", methods=["POST"])
+    def automations_toggle_enabled(slug: str):
+        automation = repo.get_by_slug(db.session, slug)
+        if automation is None:
+            abort(404)
+        if automation.is_sync and not automation.enabled and not sync_views.can_enable(db.session, automation):
+            return _error(gettext("Review the setup and turn the sync on from its page."),
+                          "sync_needs_consent", 409)
+        automation.enabled = not automation.enabled
+        db.session.commit()
+        return _hx_refresh()
+
+    @app.route("/utilities/automations/<slug>/runs", methods=["GET"])
+    def automations_runs(slug: str):
+        """The run-history fragment, re-served for the section's 5s self-poll so
+        in-progress runs appear and tick toward completion without a page reload."""
+        automation = repo.get_by_slug(db.session, slug)
+        if automation is None:
+            abort(404)
+        return render_template(
+            "utilities/automations_runs.html",
+            selected=automation,
+            recent_runs=_recent_runs(automation),
+        )
+
+    @app.route("/utilities/automations/<slug>/run", methods=["POST"])
+    def automations_run_now(slug: str):
+        """Run the automation now, independent of its triggers and enabled state.
+
+        The UI sends a `path` (a user-picked file/folder); the run executes for real
+        over the indexed photos under it, via an EventContext — the live twin of the
+        test-files dry run. Whole-library system handlers (file_sync / duplicate_scan)
+        ignore that context and keep their normal full-library behavior. Returns 400
+        when the selected path matches no indexed photos, or for a custom automation
+        with nothing published to run."""
+        automation = repo.get_by_slug(db.session, slug)
+        if automation is None:
+            abort(404)
+        # The queue skips a file sync while another holds its lock, leaving no trace
+        # of the click; say so instead.
+        if automation.handler == AUTOMATION_HANDLER_FILE_SYNC and file_sync_queued():
+            return _error(
+                gettext("A file sync is already running. Wait for it to finish, then run it again."),
+                "file_sync_running",
+                409,
+            )
+
+        path = ((request.get_json(silent=True) or {}).get("path") or "").strip()
+        context = None
+        if path:
+            media_item_ids = media_repository.get_media_item_ids_under_path(db.session, path)
+            if not media_item_ids:
+                return _error(
+                    gettext("No indexed photos found under that path."),
+                    "indexed_photos_not_found",
+                    400,
+                )
+            context = EventContext(event_type=MANUAL_RUN_EVENT_TYPE, media_item_ids=media_item_ids)
+
+        if not invoke_automation(automation, context):
+            return _error(
+                gettext("Nothing to run yet — publish the automation's code first."),
+                "automation_not_runnable",
+                400,
+            )
+        return jsonify(asdict(AutomationRunStarted(
+            slug=slug,
+            media_count=len(context.media_item_ids) if context else None,
+        ))), 202
+
+    @app.route("/utilities/automations/validate-cron", methods=["GET"])
+    def automations_validate_cron():
+        """Authoritative cron check for the editor's Advanced field, so the client can
+        disable Save without reimplementing croniter. (Static path outranks the
+        `<slug>` rule in Werkzeug routing.)"""
+        return jsonify({"valid": is_valid_cron((request.args.get("cron") or "").strip())})
+
+    @app.route("/utilities/automations/<slug>/triggers", methods=["POST"])
+    def automations_triggers(slug: str):
+        """Single HTMX endpoint for trigger save/add-event/remove/toggle; dispatches
+        on the hx-vals action and re-renders the triggers fragment. Allowed on system
+        automations too: a schedule is runtime state (the dispatcher reads rows live),
+        so users can reschedule built-ins like file_sync."""
+        automation = repo.get_by_slug(db.session, slug)
+        if automation is None:
+            abort(404)
+        action = request.form.get("action")
+        error = None
+
+        if action == "save_schedule":
+            # The cron builder (cron_builder.js) composes the expression client-side
+            # and submits it in `cron`; the server is the trust boundary and only
+            # validates before persisting. `edit_trigger_id` distinguishes editing an
+            # existing schedule from adding one. A new (or rescheduled) trigger leaves
+            # next_run_at NULL so the dispatcher re-initialises it from the cron.
+            cron = (request.form.get("cron") or "").strip()
+            edit_id = request.form.get("edit_trigger_id") or ""
+            trigger = _find_trigger(automation, edit_id) if edit_id else None
+            if edit_id and trigger is None:
+                abort(404)
+            media_dirs = media_dir_repository.get_media_dir_entries(db.session)
+            roots = {entry.id: entry.path.resolve() for entry in media_dirs}
+            scope_type = (request.form.get("scope_type") or "everything").strip()
+            media_dir_ids = (list(dict.fromkeys(request.form.getlist("media_dir_ids")))
+                             if scope_type == "media_dirs" else [])
+            folder_paths = (list(dict.fromkeys(request.form.getlist("folder_paths")))
+                            if scope_type == "paths" else [])
+            invalid_scope = any(entry_id not in roots for entry_id in media_dir_ids)
+            invalid_scope = invalid_scope or scope_type not in {"everything", "media_dirs", "paths"}
+            invalid_scope = invalid_scope or (scope_type == "media_dirs" and not media_dir_ids)
+            invalid_scope = invalid_scope or (scope_type == "paths" and not folder_paths)
+            normalized_paths = []
+            for raw_path in folder_paths:
+                path = Path(raw_path).expanduser()
+                if not path.is_absolute():
+                    invalid_scope = True
+                    break
+                path = path.resolve()
+                if not any(path == root or root in path.parents for root in roots.values()):
+                    invalid_scope = True
+                    break
+                normalized_paths.append(str(path))
+            config = {"scope_type": scope_type, "media_dir_ids": media_dir_ids,
+                      "folder_paths": list(dict.fromkeys(normalized_paths))}
+            if not is_valid_cron(cron):
+                error = gettext("Enter a valid 5-field cron expression (e.g. */30 * * * *).")
+            elif invalid_scope:
+                error = gettext("Choose at least one configured media directory or a folder inside one.")
+            elif trigger is not None:
+                trigger.cron = cron
+                trigger.config = config
+                trigger.next_run_at = None
+                db.session.commit()
+            else:
+                repo.add_schedule_trigger(db.session, slug, cron, config)
+        elif action == "add_event":
+            event_type = (request.form.get("new_event_type") or "").strip()
+            if event_type not in EVENTS:
+                error = gettext("Choose an event type.")
+            else:
+                repo.add_event_trigger(db.session, slug, event_type)
+        elif action in ("remove", "toggle"):
+            trigger = _find_trigger(automation, request.form.get("trigger_id"))
+            if trigger is None:
+                abort(404)
+            if action == "remove":
+                db.session.delete(trigger)
+            else:
+                trigger.enabled = not trigger.enabled
+            db.session.commit()
+        else:
+            return _error(gettext("Unknown trigger action."), "unknown_trigger_action", 400)
+
+        return _render_triggers(automation, error)
+
+    @app.route("/utilities/automations/<slug>/chat", methods=["POST"])
+    def automations_chat(slug: str):
+        automation = repo.get_by_slug(db.session, slug)
+        if automation is None:
+            abort(404)
+        if automation.is_system:
+            return _error(gettext("System automations cannot be edited."), "system_automation_locked", 400)
+        if automation.status == AUTOMATION_STATUS_IN_PROGRESS:
+            return _error(gettext("A generation is already running."), "generation_already_running", 409)
+        message = (request.get_json(silent=True) or {}).get("message", "").strip()
+        if not message:
+            return _error(gettext("Message is required."), "message_required", 400)
+        if llm_config.selected_key_missing(db.session, web_services().api_keys):
+            return _error(
+                gettext(
+                    "No API key configured. Add your %(provider)s API key in Settings → AI Generation.",
+                    provider=llm_config.selected_provider_label(db.session),
+                ),
+                "api_key_missing",
+                400,
+            )
+
+        repo.add_message(db.session, automation.id, CONVERSATION_TYPE_USER, message)
+        repo.set_status(db.session, slug, AUTOMATION_STATUS_IN_PROGRESS)
+        task_queue.enqueue(GENERATE_AUTOMATION, slug, message)
+        return jsonify({"slug": slug}), 202
+
+    @app.route("/utilities/automations/<slug>/status", methods=["GET"])
+    def automations_status(slug: str):
+        automation = repo.get_by_slug(db.session, slug)
+        if automation is None:
+            abort(404)
+        return jsonify(_status_payload(automation))
+
+    @app.route("/utilities/automations/<slug>/cancel", methods=["POST"])
+    def automations_cancel(slug: str):
+        if repo.get_by_slug(db.session, slug) is None:
+            abort(404)
+        repo.set_status(db.session, slug, AUTOMATION_STATUS_ACCEPTED)
+        return "", 204
+
+    @app.route("/utilities/automations/<slug>/test-files", methods=["POST"])
+    def automations_test_files(slug: str):
+        """Dry-run the automation against the indexed photos at/under a user-selected
+        path (a file or a folder). Records no Job; mutating actions are recorded but
+        not performed, so nothing changes -- the run's media_item_ids are the matched
+        photos."""
+        automation = repo.get_by_slug(db.session, slug)
+        if automation is None:
+            abort(404)
+        if not (automation.working_code or automation.published_code):
+            return _error(gettext("No code to test yet."), "automation_code_missing", 400)
+        body = request.get_json(silent=True) or {}
+        path = (body.get("path") or "").strip()
+        if not path:
+            return _error(gettext("No path selected."), "path_required", 400)
+        version = body.get("version")  # which code panel view to test: working | published
+        media_item_ids = media_repository.get_media_item_ids_under_path(db.session, path)
+        result = preview_automation(db.session, automation, media_item_ids=media_item_ids, version=version)
+        return jsonify(result.to_dict())
+
+    @app.route("/utilities/automations/<slug>/publish", methods=["POST"])
+    def automations_publish(slug: str):
+        if repo.get_by_slug(db.session, slug) is None:
+            abort(404)
+        if not repo.publish(db.session, slug):
+            return _error(gettext("No draft to publish."), "draft_missing", 409)
+        return _hx_refresh()
+
+    @app.route("/utilities/automations/<slug>/discard", methods=["POST"])
+    def automations_discard(slug: str):
+        if repo.get_by_slug(db.session, slug) is None:
+            abort(404)
+        repo.discard_draft(db.session, slug)
+        return _hx_refresh()

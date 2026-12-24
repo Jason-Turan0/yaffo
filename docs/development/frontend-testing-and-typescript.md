@@ -1,7 +1,7 @@
 # Frontend JavaScript: Unit Testing & Type Checking
 
-Scope: first-party browser JavaScript under `yaffo/static/**` (vendored libraries
-in `yaffo/static/vendor/` are excluded from linting, type checking, and coverage).
+Scope: first-party browser JavaScript under `yaffo/web/static/**` (vendored libraries
+in `yaffo/web/static/vendor/` are excluded from linting, type checking, and coverage).
 
 This page describes the current conventions for unit-testing that code with
 **Vitest + jsdom** and type-checking it with **JSDoc + `checkJs`**. The app still
@@ -17,7 +17,7 @@ type-checked are served verbatim by Flask and bundled verbatim by PyInstaller.
 | Unit tests | Vitest 2 with the `jsdom` environment | `vitest.config.js` |
 | Coverage | `@vitest/coverage-v8` | `vitest.config.js` → `coverage` |
 | Type checking | TypeScript `tsc` over JSDoc-annotated `.js` (`allowJs`, `checkJs`, `noEmit`, `strict`) | `tsconfig.json` |
-| Ambient types | `window.PHOTO_ORGANIZER`, `AppConfig`, `I18nService`, etc. | `yaffo/static/types/global.d.ts` |
+| Ambient types | `window.PHOTO_ORGANIZER`, `AppConfig`, `I18nService`, etc. | `yaffo/web/static/types/global.d.ts` |
 | Lint | ESLint (`@eslint/js` recommended, browser globals, classic scripts) | `eslint.config.js` |
 | Browser/E2E | Playwright (separate package) | `yaffo_ui_tests/` |
 
@@ -46,18 +46,18 @@ Decisions that shape the setup:
 | `npx vitest run tests_js/utils.test.js` | A single file |
 | `npx vitest run -t "handleRecord"` | Tests whose name matches |
 | `npm run typecheck:js` | `tsc --project tsconfig.json` (no emit) |
-| `npm run lint:js` | ESLint over `yaffo/static` |
+| `npm run lint:js` | ESLint over `yaffo/web/static` |
 
 Bare `vitest` defaults to watch mode — use `vitest run` (or the npm scripts)
 anywhere that must terminate.
 
-Any change under `yaffo/static/` should pass `lint:js`, `typecheck:js`, and
+Any change under `yaffo/web/static/` should pass `lint:js`, `typecheck:js`, and
 `test:unit` before it is done; `pytest` does not exercise this code. If the change
 affects a user flow, also update the relevant Playwright specs in `yaffo_ui_tests/`.
 
 ### Coverage
 
-Coverage is scoped to `yaffo/static/**/*.js` minus `vendor/`, and written to
+Coverage is scoped to `yaffo/web/static/**/*.js` minus `vendor/`, and written to
 `tests_js/coverage/` (git-ignored) as a terminal table, browsable HTML, `lcov`,
 and `json-summary`. There is **no coverage threshold** yet; if one is added, scope
 it to tested files rather than the whole tree.
@@ -75,8 +75,8 @@ to the job summary via `scripts/coverage_summary.py`.
 
 ### 3.1 Layout
 
-- Tests live in `tests_js/`, mirroring `yaffo/static/`:
-  `yaffo/static/components/cron_builder.js` →
+- Tests live in `tests_js/`, mirroring `yaffo/web/static/`:
+  `yaffo/web/static/components/cron_builder.js` →
   `tests_js/components/cron_builder.test.js`.
 - File names use `snake_case` and end in `.test.js` (Vitest only collects
   `tests_js/**/*.test.js`). Hyphenated source files still get snake-case tests,
@@ -100,7 +100,7 @@ const PO = await loadModule('components/cron_builder.js');
 const { createCronBuilder } = PO.COMPONENTS;
 ```
 
-`loadModule(relPath)` takes a path relative to `yaffo/static/`, imports the real
+`loadModule(relPath)` takes a path relative to `yaffo/web/static/`, imports the real
 file through Vite's pipeline (so V8 coverage maps to the source), and appends a
 cache-busting query so **every call re-evaluates the file** against the current
 jsdom globals. Call it inside each test (or a per-file helper) after arranging
@@ -236,7 +236,7 @@ describe('cronBuilder', () => {
 DOM + ES2022 (incl. `Intl`) libs, and `moduleDetection: "force"` so each classic
 script is its own scope for the checker. It type-checks an explicit **`files`
 list** — a static file is only checked once it is added there. The first entry is
-`yaffo/static/types/global.d.ts`, which declares the shared ambient types
+`yaffo/web/static/types/global.d.ts`, which declares the shared ambient types
 (`AppConfig`, `I18nService`, `window.PHOTO_ORGANIZER`, component APIs).
 
 ### 4.2 Conventions

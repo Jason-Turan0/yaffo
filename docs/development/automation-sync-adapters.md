@@ -58,24 +58,24 @@ and custom code.
 
 | area | where |
 |---|---|
-| JSON shapes (`SyncConfig`, `SyncRuntime`, `SyncConnection`, `AdapterVersion`, `WebGrant`, …) | `yaffo/sync/schemas.py` |
-| Engine: source and target runs, shared run plumbing | `yaffo/sync/engine.py`, `source_run.py`, `target_run.py`, `run_common.py` |
-| Handler interfaces (`SourceHandler`, `TargetHandler`) and built-ins | `yaffo/sync/handlers.py`, `folder_source.py`, `folder_target.py`, `peer_source.py` |
-| Loading adapters; Starlark hook invocation and the `adapter` host profile | `yaffo/sync/adapters.py`, `starlark_adapter.py`, `access.py` |
-| Static check and endpoint detector | `yaffo/sync/adapter_static.py` |
-| Web access: `web_request`, `url_template`, uploads, downloads | `yaffo/sync/web.py` |
-| Providers, connections, sign-in, keychain | `yaffo/sync/providers.py`, `oauth_clients.py`, `connections.py`, `credentials.py`, `oauth.py`, `oauth1.py`, `pending_sign_ins.py`, `secrets_store.py` |
-| Presets and seeding | `yaffo/sync/presets/*.star`, `preset_seed.py` |
-| Selection, consent, setup, options | `yaffo/sync/selection.py`, `consent.py`, `setup.py`, `options.py` |
-| Test / preview, builder Test | `yaffo/sync/preview.py`, `adapter_test.py` |
-| Format conversion, file writes, guards | `yaffo/sync/convert.py`, `files.py`, `target_layout.py`, `guards.py` |
-| Photos deleted from Yaffo | `yaffo/sync/deletes.py` |
-| Builder web access (`fetch_docs`, domain rules) | `yaffo/sync/fetch_docs.py`, `doc_domains.py`, `data/public_suffix_list.dat` |
-| Run task, event filters, settle window | `yaffo/background_tasks/tasks/sync_run.py`, `event_filters.py` |
-| Builder agent and adapter generation task | `yaffo/site_agents/adapter/`, `background_tasks/tasks/generate_adapter.py` |
-| Peer sync (web process side) | `yaffo/p2p/peer_api.py`, `puller.py`, `presence.py`, `rate_limits.py`, `routes/internal_p2p.py`; client `yaffo/sync/peer_client.py` |
-| Pages and code-to-text | `yaffo/routes/utilities/sync_views.py`, `sync_account.py`, `sync_services.py`, `sync_text.py` |
-| Ledger and adapter repositories | `yaffo/db/repositories/sync_repository.py`, `service_builder_repository.py` |
+| JSON shapes (`SyncConfig`, `SyncRuntime`, `SyncConnection`, `AdapterVersion`, `WebGrant`, …) | `yaffo/lib/sync/schemas.py` |
+| Engine: source and target runs, shared run plumbing | `yaffo/lib/sync/engine.py`, `source_run.py`, `target_run.py`, `run_common.py` |
+| Handler interfaces (`SourceHandler`, `TargetHandler`) and built-ins | `yaffo/lib/sync/handlers.py`, `folder_source.py`, `folder_target.py`, `peer_source.py` |
+| Loading adapters; Starlark hook invocation and the `adapter` host profile | `yaffo/lib/sync/adapters.py`, `starlark_adapter.py`, `access.py` |
+| Static check and endpoint detector | `yaffo/lib/sync/adapter_static.py` |
+| Web access: `web_request`, `url_template`, uploads, downloads | `yaffo/lib/sync/web.py` |
+| Providers, connections, sign-in, keychain | `yaffo/lib/sync/providers.py`, `oauth_clients.py`, `connections.py`, `credentials.py`, `oauth.py`, `oauth1.py`, `pending_sign_ins.py`, `secrets_store.py` |
+| Presets and seeding | `yaffo/lib/sync/presets/*.star`, `preset_seed.py` |
+| Selection, consent, setup, options | `yaffo/lib/sync/selection.py`, `consent.py`, `setup.py`, `options.py` |
+| Test / preview, builder Test | `yaffo/lib/sync/preview.py`, `adapter_test.py` |
+| Format conversion, file writes, guards | `yaffo/lib/sync/convert.py`, `files.py`, `target_layout.py`, `guards.py` |
+| Photos deleted from Yaffo | `yaffo/lib/sync/deletes.py` |
+| Builder web access (`fetch_docs`, domain rules) | `yaffo/lib/sync/fetch_docs.py`, `doc_domains.py`, `data/public_suffix_list.dat` |
+| Run task, event filters, settle window | `yaffo/tasks/implementations/sync_run.py`, `event_filters.py` |
+| Builder agent and adapter generation task | `yaffo/lib/site_agents/adapter/`, `tasks/implementations/generate_adapter.py` |
+| Peer sync (web process side) | `yaffo/p2p/peer_api.py`, `puller.py`, `presence.py`, `rate_limits.py`, `routes/internal_p2p.py`; client `yaffo/lib/sync/peer_client.py` |
+| Pages and code-to-text | `yaffo/web/routes/utilities/sync_views.py`, `sync_account.py`, `sync_services.py`, `sync_text.py` |
+| Ledger and adapter repositories | `yaffo/lib/db/repositories/sync_repository.py`, `service_builder_repository.py` |
 | Migrations | `016`–`021` under `yaffo/scripts/db/migrations/` |
 | Fake providers for tests and the UI sandbox | `scripts/fake_onedrive.py`, `fake_immich.py`, `fake_flickr.py` |
 
@@ -123,7 +123,7 @@ A connection is one `application_settings` row named
 `sync_connection:<provider>:<account_id>`, of type `json`, holding a
 `SyncConnection`. The unique name is what makes "one connection per account"
 hold: signing in to the same account again finds the existing row. All access
-goes through `yaffo/sync/connections.py`, which validates the JSON on every read
+goes through `yaffo/lib/sync/connections.py`, which validates the JSON on every read
 and write. The secret (token, key, or username and password) is in the OS
 keychain under `secret_ref`; the database never holds it.
 
@@ -234,7 +234,7 @@ An adapter is **one Starlark module stored as one code blob**, with working and
 published versions like an automation. It assigns a literal `ADAPTER` dict once,
 at top level. `ADAPTER["hooks"]` maps hook names to **bare names of top-level
 `def`s**; other top-level functions are private helpers the host never calls. The
-presets in `yaffo/sync/presets/` are the reference examples.
+presets in `yaffo/lib/sync/presets/` are the reference examples.
 
 `ADAPTER` declares `contract`, `role`, `provider` (a preset key, or `custom` with
 a `connection` block), `title`, `scopes`, `options`, `hooks`, and for targets
@@ -313,7 +313,7 @@ validation pauses that sync with `invalid_config` rather than being guessed at.
 
 ### Presets
 
-`preset_seed.py` seeds `yaffo/sync/presets/*.star` into `sync_adapters`
+`preset_seed.py` seeds `yaffo/lib/sync/presets/*.star` into `sync_adapters`
 idempotently whenever adapters are listed or loaded, so an upgrade re-seeds on
 first use. A preset whose `preset_version` or code changed gets its new code,
 metadata, manifest, and grants (presets ship with their grants, approved by the
@@ -454,7 +454,7 @@ a default silently. Option values are part of the consent hash.
 
 ## Web access
 
-`yaffo/sync/web.py` checks every call at the host boundary:
+`yaffo/lib/sync/web.py` checks every call at the host boundary:
 
 1. **Hosts.** The URL is https and on the connection's `base_urls`, which get the
    account's credentials, or `followup_hosts`, which never do. (Self-hosted http
@@ -596,7 +596,7 @@ Deleting a photo removes it from every target it was sent to, but not inside the
 delete: a delete must be instant and always succeed, bulk deletes would otherwise
 make hundreds of one-by-one calls, and removals must respect the one-run-per-sync
 lock. So the work is queued in the delete and done by the next sync run
-(`yaffo/sync/deletes.py`):
+(`yaffo/lib/sync/deletes.py`):
 
 1. **In the delete's own transaction**, every sent or `pending` target row for the
    photo becomes `removing`, keeping `remote_id` and `target`, and its
@@ -763,7 +763,7 @@ only on one network; and multi-socket devices would need a hub protocol change.
 
 ### Internal P2P API
 
-`/internal/p2p/v1/…` (`yaffo/routes/internal_p2p.py`), JSON in and out, kept out
+`/internal/p2p/v1/…` (`yaffo/web/routes/internal_p2p.py`), JSON in and out, kept out
 of `/api/`, navigation, and the assistant's pages. It moves no file bytes to the
 caller; the web process writes downloads itself.
 
@@ -784,7 +784,7 @@ app-wide `Host` and origin checks are covered separately in
 [Web Routes and Request Security](web-routes-and-request-security.md).
 
 **Discovery:** the web heartbeat publishes `extra.internal_api = {port, version}`
-in `web_status.json`, which the client (`yaffo/sync/peer_client.py`) reads.
+in `web_status.json`, which the client (`yaffo/lib/sync/peer_client.py`) reads.
 **No long requests:** every call returns within about 10 s, because waitress's
 small thread pool is shared with the UI; long work is started, then long-polled.
 Demo mode holds pulls to the remote gallery's caps.
@@ -874,7 +874,7 @@ checked after the signature.
 
 ## Test / preview
 
-Test (`yaffo/sync/preview.py`) shows what a run would do now, without changing
+Test (`yaffo/lib/sync/preview.py`) shows what a run would do now, without changing
 anything:
 
 | | source | target |
@@ -965,7 +965,7 @@ version while building), not copied into the connection row.
 | `write_adapter_code` | saves the draft; returns static-check errors (metadata, hooks, connection block, endpoints) |
 | `test_adapter` | runs Test; returns records or the diff plus recorded calls, trimmed for the model |
 | `fetch_docs(urls)` | fetches a batch of pages or OpenAPI specs **from Yaffo** and returns readable, size-capped text per URL |
-| `read_sync_failures` | reads back the real runs of syncs using the service (`yaffo/sync/failures.py`): each sync's last run, its items by status, and its most recent failed items with the code, the service's message, attempts, file type, size, and the capture date as Yaffo passed it. Test never sends writes, so a target's refusals only show up here. Items are described without filenames or paths, so it needs no permission |
+| `read_sync_failures` | reads back the real runs of syncs using the service (`yaffo/lib/sync/failures.py`): each sync's last run, its items by status, and its most recent failed items with the code, the service's message, attempts, file type, size, and the capture date as Yaffo passed it. Test never sends writes, so a target's refusals only show up here. Items are described without filenames or paths, so it needs no permission |
 
 These are ordinary builder tools that Yaffo executes, so they work with every LLM
 provider and every request goes through Yaffo's authorization. LLM providers'

@@ -9,7 +9,7 @@ import subprocess
 import threading
 import time
 
-VENDOR_DIR = Path("yaffo/static/vendor")
+VENDOR_DIR = Path("yaffo/web/static/vendor")
 VENDOR_MANIFEST = VENDOR_DIR / "manifest.json"
 
 # Where the dev photo library + DB live. common.py reads YAFFO_DATA_DIR; we set it
@@ -30,7 +30,7 @@ def _flask_command(host, port):
 
 def _flask_env(p2p_port, data_dir, debug):
     return {
-        "FLASK_APP": "yaffo.app:create_app",
+        "FLASK_APP": "yaffo.entrypoints.web:flask_app",
         "FLASK_ENV": "development" if debug else "production",
         "FLASK_DEBUG": "1" if debug else "0",
         # Start the p2p sharing engine inside the flask process (create_app
@@ -48,10 +48,10 @@ def _host_command(workers, recycle):
 
 
 def _watcher_command():
-    return "python -m yaffo.background_tasks.watcher"
+    return "python -m yaffo.tasks.watcher"
 
 def _download_assets_command():
-    return "python -m yaffo.download_assets"
+    return "python -m yaffo.install.download_assets"
 
 def _open_chrome(url, delay=2):
     system = platform.system()
@@ -234,6 +234,20 @@ def download_assets(c):
 
 
 @task
+def download_exiftool(c):
+    """
+    Install only ExifTool, which some tests need, into YAFFO_ASSET_DIR if it is set,
+    otherwise the dev data dir.
+
+    Example:
+        inv download-exiftool
+    """
+    env = {} if os.environ.get("YAFFO_ASSET_DIR") else _data_env()
+    c.run('python -c "from yaffo.install.download_assets import download_exiftool; '
+          'from yaffo.lib.common import DATA_DIR; download_exiftool(DATA_DIR)"', env=env)
+
+
+@task
 def docs(c, host="127.0.0.1", port=8000):
     """
     Serve the MkDocs documentation site locally with live reload.
@@ -255,51 +269,75 @@ def docs(c, host="127.0.0.1", port=8000):
 
 
 @task
-def test(c, verbose=False, coverage=False, path="tests", k=None, failed=False, markers=None):
+def test(c, verbose=False, coverage=False, path="tests", k=None, failed=False, markers=None, ci=False,
+         workers=None):
     """
     Run tests using pytest.
 
     Args:
         verbose: Verbose output (default: False)
-        coverage: Generate coverage report (default: False)
+        coverage: Generate coverage reports, which about doubles the time (default: False)
         path: Path to tests directory or specific test file (default: tests)
         k: Run tests matching expression (e.g., -k test_name)
         failed: Run only previously failed tests (default: False)
         markers: Run tests with specific markers (e.g., unit, integration, slow)
+        ci: Run what CI runs: everything except integration and slow tests, with a
+            JUnit report in reports/ and coverage (default: False)
+        workers: How many tests run at once. 0 runs them in one process, which a
+            debugger needs (default: one per CPU core, or 0 for a single file)
 
     Example:
         inv test
+        inv test --ci
         inv test --verbose
         inv test --coverage
         inv test --path=tests/yaffo/utils
         inv test --path=tests/yaffo/utils/test_index_photos.py
         inv test -k test_write_metadata
         inv test --failed
+        inv test --workers=0
         inv test --markers=unit
+        inv test --markers="not slow"
         inv test --verbose --coverage
     """
+    if ci and markers:
+        raise Exit("--ci chooses the markers itself, so it can't be combined with --markers.")
+
     cmd_parts = ["python", "-m", "pytest"]
+
+    if ci:
+        # New tests run in CI unless they are marked to stay out.
+        markers = "not integration and not slow"
+        cmd_parts.append("--junitxml=reports/pytest-junit.xml")
+        coverage = True
+
+    if workers is None:
+        workers = "0" if path.endswith(".py") else "auto"
+    cmd_parts.append(f"--numprocesses={workers}")
 
     if verbose:
         cmd_parts.append("-v")
 
     if coverage:
-        cmd_parts.extend(["--cov=yaffo", "--cov-report=html", "--cov-report=term-missing"])
+        cmd_parts.extend([
+            "--cov=yaffo", "--cov-report=html", "--cov-report=term-missing", "--cov-report=xml",
+            "--cov-report=json:reports/python-coverage.json",
+        ])
 
     if k:
-        cmd_parts.append(f"-k {k}")
+        cmd_parts.extend(["-k", shlex.quote(k)])
 
     if failed:
         cmd_parts.append("--lf")
 
     if markers:
-        cmd_parts.append(f"-m {markers}")
+        cmd_parts.extend(["-m", shlex.quote(markers)])
 
     cmd_parts.append(path)
 
     cmd = " ".join(cmd_parts)
-    print(f"Running: {cmd}")
-    c.run(cmd, pty=True)
+    print(f"Running: {cmd}", flush=True)
+    c.run(cmd, pty=not ci)
 
 
 @task
@@ -385,7 +423,7 @@ def _sync_browser_catalogs(c, prune=False):
     no longer has (the sync refuses them otherwise, so a translation is never lost
     to an accidental deletion from en.json)."""
     flag = " --prune" if prune else ""
-    for locale_path in sorted(Path("yaffo/static/locales").glob("*.json")):
+    for locale_path in sorted(Path("yaffo/web/static/locales").glob("*.json")):
         if locale_path.stem == "en" or locale_path.stem.endswith(".review"):
             continue
         c.run(
@@ -544,7 +582,7 @@ def kill_python(c, force=False):
 def update_vendor(c, lib=None):
     """
     Download vendored front-end libraries declared in
-    yaffo/static/vendor/manifest.json into vendor/<lib>/<version>/.
+    yaffo/web/static/vendor/manifest.json into vendor/<lib>/<version>/.
 
     Bump a version in the manifest, run this task, then point the template at
     the new vendor/<lib>/<version>/ path.

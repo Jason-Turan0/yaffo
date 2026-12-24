@@ -9,22 +9,22 @@ preconditions:
 
 context:
   - tag: settings-template
-    path: templates/settings/index.html
+    path: web/templates/settings/index.html
     description: Settings page — media dirs, thumbnail dir, language, units, labels, LLM, system info
   - tag: settings-routes
-    path: routes/settings.py
+    path: web/routes/settings.py
     description: Routes for media dirs, thumbnail stats/dir, locale, distance unit, labels, and LLM config
   - tag: settings-js
-    path: static/settings/index.js
+    path: web/static/settings/index.js
     description: Client wiring for adding/removing media dirs and streaming thumbnail stats
   - tag: responsive-nav-js
-    path: static/nav.js
+    path: web/static/nav.js
     description: Narrow-screen Menu and the peer page-panel contract (moves/restores live panel DOM)
   - tag: responsive-nav-panel-template
-    path: templates/components/nav_panel.html
+    path: web/templates/components/nav_panel.html
     description: Declares a page panel and its peer navbar button; the registration contract
   - tag: responsive-shell
-    path: static/responsive.css
+    path: web/static/responsive.css
     description: Shared adaptive layout; owns the narrow-screen rules every page inherits
 
 data:

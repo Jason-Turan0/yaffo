@@ -11,13 +11,13 @@ preconditions:
 
 context:
   - tag: service-builder-template
-    path: templates/utilities/sync_service.html
+    path: web/templates/utilities/sync_service.html
     description: Custom service builder with chat and Overview, Account, Access, Code, and Test tabs
   - tag: service-builder-routes
-    path: routes/utilities/sync_services.py
+    path: web/routes/utilities/sync_services.py
     description: Routes for creating, generating, testing, publishing, regenerating, and deleting services
   - tag: service-builder-test-result
-    path: templates/utilities/_service_test_result.html
+    path: web/templates/utilities/_service_test_result.html
     description: Read results, recorded writes, and validation errors from a service Test
   - tag: sync-design
     path: ../docs/development/automation-sync-adapters.md

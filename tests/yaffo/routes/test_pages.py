@@ -1,4 +1,4 @@
-"""Route tests for the AI page builder (yaffo/routes/pages.py).
+"""Route tests for the AI page builder (yaffo/web/routes/pages.py).
 
 These exercise the HTTP surface end to end against the wired repository: status
 codes, redirects, 404s, and the database side-effects each route commits. Stubbed
@@ -9,15 +9,15 @@ import pytest
 from flask import Flask
 from flask.testing import FlaskClient
 
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     PAGE_VERSION_STATUS_IN_PROGRESS,
     PAGE_VERSION_STATUS_READY,
     ApplicationSettings,
     Widget,
 )
-from yaffo.db.repositories import custom_page_repository as page_repo
-from yaffo.utils.settings import SHOW_PAGES_BAR_SETTING
+from yaffo.lib.db.repositories import custom_page_repository as page_repo
+from yaffo.lib.app_settings import SHOW_PAGES_BAR_SETTING
 
 pytestmark = pytest.mark.unit
 
@@ -345,15 +345,11 @@ class TestWidgetState:
 # --- POST /pages/<id>/chat : enqueue async generation ----------------------
 
 @pytest.fixture
-def with_key_and_task(monkeypatch):
-    """Configure an API key and capture enqueued generation tasks instead of
-    handing them to the task queue, so the route's fork + enqueue is exercised without a
-    worker. Returns the list of (args, kwargs) the task was called with."""
-    monkeypatch.setattr("yaffo.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key")
-    calls = []
-    monkeypatch.setattr("yaffo.routes.pages.generate_page_task",
-                        lambda *a, **k: calls.append((a, k)))
-    return calls
+def with_key_and_task(api_keys, queued):
+    """Configure an API key and record queued generations instead of handing them to the
+    task queue, so the route's fork + enqueue is exercised without a worker."""
+    api_keys.set("anthropic", "test-key")
+    return queued
 
 
 class TestChatGuards:
@@ -398,9 +394,7 @@ class TestChatEnqueue:
         version = page_repo.get_version(db.session, version_id)
         assert [(m.type, m.content) for m in version.messages] == [("user", "make a gallery")]
         # The background task was enqueued with (version_id, message, widget_errors).
-        (args, _kwargs) = with_key_and_task[0]
-        assert args[0] == version_id
-        assert args[1] == "make a gallery"
+        assert with_key_and_task.calls == [("generate_page_task", version_id, "make a gallery", {})]
 
     def test_seeds_working_version_from_published_widgets_when_omitted(self, client, with_key_and_task):
         pid = _make_page()

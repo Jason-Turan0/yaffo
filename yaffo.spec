@@ -22,8 +22,10 @@ hiddenimports = []
 
 # Native / data-heavy packages PyInstaller can't fully trace on its own (scipy
 # ships Cython helpers like scipy._cyutility that the default hook misses; rumps
-# pulls in pyobjc for the menu-bar item).
-for pkg in ("onnxruntime", "insightface", "cv2", "pillow_heif", "scipy", "rumps"):
+# pulls in pyobjc for the menu-bar item; zeroconf's compiled modules import each
+# other out of the analyzer's sight, and lan_discovery treats a failed import as
+# "not installed", so a missing one only shows as LAN discovery being off).
+for pkg in ("onnxruntime", "insightface", "cv2", "pillow_heif", "scipy", "rumps", "zeroconf"):
     d, b, h = collect_all(pkg)
     datas += d
     binaries += b
@@ -40,14 +42,14 @@ hiddenimports += ["starlark", "keyring.backends.macOS", "waitress",
 # dirs: collect_data_files() silently drops these because yaffo is our own source
 # package (on pathex, not pip-installed), so PyInstaller treats its files as source.
 datas += [
-    ("yaffo/templates", "yaffo/templates"),
-    ("yaffo/static", "yaffo/static"),
+    ("yaffo/web/templates", "yaffo/web/templates"),
+    ("yaffo/web/static", "yaffo/web/static"),
     ("yaffo/translations", "yaffo/translations"),
-    ("yaffo/utils/clip_tokenizer", "yaffo/utils/clip_tokenizer"),  # vendored CLIP vocab .gz
+    ("yaffo/lib/labeling/clip_tokenizer", "yaffo/lib/labeling/clip_tokenizer"),  # vendored CLIP vocab .gz
     ("yaffo/scripts/db/migrations", "yaffo/scripts/db/migrations"),  # loaded by file path
-    ("yaffo/sync/presets", "yaffo/sync/presets"),  # preset adapters, read as text
-    ("yaffo/sync/data", "yaffo/sync/data"),  # the Public Suffix List snapshot (service builder)
-    ("yaffo/site_agents/adapter/examples", "yaffo/site_agents/adapter/examples"),  # the builder's worked examples
+    ("yaffo/lib/sync/presets", "yaffo/lib/sync/presets"),  # preset adapters, read as text
+    ("yaffo/lib/sync/data", "yaffo/lib/sync/data"),  # the Public Suffix List snapshot (service builder)
+    ("yaffo/lib/site_agents/adapter/examples", "yaffo/lib/site_agents/adapter/examples"),  # the builder's worked examples
     ("yaffo/assistant_knowledge", "yaffo/assistant_knowledge"),  # the assistant's docs bundle
     ("resources", "resources"),  # UI resources + THIRD_PARTY_LICENSES
 ]
@@ -104,5 +106,8 @@ app = BUNDLE(
         "LSMinimumSystemVersion": "14.0",
         # Menu-bar agent: live in the menu bar, no Dock icon / Cmd-Tab entry.
         "LSUIElement": True,
+        # macOS shows this when it asks whether Yaffo may use the local network.
+        "NSLocalNetworkUsageDescription": "Yaffo finds your other paired devices on this network so it can share photos with them directly.",
+        "NSBonjourServices": ["_yaffo-p2p._udp"],
     },
 )

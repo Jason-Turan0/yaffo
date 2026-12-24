@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from yaffo.background_tasks.tasks import geotag_from_neighbors_automation as mod
+from yaffo.tasks.implementations import geotag_from_neighbors_automation as mod
 
 pytestmark = pytest.mark.unit
 
@@ -158,24 +158,3 @@ def test_does_not_overwrite_existing_location_name(monkeypatch, progress_reporte
     assert (target.latitude, target.longitude) == (48.8584, 2.2945)  # coords still copied
     assert target.location_name == "My Spot"  # name preserved
     assert progress_reporter.run_with_progress_calls == [[target]]
-
-
-def test_handler_enqueues_for_event_photos(monkeypatch):
-    calls = []
-    monkeypatch.setattr(
-        mod, "geotag_from_neighbors_automation_task",
-        lambda automation_id, media_item_ids: calls.append((automation_id, media_item_ids)),
-    )
-    mod.enqueue_geotag_from_neighbors(SimpleNamespace(id=9), SimpleNamespace(media_item_ids=[1, 2]))
-    assert calls == [(9, [1, 2])]
-
-
-def test_handler_enqueues_even_without_indexed_photos(monkeypatch):
-    calls = []
-    monkeypatch.setattr(
-        mod, "geotag_from_neighbors_automation_task",
-        lambda automation_id, media_item_ids: calls.append((automation_id, media_item_ids)),
-    )
-    mod.enqueue_geotag_from_neighbors(SimpleNamespace(id=9), None)
-    mod.enqueue_geotag_from_neighbors(SimpleNamespace(id=9), SimpleNamespace(media_item_ids=[]))
-    assert calls == [(9, []), (9, [])]

@@ -9,28 +9,28 @@ preconditions:
 
 context:
   - tag: automations-template
-    path: templates/utilities/automations.html
+    path: web/templates/utilities/automations.html
     description: Automations page — sidebar list, details, run/configure, and delete controls
   - tag: automations-triggers-template
-    path: templates/utilities/automations_trigger_panel.html
+    path: web/templates/utilities/automations_trigger_panel.html
     description: Collapsible detail panel with the schedule (cron builder) and event trigger editor
   - tag: automations-edit-template
-    path: templates/utilities/automations_edit.html
+    path: web/templates/utilities/automations_edit.html
     description: Custom automation editor with the AI chat assistant and dry-run test
   - tag: automations-routes
-    path: routes/utilities/automations.py
+    path: web/routes/utilities/automations.py
     description: Routes for automation CRUD, triggers, enable, run, test-files, chat, status
   - tag: automations-js
-    path: static/utilities/automations.js
+    path: web/static/utilities/automations.js
     description: Client wiring — trigger editor, run/test controls, and the chat dialog
   - tag: responsive-nav-js
-    path: static/nav.js
+    path: web/static/nav.js
     description: Narrow-screen Menu and the peer page-panel contract (moves/restores live panel DOM)
   - tag: responsive-nav-panel-template
-    path: templates/components/nav_panel.html
+    path: web/templates/components/nav_panel.html
     description: Declares a page panel and its peer navbar button; the registration contract
   - tag: responsive-shell
-    path: static/responsive.css
+    path: web/static/responsive.css
     description: Shared adaptive layout; owns the narrow-screen rules every page inherits
 
 data:

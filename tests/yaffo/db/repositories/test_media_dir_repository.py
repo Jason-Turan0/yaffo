@@ -10,11 +10,11 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from yaffo.db import db
-from yaffo.db.models import MediaItem
-from yaffo.db.repositories import data_query_repository as dq
-from yaffo.db.repositories import media_dir_repository as mdr
-from yaffo.db.repositories.media_dir_repository import add_media_dir
+from yaffo.lib.db import db
+from yaffo.lib.db.models import MediaItem
+from yaffo.lib.db.repositories import data_query_repository as dq
+from yaffo.lib.db.repositories import media_dir_repository as mdr
+from yaffo.lib.db.repositories.media_dir_repository import add_media_dir
 
 pytestmark = pytest.mark.unit
 

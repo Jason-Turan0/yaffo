@@ -2,7 +2,7 @@
 
 ## locations-map.webp
 - Clip `.main-container-layout`; the live OSM map (`#map`, `height: calc(100vh - 200px)`,
-  `yaffo/static/locations/list.css`) is masked via `ignoreRegions: [".ol-viewport"]`, so
+  `yaffo/web/static/locations/list.css`) is masked via `ignoreRegions: [".ol-viewport"]`, so
   tile differences never register — only the frame geometry and the unmasked strip
   outside the baseline mask do.
 - 2026-09 run: frame height drifted 3192 -> 3206 device px (1596 -> 1603 CSS; ~9296 px

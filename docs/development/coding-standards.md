@@ -15,7 +15,8 @@ interaction patterns in Yaffo.
   application.
 - Place imports at the top of the file. Do not use local imports inside
   functions or methods unless there is a compelling circular-import or startup
-  boundary reason already established in nearby code.
+  boundary reason. Ruff enforces this (`PLC0415`): an intentional one needs
+  `# noqa: PLC0415` and a comment above it that says why.
 
 ## DRY and Template Organization
 
@@ -46,13 +47,53 @@ Common reusable component candidates:
 
 ## Reuse Guidelines
 
-- Extract repeated Python business logic into utility functions or owning domain
-  modules.
+- Put shared Python logic in the package it serves, such as `yaffo/lib/faces` or
+  `yaffo/lib/indexing`. Don't add a general `utils` package.
+- `yaffo/lib/` is for code that loads in every process: the web app, the workers and
+  the watcher. Code that only one of them uses goes in `yaffo/web/`, `yaffo/tasks/` or
+  `yaffo/p2p/`. `tests/yaffo/test_import_rules.py` checks the direction of imports.
 - Use custom route decorators for common route behavior when that pattern is
   already present or clearly reduces repetition.
 - Put reusable database queries in repositories or query helpers rather than
   scattering ad hoc route queries.
 - Use JavaScript modules and avoid inline scripts for repeated client behavior.
+
+## Dependency Injection
+
+The web app, task host, task workers and file watcher all run code from `yaffo/lib/`, and each
+sets up its dependencies differently. Code that looks one up can work in one process and fail
+in another.
+
+- Code in `yaffo/lib/` takes what it needs as required parameters: a `Session`, a settings
+  object, or a client. It never uses `db.session`, `current_app` or another ambient global.
+- Routes pass `db.session` and what they take from `web_services()`. Tasks pass a session from
+  `task.session_factory` and what they take from `task.services`.
+- Queue work with a declaration from `yaffo/lib/task_refs.py`. Never import a task's code to
+  queue it.
+- Pass plain values rather than a session where you can, and don't add a DI framework.
+
+[Dependency Injection and Package Layout](dependency-injection.md) has the full conventions:
+entry points, injected objects, where code goes, and which code may import which.
+
+## Logging
+
+Every module gets its logger the same way:
+
+```python
+logger = get_logger(__name__)      # yaffo/lib/logging_config.py
+```
+
+The module doesn't choose the file. The process does, once, by calling
+`configure_logging()` in its entry point:
+
+| Process | File |
+|---|---|
+| Web app, setup, migrations and downloads | `yaffo.log` |
+| Task host and its workers | `background_tasks.log` |
+| File watcher | `watcher.log` |
+
+Importing Yaffo opens no log file. A test or script that doesn't call
+`configure_logging()` writes none, and only its warnings and errors reach the console.
 
 ## DTOs and Wire Contracts
 
@@ -189,7 +230,7 @@ in JavaScript. Blueprint endpoints appear with the dot replaced by an underscore
 
 ## Web Routes and the API
 
-Every request passes an app-wide check (`yaffo/security.py`): the `Host` must be a
+Every request passes an app-wide check (`yaffo/web/security.py`): the `Host` must be a
 loopback name or one listed in `web.allowed_hosts` / `YAFFO_WEB_ALLOWED_HOSTS`, and
 a POST, PUT, PATCH, or DELETE sent by another site's page (`Sec-Fetch-Site:
 cross-site`/`same-site`, or a mismatched `Origin`) is refused. Routes don't need
@@ -202,7 +243,7 @@ on the server, as `POST /api/openings` does.
 
 ### What goes in `/api/`
 
-The `api` blueprint (`yaffo/routes/api.py`) holds a resource only if both are true:
+The `api` blueprint (`yaffo/web/routes/api.py`) holds a resource only if both are true:
 
 - **More than one page uses it.** A JavaScript module counts once for each page
   that loads it.
@@ -260,7 +301,7 @@ JavaScript module.
 
 ### Self-Polling Fragment Pattern
 
-`yaffo/templates/fragments/job_status_fragment.html` is the reference shape. A
+`yaffo/web/templates/fragments/job_status_fragment.html` is the reference shape. A
 self-polling fragment renders its own polling attributes only while it is not
 finished:
 

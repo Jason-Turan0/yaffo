@@ -5,8 +5,8 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     ClassificationLabel,
     Face,
     Person,
@@ -15,7 +15,7 @@ from yaffo.db.models import (
     MediaLabel,
     Tag,
 )
-from yaffo.db.repositories import media_repository as repo
+from yaffo.lib.db.repositories import media_repository as repo
 
 pytestmark = pytest.mark.unit
 

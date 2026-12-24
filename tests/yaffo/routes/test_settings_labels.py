@@ -5,14 +5,15 @@ import json
 
 import pytest
 
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     Automation,
     ClassificationLabel,
     MediaItem,
     MediaLabel,
     MEDIA_STATUS_INDEXED,
 )
+from yaffo.lib.task_refs import CLASSIFY_LABELS
 
 pytestmark = pytest.mark.unit
 
@@ -92,12 +93,7 @@ def test_reclassify_without_photos_errors(app, client):
     assert "No indexed photos" in message and type_ == "error"
 
 
-def test_reclassify_enqueues_over_indexed_photos(app, client, monkeypatch):
-    calls = []
-    monkeypatch.setattr(
-        "yaffo.routes.settings.classify_labels_automation_task",
-        lambda automation_id, media_item_ids: calls.append((automation_id, media_item_ids)),
-    )
+def test_reclassify_enqueues_over_indexed_photos(app, client, queued):
     with app.app_context():
         db.session.add(Automation(slug="classify_labels", name="Classify labels",
                                   is_system=True, handler="classify_labels"))
@@ -108,18 +104,15 @@ def test_reclassify_enqueues_over_indexed_photos(app, client, monkeypatch):
     assert resp.status_code == 204
     message, type_ = _notification(resp)
     assert "Re-classifying 2 photo" in message and type_ == "success"
-    assert len(calls) == 1 and len(calls[0][1]) == 2
+    [(task_name, _automation_id, media_item_ids)] = queued.calls
+    assert task_name == CLASSIFY_LABELS.name and len(media_item_ids) == 2
 
 
 def test_reclassify_notification_uses_saved_locale_and_plural(
     app,
     client,
-    monkeypatch,
+    queued,
 ):
-    monkeypatch.setattr(
-        "yaffo.routes.settings.classify_labels_automation_task",
-        lambda automation_id, media_item_ids: None,
-    )
     with app.app_context():
         db.session.add(Automation(
             slug="classify_labels",

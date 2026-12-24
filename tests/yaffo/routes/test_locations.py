@@ -5,9 +5,9 @@ removing them (an empty name alone must never clear)."""
 import json
 import re
 
-import yaffo.routes.locations as locations_routes
-from yaffo.db import db
-from yaffo.db.models import (
+import yaffo.web.routes.locations as locations_routes
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     AUTOMATION_HANDLER_ASSIGN_LOCATION_NAME,
     AUTOMATION_STATUS_READY,
     Automation,

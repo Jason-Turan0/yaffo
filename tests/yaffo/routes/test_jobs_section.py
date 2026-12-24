@@ -1,8 +1,8 @@
 """The generic job section fragment (GET /jobs/section)."""
 import pytest
 
-from yaffo.db import db
-from yaffo.db.models import JOB_STATUS_RUNNING, Job
+from yaffo.lib.db import db
+from yaffo.lib.db.models import JOB_STATUS_RUNNING, Job
 
 pytestmark = pytest.mark.unit
 

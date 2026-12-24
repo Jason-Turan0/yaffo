@@ -1,12 +1,12 @@
 {
   "name": "yaffo-frontend-tests",
   "version": "0.1.0",
-  "description": "Unit tests for Yaffo browser-side JavaScript (yaffo/static/**).",
+  "description": "Unit tests for Yaffo browser-side JavaScript (yaffo/web/static/**).",
   "private": true,
   "type": "module",
   "scripts": {
     "lint": "npm run lint:js",
-    "lint:js": "eslint yaffo/static",
+    "lint:js": "eslint yaffo/web/static",
     "test:unit": "vitest run",
     "test:unit:watch": "vitest",
     "test:unit:cov": "vitest run --coverage",

@@ -3,8 +3,8 @@ and a formatted duration over a placeholder poster; the detail view swaps the
 <img> for a <video> player and prints the video-metadata block."""
 import pytest
 
-from yaffo.db import db
-from yaffo.db.models import MediaItem, MEDIA_TYPE_VIDEO
+from yaffo.lib.db import db
+from yaffo.lib.db.models import MediaItem, MEDIA_TYPE_VIDEO
 
 
 @pytest.fixture

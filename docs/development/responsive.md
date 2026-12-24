@@ -328,14 +328,14 @@ Each of these has cost a full debugging cycle.
 
 | Concern | Files |
 | --- | --- |
-| Shared responsive layer | `yaffo/static/responsive.css` |
-| Shell and navigation | `yaffo/templates/base.html`, `yaffo/static/base.css`, `yaffo/static/nav.js`, `yaffo/static/pages/nav.css` |
-| Panel registration | `yaffo/templates/components/nav_panel.html`, `yaffo/templates/_sidebar.html`, `yaffo/static/sidebar.css` |
-| Shared components | `yaffo/static/components/`, `yaffo/static/form.css`, `yaffo/static/table.css`, `yaffo/static/button.css` |
-| Themes | `yaffo/static/themes/` |
+| Shared responsive layer | `yaffo/web/static/responsive.css` |
+| Shell and navigation | `yaffo/web/templates/base.html`, `yaffo/web/static/base.css`, `yaffo/web/static/nav.js`, `yaffo/web/static/pages/nav.css` |
+| Panel registration | `yaffo/web/templates/components/nav_panel.html`, `yaffo/web/templates/_sidebar.html`, `yaffo/web/static/sidebar.css` |
+| Shared components | `yaffo/web/static/components/`, `yaffo/web/static/form.css`, `yaffo/web/static/table.css`, `yaffo/web/static/button.css` |
+| Themes | `yaffo/web/static/themes/` |
 | Shared test assertions | `yaffo_ui_tests/generated_tests/_support/responsive.ts` |
 
-Page-owned responsive CSS sits beside its page: `yaffo/static/index.css`,
+Page-owned responsive CSS sits beside its page: `yaffo/web/static/index.css`,
 `media/view.css`, `albums/albums.css`, `faces/index.css`, `locations/list.css`,
 `sharing/sharing.css`, `settings/index.css`, `themes_page/index.css`,
 `pages/detail.css`, `utilities/`, `error.css`.

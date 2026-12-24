@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from yaffo.site_agents.model_clients.model_client import AnthropicModelClient
-from yaffo.site_agents.model_clients.call_log import _MAX_LOG_RUNS
+from yaffo.lib.site_agents.model_clients.model_client import AnthropicModelClient
+from yaffo.lib.site_agents.model_clients.call_log import _MAX_LOG_RUNS
 
 pytestmark = pytest.mark.unit
 
@@ -23,6 +23,7 @@ def _client(log_dir: Path) -> AnthropicModelClient:
     return AnthropicModelClient(
         model="claude-haiku-4-5-20251001",
         system_prompt="x",
+        max_tokens=1024,
         log_dir=log_dir,
         api_key="test",  # stored, never used (no network at construction)
     )

@@ -139,10 +139,10 @@ describe("detect", () => {
             "    also_depends_on: [pyproject.toml]",
             "",
         ].join("\n"));
-        lock("area/page", "sha", {observed: {routes: ["yaffo/routes/home.py"]}});
+        lock("area/page", "sha", {observed: {routes: ["yaffo/web/routes/home.py"]}});
         markdown("area/page", "# Page");
         const dependency: DependencyChange = {
-            path: "yaffo/routes/home.py", before: "old-hash", after: "new-hash",
+            path: "yaffo/web/routes/home.py", before: "old-hash", after: "new-hash",
         };
         const findDependencies = jest.fn<(
             lock: PageLock, alsoDependsOn: string[]
@@ -199,12 +199,12 @@ describe("detection CLI", () => {
         spec("area/page");
         lock("area/page", "sha");
         const dependency: DependencyChange = {
-            path: "yaffo/templates/base.html", before: "before", after: "after",
+            path: "yaffo/web/templates/base.html", before: "before", after: "after",
         };
 
         expect(main([], options(() => [], {changedDependencies: () => [dependency]}))).toBe(2);
         expect(log).toHaveBeenCalledWith(
-            "   dependency changed: yaffo/templates/base.html");
+            "   dependency changed: yaffo/web/templates/base.html");
         expect(log).toHaveBeenCalledWith(
             "\n1 page(s) need documentation regeneration.");
     });

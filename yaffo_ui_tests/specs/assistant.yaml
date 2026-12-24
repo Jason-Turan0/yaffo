@@ -11,25 +11,25 @@ preconditions:
 
 context:
   - tag: assistant-panel-template
-    path: templates/assistant/_panel.html
+    path: web/templates/assistant/_panel.html
     description: The panel — conversation switcher, empty-conversation notice, chat dialog, and context chip
   - tag: assistant-js
-    path: static/assistant/assistant.js
+    path: web/static/assistant/assistant.js
     description: Panel wiring — transcript rendering (expandable activity lines), the notice in the empty state, attached context, "Help me with this"
   - tag: assistant-routes
-    path: routes/assistant.py
+    path: web/routes/assistant.py
     description: Conversation, message and settings routes
   - tag: assistant-settings-template
-    path: templates/settings/_assistant.html
+    path: web/templates/settings/_assistant.html
     description: Settings → Assistant — the on/off switch, diagnostics switches, the changes it can propose (per-action switches and the confirm-count threshold), delete all
   - tag: assistant-plan-card-js
-    path: static/assistant/plan_card.js
+    path: web/static/assistant/plan_card.js
     description: Change-plan cards — steps worded from server facts, Approve / Decline, count confirmation, the outcome and Undo
   - tag: assistant-plans
-    path: site_agents/assistant/plans.py
+    path: lib/site_agents/assistant/plans.py
     description: Recording, approving (replay of the frozen calls), declining, expiring and undoing change plans
   - tag: job-card-template
-    path: templates/fragments/job_status_fragment.html
+    path: web/templates/fragments/job_status_fragment.html
     description: A job card; a failed job shows "Help me with this" when the assistant is ready
 
 data:

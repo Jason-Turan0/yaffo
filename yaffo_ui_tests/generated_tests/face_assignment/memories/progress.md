@@ -99,7 +99,7 @@ check there would fork the contract.
   selecting remain separate actions.
 
 ### Unit-test trap (vitest)
-`yaffo/static/faces/index.js` read `window.matchMedia` unguarded at init. jsdom
+`yaffo/web/static/faces/index.js` read `window.matchMedia` unguarded at init. jsdom
 implements no `matchMedia` at all, so **all 20** `tests_js/faces/index.test.js`
 cases were failing with `window.matchMedia is not a function` before this work —
 it is not a Playwright-visible failure. The call is now guarded and falls back to

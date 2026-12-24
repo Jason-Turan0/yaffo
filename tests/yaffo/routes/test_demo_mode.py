@@ -6,9 +6,9 @@ from collections.abc import Iterator
 import pytest
 from flask import Flask
 
-from yaffo.app import create_app
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.web.app import create_app
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     FACE_STATUS_ASSIGNED,
     FACE_STATUS_UNASSIGNED,
     GRANT_SCOPE_MEDIA_DIR,
@@ -19,10 +19,10 @@ from yaffo.db.models import (
     Person,
     ShareGrant,
 )
-from yaffo.db.repositories import custom_page_repository as page_repo
-from yaffo.db.repositories import media_dir_repository
-from yaffo.db.repositories import p2p_repository
-from yaffo.demo import (
+from yaffo.lib.db.repositories import custom_page_repository as page_repo
+from yaffo.lib.db.repositories import media_dir_repository
+from yaffo.lib.db.repositories import p2p_repository
+from yaffo.web.demo import (
     DEMO_PUBLIC_READ_ENDPOINTS,
     DEMO_ROLE_RECEIVER,
     DEMO_ROLE_SOURCE,
@@ -30,15 +30,23 @@ from yaffo.demo import (
     validate_demo_route_map,
 )
 from yaffo.p2p.pairing import new_pairing_code
-from yaffo.runtime_mode import DemoModeOperationBlocked
-from yaffo.taskq.core import TaskQueue
-from yaffo.utils.file_system import list_directory
+from yaffo.lib.site_agents import llm_config
+from yaffo.lib.site_agents.assistant import settings as assistant_settings
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.run_mode import DemoModeOperationBlocked, RunMode
+from yaffo.lib.secrets import SecretUnavailable
+from yaffo.taskq import TaskRef
+from yaffo.web.services import build_web_services, web_services
+from yaffo.web.helpers.file_system import list_directory
+from tests.yaffo.fakes import data_folder
 
 pytestmark = pytest.mark.unit
 
 
 @pytest.fixture(params=[DEMO_ROLE_SOURCE, DEMO_ROLE_RECEIVER])
-def demo_app(tmp_path, request) -> Iterator[Flask]:
+def demo_app(tmp_path, request, monkeypatch) -> Iterator[Flask]:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "must-not-be-visible")
+    monkeypatch.setattr(task_queue, "before_enqueue", None)  # the demo app sets it; put it back after
     application = create_app(
         db_path=tmp_path / f"demo-{request.param}.db",
         config={
@@ -68,6 +76,13 @@ def test_demo_mode_requires_an_explicit_role(tmp_path):
             db_path=tmp_path / "missing-role.db",
             config={"TESTING": True, "DEMO_MODE": True, "SECRET_KEY": "test"},
         )
+
+
+def test_services_must_agree_with_the_demo_setting(tmp_path):
+    services = build_web_services(data_folder(tmp_path), RunMode(demo=False))
+    with pytest.raises(RuntimeError, match="disagree"):
+        create_app(db_path=tmp_path / "x.db", services=services, config={
+            "TESTING": True, "SECRET_KEY": "test", "DEMO_MODE": True, "DEMO_ROLE": DEMO_ROLE_SOURCE})
 
 
 def test_demo_route_map_is_exact_and_validated(demo_app):
@@ -310,6 +325,7 @@ def test_receiver_transfer_exception_reaches_route(demo_app):
 def test_demo_face_assignment_runs_in_web_process_and_protects_seeded_faces(
     demo_app,
     monkeypatch,
+    queued,
 ):
     with demo_app.app_context():
         person = Person(name="Demo Person")
@@ -331,11 +347,7 @@ def test_demo_face_assignment_runs_in_web_process_and_protects_seeded_faces(
         session.commit()
         return len(face_ids)
 
-    monkeypatch.setattr("yaffo.routes.api.assign_faces_to_person_now", assign_now)
-    monkeypatch.setattr(
-        "yaffo.routes.api.assign_faces_to_person",
-        lambda *_args, **_kwargs: pytest.fail("demo mode must not enqueue face assignment"),
-    )
+    monkeypatch.setattr("yaffo.web.routes.api.assign_faces_to_person_now", assign_now)
 
     client = demo_app.test_client()
     token = _csrf_token(client)
@@ -347,6 +359,7 @@ def test_demo_face_assignment_runs_in_web_process_and_protects_seeded_faces(
 
     assert response.status_code == 200
     assert calls == [(person_id, [unassigned_id], False)]
+    assert queued.calls == []
 
     protected = client.patch(
         "/api/faces",
@@ -470,31 +483,22 @@ def test_demo_media_byte_budget_counts_ranges_but_not_head_requests(demo_app, tm
     assert blocked_range.get_json()["code"] == "demo_rate_limit_exceeded"
 
 
-def test_service_layer_blocks_tasks_filesystem_pairing_and_paid_keys(
-    demo_app,
-    monkeypatch,
-    tmp_path,
-):
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "must-not-be-visible")
-    from yaffo.site_agents import llm_config
-
+def test_service_layer_blocks_tasks_filesystem_pairing_and_paid_keys(demo_app, tmp_path):
     with demo_app.app_context():
-        assert llm_config.get_api_key("anthropic") is None
+        assert web_services().api_keys.get("anthropic") is None
+        with pytest.raises(SecretUnavailable):
+            web_services().api_keys.set("anthropic", "visitor-secret")
         with pytest.raises(DemoModeOperationBlocked):
-            llm_config.set_api_key("anthropic", "visitor-secret")
+            list_directory(web_services().run_mode, str(tmp_path))
         with pytest.raises(DemoModeOperationBlocked):
-            list_directory(str(tmp_path))
-        with pytest.raises(DemoModeOperationBlocked):
-            new_pairing_code("device", "pubkey")
-
-        queue = TaskQueue(str(tmp_path / "queue.db"), immediate=True)
-
-        @queue.task()
-        def demo_task():
-            return None
+            new_pairing_code(web_services().run_mode, "device", "pubkey")
 
         with pytest.raises(DemoModeOperationBlocked):
-            demo_task()
+            task_queue.enqueue(TaskRef("demo_task"))
+        with pytest.raises(DemoModeOperationBlocked):
+            llm_config.set_model("gpt-5.1", db.session, web_services().run_mode)
+        with pytest.raises(DemoModeOperationBlocked):
+            assistant_settings.set_enabled(False, db.session, web_services().run_mode)
 
 
 def test_service_layer_protects_seeded_p2p_trust_and_grants(demo_app):
@@ -514,20 +518,21 @@ def test_service_layer_protects_seeded_p2p_trust_and_grants(demo_app):
         db.session.commit()
         grant_id = grant.id
 
+        run_mode = web_services().run_mode
         blocked_calls = [
             lambda: p2p_repository.upsert_trusted_device(
-                db.session, device.device_id, "replacement", "Attacker"
+                db.session, run_mode, device.device_id, "replacement", "Attacker"
             ),
-            lambda: p2p_repository.mark_device_revoked(db.session, device.device_id),
-            lambda: p2p_repository.rename_device(db.session, device.device_id, "Changed"),
-            lambda: p2p_repository.delete_revoked_device(db.session, device.device_id),
+            lambda: p2p_repository.mark_device_revoked(db.session, run_mode, device.device_id),
+            lambda: p2p_repository.rename_device(db.session, run_mode, device.device_id, "Changed"),
+            lambda: p2p_repository.delete_revoked_device(db.session, run_mode, device.device_id),
             lambda: p2p_repository.create_grant(
-                db.session,
+                db.session, run_mode,
                 device.device_id,
                 GRANT_SCOPE_MEDIA_DIR,
                 media_dir_id="another-dir",
             ),
-            lambda: p2p_repository.revoke_grant(db.session, grant_id),
+            lambda: p2p_repository.revoke_grant(db.session, run_mode, grant_id),
         ]
         for call in blocked_calls:
             with pytest.raises(DemoModeOperationBlocked):

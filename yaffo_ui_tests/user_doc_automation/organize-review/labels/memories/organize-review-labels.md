@@ -3,8 +3,8 @@
 - Page's own memories dir (yaffo_ui_tests/user_doc_automation/organize-review/labels/memories) is empty.
 - Shot set: settings-labels.webp, classify-labels-automation.webp, media-labels.webp
   (all present under docs/guide/organize-review/assets/labels/).
-- Verified 2024-run: dependency fingerprints for yaffo/static/base.css and
-  yaffo/static/sidebar.css changed, but all three shots were pixel-identical and no
+- Verified 2024-run: dependency fingerprints for yaffo/web/static/base.css and
+  yaffo/web/static/sidebar.css changed, but all three shots were pixel-identical and no
   prose claim depends on those files' internals:
     * base.css: adds `[hidden] { display:none !important }`, form-control font/bg
       inheritance, `.page-header-main` basis. Cosmetic hardening only.

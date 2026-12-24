@@ -3,3 +3,5 @@ models/
 results/
 __pycache__/
 *.pyc
+# Lives in the test set folder. Family names and birth years; this repo is public.
+people.json

@@ -7,16 +7,16 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from yaffo.db.models import AlbumItem, Job, SyncItem, SYNC_ITEM_CANT_REMOVE, SYNC_ITEM_REMOVED, SYNC_ITEM_REMOVED_REMOTELY, \
+from yaffo.lib.db.models import AlbumItem, Job, SyncItem, SYNC_ITEM_CANT_REMOVE, SYNC_ITEM_REMOVED, SYNC_ITEM_REMOVED_REMOTELY, \
     SYNC_ITEM_FAILED, SYNC_ITEM_REMOVING, SYNC_ITEM_SENT, SYNC_ITEM_PENDING
-from yaffo.db.repositories import sync_repository
-from yaffo.sync import folder_target, setup
-from yaffo.sync.engine import run_sync
-from yaffo.sync.schemas import (
+from yaffo.lib.db.repositories import sync_repository
+from yaffo.lib.sync import folder_target, setup
+from yaffo.lib.sync.engine import run_sync
+from yaffo.lib.sync.schemas import (
     PAUSE_DESTINATION_MISSING, PAUSE_SELECTION_MISSING, RUNTIME_NEEDS_CONSENT, RUNTIME_PAUSED, RUNTIME_READY,
     Selection,
 )
-from yaffo.utils import job_codes as codes
+from yaffo.lib import job_codes as codes
 
 pytestmark = pytest.mark.unit
 
@@ -85,7 +85,7 @@ def test_a_second_run_changes_nothing(session, add_photo, album, make_target, de
 
 def test_convert_to_jpeg_sends_a_jpeg_copy_and_keeps_the_capture_date(session, library, album, make_target,
                                                                        destination, run_context):
-    from yaffo.db.models import MediaItem, MEDIA_STATUS_INDEXED
+    from yaffo.lib.db.models import MediaItem, MEDIA_STATUS_INDEXED
     heic = library / "IMG_0001.HEIC"
     heic.write_bytes(HEIC.read_bytes())
     png = library / "screen.png"
@@ -124,7 +124,7 @@ def test_frame_sizing_caps_pixels_and_bytes(session, add_photo, album, make_targ
 
 
 def test_videos_are_not_transcoded(session, library, album, make_target, run_context):
-    from yaffo.db.models import MediaItem, MEDIA_STATUS_INDEXED, MEDIA_TYPE_VIDEO
+    from yaffo.lib.db.models import MediaItem, MEDIA_STATUS_INDEXED, MEDIA_TYPE_VIDEO
     clip = library / "clip.mp4"
     clip.write_bytes(b"\x00\x00\x00\x18ftypmp42")
     media = MediaItem(full_file_path=str(clip), status=MEDIA_STATUS_INDEXED, media_type=MEDIA_TYPE_VIDEO)
@@ -198,7 +198,7 @@ def test_a_copy_the_user_changed_is_never_deleted(session, add_photo, album, mak
 
 def test_deleting_the_photo_from_yaffo_removes_its_copy(session, add_photo, album, make_target, destination,
                                                        trash, run_context):
-    from yaffo.db.repositories import media_repository
+    from yaffo.lib.db.repositories import media_repository
     a, b = add_photo("a.jpg"), add_photo("b.jpg", color=(9, 9, 9))
     target = make_target(album("For Mom", [a, b]))
     run_sync(session, target.id, run_context)
@@ -242,7 +242,7 @@ class CrashingTarget(folder_target.FolderTarget):
 
 def test_a_run_killed_mid_batch_resumes_without_duplicates(session, add_photo, album, make_target, destination,
                                                            run_context, monkeypatch):
-    from yaffo.sync import adapters
+    from yaffo.lib.sync import adapters
     target = make_target(album("For Mom", [add_photo("a.jpg"), add_photo("b.jpg", color=(1, 1, 1))]))
     builtin = adapters.BUILTINS["folder_target"]
     monkeypatch.setitem(adapters.BUILTINS, "folder_target",
@@ -271,7 +271,7 @@ class RejectingTarget(folder_target.FolderTarget):
 
 def test_a_failed_items_message_is_kept_and_logged_until_it_is_sent(session, add_photo, album, make_target,
                                                                      destination, run_context, monkeypatch):
-    from yaffo.sync import adapters, run_common
+    from yaffo.lib.sync import adapters, run_common
     warnings = []
     monkeypatch.setattr(run_common.logger, "warning", warnings.append)
     target = make_target(album("For Mom", [add_photo("a.jpg")]))
@@ -298,7 +298,7 @@ def test_a_failed_items_message_is_kept_and_logged_until_it_is_sent(session, add
 
 def test_a_refusal_holds_until_a_new_version_of_the_service_is_live(session, add_photo, album, make_target,
                                                                     destination, run_context, monkeypatch):
-    from yaffo.sync import adapters
+    from yaffo.lib.sync import adapters
     target = make_target(album("For Mom", [add_photo("a.jpg")]))
     builtin = adapters.BUILTINS["folder_target"]
     monkeypatch.setitem(adapters.BUILTINS, "folder_target",
@@ -323,9 +323,9 @@ def test_a_refusal_holds_until_a_new_version_of_the_service_is_live(session, add
 
 
 def test_the_builder_reads_real_failures_without_filenames(session, add_photo, album, make_target, run_context,
-                                                          monkeypatch):
-    from yaffo.site_agents.adapter.tool_providers.adapter_tool import AdapterToolProvider
-    from yaffo.sync import adapters
+                                                          monkeypatch, secrets):
+    from yaffo.lib.site_agents.adapter.tool_providers.adapter_tool import AdapterToolProvider
+    from yaffo.lib.sync import adapters
     target = make_target(album("For Mom", [add_photo("Secret-Name.jpg"),
                                            add_photo("undated.jpg", date_taken=None, color=(9, 9, 9))]))
     builtin = adapters.BUILTINS["folder_target"]
@@ -336,7 +336,7 @@ def test_the_builder_reads_real_failures_without_filenames(session, add_photo, a
                     job_data='{"outcome": "sync_sent", "sent": 0, "failed": 2}'))
     session.commit()
 
-    result = AdapterToolProvider(2, session).call_tool("read_sync_failures", {})
+    result = AdapterToolProvider(2, session, secrets).call_tool("read_sync_failures", {})
 
     text = result.model_text
     assert "For Mom to folder" in text and '"status": "COMPLETED"' in text and '"outcome": "sync_sent"' in text
@@ -346,9 +346,9 @@ def test_the_builder_reads_real_failures_without_filenames(session, add_photo, a
     assert "Secret-Name" not in text and "undated.jpg" not in text and "__yaffo_" not in text
 
 
-def test_the_builder_is_told_when_no_sync_uses_the_service(session):
-    from yaffo.site_agents.adapter.tool_providers.adapter_tool import AdapterToolProvider
-    assert "No sync uses this service yet" in AdapterToolProvider(2, session).call_tool(
+def test_the_builder_is_told_when_no_sync_uses_the_service(session, secrets):
+    from yaffo.lib.site_agents.adapter.tool_providers.adapter_tool import AdapterToolProvider
+    assert "No sync uses this service yet" in AdapterToolProvider(2, session, secrets).call_tool(
         "read_sync_failures", {}).model_text
 
 

@@ -114,16 +114,24 @@ before deleting Yaffo user data such as the SQLite databases and config.
 ```
 yaffo/
 ├── yaffo/                    # Main application
-│   ├── app.py               # Flask app factory
-│   ├── common.py            # Configuration and paths
-│   ├── db/                  # Database models and repositories
-│   ├── routes/              # API endpoints
-│   ├── templates/           # Jinja2 templates
-│   ├── static/              # CSS, JavaScript
-│   ├── utils/               # Utility functions
-│   ├── background_tasks/    # Background task definitions
+│   ├── lib/                 # Code that loads in every process
+│   │   ├── common.py        # Configuration and paths
+│   │   ├── db/              # Database models and repositories
+│   │   ├── indexing/        # Scanning folders and indexing photos and videos
+│   │   ├── faces/           # Face detection, similarity and grouping
+│   │   ├── media/           # Reading and writing image files and metadata
+│   │   ├── labeling/        # Automatic photo labels
+│   │   ├── filters/         # Library filters
+│   │   ├── geo/             # Distances and place names
+│   │   ├── sync/            # Sync sources and targets
+│   │   ├── automation/      # Automations: events, schedules and the script sandbox
+│   │   └── site_agents/     # AI agents: model clients, tools, schemas
+│   ├── web/                 # Flask app: app factory, routes, templates, CSS, JavaScript
+│   ├── p2p/                 # Sharing with other Yaffo devices
+│   ├── tasks/               # Background tasks and the file watcher
 │   ├── taskq/               # SQLite-backed task queue + spawn worker host
-│   ├── site_agents/         # AI page builder: agent, model clients, tools, schemas
+│   ├── entrypoints/         # Starts each process and wires it up
+│   ├── install/             # Installing, launching and downloading models
 │   └── scripts/             # CLI tools + db/ (init_db, dev migrations)
 ├── tests/                   # Python unit tests
 ├── yaffo_ui_tests/          # Playwright UI tests
@@ -137,8 +145,8 @@ yaffo/
 ### Running Tests
 
 ```bash
-# Python unit tests
-pytest
+# Python tests, in parallel (add --coverage for coverage reports)
+inv test
 
 # UI tests (requires app running)
 cd yaffo_ui_tests
@@ -200,7 +208,7 @@ npm run test:isolated
 | Variable | Description | Default                          |
 |----------|-------------|----------------------------------|
 | `YAFFO_DATA_DIR` | Root for app state (DBs, thumbnails, logs, temp) | OS user-data dir (e.g. `~/Library/Application Support/yaffo`); `inv` sets `~/Pictures` for dev |
-| `FLASK_APP` | Flask application module | `yaffo.app:create_app`           |
+| `FLASK_APP` | Flask application module | `yaffo.entrypoints.web:flask_app`    |
 | `FLASK_ENV` | Flask environment | `development`                    |
 | `ANTHROPIC_API_KEY` | Anthropic API key for the AI Page Builder and AI-generated automations. Optional override — the key is normally stored in the OS keychain (set via Settings); the env var wins when present (headless/CI). | (unset; keychain used) |
 

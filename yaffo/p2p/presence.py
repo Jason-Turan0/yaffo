@@ -17,11 +17,12 @@ from __future__ import annotations
 import asyncio
 from typing import Callable, Optional
 
-from yaffo.db.models import EVENT_DEVICE_ONLINE, TRUST_STATE_TRUSTED
-from yaffo.db.repositories import p2p_repository
-from yaffo.logging_config import get_logger
+from yaffo.lib.automation.events import emit_event
+from yaffo.lib.db.models import EVENT_DEVICE_ONLINE, TRUST_STATE_TRUSTED
+from yaffo.lib.db.repositories import p2p_repository
+from yaffo.lib.logging_config import get_logger
 
-logger = get_logger(__name__, "webapp")
+logger = get_logger(__name__)
 
 LAN_INTERVAL_SECONDS = 30.0
 HUB_EVERY_TICKS = 6  # every 3 minutes
@@ -31,8 +32,6 @@ PATH_LAN = "lan"
 
 
 def emit_device_online(device_id: str, path: str) -> None:
-    from yaffo.background_tasks.events import emit_event
-
     emit_event(EVENT_DEVICE_ONLINE, {"device_id": device_id, "path": path})
 
 

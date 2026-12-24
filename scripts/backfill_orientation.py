@@ -22,12 +22,13 @@ Run:  python -m scripts.backfill_orientation [--dry-run]
 import argparse
 from pathlib import Path
 
-from yaffo.app import create_app
-from yaffo.common import MEDIA_TYPE_PHOTO
-from yaffo.db import db
-from yaffo.db.models import MediaItem
+from yaffo.web.app import create_app
+from yaffo.lib.common import MEDIA_TYPE_PHOTO
+from yaffo.lib.db import db
+from yaffo.lib.db.models import MediaItem
+from yaffo.lib.common import DATA_DIR
 from yaffo.scripts.db.migrate import run_migrations
-from yaffo.utils.image import (
+from yaffo.lib.media.image import (
     ORIENTATION_UPRIGHT,
     exif_orientation,
     image_from_path,
@@ -57,7 +58,7 @@ def _recut_thumbnail(photo_path: Path, thumbnail_path: Path, box: tuple[int, int
 def backfill_orientation(dry_run: bool = False) -> None:
     # The app runs migrations at boot; this may be run before that ever happens, and
     # the column it fills in arrives in one. run_migrations is idempotent.
-    run_migrations()
+    run_migrations(DATA_DIR)
 
     app = create_app()
     with app.app_context():

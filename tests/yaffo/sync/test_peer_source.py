@@ -8,20 +8,21 @@ from pathlib import Path
 import pytest
 from sqlalchemy.orm import Session
 
-from yaffo.db.models import (
+from tests.yaffo.fakes import no_peer_transport
+from yaffo.lib.db.models import (
     AutomationTrigger, SyncAdapter, SyncItem,
     EVENT_DEVICE_ONLINE, SYNC_HANDLER_PEER_SOURCE, SYNC_ITEM_IMPORTED, SYNC_ITEM_LINKED_EXISTING, SYNC_ITEM_SKIPPED,
 )
-from yaffo.db.repositories import sync_repository
-from yaffo.sync import adapters, peer_source, setup
-from yaffo.sync.engine import run_sync
-from yaffo.sync.files import TEMP_PREFIX, TEMP_SUFFIX, file_sha1
-from yaffo.sync.peer_client import PeerClientError
-from yaffo.sync.preview import preview_sync
-from yaffo.sync.schemas import CURSOR_LIST, PAUSE_DEVICE_REVOKED, PAUSE_OPTION_MISSING, RUNTIME_PAUSED
-from yaffo.utils import job_codes as codes
+from yaffo.lib.db.repositories import sync_repository
+from yaffo.lib.sync import adapters, peer_source, setup
+from yaffo.lib.sync.engine import run_sync
+from yaffo.lib.files import TEMP_PREFIX, TEMP_SUFFIX, file_sha1
+from yaffo.lib.sync.peer_client import PeerClientError
+from yaffo.lib.sync.preview import preview_sync
+from yaffo.lib.sync.schemas import CURSOR_LIST, PAUSE_DEVICE_REVOKED, PAUSE_OPTION_MISSING, RUNTIME_PAUSED
 
 from .conftest import MEDIA_DIR_ID, write_jpeg
+from yaffo.lib import job_codes as codes
 
 pytestmark = pytest.mark.unit
 
@@ -133,6 +134,15 @@ class FakeClientAdapter:
         return getattr(self._peer, "files_page" if name == "files" else name)
 
 
+class FakePeerSource(peer_source.PeerSource):
+    def __init__(self, peer: FakePeer):
+        super().__init__()
+        self._peer = peer
+
+    def connect(self, transport):
+        self._client = FakeClientAdapter(self._peer)
+
+
 @pytest.fixture
 def peer(tmp_path, session, monkeypatch):
     fake = FakePeer(tmp_path)
@@ -143,7 +153,7 @@ def peer(tmp_path, session, monkeypatch):
     builtin = adapters.BUILTINS[SYNC_HANDLER_PEER_SOURCE]
     monkeypatch.setitem(adapters.BUILTINS, SYNC_HANDLER_PEER_SOURCE, adapters.BuiltinAdapter(
         builtin.role, builtin.options,
-        lambda: peer_source.PeerSource(client_factory=lambda: FakeClientAdapter(fake))))
+        lambda: FakePeerSource(fake)))
     return fake
 
 
@@ -453,13 +463,13 @@ def test_a_filtered_import_takes_only_the_matching_files(session, library, peer,
     assert peer.filters_seen and all(f == {"path": "beach"} for f in peer.filters_seen)
 
 
-def test_test_shows_only_the_matching_files(session, library, peer, make_sync):
+def test_test_shows_only_the_matching_files(session, library, peer, make_sync, secrets):
     peer.add("Vacation 2026/beach/a.jpg", color=(10, 20, 30))
     peer.add("Vacation 2026/city/b.jpg", color=(40, 50, 60))
     sync = make_sync()
     setup.set_import_filters(session, sync, {"path": "beach"})
 
-    result = preview_sync(session, sync)
+    result = preview_sync(session, secrets, no_peer_transport, sync)
 
     assert [r.filename for r in result.records] == ["a.jpg"]
 
@@ -548,7 +558,7 @@ def test_records_carry_the_hash_date_and_folder_inside_the_scope():
 
 def test_running_out_of_time_mid_download_keeps_the_partial_and_continues_soon(session, library, peer, make_sync,
                                                                               run_context, monkeypatch):
-    from yaffo.sync import source_run
+    from yaffo.lib.sync import source_run
 
     peer.add("Vacation 2026/a.jpg")
     sync = make_sync()

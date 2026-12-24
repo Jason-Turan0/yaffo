@@ -5,50 +5,42 @@ from datetime import timedelta
 
 import pytest
 from sqlalchemy import create_engine
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
-from yaffo.background_tasks import automation_dispatch, events
-from yaffo.background_tasks.event_filters import trigger_matches
-from yaffo.background_tasks.events import EventContext
-from yaffo.background_tasks.tasks import dispatch_event as de
-from yaffo.background_tasks.tasks import dispatcher as sched
-from yaffo.background_tasks.tasks import sync_run
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.tasks.event_filters import trigger_matches
+from yaffo.lib.automation.events import EventContext
+from yaffo.tasks.implementations import dispatch_event as de
+from yaffo.tasks.implementations import dispatcher as sched
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     Automation, AutomationTrigger, Job,
     ALBUM_CHANGE_ADDED, ALBUM_CHANGE_DELETED, EVENT_ALBUM_CHANGED, EVENT_MEDIA_DELETED, JOB_STATUS_RUNNING,
     TRIGGER_TYPE_EVENT,
 )
-from yaffo.utils.time import utcnow
+from yaffo.lib.clock import utcnow
+from yaffo.taskq import TaskContext
+from yaffo.lib.automation import automation_dispatch, events
 
 pytestmark = pytest.mark.unit
 
 
-class _Factory:
-    def __init__(self, engine):
-        self.engine = engine
-
-    def __call__(self):
-        return Session(self.engine)
-
-    def remove(self):
-        pass
-
-
 @pytest.fixture
-def engine(tmp_path, monkeypatch):
+def engine(tmp_path):
     eng = create_engine(f"sqlite:///{tmp_path / 'test.db'}")
     db.metadata.create_all(eng)
-    monkeypatch.setattr(de, "SessionFactory", _Factory(eng))
-    monkeypatch.setattr(sched, "SessionFactory", _Factory(eng))
     yield eng
     eng.dispose()
 
 
 @pytest.fixture
+def context(engine) -> TaskContext:
+    return TaskContext("task-1", sessionmaker(engine))
+
+
+@pytest.fixture
 def started(monkeypatch) -> list[int]:
     runs: list[int] = []
-    monkeypatch.setattr(sync_run, "enqueue_sync_run", runs.append)
+    monkeypatch.setattr(automation_dispatch, "enqueue_sync_run", runs.append)
     return runs
 
 
@@ -95,51 +87,51 @@ def test_media_deleted_trigger_matches_only_deletes_naming_its_sync():
     assert trigger_matches(_trigger(EVENT_MEDIA_DELETED, {}), EventContext(EVENT_MEDIA_DELETED))
 
 
-def test_a_burst_of_album_edits_defers_one_run(engine, started):
+def test_a_burst_of_album_edits_defers_one_run(engine, context, started):
     automation_id = _sync(engine)
 
     for _ in range(5):
-        de.dispatch_event_task.fn(EVENT_ALBUM_CHANGED, {"album_id": 7, "change": ALBUM_CHANGE_ADDED})
-    de.dispatch_event_task.fn(EVENT_ALBUM_CHANGED, {"album_id": 8, "change": ALBUM_CHANGE_ADDED})
+        de.dispatch_event_task(EVENT_ALBUM_CHANGED, {"album_id": 7, "change": ALBUM_CHANGE_ADDED}, task=context)
+    de.dispatch_event_task(EVENT_ALBUM_CHANGED, {"album_id": 8, "change": ALBUM_CHANGE_ADDED}, task=context)
 
     assert started == []
     due = _next_run_at(engine, automation_id, EVENT_ALBUM_CHANGED)
     assert timedelta(seconds=50) < due - utcnow() <= timedelta(seconds=60)
 
 
-def test_a_deleted_album_runs_at_once_so_the_sync_pauses(engine, started):
+def test_a_deleted_album_runs_at_once_so_the_sync_pauses(engine, context, started):
     automation_id = _sync(engine)
 
-    de.dispatch_event_task.fn(EVENT_ALBUM_CHANGED, {"album_id": 7, "change": ALBUM_CHANGE_DELETED})
+    de.dispatch_event_task(EVENT_ALBUM_CHANGED, {"album_id": 7, "change": ALBUM_CHANGE_DELETED}, task=context)
 
     assert started == [automation_id]
 
 
-def test_deletes_wake_only_the_syncs_that_queued_removals(engine, started):
+def test_deletes_wake_only_the_syncs_that_queued_removals(engine, context, started):
     automation_id = _sync(engine)
 
-    de.dispatch_event_task.fn(EVENT_MEDIA_DELETED, {"media_item_ids": [1], "sync_automation_ids": [999]})
+    de.dispatch_event_task(EVENT_MEDIA_DELETED, {"media_item_ids": [1], "sync_automation_ids": [999]}, task=context)
     assert _next_run_at(engine, automation_id, EVENT_MEDIA_DELETED) is None
 
-    de.dispatch_event_task.fn(EVENT_MEDIA_DELETED, {"media_item_ids": [1], "sync_automation_ids": [automation_id]})
+    de.dispatch_event_task(EVENT_MEDIA_DELETED, {"media_item_ids": [1], "sync_automation_ids": [automation_id]}, task=context)
     assert _next_run_at(engine, automation_id, EVENT_MEDIA_DELETED) is not None
 
 
-def test_the_tick_starts_a_due_deferred_run_once(engine, started):
+def test_the_tick_starts_a_due_deferred_run_once(engine, context, started):
     automation_id = _sync(engine)
     with Session(engine) as s:
         s.query(AutomationTrigger).filter_by(event_type=EVENT_ALBUM_CHANGED).update(
             {"next_run_at": utcnow() - timedelta(seconds=1)})
         s.commit()
 
-    sched.dispatch_scheduled_tasks.fn()
-    sched.dispatch_scheduled_tasks.fn()
+    sched.dispatch_scheduled_tasks(task=context)
+    sched.dispatch_scheduled_tasks(task=context)
 
     assert started == [automation_id]
     assert _next_run_at(engine, automation_id, EVENT_ALBUM_CHANGED) is None
 
 
-def test_the_tick_waits_while_the_previous_run_is_still_going(engine, started):
+def test_the_tick_waits_while_the_previous_run_is_still_going(engine, context, started):
     automation_id = _sync(engine)
     with Session(engine) as s:
         s.query(AutomationTrigger).filter_by(event_type=EVENT_ALBUM_CHANGED).update(
@@ -147,7 +139,7 @@ def test_the_tick_waits_while_the_previous_run_is_still_going(engine, started):
         s.add(Job(id="run-1", name="for-mom", automation_id=automation_id, status=JOB_STATUS_RUNNING))
         s.commit()
 
-    sched.dispatch_scheduled_tasks.fn()
+    sched.dispatch_scheduled_tasks(task=context)
 
     assert started == []
     assert _next_run_at(engine, automation_id, EVENT_ALBUM_CHANGED) is not None
@@ -157,6 +149,12 @@ def test_sync_automations_route_to_the_sync_run_task(started):
     automation = Automation(id=4, slug="s", name="S", sync={"config": {}, "runtime": {}})
     assert automation_dispatch.invoke_automation(automation, None) is True
     assert started == [4]
+
+
+def test_a_sync_run_is_queued_under_the_syncs_own_lock(queued):
+    automation_dispatch.enqueue_sync_run(4)
+    assert queued.calls == [("sync_run_task", 4)]
+    assert queued.locks == ["sync-4"]
 
 
 def test_album_changed_payload_lists_ids_or_says_truncated(monkeypatch):
