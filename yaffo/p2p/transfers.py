@@ -51,7 +51,6 @@ from yaffo.p2p.puller import (
     TransferAborted,
     pace_relay_bytes,
 )
-from yaffo.lib.runtime_mode import demo_mode_enabled
 
 logger = get_logger(__name__, "webapp")
 
@@ -221,7 +220,7 @@ class TransferManager:
     # ---- engine-loop side --------------------------------------------------
 
     async def _admit(self, batch: TransferBatch) -> None:
-        if demo_mode_enabled() and any(existing.active for existing in self._batches.values()):
+        if self._service.run_mode.demo and any(existing.active for existing in self._batches.values()):
             raise ValueError("the public demo already has an active transfer")
         batch.resume_event = asyncio.Event()
         self._batches[batch.id] = batch
@@ -362,7 +361,7 @@ class TransferManager:
             )
 
     def _validate_demo_batch(self, batch: TransferBatch) -> None:
-        if not demo_mode_enabled():
+        if not self._service.run_mode.demo:
             return
         if len(batch.files) > DEMO_TRANSFER_MAX_FILES:
             raise TransferAborted(

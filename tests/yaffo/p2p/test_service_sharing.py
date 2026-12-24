@@ -7,6 +7,7 @@ import json
 
 import pytest
 
+from tests.yaffo.fakes import NORMAL_MODE
 from yaffo.web.app import create_app
 from yaffo.lib.db import db
 from yaffo.lib.db.models import (
@@ -33,7 +34,7 @@ pytestmark = pytest.mark.unit
 @pytest.fixture
 def serving_context(tmp_path):
     app = create_app(db_path=tmp_path / "serving.db", config={"TESTING": True})
-    service = P2PService(app, identity_store=InMemorySecretStore())
+    service = P2PService(app, identity_store=InMemorySecretStore(), run_mode=NORMAL_MODE)
     service.identity = load_or_create_identity(InMemorySecretStore())
     requester = load_or_create_identity(InMemorySecretStore())
     root = tmp_path / "library"
@@ -42,7 +43,7 @@ def serving_context(tmp_path):
     with app.app_context():
         db.create_all()
         p2p_repository.upsert_trusted_device(
-            db.session,
+            db.session, NORMAL_MODE,
             requester.device_id,
             requester.public_key_b64,
             "requester",
@@ -74,7 +75,7 @@ def test_list_shared_returns_scopes_with_counts_not_files(serving_context):
         _index_file(root / "trip" / "b.jpg", b"shared too")
         _index_file(root / "private" / "secret.jpg", b"private")
         p2p_repository.create_grant(
-            db.session,
+            db.session, NORMAL_MODE,
             requester.device_id,
             GRANT_SCOPE_FOLDER,
             media_dir_id=media_dir.id,
@@ -103,7 +104,7 @@ def test_list_files_pages_search_and_manifests(serving_context):
         for name in ("trip/a.jpg", "trip/b.jpg", "trip/c.png", "private/secret.jpg"):
             _index_file(root / name, name.encode())
         p2p_repository.create_grant(
-            db.session,
+            db.session, NORMAL_MODE,
             requester.device_id,
             GRANT_SCOPE_MEDIA_DIR,
             media_dir_id=media_dir.id,
@@ -147,7 +148,7 @@ def test_list_files_applies_filters_after_grant_and_returns_facets(serving_conte
                     date_taken="2024-03-05T10:00:00")
         _index_file(root / "private" / "secret.jpg", b"3", year=2021, device="Secret-Cam")
         p2p_repository.create_grant(
-            db.session,
+            db.session, NORMAL_MODE,
             requester.device_id,
             GRANT_SCOPE_FOLDER,
             media_dir_id=media_dir.id,
@@ -223,7 +224,7 @@ def test_list_files_entity_filters_and_facets(serving_context):
         db.session.commit()
         alice_id, label_id = alice.id, label.id
         p2p_repository.create_grant(
-            db.session,
+            db.session, NORMAL_MODE,
             requester.device_id,
             GRANT_SCOPE_FOLDER,
             media_dir_id=media_dir.id,
@@ -278,7 +279,7 @@ def test_list_files_denies_scope_outside_grant(serving_context):
         _index_file(root / "trip" / "a.jpg", b"shared")
         _index_file(root / "private" / "secret.jpg", b"private")
         p2p_repository.create_grant(
-            db.session,
+            db.session, NORMAL_MODE,
             requester.device_id,
             GRANT_SCOPE_FOLDER,
             media_dir_id=media_dir.id,
@@ -319,7 +320,7 @@ def test_pull_preview_returns_downscaled_jpeg(serving_context):
     with app.app_context():
         item_id = _write_jpeg(root / "trip" / "big.jpg", 1600, 900)
         p2p_repository.create_grant(
-            db.session,
+            db.session, NORMAL_MODE,
             requester.device_id,
             GRANT_SCOPE_MEDIA_DIR,
             media_dir_id=media_dir.id,
@@ -341,7 +342,7 @@ def test_pull_preview_denies_out_of_scope_file(serving_context):
     with app.app_context():
         secret_id = _write_jpeg(root / "private" / "secret.jpg", 100, 100)
         p2p_repository.create_grant(
-            db.session,
+            db.session, NORMAL_MODE,
             requester.device_id,
             GRANT_SCOPE_FOLDER,
             media_dir_id=media_dir.id,
@@ -361,7 +362,7 @@ def test_pull_file_returns_requested_chunk(serving_context):
     with app.app_context():
         item_id = _index_file(root / "trip" / "a.jpg", b"abcdef")
         p2p_repository.create_grant(
-            db.session,
+            db.session, NORMAL_MODE,
             requester.device_id,
             GRANT_SCOPE_MEDIA_DIR,
             media_dir_id=media_dir.id,
@@ -385,7 +386,7 @@ def test_pull_file_denies_out_of_scope_file(serving_context):
         _index_file(root / "trip" / "a.jpg", b"shared")
         secret_id = _index_file(root / "private" / "secret.jpg", b"private")
         p2p_repository.create_grant(
-            db.session,
+            db.session, NORMAL_MODE,
             requester.device_id,
             GRANT_SCOPE_FOLDER,
             media_dir_id=media_dir.id,
@@ -406,12 +407,12 @@ def test_revoked_grant_stops_next_pull(serving_context):
     with app.app_context():
         item_id = _index_file(root / "trip" / "a.jpg", b"shared")
         grant = p2p_repository.create_grant(
-            db.session,
+            db.session, NORMAL_MODE,
             requester.device_id,
             GRANT_SCOPE_MEDIA_DIR,
             media_dir_id=media_dir.id,
         )
-        p2p_repository.revoke_grant(db.session, grant.id)
+        p2p_repository.revoke_grant(db.session, NORMAL_MODE, grant.id)
 
     request = build_pull_file_request(requester, item_id, offset=0, length=10)
     response = service._handle_stream_request(request)
@@ -423,7 +424,7 @@ def test_revoked_grant_stops_next_pull(serving_context):
 def test_revoked_device_cannot_list_shared(serving_context):
     app, service, requester, _media_dir, _root = serving_context
     with app.app_context():
-        p2p_repository.mark_device_revoked(db.session, requester.device_id)
+        p2p_repository.mark_device_revoked(db.session, NORMAL_MODE, requester.device_id)
 
     response = service._handle_stream_request(build_list_shared_request(requester))
 
@@ -439,7 +440,7 @@ def test_pull_file_refuses_an_unknown_or_junk_id(serving_context):
     with app.app_context():
         _index_file(root / "trip" / "a.jpg", b"shared")
         p2p_repository.create_grant(
-            db.session,
+            db.session, NORMAL_MODE,
             requester.device_id,
             GRANT_SCOPE_MEDIA_DIR,
             media_dir_id=media_dir.id,
@@ -463,7 +464,7 @@ def test_pull_file_eof_chunk_carries_mtime_and_whole_file_hash(serving_context):
     with app.app_context():
         item_id = _index_file(root / "trip" / "a.jpg", content)
         p2p_repository.create_grant(
-            db.session,
+            db.session, NORMAL_MODE,
             requester.device_id,
             GRANT_SCOPE_MEDIA_DIR,
             media_dir_id=media_dir.id,
@@ -493,7 +494,7 @@ def test_list_files_shape_filter(serving_context):
         _index_file(root / "trip" / "tall.jpg", b"1", width=600, height=900)
         _index_file(root / "trip" / "wide.jpg", b"2", width=900, height=600)
         p2p_repository.create_grant(
-            db.session, requester.device_id, GRANT_SCOPE_FOLDER, media_dir_id=media_dir.id, relative_path="trip")
+            db.session, NORMAL_MODE, requester.device_id, GRANT_SCOPE_FOLDER, media_dir_id=media_dir.id, relative_path="trip")
 
     portrait = service._handle_stream_request(
         build_list_files_request(requester, media_dir.id, "trip", filters={"shape": "portrait"}, offset=0, limit=10)
@@ -512,7 +513,7 @@ def test_pull_file_is_rate_limited_per_verified_peer(serving_context):
     service.rate_limits = PeerRateLimiter({"pull_file": BucketLimit(per_second=0.001, burst=2)})
     with app.app_context():
         item_id = _index_file(root / "trip" / "a.jpg", b"abcdef")
-        p2p_repository.create_grant(db.session, requester.device_id, GRANT_SCOPE_MEDIA_DIR, media_dir_id=media_dir.id)
+        p2p_repository.create_grant(db.session, NORMAL_MODE, requester.device_id, GRANT_SCOPE_MEDIA_DIR, media_dir_id=media_dir.id)
 
     responses = [
         service._handle_stream_request(build_pull_file_request(requester, item_id, offset=0, length=3))
@@ -531,7 +532,7 @@ def test_a_spoofed_device_id_does_not_spend_the_real_peers_allowance(serving_con
     impostor = load_or_create_identity(InMemorySecretStore())
     with app.app_context():
         item_id = _index_file(root / "trip" / "a.jpg", b"abcdef")
-        p2p_repository.create_grant(db.session, requester.device_id, GRANT_SCOPE_MEDIA_DIR, media_dir_id=media_dir.id)
+        p2p_repository.create_grant(db.session, NORMAL_MODE, requester.device_id, GRANT_SCOPE_MEDIA_DIR, media_dir_id=media_dir.id)
 
     forged = build_pull_file_request(impostor, item_id, offset=0, length=3)
     forged["device_id"] = requester.device_id
@@ -558,7 +559,7 @@ def test_manifests_carry_the_indexed_sha1_and_responses_the_protocol(serving_con
     with app.app_context():
         _index_file(root / "trip" / "a.jpg", b"hashed", sha1="a" * 40)
         _index_file(root / "trip" / "b.jpg", b"not yet")
-        p2p_repository.create_grant(db.session, requester.device_id, GRANT_SCOPE_MEDIA_DIR, media_dir_id=media_dir.id)
+        p2p_repository.create_grant(db.session, NORMAL_MODE, requester.device_id, GRANT_SCOPE_MEDIA_DIR, media_dir_id=media_dir.id)
 
     page = service._handle_stream_request(
         build_list_files_request(requester, media_dir.id, "trip", filters={}, offset=0, limit=10)
@@ -587,7 +588,7 @@ def test_album_manifest_adapts_to_version_1_request(serving_context):
         db.session.add(AlbumItem(album_id=album.id, media_item_id=item_id, position=0))
         db.session.commit()
         album_id = album.id
-        p2p_repository.create_grant(db.session, requester.device_id, GRANT_SCOPE_ALBUM, album_id=album_id)
+        p2p_repository.create_grant(db.session, NORMAL_MODE, requester.device_id, GRANT_SCOPE_ALBUM, album_id=album_id)
 
     request = build_list_files_request(requester, "", "", filters={}, offset=0, limit=10, album_id=album_id)
     assert service._handle_stream_request(request)["files"][0]["sha1"] == "a" * 40
@@ -620,7 +621,7 @@ def test_a_folder_grant_never_covers_a_similarly_named_folder(serving_context, g
             MediaItem(full_file_path=path, media_type=MEDIA_TYPE_PHOTO) for path in inside + outside)
         db.session.commit()
         p2p_repository.create_grant(
-            db.session, requester.device_id, GRANT_SCOPE_FOLDER,
+            db.session, NORMAL_MODE, requester.device_id, GRANT_SCOPE_FOLDER,
             media_dir_id=media_dir.id, relative_path=granted)
 
         served = {item.full_file_path for item in granted_media_query(requester.device_id)}
@@ -638,7 +639,7 @@ def test_a_media_dir_grant_never_covers_a_similarly_named_directory(serving_cont
         allowed = _index_file(shared / "a.jpg", b"shared")
         secret = _index_file(tmp_path / "my-photos" / "secret.jpg", b"private")
         p2p_repository.create_grant(
-            db.session, requester.device_id, GRANT_SCOPE_MEDIA_DIR, media_dir_id=media_dir.id)
+            db.session, NORMAL_MODE, requester.device_id, GRANT_SCOPE_MEDIA_DIR, media_dir_id=media_dir.id)
 
         assert [item.id for item in granted_media_query(requester.device_id)] == [allowed]
 

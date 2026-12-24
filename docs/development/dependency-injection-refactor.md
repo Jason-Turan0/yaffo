@@ -132,7 +132,7 @@ def generate_page_task(version_id: int, message: str, *, task: TaskContext) -> N
 
 Other heavy imports in the web process are worth measuring afterwards: scikit-learn, which
 `compare_utils` and `routes/faces.py` use for cosine similarity, and the OpenAI and
-Anthropic clients, which `llm_config` loads.
+Anthropic clients, which `site_agents` loads.
 
 ## Package inventory
 
@@ -152,7 +152,7 @@ runs only in the background processes: host, workers and watcher.
 | `sync` | 41 | 8,299 | `preview` and `setup` are used only by the web process |
 | `site_agents` | 78 | 10,366 | `widget_theme` is used only by the web process |
 | `themes`, `i18n`, `distance_units` | 3 | 616 | All three have functions with an optional `session` that defaults to `db.session`, which fails in a worker if the caller forgets it. Make it required. `themes` also reads files in `static/`. |
-| `common`, `config`, `logging_config`, `runtime_mode`, `process_status`, `version`, `_build_info` | 7 | 535 | Paths, settings and status |
+| `common`, `config`, `logging_config`, `run_mode`, `process_status`, `version`, `_build_info` | 7 | 535 | Paths, settings and status |
 | `translations/` | – | – | Kept with `i18n`, which loads it. Only the web app translates text |
 | `assistant_knowledge/`, `resources/` | – | – | Data files |
 
@@ -426,13 +426,13 @@ outside:
 | `translations/`, `assistant_knowledge/`, `resources/` | Data, which build tools find by path |
 
 `tests/yaffo/test_lib_ambient_globals.py` fails when code in `lib` uses `db.session` or a
-Flask global such as `current_app`. Seven modules still do, and are exceptions that can
-only shrink:
+Flask global such as `current_app`. Three modules still do, down from seven. They are
+exceptions that can only shrink:
 
 | Module | Uses |
 |---|---|
-| `themes`, `i18n`, `distance_units`, `site_agents/llm_config`, `site_agents/assistant/settings` | `db.session`, always or when no session is passed |
-| `runtime_mode`, `sync/peer_client` | Whether there is a Flask app, and behave differently if so |
+| `i18n`, `distance_units` | `db.session` when no session is passed in |
+| `sync/peer_client` | Whether there is a Flask app, and behaves differently if so |
 
 Fixing those changes behavior, so it is a follow-up. The
 [settings repository](#follow-up-one-repository-for-settings) covers most of the first row.
@@ -497,24 +497,24 @@ In priority order. Each has a [proposed interface](#proposed-interfaces) below.
 
 | # | Dependency | Today | Becomes | Test patches |
 |---|---|---|---|---|
-| 1 | Face and label models | Module globals in `faces/face_analysis.py` and `labeling/image_classifier.py` | `FaceDetector`, `LabelModel` | 29 |
+| 1 | Face and label models | Were module globals in `faces/face_analysis.py` and `labeling/image_classifier.py` | **Done:** `FaceDetector`, `LabelModel` | 29 |
 | 2 | ExifTool and ffmpeg | Were looked up on each call, with three globals that only tests set | **Done:** `ExifTool`, `Ffmpeg` | 39 |
-| 3 | Secrets | `keyring` called directly in `llm_config`, `sync/secrets_store` and `p2p/identity`, each with its own error handling | `SecretStore`, with `ApiKeys` on top | 23 |
+| 3 | Secrets | `keyring` was called directly in three modules, each with its own error handling | **Done:** `SecretStore`, with `ApiKeys` on top | 23 |
 | 4 | Connection to the P2P engine | `default_transport()` picks in-process or HTTP by checking for a Flask app | A required `Transport` | – |
-| 5 | Demo mode | `runtime_mode` asks Flask if there is an app context, and otherwise reads an environment variable. `taskq` imports it, so the queue library depends on `lib` | `RunMode` | 4 |
-| 6 | Current theme | `get_theme` reads `db.session` for itself | `get_theme(session)` | – |
-| 7 | AI model clients | Built inside the five `create_*_agent` functions, so tests replace those whole functions | `ModelClients` | 17 |
+| 5 | Demo mode | `runtime_mode` asked Flask if there was an app context, and otherwise read an environment variable. `taskq` imported it, so the queue library depended on `lib` | **Done:** `RunMode` | 4 |
+| 6 | Current theme | `get_theme` read `db.session` for itself | **Done:** `get_theme(session)` | – |
+| 7 | AI model clients | Were built inside the five `create_*_agent` functions, so tests replaced those whole functions | **Done:** `ModelClients` | 17 |
 | 8 | Data folder | `ROOT_DIR` imported by 13 modules, each building its own paths | `DataDir` | 5 |
 | 9 | Moving files to the trash | `send2trash` called in four places | A `trash` argument | 4 |
 
-Items 4, 5 and 6 also clear entries from the exceptions in `test_lib_ambient_globals.py`.
+Item 4 also clears an entry from the exceptions in `test_lib_ambient_globals.py`. The other two
+left, `i18n` and `distance_units`, go with the settings repository work.
 
 ### Inject these when already changing the code
 
 | Dependency | Today | Suggestion |
 |---|---|---|
 | Database tuning | `lib/db/__init__.py` reads three `config.toml` values when it is imported, and applies them to every engine in the process | Pass them to `create_session_factory` and `create_app` |
-| AI limits | `agent.py`, `model_client.py`, `openai_client.py` and `call_log.py` read `config.toml` at import | One `AgentLimits` value, given to `ModelClients` |
 | Place names | `reverse_geocode` calls Nominatim directly, and `web/routes/api.py` has its own copy of the client for searching | One `Geocoder` with `reverse` and `search`. It would also be the place to respect Nominatim's one request per second |
 | Discovered AI models | `providers._discovered_models`, a global that is refreshed as a side effect of reading the catalog | Return the catalog and pass it to `get_model` |
 
@@ -533,7 +533,9 @@ Items 4, 5 and 6 also clear entries from the exceptions in `test_lib_ambient_glo
 
 ### Proposed interfaces
 
-None of this is built yet. The rules they share:
+The models, the tools, secrets, demo mode, the theme and the AI model clients are built.
+The P2P transport, files, the data folder and the lower-priority ones are not. The rules they
+share:
 
 - **Creating one does nothing.** No file is read, no model loaded and no keychain opened
   until a method needs it. An entry point can create all of them cheaply.
@@ -620,12 +622,15 @@ class FileSecrets: ...         # UI-test sandbox: a JSON file, shared between pr
 class InMemorySecrets: ...     # tests
 class NoSecrets: ...           # demo mode: `get` returns None, `set` and `delete` raise
 
+def secret_store(environ: Mapping[str, str]) -> SecretStore: ...   # the app's, or the sandbox's
+
 # yaffo/lib/site_agents/api_keys.py
 class ApiKeys:
     def __init__(self, secrets: SecretStore, environ: Mapping[str, str]) -> None: ...
     def get(self, provider_id: str) -> str | None: ...     # environment first, then the store
     def set(self, provider_id: str, key: str) -> None: ...
     def clear(self, provider_id: str) -> None: ...
+    def source(self, provider_id: str) -> str | None: ...  # "environment" or "keychain"; Settings shows it
 ```
 
 - **Names must not change.** Existing keychain entries use the service `yaffo` with the
@@ -635,11 +640,16 @@ class ApiKeys:
   store itself must not: one process can refresh an OAuth token that another then needs.
 - `ApiKeys.get` treats `SecretUnavailable` as no key, as today. Sync lets it through, so
   a run can report the problem. Sync also keeps its JSON encoding, on top of the store.
-- Saving a key also clears that provider's model list in the database. That moves to the
-  settings route, which has the session.
-- `p2p/identity.py` already has its own `SecretStore`, holding a single value. It becomes
-  this one plus a name. Its `YAFFO_P2P_KEY_FILE` store holds a bare PEM file with strict
-  permissions, so that stays a separate implementation.
+- Saving a key also clears that provider's model list in the database. The settings route
+  does that, because it has the session.
+- A custom sync service's preset holds the *name* of the user's OAuth app secret.
+  `ProviderPreset.app_credentials(store)` reads it, so loading an adapter needs no store.
+- `p2p/identity.py` keeps its key in the store through `StoredIdentity`, unless
+  `YAFFO_P2P_KEY_FILE` names a file (a bare PEM with strict permissions) or the sandbox asks
+  for one in memory. If the store can't be read, sharing stays off. Before, a new key was
+  made, which could have replaced the device's identity and unpaired its peers.
+- The Python tests run with an empty keychain, set in `tests/yaffo/conftest.py`, so a test
+  that builds the whole app can't ask for this machine's keys.
 
 #### Connection to the P2P engine
 
@@ -665,28 +675,37 @@ class RunMode:
 
 # yaffo/taskq/core.py
 class TaskQueue:
-    before_enqueue: Callable[[], None] | None = None           # set by the web entry point
+    before_enqueue: Callable[[], None] | None = None           # create_app sets it in demo mode
 ```
 
-This is wider than its four test patches suggest: about 30 places check it, including
-`p2p_repository`, the assistant's settings and file browsing. Those checks back up the
-route rules in `web/demo.py`, so each has to be kept or replaced, never just dropped:
+About 30 places check it, including `p2p_repository`, the assistant's settings and file
+browsing. They back up the route rules in `web/demo.py`:
 
-- `NoSecrets` replaces the API key checks in `llm_config`.
+- `NoSecrets`, with no environment, replaces the API key checks.
 - `before_enqueue` replaces the check in `taskq`.
-- The rest take a `RunMode` argument. It has no default, so a caller can't forget it.
+- The rest take a `RunMode` argument. It has no default, so a caller can't forget it. Routes
+  get it from `web_services().run_mode`, and the P2P engine is given it when it starts.
+- `create_app` refuses to start if the services and the `DEMO_MODE` setting disagree.
+
+The demo runs only the web process, so the host, workers and watcher no longer check for it.
 
 #### Current theme
 
 ```python
 # yaffo/lib/themes.py
-def get_theme(session: Session) -> str: ...                    # replaces `saved_theme`
+def get_theme(session: Session) -> str: ...
+def set_theme(theme: str, session: Session) -> None: ...
 ```
 
 #### AI model clients
 
 ```python
 # yaffo/lib/site_agents/model_clients/factory.py
+@dataclass(frozen=True)
+class AgentLimits:                                             # from config.toml [ai]
+    max_iterations: int = 25
+    max_output_tokens: int = 64_000
+
 class ModelClients:
     def __init__(self, limits: AgentLimits, log_dir: Path) -> None: ...
     def create(
@@ -695,12 +714,11 @@ class ModelClients:
     ) -> ModelClient: ...
 ```
 
-- This is today's `create_model_client` with its limits and log folder supplied once. The
-  five `create_*_agent` functions take a `ModelClients`. A test then passes one that
-  returns a scripted `ModelClient`, and the real agent, prompt and tools run.
+- The five `create_*_agent` functions take a `ModelClients`. A test passes
+  `ScriptedModelClients` from `tests/yaffo/fakes.py`, and the real agent, prompt and tools run.
 - The key stays an argument. The caller has already read it, to report a missing key.
-- The Anthropic and OpenAI clients repeat their setup, timing, and logging. That moves to
-  the `ModelClient` base class. Their cost calculations differ (one counts cached tokens
+- The Anthropic and OpenAI clients share their setup, timing and logging in
+  `BaseModelClient`. Their cost calculations differ (one counts cached tokens
   separately, the other includes them), so each keeps its own.
 
 #### Files
@@ -709,7 +727,7 @@ There is no shared module for writing files. The code handles two kinds, with di
 risks:
 
 - **Yaffo's own files,** in the data folder. "Write a temporary file, then rename it" is
-  written six times: `config`, `process_status`, `call_log`, `secrets_store`,
+  written six times: `config`, `process_status`, `call_log`, `secrets`,
   `download_assets` and `p2p/identity`.
 - **The user's photos and videos.** The careful helpers are in `sync/files.py`, where only
   sync, sharing and hashing use them. Remove Duplicates, automations and tag export each
@@ -769,11 +787,6 @@ modules take the path they need, usually not the whole object.
 class Geocoder:                                                # yaffo/lib/geo/geocoder.py
     def reverse(self, lat: float, lon: float) -> str | None: ...       # raises GeocoderRateLimited
     def search(self, query: str, limit: int = 5) -> list[Place]: ...
-
-@dataclass(frozen=True)
-class AgentLimits:                                             # from config.toml [ai]
-    max_iterations: int = 25
-    max_output_tokens: int = 64_000
 
 @dataclass(frozen=True)
 class DatabaseTuning:                                          # from config.toml [database]
@@ -863,12 +876,10 @@ seconds fails, so a stalled connection can't hold up the host forever.
    `path`, which the Settings page shows.
 2. **Done.** `ExifTool` and `Ffmpeg`, in `task.services` and `web_services()`.
 3. **Done.** Waiting for the first download, which uses `is_installed()` from the face model and both tools.
-4. `SecretStore` and `ApiKeys`.
-5. The peer transport, then demo mode.
+4. **Done.** `get_theme(session)`, `ModelClients`, `SecretStore` with `ApiKeys`, and `RunMode`.
+5. The peer transport.
 6. `lib/files.py` and `trash`, then `DataDir`.
-7. `ModelClients`, after moving the shared code into the base class.
-8. `get_theme(session)`, with the settings repository work. The lower-priority ones when
-   their code is being changed anyway.
+7. The lower-priority ones, when their code is being changed anyway.
 
 ## Decisions
 

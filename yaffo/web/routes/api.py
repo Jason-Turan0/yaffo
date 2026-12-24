@@ -12,9 +12,10 @@ import subprocess
 
 import pydash as py_
 import requests
-from flask import Blueprint, Response, current_app, jsonify, request
+from flask import Blueprint, Response, jsonify, request
 from flask_babel import gettext, ngettext
 
+from yaffo.web.services import web_services
 from yaffo.lib.automation.events import emit_event
 from yaffo.lib.db import db
 from yaffo.lib.db.models import (
@@ -120,7 +121,7 @@ def _assign_faces(face_ids: list[int], raw_person_id):
     if _available_count(face_ids) != len(face_ids):
         return _error(gettext("One or more faces are no longer available"), "faces_not_available", 409)
 
-    if current_app.config.get("DEMO_MODE"):
+    if web_services().run_mode.demo:
         assign_faces_to_person_now(db.session, person_id, face_ids, emit_change_event=False)
         status = FACE_STATUS_ASSIGNED
     else:

@@ -11,6 +11,7 @@ import time
 
 import pytest
 
+from tests.yaffo.fakes import NORMAL_MODE
 from yaffo.web.app import create_app
 from yaffo.lib.db import db
 from yaffo.lib.db.models import (
@@ -94,6 +95,7 @@ def _make_instance(tmp_path, name, hub_url, lan_discovery=None):
         quic_port=port,
         bind_host="127.0.0.1",
         identity_store=InMemorySecretStore(),
+        run_mode=NORMAL_MODE,
         lan_discovery_factory=lambda _identity, _port, _bind_host: lan_discovery,
     )
     service.start()
@@ -157,7 +159,7 @@ def test_mutual_peer_import_links_existing_photos_without_pulling(two_devices, t
     for name, app, other in (("a", app_a, service_b), ("b", app_b, service_a)):
         other_name = "b" if name == "a" else "a"
         with app.app_context():
-            p2p_repository.create_grant(db.session, other.identity.device_id, GRANT_SCOPE_MEDIA_DIR,
+            p2p_repository.create_grant(db.session, NORMAL_MODE, other.identity.device_id, GRANT_SCOPE_MEDIA_DIR,
                                         media_dir_id=libraries[name][1])
             sync = sync_setup.create_sync(db.session, f"From {other_name}", 3)
             sync_setup.set_import_root(db.session, sync, libraries[name][1], f"Imports/From {other_name}")
@@ -415,7 +417,7 @@ def test_download_all_batch_rides_one_transfer_session(two_devices, loopback_hub
             db.session.add(MediaItem(full_file_path=str(path), media_type=MEDIA_TYPE_PHOTO))
         db.session.commit()
         p2p_repository.create_grant(
-            db.session,
+            db.session, NORMAL_MODE,
             service_a.identity.device_id,
             GRANT_SCOPE_MEDIA_DIR,
             media_dir_id=media_dir_id,
@@ -487,7 +489,7 @@ def test_album_grant_serves_exactly_its_membership(two_devices, tmp_path):
             db.session, album_id, [item_ids["trip/in-album-1.jpg"], item_ids["trip/in-album-2.jpg"]]
         )
         p2p_repository.create_grant(
-            db.session, service_a.identity.device_id, GRANT_SCOPE_ALBUM, album_id=album_id
+            db.session, NORMAL_MODE, service_a.identity.device_id, GRANT_SCOPE_ALBUM, album_id=album_id
         )
 
     # A sees the album offered as a scope, sized by its membership.
@@ -523,7 +525,7 @@ def test_album_grant_serves_exactly_its_membership(two_devices, tmp_path):
     # Revoking the album grant closes it entirely.
     with app_b.app_context():
         for grant in p2p_repository.list_active_grants(db.session, service_a.identity.device_id):
-            p2p_repository.revoke_grant(db.session, grant.id)
+            p2p_repository.revoke_grant(db.session, NORMAL_MODE, grant.id)
     with pytest.raises((CallError, P2PServiceError), match="no active share grant"):
         service_a.list_files.send(service_b.identity.device_id, album_id=album_id)
 
@@ -559,7 +561,7 @@ def test_album_batch_pulls_only_its_members(two_devices, tmp_path):
             db.session, album_id, [item_ids["trip/a.jpg"], item_ids["holiday/b.jpg"]]
         )
         p2p_repository.create_grant(
-            db.session, service_a.identity.device_id, GRANT_SCOPE_ALBUM, album_id=album_id
+            db.session, NORMAL_MODE, service_a.identity.device_id, GRANT_SCOPE_ALBUM, album_id=album_id
         )
 
     downloads = tmp_path / "downloads-a"
@@ -614,7 +616,7 @@ def test_internal_api_drives_a_session_and_a_resumed_pull(two_devices, tmp_path,
         media_dir_id = media_dir_repository.add_media_dir(db.session, str(library)).id
         db.session.add(MediaItem(full_file_path=str(photo), media_type=MEDIA_TYPE_PHOTO))
         db.session.commit()
-        p2p_repository.create_grant(db.session, service_a.identity.device_id, GRANT_SCOPE_MEDIA_DIR,
+        p2p_repository.create_grant(db.session, NORMAL_MODE, service_a.identity.device_id, GRANT_SCOPE_MEDIA_DIR,
                                     media_dir_id=media_dir_id)
 
     imports = tmp_path / "pictures-a" / "Imports"

@@ -1,10 +1,11 @@
 import io
 from pathlib import Path
 
-from flask import Flask, Response, abort, current_app, jsonify, render_template, request, send_file, send_from_directory
+from flask import Flask, Response, abort, jsonify, render_template, request, send_file, send_from_directory
 from flask_babel import gettext
 from sqlalchemy.orm import selectinload
 
+from yaffo.web.services import web_services
 from yaffo.lib import themes
 from yaffo.lib.automation.events import emit_event
 from yaffo.lib.common import is_browser_playable_video
@@ -31,7 +32,7 @@ def _heic_as_jpeg(file_path: Path):
 
 def _demo_contained_media_path(file_path: str | Path) -> tuple[Path, Path | None]:
     path = Path(file_path)
-    if not current_app.config.get("DEMO_MODE"):
+    if not web_services().run_mode.demo:
         return path, None
     roots = list(get_media_dirs(db.session))
     thumbnail_dir = get_thumbnail_dir(db.session)

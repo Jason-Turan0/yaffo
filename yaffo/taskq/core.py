@@ -30,7 +30,6 @@ from yaffo.taskq.signatures import (
     iter_signatures, links_from_json, links_to_json,
 )
 from yaffo.taskq.store import Store, TaskRow
-from yaffo.lib.runtime_mode import reject_in_demo
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
@@ -96,6 +95,8 @@ class TaskQueue:
         # What immediate mode puts in each TaskContext. Workers are passed their own.
         self.immediate_session_factory: Optional[Callable[[], Session]] = None
         self.immediate_services: Any = NO_SERVICES
+        # Called before anything is queued; it raises to refuse. The public demo sets it.
+        self.before_enqueue: Optional[Callable[[], None]] = None
         self.registry: dict[str, Implementation] = {}
         self._store: Optional[Store] = None
 
@@ -160,7 +161,8 @@ class TaskQueue:
         return self._enqueue_pipeline(Pipeline([SingleLink(ref.s(*args))]), delay=delay)
 
     def _enqueue_pipeline(self, pipeline: Pipeline, delay: float = 0) -> Result:
-        reject_in_demo("task enqueueing")
+        if self.before_enqueue is not None:
+            self.before_enqueue()
         _assert_json_safe(pipeline.links)
         if self.immediate:
             value = self._run_immediate(pipeline.links, _NO_PREV)

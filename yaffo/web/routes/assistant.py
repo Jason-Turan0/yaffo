@@ -20,7 +20,6 @@ from yaffo.lib.db import db
 from yaffo.lib.db.models import ASSISTANT_EVENT_USER, ASSISTANT_STATUS_IDLE, ASSISTANT_STATUS_RUNNING
 from yaffo.lib.db.repositories import assistant_repository as repo
 from yaffo.lib.db.repositories import assistant_web_repository as web_permissions
-from yaffo.lib.runtime_mode import demo_mode_enabled
 from yaffo.lib.site_agents.assistant import plans
 from yaffo.lib.site_agents.assistant import settings as assistant_settings
 from yaffo.lib.site_agents.assistant.run_queue import run_queue_status
@@ -54,7 +53,7 @@ def _queue_store():
 
 
 def assistant_available() -> bool:
-    return not demo_mode_enabled() and assistant_settings.is_enabled(db.session)
+    return not web_services().run_mode.demo and assistant_settings.is_enabled(db.session)
 
 
 def _error(message: str, code: str, status: int):
@@ -504,10 +503,10 @@ def init_assistant_routes(app: Flask):
 
     @app.route("/settings/assistant/enabled", methods=["POST"])
     def settings_assistant_enabled():
-        if demo_mode_enabled():
+        if web_services().run_mode.demo:
             abort(404)
         enabled = request.form.get("enabled") == "on"
-        assistant_settings.set_enabled(enabled, db.session)
+        assistant_settings.set_enabled(enabled, db.session, web_services().run_mode)
         message = gettext("Assistant turned on.") if enabled else gettext("Assistant turned off.")
         response = make_response("", 200)
         # The navbar button comes and goes with the setting; reload to apply it.
@@ -516,28 +515,28 @@ def init_assistant_routes(app: Flask):
 
     @app.route("/settings/assistant/diagnostics/<group>", methods=["POST"])
     def settings_assistant_diagnostics(group: str):
-        if demo_mode_enabled() or group not in assistant_settings.DIAGNOSTIC_GROUPS:
+        if web_services().run_mode.demo or group not in assistant_settings.DIAGNOSTIC_GROUPS:
             abort(404)
-        assistant_settings.set_diagnostics_enabled(group, request.form.get("enabled") == "on", db.session)
+        assistant_settings.set_diagnostics_enabled(group, request.form.get("enabled") == "on", db.session, web_services().run_mode)
         return _toast(make_response("", 200), gettext("Assistant settings saved."))
 
     @app.route("/settings/assistant/web", methods=["POST"])
     def settings_assistant_web():
-        if demo_mode_enabled():
+        if web_services().run_mode.demo:
             abort(404)
-        assistant_settings.set_web_enabled(request.form.get("enabled") == "on", db.session)
+        assistant_settings.set_web_enabled(request.form.get("enabled") == "on", db.session, web_services().run_mode)
         return _toast(make_response("", 200), gettext("Assistant settings saved."))
 
     @app.route("/settings/assistant/actions/<name>", methods=["POST"])
     def settings_assistant_action(name: str):
-        if demo_mode_enabled() or name not in {fn.name for fn in assistant_settings.action_functions()}:
+        if web_services().run_mode.demo or name not in {fn.name for fn in assistant_settings.action_functions()}:
             abort(404)
-        assistant_settings.set_action_enabled(name, request.form.get("enabled") == "on", db.session)
+        assistant_settings.set_action_enabled(name, request.form.get("enabled") == "on", db.session, web_services().run_mode)
         return _toast(make_response("", 200), gettext("Assistant settings saved."))
 
     @app.route("/settings/assistant/confirm-threshold", methods=["POST"])
     def settings_assistant_confirm_threshold():
-        if demo_mode_enabled():
+        if web_services().run_mode.demo:
             abort(404)
         try:
             count = int(request.form.get("confirm_threshold", ""))
@@ -545,13 +544,13 @@ def init_assistant_routes(app: Flask):
             return _error(gettext("Enter a whole number."), "invalid_threshold", 400)
         if count < 1:
             return _error(gettext("Enter a whole number."), "invalid_threshold", 400)
-        assistant_settings.set_confirm_threshold(count, db.session)
+        assistant_settings.set_confirm_threshold(count, db.session, web_services().run_mode)
         return _toast(make_response("", 200), gettext("Assistant settings saved."))
 
     @app.route("/assistant/conversations/delete-all", methods=["POST"])
     def assistant_delete_all():
         """"Delete all conversations" under the list on the Ask Yaffo page."""
-        if demo_mode_enabled():
+        if web_services().run_mode.demo:
             abort(404)
         deleted = repo.delete_all_conversations(db.session)
         return jsonify(ConversationsDeleted(deleted=deleted).to_dict())

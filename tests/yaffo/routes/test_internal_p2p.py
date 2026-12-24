@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from tests.yaffo.fakes import NORMAL_MODE
 from yaffo.web.app import create_app
 from yaffo.lib.db import db
 from yaffo.lib.db.repositories import media_dir_repository, p2p_repository
@@ -111,7 +112,7 @@ def app(tmp_path, media_root):
     with application.app_context():
         db.create_all()
         media_dir_repository.add_media_dir(db.session, str(media_root))
-        p2p_repository.upsert_trusted_device(db.session, PEER, "pubkey", "Mom's laptop")
+        p2p_repository.upsert_trusted_device(db.session, NORMAL_MODE, PEER, "pubkey", "Mom's laptop")
         yield application
         db.session.remove()
         db.drop_all()
@@ -180,7 +181,7 @@ def test_production_posts_need_no_csrf_token(tmp_path, media_root):
                              config={"TESTING": False, "CSRF_ENABLED": True, "SECRET_KEY": "x"})
     with application.app_context():
         db.create_all()
-        p2p_repository.upsert_trusted_device(db.session, PEER, "pubkey", "Mom's laptop")
+        p2p_repository.upsert_trusted_device(db.session, NORMAL_MODE, PEER, "pubkey", "Mom's laptop")
     application.extensions["p2p_service"] = FakeService()
     response = application.test_client().post(
         f"{BASE}/devices/{PEER}/sessions", json={"owner": "sync-1"}, headers=INTERNAL,
@@ -203,8 +204,8 @@ def test_devices_without_the_engine_is_unavailable(client):
 
 def test_devices_report_presence(client, service, app):
     with app.app_context():
-        p2p_repository.upsert_trusted_device(db.session, STRANGER, "pk2", "Old phone")
-        p2p_repository.mark_device_revoked(db.session, STRANGER)
+        p2p_repository.upsert_trusted_device(db.session, NORMAL_MODE, STRANGER, "pk2", "Old phone")
+        p2p_repository.mark_device_revoked(db.session, NORMAL_MODE, STRANGER)
         p2p_repository.touch_last_seen(db.session, PEER)
 
     rows = {row["device_id"]: row for row in get(client, "/devices").get_json()["devices"]}

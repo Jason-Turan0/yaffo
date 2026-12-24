@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy.orm import sessionmaker
 
+from tests.yaffo.fakes import NORMAL_MODE
 from yaffo.lib import process_status
 from yaffo.web.app import create_app
 from yaffo.lib.db import db
@@ -35,9 +36,9 @@ def test_process_status_is_validated_and_reports_stale_data(tmp_path):
 
 def test_metadata_is_opt_in(app):
     assert "metadata" not in settings.enabled_diagnostics(db.session)
-    settings.set_diagnostics_enabled("metadata", True, db.session)
+    settings.set_diagnostics_enabled("metadata", True, db.session, NORMAL_MODE)
     assert "metadata" in settings.enabled_diagnostics(db.session)
-    settings.set_diagnostics_enabled("metadata", False, db.session)
+    settings.set_diagnostics_enabled("metadata", False, db.session, NORMAL_MODE)
     assert "metadata" not in settings.enabled_diagnostics(db.session)
 
 

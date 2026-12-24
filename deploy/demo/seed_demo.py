@@ -14,7 +14,7 @@ MediaItem.full_file_path/Face.full_file_path match what the running container
 will serve, and so face/label embeddings come from the exact model versions
 baked into the image. Never run this against a container with
 YAFFO_DEMO_MODE=1 — pairing/grant writes are rejected in demo mode by design
-(yaffo.lib.runtime_mode.reject_in_demo); override it to "0" for this one-off run.
+(yaffo.lib.run_mode.RunMode.reject); override it to "0" for this one-off run.
 See deploy/demo/seed-local.sh for the full local orchestration.
 
 The fixture content (from yaffo_ui_tests/test_data) is two different sources:
@@ -210,10 +210,12 @@ def cmd_pair(role: str, peer_device_id: str, peer_pubkey: str, peer_display_name
     from yaffo.lib.db.models import GRANT_SCOPE_ALBUM, GRANT_SCOPE_FOLDER
     from yaffo.lib.db.repositories import album_repository, p2p_repository
     from yaffo.lib.db.repositories.media_dir_repository import get_media_dir_entries
+    from yaffo.lib.run_mode import RunMode
 
+    run_mode = RunMode(demo=False)  # seeding is the one time these may change; see main()
     app = create_app()
     with app.app_context():
-        p2p_repository.upsert_trusted_device(db.session, peer_device_id, peer_pubkey, peer_display_name)
+        p2p_repository.upsert_trusted_device(db.session, run_mode, peer_device_id, peer_pubkey, peer_display_name)
         print(f"  Trusted peer: {peer_display_name} ({peer_device_id})")
 
         if role != "source":
@@ -225,13 +227,13 @@ def cmd_pair(role: str, peer_device_id: str, peer_pubkey: str, peer_display_name
         if media_dir is None:
             raise RuntimeError(f"no media dir registered for {MEDIA_ROOT}; run `seed` first")
         p2p_repository.create_grant(
-            db.session, peer_device_id, GRANT_SCOPE_FOLDER,
+            db.session, run_mode, peer_device_id, GRANT_SCOPE_FOLDER,
             media_dir_id=media_dir.id, relative_path=GRANTED_FOLDER,
         )
         album = album_repository.get_album_by_name(db.session, ALBUM_NAME)
         if album is None:
             raise RuntimeError(f"no {ALBUM_NAME!r} album; run `seed` first")
-        p2p_repository.create_grant(db.session, peer_device_id, GRANT_SCOPE_ALBUM, album_id=album.id)
+        p2p_repository.create_grant(db.session, run_mode, peer_device_id, GRANT_SCOPE_ALBUM, album_id=album.id)
         print(f"  Granted {peer_display_name}: folder {GRANTED_FOLDER!r} + album {ALBUM_NAME!r}")
 
 

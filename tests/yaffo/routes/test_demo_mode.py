@@ -30,10 +30,13 @@ from yaffo.web.demo import (
     validate_demo_route_map,
 )
 from yaffo.p2p.pairing import new_pairing_code
-from yaffo.lib.runtime_mode import DemoModeOperationBlocked
+from yaffo.lib.site_agents import llm_config
+from yaffo.lib.site_agents.assistant import settings as assistant_settings
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.run_mode import DemoModeOperationBlocked, RunMode
 from yaffo.lib.secrets import SecretUnavailable
-from yaffo.taskq import TaskQueue, TaskRef
-from yaffo.web.services import web_services
+from yaffo.taskq import TaskRef
+from yaffo.web.services import build_web_services, web_services
 from yaffo.web.helpers.file_system import list_directory
 
 pytestmark = pytest.mark.unit
@@ -42,6 +45,7 @@ pytestmark = pytest.mark.unit
 @pytest.fixture(params=[DEMO_ROLE_SOURCE, DEMO_ROLE_RECEIVER])
 def demo_app(tmp_path, request, monkeypatch) -> Iterator[Flask]:
     monkeypatch.setenv("ANTHROPIC_API_KEY", "must-not-be-visible")
+    monkeypatch.setattr(task_queue, "before_enqueue", None)  # the demo app sets it; put it back after
     application = create_app(
         db_path=tmp_path / f"demo-{request.param}.db",
         config={
@@ -71,6 +75,13 @@ def test_demo_mode_requires_an_explicit_role(tmp_path):
             db_path=tmp_path / "missing-role.db",
             config={"TESTING": True, "DEMO_MODE": True, "SECRET_KEY": "test"},
         )
+
+
+def test_services_must_agree_with_the_demo_setting(tmp_path):
+    services = build_web_services(tmp_path, tmp_path, tmp_path, RunMode(demo=False))
+    with pytest.raises(RuntimeError, match="disagree"):
+        create_app(db_path=tmp_path / "x.db", services=services, config={
+            "TESTING": True, "SECRET_KEY": "test", "DEMO_MODE": True, "DEMO_ROLE": DEMO_ROLE_SOURCE})
 
 
 def test_demo_route_map_is_exact_and_validated(demo_app):
@@ -477,13 +488,16 @@ def test_service_layer_blocks_tasks_filesystem_pairing_and_paid_keys(demo_app, t
         with pytest.raises(SecretUnavailable):
             web_services().api_keys.set("anthropic", "visitor-secret")
         with pytest.raises(DemoModeOperationBlocked):
-            list_directory(str(tmp_path))
+            list_directory(web_services().run_mode, str(tmp_path))
         with pytest.raises(DemoModeOperationBlocked):
-            new_pairing_code("device", "pubkey")
+            new_pairing_code(web_services().run_mode, "device", "pubkey")
 
-        queue = TaskQueue(str(tmp_path / "queue.db"), immediate=True)
         with pytest.raises(DemoModeOperationBlocked):
-            queue.enqueue(TaskRef("demo_task"))
+            task_queue.enqueue(TaskRef("demo_task"))
+        with pytest.raises(DemoModeOperationBlocked):
+            llm_config.set_model("gpt-5.1", db.session, web_services().run_mode)
+        with pytest.raises(DemoModeOperationBlocked):
+            assistant_settings.set_enabled(False, db.session, web_services().run_mode)
 
 
 def test_service_layer_protects_seeded_p2p_trust_and_grants(demo_app):
@@ -503,20 +517,21 @@ def test_service_layer_protects_seeded_p2p_trust_and_grants(demo_app):
         db.session.commit()
         grant_id = grant.id
 
+        run_mode = web_services().run_mode
         blocked_calls = [
             lambda: p2p_repository.upsert_trusted_device(
-                db.session, device.device_id, "replacement", "Attacker"
+                db.session, run_mode, device.device_id, "replacement", "Attacker"
             ),
-            lambda: p2p_repository.mark_device_revoked(db.session, device.device_id),
-            lambda: p2p_repository.rename_device(db.session, device.device_id, "Changed"),
-            lambda: p2p_repository.delete_revoked_device(db.session, device.device_id),
+            lambda: p2p_repository.mark_device_revoked(db.session, run_mode, device.device_id),
+            lambda: p2p_repository.rename_device(db.session, run_mode, device.device_id, "Changed"),
+            lambda: p2p_repository.delete_revoked_device(db.session, run_mode, device.device_id),
             lambda: p2p_repository.create_grant(
-                db.session,
+                db.session, run_mode,
                 device.device_id,
                 GRANT_SCOPE_MEDIA_DIR,
                 media_dir_id="another-dir",
             ),
-            lambda: p2p_repository.revoke_grant(db.session, grant_id),
+            lambda: p2p_repository.revoke_grant(db.session, run_mode, grant_id),
         ]
         for call in blocked_calls:
             with pytest.raises(DemoModeOperationBlocked):

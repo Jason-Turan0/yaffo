@@ -6,6 +6,7 @@ from sqlalchemy import and_, or_
 from flask import Flask, Response, current_app, jsonify, render_template, request, stream_with_context
 from flask_babel import gettext
 
+from yaffo.web.services import web_services
 from yaffo.lib.db import db
 from yaffo.lib.db.models import Job, MEDIA_STATUS_FAILED, MediaItem
 from yaffo.web.routes.utilities.common import get_media_dirs, get_thumbnail_dir, automations_sidebar_context
@@ -193,7 +194,7 @@ def init_index_photos_routes(app: Flask):
                         "max_walked": current_app.config["DEMO_SCAN_MAX_FILES"],
                         "max_seconds": current_app.config["DEMO_SCAN_MAX_SECONDS"],
                     }
-                    if current_app.config.get("DEMO_MODE")
+                    if web_services().run_mode.demo
                     else {}
                 )
                 for event in iter_media_scan(db.session, media_dirs, thumbnail_dir, **limits):

@@ -8,7 +8,6 @@ from types import SimpleNamespace
 
 import pytest
 
-from yaffo.lib.runtime_mode import DemoModeOperationBlocked
 from yaffo.taskq import (
     PRIORITY_INTERACTIVE, PRIORITY_NORMAL, TaskContext, TaskQueue, TaskRef, chord,
 )
@@ -108,15 +107,18 @@ def test_non_json_arguments_are_rejected(queue):
         queue.enqueue(ADD, object())
 
 
-def test_demo_mode_blocks_every_way_to_queue(queue, monkeypatch):
-    monkeypatch.setattr("yaffo.lib.runtime_mode._PROCESS_DEMO_MODE", True)
+def test_before_enqueue_can_refuse_every_way_to_queue(queue):
+    def refuse():
+        raise PermissionError("not here")
+
+    queue.before_enqueue = refuse
     for enqueue in (
         lambda: queue.enqueue(ADD, 1),
         lambda: queue.schedule(ADD, (1,), delay=1),
         lambda: queue.enqueue_locked(ADD, "lock", 1),
         lambda: queue.enqueue(chord([ADD.s(1)])),
     ):
-        with pytest.raises(DemoModeOperationBlocked):
+        with pytest.raises(PermissionError):
             enqueue()
 
 

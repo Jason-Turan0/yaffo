@@ -5,6 +5,7 @@ from flask_babel import gettext
 from sqlalchemy.exc import OperationalError
 from werkzeug.exceptions import HTTPException
 
+from yaffo.web.services import web_services
 from yaffo.lib import themes
 from yaffo.lib.db import db
 from yaffo.lib.db.repositories import media_dir_repository
@@ -150,7 +151,7 @@ def init_base_routes(app: Flask):
     def fs_list():
         """Browse the local filesystem for the in-app folder/file picker. `path` is the
         directory to list (defaults to home); `mode` is "folder", "file", or "any"."""
-        listing = list_directory(request.args.get('path'), request.args.get('mode', 'folder'))
+        listing = list_directory(web_services().run_mode, request.args.get('path'), request.args.get('mode', 'folder'))
         _append_unique_roots(listing.roots, _configured_media_dir_roots())
         return jsonify(listing_to_dict(listing))
 

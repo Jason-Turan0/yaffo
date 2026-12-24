@@ -16,6 +16,7 @@ from typing import Optional
 
 from flask import Flask, abort, redirect, render_template, request, url_for
 
+from yaffo.web.services import web_services
 from yaffo.lib.db import db
 from yaffo.lib.automation.events import emit_album_changed
 from yaffo.lib.db.models import (
@@ -346,10 +347,10 @@ def init_albums_routes(app: Flask):
             grant = granted.get(device.device_id)
             if device.device_id in wanted and grant is None:
                 p2p_repository.create_grant(
-                    db.session, device.device_id, GRANT_SCOPE_ALBUM, album_id=album_id
+                    db.session, web_services().run_mode, device.device_id, GRANT_SCOPE_ALBUM, album_id=album_id
                 )
             elif device.device_id not in wanted and grant is not None:
-                p2p_repository.revoke_grant(db.session, grant.id)
+                p2p_repository.revoke_grant(db.session, web_services().run_mode, grant.id)
         return redirect(url_for("albums_show", album_id=album_id))
 
     @app.route("/albums/<int:album_id>/delete", methods=["POST"])

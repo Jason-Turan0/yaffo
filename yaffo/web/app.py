@@ -1,6 +1,7 @@
 import os
 import logging
 import threading
+from functools import partial
 from pathlib import Path
 from typing import Optional
 
@@ -16,6 +17,8 @@ from yaffo.web.doc_observer import init_doc_observer
 from yaffo.lib.i18n import init_i18n, select_locale, supported_locale_options, text_direction
 from yaffo.lib.logging_config import get_logger
 from yaffo.lib.process_status import start_web_status
+from yaffo.lib.run_mode import RunMode
+from yaffo.lib.task_queue import task_queue
 from yaffo.p2p.service import start_p2p_service
 from yaffo.web.security import init_request_security
 from yaffo.web.services import WebServices, build_web_services, init_web_services
@@ -66,7 +69,12 @@ def create_app(db_path: Path = DB_PATH, config: Optional[dict] = None,
 
     configure_demo(app)
     app_services = services or build_web_services(
-        MODEL_CACHE_DIR, ASSET_DIR, FFMPEG_DIR, demo=app.config["DEMO_MODE"])
+        MODEL_CACHE_DIR, ASSET_DIR, FFMPEG_DIR, RunMode(demo=app.config["DEMO_MODE"]))
+    run_mode = app_services.run_mode
+    if run_mode.demo != app.config["DEMO_MODE"]:
+        raise RuntimeError("the services and the DEMO_MODE setting disagree")
+    if run_mode.demo:
+        task_queue.before_enqueue = partial(run_mode.reject, "task enqueueing")
     init_web_services(app, app_services)
     trusted_hosts = os.environ.get("YAFFO_TRUSTED_HOSTS", "").split(",")
     trusted_hosts = [host.strip() for host in trusted_hosts if host.strip()]
@@ -144,7 +152,7 @@ def create_app(db_path: Path = DB_PATH, config: Optional[dict] = None,
         os.environ.get("FLASK_DEBUG") == "1" and os.environ.get("WERKZEUG_RUN_MAIN") != "true"
     )
     if os.environ.get("YAFFO_P2P_ENABLED") == "1" and not app.config.get("TESTING") and not reloader_parent:
-        start_p2p_service(app, app_services.secrets)
+        start_p2p_service(app, app_services.secrets, run_mode)
 
     if not app.config.get("TESTING") and not reloader_parent:
         status_lock = threading.Lock()

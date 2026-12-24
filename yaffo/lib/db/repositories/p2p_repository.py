@@ -21,7 +21,7 @@ from yaffo.lib.db.models import (
     ShareGrant,
 )
 from yaffo.lib.clock import utcnow
-from yaffo.lib.runtime_mode import reject_in_demo
+from yaffo.lib.run_mode import RunMode
 
 
 # ---- known devices (the trust store) ---------------------------------------
@@ -35,11 +35,11 @@ def get_known_device(session: Session, device_id: str) -> Optional[KnownDevice]:
 
 
 def upsert_trusted_device(
-    session: Session, device_id: str, pubkey: str, display_name: str
+    session: Session, run_mode: RunMode, device_id: str, pubkey: str, display_name: str
 ) -> KnownDevice:
     """Record a successful pairing. Re-pairing an existing (possibly revoked)
     row overwrites it back to trusted — a fresh code is fresh human consent."""
-    reject_in_demo("P2P trust changes")
+    run_mode.reject("P2P trust changes")
     device = session.get(KnownDevice, device_id)
     if device is None:
         device = KnownDevice(device_id=device_id)
@@ -53,13 +53,13 @@ def upsert_trusted_device(
     return device
 
 
-def mark_device_revoked(session: Session, device_id: str) -> bool:
+def mark_device_revoked(session: Session, run_mode: RunMode, device_id: str) -> bool:
     """Flip a peer to revoked — the enforcement flag every request re-checks.
     Used both when the user revokes a peer and when a verified revocation
     notice arrives (the row stays visible so the UI can say why things
     stopped working). Never creates a row; idempotent. Returns whether the
     device was known."""
-    reject_in_demo("P2P trust changes")
+    run_mode.reject("P2P trust changes")
     device = session.get(KnownDevice, device_id)
     if device is None:
         return False
@@ -70,11 +70,11 @@ def mark_device_revoked(session: Session, device_id: str) -> bool:
     return True
 
 
-def rename_device(session: Session, device_id: str, display_name: str) -> bool:
+def rename_device(session: Session, run_mode: RunMode, device_id: str, display_name: str) -> bool:
     """Display names are peer-supplied at pairing but locally editable (a
     re-pair overwrites with the peer's current name again). Returns whether
     the device was known."""
-    reject_in_demo("P2P trust changes")
+    run_mode.reject("P2P trust changes")
     device = session.get(KnownDevice, device_id)
     if device is None:
         return False
@@ -83,10 +83,10 @@ def rename_device(session: Session, device_id: str, display_name: str) -> bool:
     return True
 
 
-def delete_revoked_device(session: Session, device_id: str) -> bool:
+def delete_revoked_device(session: Session, run_mode: RunMode, device_id: str) -> bool:
     """Forget a revoked device and its grants. Trusted devices must be revoked
     first so deletion cannot accidentally grant silent future access."""
-    reject_in_demo("P2P trust changes")
+    run_mode.reject("P2P trust changes")
     device = session.get(KnownDevice, device_id)
     if device is None or device.trust_state != TRUST_STATE_REVOKED:
         return False
@@ -115,7 +115,7 @@ _GRANT_SHAPES = {
 
 
 def create_grant(
-    session: Session,
+    session: Session, run_mode: RunMode,
     peer_device_id: str,
     scope_type: str,
     media_dir_id: Optional[str] = None,
@@ -126,7 +126,7 @@ def create_grant(
     media_dir ⇒ media_dir_id only; folder ⇒ media_dir_id + relative_path;
     album ⇒ album_id only. The other scope columns stay NULL, so a grant can
     never carry a scope it does not mean."""
-    reject_in_demo("P2P grant changes")
+    run_mode.reject("P2P grant changes")
     if scope_type not in _GRANT_SHAPES:
         raise ValueError(f"unknown grant scope type: {scope_type!r}")
     needs_dir, needs_path, needs_album = _GRANT_SHAPES[scope_type]
@@ -178,10 +178,10 @@ def list_active_grants(session: Session, peer_device_id: Optional[str] = None) -
     return query.order_by(ShareGrant.created_at).all()
 
 
-def revoke_grant(session: Session, grant_id: int) -> bool:
+def revoke_grant(session: Session, run_mode: RunMode, grant_id: int) -> bool:
     """Soft-revoke (an update, not a delete, so the UI can show history);
     takes effect on the peer's next request. Idempotent."""
-    reject_in_demo("P2P grant changes")
+    run_mode.reject("P2P grant changes")
     grant = session.get(ShareGrant, grant_id)
     if grant is None:
         return False

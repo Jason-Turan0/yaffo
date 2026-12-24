@@ -28,6 +28,7 @@ from yaffo.install.download_assets import (
     download_insightface,
 )
 from yaffo.lib.logging_config import get_logger
+from yaffo.lib.run_mode import RunMode, demo_requested
 from yaffo.p2p.service import start_p2p_service
 from yaffo.scripts.db.migrate import run_migrations
 from yaffo.web.app import create_app
@@ -47,11 +48,11 @@ def _web_port() -> int:
 
 
 def _web_threads() -> int:
-    default = 4 if os.environ.get("YAFFO_DEMO_MODE") == "1" else 8
+    default = 4 if demo_requested(os.environ) else 8
     try:
         value = int(os.environ["YAFFO_WEB_THREADS"])
     except (KeyError, ValueError):
-        if os.environ.get("YAFFO_DEMO_MODE") == "1":
+        if demo_requested(os.environ):
             return default
         return get_config_int("web", "threads", default)
     return value if value >= 1 else default
@@ -225,7 +226,7 @@ def build(db_path: Path, startup_error: Exception | None = None) -> WebDeps:
     """The Flask app, which creates its own engine and per-request sessions
     (`db.session`)."""
     services = build_web_services(
-        MODEL_CACHE_DIR, ASSET_DIR, FFMPEG_DIR, demo=os.environ.get("YAFFO_DEMO_MODE") == "1")
+        MODEL_CACHE_DIR, ASSET_DIR, FFMPEG_DIR, RunMode(demo=demo_requested(os.environ)))
     return WebDeps(app=create_app(db_path, startup_error=startup_error, services=services), services=services)
 
 
@@ -234,7 +235,7 @@ def main() -> None:
     sock = _bind_listen_socket()
     if sock is None:
         logger.info(f"{HOST}:{PORT} is already in use; assuming Yaffo is running and opening {url}")
-        if os.environ.get("YAFFO_DEMO_MODE") != "1":
+        if not demo_requested(os.environ):
             webbrowser.open(url)
         return
 
@@ -257,7 +258,7 @@ def main() -> None:
 
     deps = build(DB_PATH)
     app = deps.app
-    start_p2p_service(app, deps.services.secrets)
+    start_p2p_service(app, deps.services.secrets, deps.services.run_mode)
 
     if app.config["DEMO_MODE"]:
         logger.info(f"serving Yaffo demo at {url} without task host, watcher, or asset downloads")

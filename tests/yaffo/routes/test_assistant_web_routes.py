@@ -2,6 +2,7 @@
 import pytest
 from bs4 import BeautifulSoup
 
+from tests.yaffo.fakes import NORMAL_MODE
 from yaffo.lib.db import db
 from yaffo.lib.db.repositories import assistant_repository as conversations
 from yaffo.lib.db.repositories import assistant_web_repository as permissions
@@ -13,7 +14,7 @@ pytestmark = pytest.mark.unit
 @pytest.fixture
 def web(client, api_keys, queued):
     api_keys.set("anthropic", "key")
-    settings.set_web_enabled(True, db.session)
+    settings.set_web_enabled(True, db.session, NORMAL_MODE)
     conversation = conversations.create_conversation(db.session, "Read these docs")
     permission = permissions.ask(db.session, conversation.id, {
         "example.org": ["https://docs.example.org/api"], "example.net": ["https://example.net/api"]})
@@ -77,7 +78,7 @@ def test_decision_requires_web_enabled_and_a_finished_turn(client, web):
     conversations.start_run(db.session, conversation_id, "gpt-5.1")
     assert client.post(_url(conversation_id, permission_id), json={"decision": "allow"}).status_code == 409
     conversations.set_status(db.session, conversation_id, "IDLE")
-    settings.set_web_enabled(False, db.session)
+    settings.set_web_enabled(False, db.session, NORMAL_MODE)
     response = client.post(_url(conversation_id, permission_id), json={"decision": "allow"})
     assert response.status_code == 409 and response.get_json()["code"] == "web_disabled"
     assert permissions.domain_access(db.session, conversation_id) == (set(), set()) and runs.calls == []

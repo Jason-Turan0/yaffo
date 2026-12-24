@@ -4,6 +4,7 @@ base.html, so it carries the active theme and navigation like any other page."""
 import pytest
 from flask import abort
 
+from tests.yaffo.fakes import NORMAL_MODE
 from yaffo.lib.db import db
 from yaffo.lib.site_agents.assistant import settings as assistant_settings
 
@@ -217,7 +218,7 @@ def test_500_offers_assistant_help_with_safe_context(app, client, api_keys, unha
 def test_500_hides_assistant_help_when_unavailable(app, client, api_keys, has_key, enabled):
     if has_key:
         api_keys.set("anthropic", "test-key")
-    assistant_settings.set_enabled(enabled, db.session)
+    assistant_settings.set_enabled(enabled, db.session, NORMAL_MODE)
 
     @app.route("/_assistant_unavailable_error")
     def assistant_unavailable_error():

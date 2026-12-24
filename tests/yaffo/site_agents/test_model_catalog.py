@@ -7,6 +7,7 @@ from io import BytesIO
 import pytest
 import requests
 
+from tests.yaffo.fakes import NORMAL_MODE
 from yaffo.lib.db import db
 from yaffo.web.app import create_app
 from yaffo.lib.db.repositories import llm_model_repository as repository
@@ -117,7 +118,7 @@ def test_saved_discovery_routes_new_models_after_a_worker_restart(app, monkeypat
     _http(monkeypatch, {"models": [{"name": "models/gemini-example", "displayName": "Example Gemini",
                                     "supportedGenerationMethods": ["generateContent"], "outputTokenLimit": 8192}]})
     assert catalog.refresh(db.session, key)[0].status == "ok"
-    assert llm_config.set_model("gemini:gemini-example", db.session)
+    assert llm_config.set_model("gemini:gemini-example", db.session, NORMAL_MODE)
     providers.register_discovered_models([])
     assert llm_config.get_model(db.session) == "gemini:gemini-example"
     assert providers.get_model("gemini:gemini-example").label == "Example Gemini"
@@ -133,7 +134,7 @@ def test_failure_keeps_last_good_list_and_selected_model(app, monkeypatch):
     model = providers.Model("gpt-example", "Example", "openai", None)
     repository.save(db.session, "openai", {"models": [asdict(model)], "refreshed_at": None})
     db.session.commit()
-    assert llm_config.set_model("openai:gpt-example", db.session)
+    assert llm_config.set_model("openai:gpt-example", db.session, NORMAL_MODE)
     _http(monkeypatch, {"error": "private-key"}, status=401)
     result = catalog.refresh(db.session, lambda provider_id: "private-key" if provider_id == "openai" else None,
                              force=True)

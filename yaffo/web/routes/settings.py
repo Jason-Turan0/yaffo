@@ -27,7 +27,6 @@ from yaffo.lib.i18n import get_saved_locale, set_locale
 from yaffo.web.routes.assistant import assistant_settings_context
 from yaffo.lib.site_agents import llm_config, model_catalog
 from yaffo.lib.site_agents.model_clients import providers as model_providers
-from yaffo.lib.runtime_mode import demo_mode_enabled
 from yaffo.lib.indexing.thumbnail_marker import THUMBNAIL_DIR_MARKER, ensure_thumbnail_dir
 from yaffo.lib.task_queue import task_queue
 from yaffo.lib.task_refs import CLASSIFY_LABELS
@@ -270,7 +269,7 @@ def init_settings_routes(app: Flask):
         provider_id = (request.args.get("provider") or "").strip()
         if provider_id and model_providers.get_provider(provider_id) is None:
             abort(404)
-        results = [] if not provider_id or demo_mode_enabled() else model_catalog.refresh(
+        results = [] if not provider_id or web_services().run_mode.demo else model_catalog.refresh(
             db.session, web_services().api_keys.get, force=True, provider_id=provider_id)
         messages = {
             "auth": gettext("Check the API key."),
@@ -290,7 +289,7 @@ def init_settings_routes(app: Flask):
         # Persist the model and swap the single key box to that model's provider, with a
         # toast for confirmation. Only the key fragment is swapped (not the whole
         # section), so the model <select> keeps its state.
-        if not llm_config.set_model((request.form.get("model") or "").strip(), db.session):
+        if not llm_config.set_model((request.form.get("model") or "").strip(), db.session, web_services().run_mode):
             return jsonify(model_catalog.ModelSelectionError(
                 gettext("Choose a model from the available list.")).to_dict()), 400
         response = make_response(_render_api_key(llm_config.selected_model_provider(db.session)) + render_template(

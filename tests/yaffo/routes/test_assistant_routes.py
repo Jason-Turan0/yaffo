@@ -2,10 +2,14 @@
 cover the HTTP contract: starting turns, polling, cancel, rename/delete, the
 settings switches, change-plan approve/decline/undo, and availability (setting and
 demo mode)."""
+from dataclasses import replace
 import json
 
 import pytest
 
+from tests.yaffo.fakes import NORMAL_MODE
+from yaffo.lib.run_mode import RunMode
+from yaffo.web.services import init_web_services, web_services
 from yaffo.lib.db import db
 from yaffo.lib.db.models import ASSISTANT_STATUS_FAILED, ASSISTANT_STATUS_IDLE, ASSISTANT_STATUS_RUNNING, Job, MediaItem, Tag
 from yaffo.lib.db.repositories import assistant_repository as repo
@@ -135,7 +139,7 @@ def test_delete_all(client, runs, with_key):
 
 
 def test_turned_off_hides_everything(client, runs, with_key):
-    assistant_settings.set_enabled(False, db.session)
+    assistant_settings.set_enabled(False, db.session, NORMAL_MODE)
 
     assert _start(client).status_code == 404
     assert client.get("/assistant/conversations").status_code == 404
@@ -185,12 +189,9 @@ def test_settings_section_and_switches(client):
 
 
 def test_demo_mode_hides_the_assistant(app, client, runs, with_key):
-    app.config["DEMO_MODE"] = True
-    try:
-        assert client.get("/assistant/conversations").status_code == 404
-        assert 'id="assistant-open"' not in client.get("/").get_data(as_text=True)
-    finally:
-        app.config["DEMO_MODE"] = False
+    init_web_services(app, replace(web_services(), run_mode=RunMode(demo=True)))
+    assert client.get("/assistant/conversations").status_code == 404
+    assert 'id="assistant-open"' not in client.get("/").get_data(as_text=True)
 
 
 def test_empty_conversation_notice_links_to_settings(client, with_key):
@@ -200,7 +201,7 @@ def test_empty_conversation_notice_links_to_settings(client, with_key):
     assert 'href="/settings#assistant-section"' in html
 
     for group in assistant_settings.DIAGNOSTIC_GROUPS:
-        assistant_settings.set_diagnostics_enabled(group, False, db.session)
+        assistant_settings.set_diagnostics_enabled(group, False, db.session, NORMAL_MODE)
     html = client.get("/").get_data(as_text=True)
     assert "documentation only. Nothing from this computer is sent." in html
     assert "it can check this computer" not in html

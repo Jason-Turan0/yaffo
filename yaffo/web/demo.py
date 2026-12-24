@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 
 from flask import Flask, Response, current_app, jsonify, render_template, request, session
 from flask_babel import gettext
+from yaffo.lib.run_mode import demo_requested
 from yaffo.web.security import csrf_is_valid, request_expects_json
 
 DEMO_ROLE_SOURCE = "source"
@@ -132,10 +133,6 @@ def is_demo_mode() -> bool:
     return bool(current_app.config.get("DEMO_MODE"))
 
 
-def _parse_bool(value: str | None) -> bool:
-    return value == "1"
-
-
 def _env_positive_int(name: str, default: int) -> int:
     raw_value = os.environ.get(name)
     if raw_value is None:
@@ -150,7 +147,7 @@ def _env_positive_int(name: str, default: int) -> int:
 
 
 def configure_demo(app: Flask) -> None:
-    app.config.setdefault("DEMO_MODE", _parse_bool(os.environ.get("YAFFO_DEMO_MODE")))
+    app.config.setdefault("DEMO_MODE", demo_requested(os.environ))
     app.config.setdefault("DEMO_ROLE", os.environ.get("YAFFO_DEMO_ROLE"))
     app.config.setdefault("DEMO_TIMEZONE", "America/Chicago")
     app.config.setdefault("DEMO_RESET_TIME", "07:45")

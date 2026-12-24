@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 
 from yaffo.lib.automation.sandbox.automation_host import HostFunction, host_api
 from yaffo.lib.db.models import ApplicationSettings
-from yaffo.lib.runtime_mode import reject_in_demo
+from yaffo.lib.run_mode import RunMode
 from yaffo.lib.site_agents import llm_config
 from yaffo.lib.site_agents.api_keys import ApiKeys
 from yaffo.lib.site_agents.model_clients import providers
@@ -66,8 +66,8 @@ def is_enabled(session: Session) -> bool:
     return _get(session, ENABLED_SETTING) != "false"
 
 
-def set_enabled(enabled: bool, session: Session) -> None:
-    reject_in_demo("Assistant settings changes")
+def set_enabled(enabled: bool, session: Session, run_mode: RunMode) -> None:
+    run_mode.reject("Assistant settings changes")
     _set(session, ENABLED_SETTING, "true" if enabled else "false")
 
 
@@ -76,8 +76,8 @@ def web_enabled(session: Session) -> bool:
     return value != "false"
 
 
-def set_web_enabled(enabled: bool, session: Session) -> None:
-    reject_in_demo("Assistant settings changes")
+def set_web_enabled(enabled: bool, session: Session, run_mode: RunMode) -> None:
+    run_mode.reject("Assistant settings changes")
     _set(session, WEB_SETTING, "true" if enabled else "false")
 
 
@@ -90,8 +90,8 @@ def enabled_diagnostics(session: Session) -> frozenset[str]:
     return frozenset(g for g in DIAGNOSTIC_GROUPS if diagnostics_enabled(g, session))
 
 
-def set_diagnostics_enabled(group: str, enabled: bool, session: Session) -> None:
-    reject_in_demo("Assistant settings changes")
+def set_diagnostics_enabled(group: str, enabled: bool, session: Session, run_mode: RunMode) -> None:
+    run_mode.reject("Assistant settings changes")
     _set(session, _diag_setting(group), "true" if enabled else "false")
 
 
@@ -118,8 +118,8 @@ def enabled_actions(session: Session) -> frozenset[str]:
     return frozenset(fn.name for fn in action_functions() if action_enabled(fn.name, session))
 
 
-def set_action_enabled(name: str, enabled: bool, session: Session) -> None:
-    reject_in_demo("Assistant settings changes")
+def set_action_enabled(name: str, enabled: bool, session: Session, run_mode: RunMode) -> None:
+    run_mode.reject("Assistant settings changes")
     _set(session, _action(name).setting_key, "true" if enabled else "false")
 
 
@@ -131,8 +131,8 @@ def confirm_threshold(session: Session) -> int:
         return DEFAULT_CONFIRM_THRESHOLD
 
 
-def set_confirm_threshold(count: int, session: Session) -> None:
-    reject_in_demo("Assistant settings changes")
+def set_confirm_threshold(count: int, session: Session, run_mode: RunMode) -> None:
+    run_mode.reject("Assistant settings changes")
     _set(session, CONFIRM_THRESHOLD_SETTING, str(max(1, min(int(count), MAX_CONFIRM_THRESHOLD))))
 
 

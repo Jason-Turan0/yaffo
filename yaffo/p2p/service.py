@@ -23,6 +23,7 @@ import threading
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, Optional
 
+from yaffo.lib.run_mode import RunMode
 from yaffo.lib.secrets import SecretStore
 from yaffo.lib.db import db
 from yaffo.lib.db.repositories import p2p_repository
@@ -86,7 +87,7 @@ def resolve_quic_port() -> int:
         return DEFAULT_QUIC_PORT
 
 
-def start_p2p_service(flask_app, secrets: SecretStore) -> Optional["P2PService"]:
+def start_p2p_service(flask_app, secrets: SecretStore, run_mode: RunMode) -> Optional["P2PService"]:
     """Start the sharing engine inside this web process and expose it to the
     routes as app.extensions["p2p_service"]. Failure (port in use, no
     keychain, …) disables sharing for the session but never blocks the app.
@@ -94,7 +95,7 @@ def start_p2p_service(flask_app, secrets: SecretStore) -> Optional["P2PService"]
     YAFFO_P2P_ENABLED=1 (the `inv app-local` / `inv start-app` dev flow,
     where there is no __main__ to do it)."""
     try:
-        service = P2PService(flask_app, identity_store(secrets))
+        service = P2PService(flask_app, identity_store(secrets), run_mode)
         service.start()
         flask_app.extensions["p2p_service"] = service
         atexit.register(service.stop)
@@ -111,6 +112,7 @@ class P2PService:
         self,
         flask_app,
         identity_store: IdentityStore,
+        run_mode: RunMode,
         hub_url: Optional[str] = None,
         quic_port: Optional[int] = None,
         bind_host: str = "0.0.0.0",
@@ -122,6 +124,7 @@ class P2PService:
         logger.info(f"Starting p2p service on {self._quic_port}")
         self._bind_host = bind_host
         self._identity_store = identity_store
+        self.run_mode = run_mode
         self._lan_discovery_factory = lan_discovery_factory or create_lan_discovery
         self._lan_discovery = None
         self._lan_discovery_task: Optional[asyncio.Task] = None

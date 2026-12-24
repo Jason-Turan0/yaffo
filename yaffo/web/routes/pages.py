@@ -4,7 +4,6 @@ from typing import Any
 from flask import (
     Flask,
     jsonify,
-    current_app,
     render_template,
     request,
     redirect,
@@ -222,7 +221,7 @@ def init_pages_routes(app: Flask):
         version-independent (it hits the photo library), but the widget existence
         check is scoped to the exact version that asked."""
         _version_on_page(page_id, version_id)
-        if current_app.config.get("DEMO_MODE"):
+        if web_services().run_mode.demo:
             page = page_repo.get_page(db.session, page_id)
             if page is None or page.published_version_id != version_id:
                 abort(404)

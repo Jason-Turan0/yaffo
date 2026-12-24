@@ -19,7 +19,6 @@ FLASK_GLOBALS = {"current_app", "g", "has_app_context", "has_request_context", "
 KNOWN_EXCEPTIONS = {
     "distance_units.py": {"db.session"},
     "i18n.py": {"db.session", "flask.has_request_context", "flask.request"},
-    "runtime_mode.py": {"flask.current_app", "flask.has_app_context"},
     "sync/peer_client.py": {"flask.current_app", "flask.has_app_context"},
 }
 

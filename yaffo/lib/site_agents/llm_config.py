@@ -15,7 +15,7 @@ from yaffo.lib.db.models import ApplicationSettings
 from yaffo.lib.site_agents.api_keys import ApiKeys
 from yaffo.lib.site_agents.model_clients import providers
 from yaffo.lib.site_agents import model_catalog
-from yaffo.lib.runtime_mode import reject_in_demo
+from yaffo.lib.run_mode import RunMode
 
 _MODEL_SETTING = "llm_model"
 
@@ -33,8 +33,8 @@ def get_model(session: Session) -> str:
     return DEFAULT_MODEL
 
 
-def set_model(model_id: str, session: Session) -> bool:
-    reject_in_demo("LLM model changes")
+def set_model(model_id: str, session: Session, run_mode: RunMode) -> bool:
+    run_mode.reject("LLM model changes")
     available = {providers.selection_id(model) for model in model_catalog.cached_models(session)}
     if model_id not in available and model_id != get_model(session):
         return False

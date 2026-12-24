@@ -31,6 +31,7 @@ from flask import (
 )
 from flask_babel import gettext, ngettext
 
+from yaffo.web.services import web_services
 from yaffo.lib.db import db
 from yaffo.lib.db.models import (
     GRANT_SCOPE_ALBUM,
@@ -388,7 +389,7 @@ def init_sharing_routes(app: Flask):
         active_ids = {grant.id for grant in p2p_repository.list_active_grants(db.session)}
         if grant_id not in active_ids:
             return _notify(gettext("Share grant is no longer active."))
-        p2p_repository.revoke_grant(db.session, grant_id)
+        p2p_repository.revoke_grant(db.session, web_services().run_mode, grant_id)
         return _with_toast(render_sidebar(request.args.get("selected", "")), gettext("Share grant revoked."))
 
     @app.route("/sharing/settings/section", methods=["GET"])
@@ -475,7 +476,7 @@ def init_sharing_routes(app: Flask):
     @app.route("/sharing/devices/<device_id>/delete", methods=["POST"])
     def sharing_device_delete(device_id: str):
         """Forget a device after it has been revoked."""
-        if not p2p_repository.delete_revoked_device(db.session, device_id):
+        if not p2p_repository.delete_revoked_device(db.session, web_services().run_mode, device_id):
             return _notify(gettext("Revoke this device before deleting it."))
         response = _notify(gettext("Device deleted."), "success")
         response.headers["HX-Redirect"] = url_for("sharing_settings")
@@ -487,7 +488,7 @@ def init_sharing_routes(app: Flask):
         name = (request.form.get("display_name") or "").strip()
         if not name:
             return _notify(gettext("Device name cannot be empty."))
-        if not p2p_repository.rename_device(db.session, device_id, name):
+        if not p2p_repository.rename_device(db.session, web_services().run_mode, device_id, name):
             return _notify(gettext("%(device)s is not a known device.", device=device_id))
         return _with_toast(render_device_content(device_id), gettext("Device renamed."))
 
@@ -521,7 +522,7 @@ def init_sharing_routes(app: Flask):
                 if media_dir_repository.media_dir_by_id(db.session, media_dir_id) is None:
                     return _notify(gettext("Choose a configured media directory."))
                 p2p_repository.create_grant(
-                    db.session,
+                    db.session, web_services().run_mode,
                     device_id,
                     GRANT_SCOPE_MEDIA_DIR,
                     media_dir_id=media_dir_id,
@@ -533,14 +534,14 @@ def init_sharing_routes(app: Flask):
                 media_dir_id, relative_path = _resolve_folder_grant(folder_path)
                 if relative_path is None:
                     p2p_repository.create_grant(
-                        db.session,
+                        db.session, web_services().run_mode,
                         device_id,
                         GRANT_SCOPE_MEDIA_DIR,
                         media_dir_id=media_dir_id,
                     )
                 else:
                     p2p_repository.create_grant(
-                        db.session,
+                        db.session, web_services().run_mode,
                         device_id,
                         GRANT_SCOPE_FOLDER,
                         media_dir_id=media_dir_id,
@@ -551,7 +552,7 @@ def init_sharing_routes(app: Flask):
                 if album_id is None or album_repository.get_album(db.session, album_id) is None:
                     return _notify(gettext("Choose an album to share."))
                 p2p_repository.create_grant(
-                    db.session, device_id, GRANT_SCOPE_ALBUM, album_id=album_id
+                    db.session, web_services().run_mode, device_id, GRANT_SCOPE_ALBUM, album_id=album_id
                 )
             else:
                 return _notify(gettext("Choose what to share."))

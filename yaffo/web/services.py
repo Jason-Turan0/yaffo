@@ -12,6 +12,7 @@ from yaffo.lib.faces.face_analysis import FaceDetector
 from yaffo.lib.labeling.image_classifier import LabelModel
 from yaffo.lib.media.exiftool import ExifTool
 from yaffo.lib.media.ffmpeg import Ffmpeg
+from yaffo.lib.run_mode import RunMode
 from yaffo.lib.secrets import NoSecrets, SecretStore, secret_store
 from yaffo.lib.site_agents.api_keys import ApiKeys
 
@@ -28,18 +29,20 @@ class WebServices:
     ffmpeg: Ffmpeg
     secrets: SecretStore
     api_keys: ApiKeys
+    run_mode: RunMode
 
 
-def build_web_services(models_dir: Path, asset_dir: Path, ffmpeg_dir: Path, *, demo: bool) -> WebServices:
+def build_web_services(models_dir: Path, asset_dir: Path, ffmpeg_dir: Path, run_mode: RunMode) -> WebServices:
     """The public demo gets no secrets, not even an API key from the environment."""
-    secrets = NoSecrets() if demo else secret_store(os.environ)
+    secrets = NoSecrets() if run_mode.demo else secret_store(os.environ)
     return WebServices(
         faces=FaceDetector(models_dir),
         labels=LabelModel(models_dir),
         exiftool=ExifTool(asset_dir),
         ffmpeg=Ffmpeg(ffmpeg_dir),
         secrets=secrets,
-        api_keys=ApiKeys(secrets, {} if demo else os.environ),
+        api_keys=ApiKeys(secrets, {} if run_mode.demo else os.environ),
+        run_mode=run_mode,
     )
 
 

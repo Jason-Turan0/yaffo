@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
-from yaffo.lib.runtime_mode import reject_in_demo
+from yaffo.lib.run_mode import RunMode
 
 
 @dataclass
@@ -93,12 +93,12 @@ def _resolve_start(path: Optional[str]) -> Path:
     return Path.home()
 
 
-def list_directory(path: Optional[str] = None, mode: str = "folder") -> DirListing:
+def list_directory(run_mode: RunMode, path: Optional[str] = None, mode: str = "folder") -> DirListing:
     """List `path` (or the home dir if it's missing/not a directory) for the picker.
     Always returns sub-folders; in "file" and "any" modes also returns files.
     Hidden entries (dot-prefixed) are skipped. Never raises — permission/IO
     problems come back in `error` with whatever could still be listed."""
-    reject_in_demo("filesystem browsing")
+    run_mode.reject("filesystem browsing")
     if mode not in ("folder", "file", "any"):
         mode = "folder"
     directory = _resolve_start(path)

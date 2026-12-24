@@ -15,6 +15,7 @@ import pytest
 
 import yaffo.p2p.puller as puller_module
 import yaffo.p2p.transfers as transfers_module
+from tests.yaffo.fakes import NORMAL_MODE
 from yaffo.p2p.identity import InMemorySecretStore, load_or_create_identity
 from yaffo.p2p.transfers import (
     FILE_DONE,
@@ -131,7 +132,7 @@ def identity():
 
 @pytest.fixture
 def manager(identity):
-    return TransferManager(SimpleNamespace(identity=identity))
+    return TransferManager(SimpleNamespace(identity=identity, run_mode=NORMAL_MODE))
 
 
 def make_batch(tmp_path, scope="trip", collection="trip", included=None, excluded=None) -> TransferBatch:

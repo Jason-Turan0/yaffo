@@ -414,13 +414,14 @@ Page tabs are injected into every template via a context processor.
 
 The app is distributed as a native desktop app (PyInstaller) on Mac/Windows, so the
 API key is kept in the **OS credential vault**, never in the database or a file
-(`yaffo/lib/site_agents/llm_config.py`, via the cross-platform `keyring` library):
+(`KeychainSecrets` in `yaffo/lib/secrets.py`, via the cross-platform `keyring` library):
 
 - **macOS** → Keychain · **Windows** → Credential Locker · **Linux** → Secret Service
 
 ### Resolution order (env wins)
 
-A single resolver (`llm_config.get_api_key()`) is the only thing that reads the key:
+A single resolver (`ApiKeys` in `yaffo/lib/site_agents/api_keys.py`) is the only thing that
+reads the key. Each entry point creates one and passes it on:
 
 1. **`ANTHROPIC_API_KEY` environment variable** — wins. The path for headless
    deploys (Secret Manager → container env), CI, and power users. A headless

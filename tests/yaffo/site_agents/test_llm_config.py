@@ -1,6 +1,7 @@
 """What the Settings page and the generation routes ask about the selected model."""
 import pytest
 
+from tests.yaffo.fakes import NORMAL_MODE
 from yaffo.lib.db import db
 from yaffo.lib.secrets import InMemorySecrets
 from yaffo.lib.site_agents import llm_config
@@ -19,7 +20,7 @@ def session(tmp_path):
     engine = create_engine(f"sqlite:///{tmp_path / 'test.db'}")
     db.metadata.create_all(engine)
     with Session(engine) as sess:
-        assert llm_config.set_model("deepseek-chat", sess)
+        assert llm_config.set_model("deepseek-chat", sess, NORMAL_MODE)
         yield sess
     engine.dispose()
 
