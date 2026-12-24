@@ -1,8 +1,8 @@
 # Face benchmark findings (Nov 2026)
 
 Context for picking this work up again. Covers the labeled test set, the scripts, and
-what each experiment found. Nothing here has changed app code (`yaffo/`) yet; all
-benchmark changes are uncommitted on the working tree. `README.md` still describes
+what each experiment found. Only the CoreML change (candidate 1) has reached app code
+(`yaffo/`). `README.md` still describes
 the older Turan-Benchmark folder dataset and is out of date.
 
 ## Test set
@@ -11,7 +11,7 @@ the older Turan-Benchmark folder dataset and is out of date.
   `labels.json`, `proposals.json`, `photos/`, `videos/` and `_cache/` (rendered jpgs and
   video frames, with PNGs in `_cache/frames_png/`).
 - **Contents:** 800 photos and 123 videos, sampled from the production library by
-  `testset/select_sample.py`.
+  `build_testset/select_sample.py`.
   - Seed 20261111.
   - Photo buckets: A 400 representative, B 250 coverage, C 150 hard. Videos: 45 / 45 / 30.
   - Bursts deduplicated within 10 s.
@@ -21,7 +21,7 @@ the older Turan-Benchmark folder dataset and is out of date.
   - 725 photos checked for missed faces.
   - Missed faces were proposed by the 640 and 960 detectors (`propose_faces.py`) and each
     one was decided by hand.
-- **Birth years:** `testset/people.json` (personal data, gitignored) drives the life-stage galleries.
+- **Birth years:** `people.json` in the test set folder (personal data, kept out of this repo) drives the life-stage galleries.
   `facebench/testset.py` marks a label's life stage unknown when its date is before the
   person's birth (p1831, p1834, p1836, p1838, p1839, p1841, p15632).
 - **Production DB:** read only, with sqlite `mode=ro`
@@ -39,6 +39,12 @@ the older Turan-Benchmark folder dataset and is out of date.
 | `video_tracks.py` | Frame grouping and track-matching experiment (`--dedup`, `--pack`, `--matches`) |
 | `video_thresholds.py` | Honest dev→test thresholds with clip-bootstrap 95% CIs |
 
+`build_testset/` is build-only: `select_sample.py` created the test set from the
+production library, and `fix_orientation.py` corrected its boxes. Benchmark runs never use
+them and never open the production database; they read only the test set folder. Rerun
+`select_sample.py` only to build a new test set, with a new `--out` folder: `--force`
+replaces the manifest that the existing labels depend on.
+
 Results text files are in `results/`. The main ones:
 - `testset-v2.2.txt`
 - `insightface-experiments-final.txt`
@@ -53,7 +59,7 @@ Results text files are in `results/`. The main ones:
 - **Videos:** 15 errors between two siblings, all with similarity below 0.35.
 - **Old indexer bug:** photos indexed by the old code have no width stored, so faces in
   rotated photos had raw-buffer boxes. In the test set, 103 faces in 69 photos were fixed
-  with `testset/fix_orientation.py`. **Production still has the bad boxes.** Don't
+  with `build_testset/fix_orientation.py`. **Production still has the bad boxes.** Don't
   fix them with a library re-index: it deletes every face on the photo along with its
   person assignment or ignored status. Repair the boxes in place instead.
 - **Birthdates:** the estimated birthdates in the app are wrong for 8 people. Real
@@ -91,7 +97,8 @@ app would need a schema change to `people_embeddings`.
   with CPU, so no re-index is needed. It's Apple-only; DirectML would be the Windows
   equivalent, and Linux would stay on CPU with optional CUDA or OpenVINO. **App bug:**
   `ctx_id` must be ≥ 0 for non-CPU providers, or InsightFace forces CPU
-  (`yaffo/utils/face_analysis.py`).
+  (`yaffo/utils/face_analysis.py`). **640 only:** the detector crashes under CoreML at 320
+  and 960, so those sizes must detect on the CPU; embedding can stay on CoreML.
 - **Dropping genderage:** no measurable time saved.
 - **Flip test-time augmentation:** +4 photo and +3 video faces found, at twice the
   embedding cost.
@@ -165,9 +172,9 @@ Conclusions:
   dev against 0.53 on test; antelopev2's is 0.41 against 0.49. Set production thresholds
   on more data.
 
-## Candidate app changes (none started; each is a separate change)
+## Candidate app changes (each is a separate change)
 
-1. **CoreML provider and the `ctx_id` fix.** About 3.7× faster indexing on Mac with no
+1. **CoreML provider and the `ctx_id` fix.** Implemented Dec 2026. About 3.7× faster indexing on Mac with no
    re-index.
 2. **Repair boxes in place on rotated photos** that the old indexer handled (a re-index
    would delete their assignments).

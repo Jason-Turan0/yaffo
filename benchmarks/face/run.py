@@ -4,7 +4,7 @@ Usage:
     python run.py [--testset DIR] [--backends a,b] [--limit N] [--refresh] [--json OUT.json]
     python run.py --backends insightface-experiments     # app config + quality/speed variants
 
-The test set (built by testset/select_sample.py, labeled with labeler/) holds per-face
+The test set (built by build_testset/select_sample.py, labeled with labeler/) holds per-face
 boxes and identities for ~800 photos and ~120 videos; see facebench/testset.py for the
 load rules and facebench/evaluate.py for exactly what each number means.
 

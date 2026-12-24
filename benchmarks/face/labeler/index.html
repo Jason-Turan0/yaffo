@@ -143,7 +143,7 @@ async function show(view) {
   excluded = !!(saved && saved.excluded);
   const isVideo = item.kind === "video";
   document.body.classList.toggle("video-mode", isVideo);
-  // who appears in a clip is inferred from its face labels (testset/loader.py)
+  // who appears in a clip is inferred from its face labels (facebench/testset.py)
   $("video").hidden = $("frames").hidden = !isVideo;
   if (isVideo) {
     const assigned = item.faces.filter((f) => f.status === "ASSIGNED" && f.person).map((f) => f.person);

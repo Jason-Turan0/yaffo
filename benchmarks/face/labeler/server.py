@@ -1,4 +1,4 @@
-"""Review UI for the face test set (see ../testset/select_sample.py).
+"""Review UI for the face test set (see ../build_testset/select_sample.py).
 
 Serves a single-page labeler over the test set folder and writes verified labels to
 ``labels.json`` next to ``manifest.json``. Nothing here touches the Yaffo DB.

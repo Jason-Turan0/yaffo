@@ -43,7 +43,7 @@ from orientation import exif_orientation, raw_box_to_upright
 
 DEFAULT_DB = Path.home() / "Library/Application Support/yaffo/yaffo.db"
 DEFAULT_OUT = Path("/Volumes/Jason-SDHC/yaffo-testset")
-PEOPLE_OVERRIDES = Path(__file__).resolve().parent / "people.json"
+PEOPLE_OVERRIDES = "people.json"  # in the test set folder: personal data, never in the repo
 
 BURST_SECONDS = 10
 
@@ -156,13 +156,13 @@ def connect(db: Path) -> sqlite3.Connection:
     return conn
 
 
-def load_birth_years(conn: sqlite3.Connection) -> dict[str, dict]:
+def load_birth_years(conn: sqlite3.Connection, overrides_path: Path) -> dict[str, dict]:
     """Birth year per person: people.json override > entered birthdate > estimate.
     The estimate comes from InsightFace's age model, which is badly wrong for kids,
     so it's recorded with its source and the override file exists to correct it."""
     overrides = {}
-    if PEOPLE_OVERRIDES.exists():
-        overrides = json.loads(PEOPLE_OVERRIDES.read_text()).get("birth_years", {})
+    if overrides_path.exists():
+        overrides = json.loads(overrides_path.read_text()).get("birth_years", {})
     people = {}
     for r in conn.execute("select name, birthdate, estimated_birthdate from people"):
         if r["name"] in overrides and overrides[r["name"]]:
@@ -470,7 +470,7 @@ def main() -> None:
         raise SystemExit(f"{manifest_path} exists; labels may depend on it. Use --force to replace.")
 
     conn = connect(args.db)
-    people = load_birth_years(conn)
+    people = load_birth_years(conn, args.out / PEOPLE_OVERRIDES)
     items = load_items(conn)
     tag_items(items, people)
     photos = [i for i in items.values() if i.media_type == "photo"]
