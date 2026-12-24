@@ -5,11 +5,14 @@ import stat
 
 import pytest
 
+from yaffo.lib.common import DATA_DIR
+from yaffo.lib.secrets import InMemorySecrets, NoSecrets, SecretUnavailable
 from yaffo.p2p.identity import (
     FileSecretStore,
     InMemorySecretStore,
     device_id_from_pubkey_b64,
     fingerprint_of_x509_cert,
+    identity_store,
     load_or_create_identity,
 )
 
@@ -65,8 +68,34 @@ def test_identity_uses_configured_headless_key_file(tmp_path, monkeypatch):
     key_file = tmp_path / "device-key.pem"
     monkeypatch.setenv("YAFFO_P2P_KEY_FILE", str(key_file))
 
-    first = load_or_create_identity()
-    second = load_or_create_identity()
+    first = load_or_create_identity(identity_store(NoSecrets(), DATA_DIR.root))
+    second = load_or_create_identity(identity_store(NoSecrets(), DATA_DIR.root))
 
     assert first.device_id == second.device_id
     assert key_file.exists()
+
+
+def test_the_key_is_kept_in_the_secret_store_by_default(monkeypatch):
+    monkeypatch.delenv("YAFFO_P2P_KEY_FILE", raising=False)
+    monkeypatch.delenv("YAFFO_P2P_EPHEMERAL_IDENTITY", raising=False)
+    secrets = InMemorySecrets()
+
+    first = load_or_create_identity(identity_store(secrets, DATA_DIR.root))
+    second = load_or_create_identity(identity_store(secrets, DATA_DIR.root))
+
+    assert first.device_id == second.device_id
+    assert list(secrets.values) == [f"p2p_device_key:{DATA_DIR.root}"]  # renaming it would unpair every device
+
+
+def test_a_store_that_cannot_be_read_does_not_replace_the_identity(monkeypatch):
+    monkeypatch.delenv("YAFFO_P2P_KEY_FILE", raising=False)
+    monkeypatch.delenv("YAFFO_P2P_EPHEMERAL_IDENTITY", raising=False)
+
+    class Locked(InMemorySecrets):
+        def get(self, name):
+            raise SecretUnavailable("the user said no")
+
+    secrets = Locked()
+    with pytest.raises(SecretUnavailable):
+        load_or_create_identity(identity_store(secrets, DATA_DIR.root))
+    assert secrets.values == {}

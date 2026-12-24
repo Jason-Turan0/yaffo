@@ -5,11 +5,11 @@ from pathlib import Path
 import pytest
 import requests
 
-from yaffo.sync import connections
-from yaffo.sync.oauth import TokenSource
-from yaffo.sync.providers import ONEDRIVE
-from yaffo.sync.schemas import CONNECTION_NEEDS_SIGN_IN, GRANT_ENDPOINT, GRANT_FOLLOWUP, WebGrant
-from yaffo.sync.web import CONNECTION_TOKEN, DownloadError, WebClient, url_hash, url_template
+from yaffo.lib.sync import connections
+from yaffo.lib.sync.oauth import TokenSource
+from yaffo.lib.sync.providers import ONEDRIVE
+from yaffo.lib.sync.schemas import CONNECTION_NEEDS_SIGN_IN, GRANT_ENDPOINT, GRANT_FOLLOWUP, WebGrant
+from yaffo.lib.sync.web import CONNECTION_TOKEN, DownloadError, WebClient, url_hash, url_template
 
 GRAPH = "https://graph.microsoft.com/v1.0"
 CODE = "code-hash-1"
@@ -29,15 +29,15 @@ GRANTS = [
 
 
 @pytest.fixture
-def connection_key(session, fake_onedrive):
-    return connections.upsert_after_sign_in(session, "onedrive", "fake-user-1", "jason@example.com",
+def connection_key(session, fake_onedrive, secrets):
+    return connections.upsert_after_sign_in(session, secrets, "onedrive", "fake-user-1", "jason@example.com",
                                             ["Files.Read", "User.Read"], fake_onedrive.grant_token())
 
 
 @pytest.fixture
-def client(session, connection_key):
+def client(session, connection_key, secrets):
     def make(grants=GRANTS, read_only=False, vouched=()):
-        tokens = TokenSource(session.get_bind(), connection_key, ONEDRIVE)
+        tokens = TokenSource(session.get_bind(), secrets, connection_key, ONEDRIVE)
         return WebClient(provider=ONEDRIVE, grants=list(grants), code_hash=CODE, tokens=tokens,
                          read_only=read_only, vouched_hashes=set(vouched), http=requests.Session())
     return make
@@ -145,7 +145,7 @@ def test_download_refuses_foreign_hosts_and_oversized_files(client, fake_onedriv
 
 
 def test_tokens_never_reach_the_database(session, connection_key, secrets_file):
-    from yaffo.db.models import ApplicationSettings
+    from yaffo.lib.db.models import ApplicationSettings
 
     row = session.query(ApplicationSettings).filter_by(name=connection_key).one()
     assert "AT-" not in row.value and "RT-" not in row.value
@@ -160,7 +160,7 @@ def test_tokens_never_reach_the_database(session, connection_key, secrets_file):
     ("http://my.microsoftpersonalcontent.com/x", False),
 ])
 def test_onedrive_download_hosts(url, allowed):
-    from yaffo.sync.providers import allowed_url, is_base_url
+    from yaffo.lib.sync.providers import allowed_url, is_base_url
 
     assert allowed_url(ONEDRIVE, url) is allowed
     assert not is_base_url(ONEDRIVE, url)  # credentials never go to a download host

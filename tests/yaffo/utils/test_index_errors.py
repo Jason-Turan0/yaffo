@@ -5,7 +5,7 @@ import errno
 import pytest
 from PIL import UnidentifiedImageError
 
-from yaffo.utils.index_errors import classify_index_error, file_signature
+from yaffo.lib.indexing.index_errors import classify_index_error, file_signature
 
 pytestmark = pytest.mark.unit
 

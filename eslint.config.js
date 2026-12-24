@@ -4,11 +4,11 @@ import globals from "globals";
 export default [
     {
         ignores: [
-            "yaffo/static/vendor/**",
+            "yaffo/web/static/vendor/**",
         ],
     },
     {
-        files: ["yaffo/static/**/*.js"],
+        files: ["yaffo/web/static/**/*.js"],
         ...js.configs.recommended,
         languageOptions: {
             ecmaVersion: "latest",

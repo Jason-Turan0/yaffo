@@ -5,15 +5,15 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     ClassificationLabel, Face, Job, MediaItem, MediaLabel, Person, PersonFace, Tag,
     MEDIA_STATUS_INDEXED,
 )
-from yaffo.db.repositories.media_integrity_repository import sweep_orphaned_media_dependents
-from yaffo.utils import file_sync
-from yaffo.utils.index_jobs_dto import IndexJobs
-from yaffo.utils.index_photos import delete_orphaned_media_items
+from yaffo.lib.db.repositories.media_integrity_repository import sweep_orphaned_media_dependents
+from yaffo.lib.indexing.index_jobs_dto import IndexJobs
+from yaffo.lib.indexing.index_photos import delete_orphaned_media_items
+from yaffo.lib.indexing import file_sync
 
 pytestmark = pytest.mark.unit
 
@@ -49,7 +49,7 @@ def assert_only_live_dependents(session: Session) -> None:
 
 
 def test_deleting_missing_media_removes_all_dependents(session: Session, tmp_path: Path, monkeypatch):
-    monkeypatch.setattr("yaffo.utils.index_photos.announce_deleted", lambda *args: None)
+    monkeypatch.setattr("yaffo.lib.indexing.index_photos.announce_deleted", lambda *args: None)
     crop = tmp_path / "face2.jpg"
     crop.write_bytes(b"crop")
     (tmp_path / "face1.jpg").write_bytes(b"keep")

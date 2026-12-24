@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from yaffo.db import db
-from yaffo.db.models import JOB_STATUS_COMPLETED, Job, JobResult
-from yaffo.routes.utilities import remove_duplicates as mod
+from yaffo.lib.db import db
+from yaffo.lib.db.models import JOB_STATUS_COMPLETED, Job, JobResult
+from yaffo.web.routes.utilities import remove_duplicates as mod
 
 pytestmark = pytest.mark.unit
 
@@ -156,7 +156,7 @@ def test_execute_validation_translates_notification(client):
     }
 
 
-def test_execute_success_uses_saved_locale_and_plural(app, client, monkeypatch, tmp_path):
+def test_execute_success_uses_saved_locale_and_plural(app, client, queued, tmp_path):
     first = tmp_path / "first.jpg"
     second = tmp_path / "second.jpg"
     first.touch()
@@ -179,11 +179,6 @@ def test_execute_success_uses_saved_locale_and_plural(app, client, monkeypatch, 
         db.session.add_all([job, result])
         db.session.commit()
 
-    calls = []
-    monkeypatch.setattr(
-        "yaffo.routes.utilities.remove_duplicates.remove_duplicates_task",
-        lambda **kwargs: calls.append(kwargs),
-    )
     client.post("/settings/locale", data={"locale": "de"})
 
     response = client.post(
@@ -198,4 +193,26 @@ def test_execute_success_uses_saved_locale_and_plural(app, client, monkeypatch, 
         "message": "Entfernen von 1 Duplikat wurde gestartet",
         "type": "success",
     }
-    assert calls[0]["file_paths"] == [str(second)]
+    [sig] = queued.signatures
+    assert (sig.task_name, sig.args) == ("remove_duplicates_task", ())
+    assert sig.kwargs == {
+        "job_id": response.get_json()["job_id"],
+        "file_paths": [str(second)],
+        "action_type": "trash",
+        "destination_folder": "",
+    }
+
+
+def test_start_queues_a_scan_of_the_chosen_directory(app, client, queued, tmp_path):
+    photo = tmp_path / "photo.jpg"
+    photo.touch()
+
+    response = client.post("/utilities/remove-duplicates/start", data={"directory": str(tmp_path)})
+
+    assert response.status_code == 202
+    job_id = response.get_json()["job_id"]
+    [sig] = queued.signatures
+    assert (sig.task_name, sig.args) == ("find_duplicates_task", ())
+    assert sig.kwargs == {"job_id": job_id, "file_paths": [str(photo)]}
+    with app.app_context():
+        assert db.session.get(Job, job_id).task_count == 1

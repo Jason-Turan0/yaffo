@@ -5,15 +5,17 @@ import time
 
 import pytest
 
-from yaffo.app import create_app
-from yaffo.db import db
-from yaffo.sync.peer_client import PeerClient, PeerClientError, default_transport, http_transport, in_process_transport
+from yaffo.web.app import create_app
+from yaffo.web.services import peer_transport
+from yaffo.lib.db import db
+from yaffo.lib.sync.peer_client import PeerClient, PeerClientError, http_transport, in_process_transport
+from tests.yaffo.fakes import data_folder
 
 pytestmark = pytest.mark.unit
 
 
 def test_no_heartbeat_means_offline(tmp_path):
-    client = PeerClient(http_transport(data_dir=tmp_path))
+    client = PeerClient(http_transport(data_dir=data_folder(tmp_path)))
     with pytest.raises(PeerClientError) as caught:
         client.status()
     assert caught.value.code == "peer_offline"
@@ -25,7 +27,7 @@ def test_a_stale_heartbeat_means_offline(tmp_path):
         "extra": {"internal_api": {"port": 5001, "version": 1}},
     }))
     with pytest.raises(PeerClientError) as caught:
-        PeerClient(http_transport(data_dir=tmp_path)).status()
+        PeerClient(http_transport(data_dir=data_folder(tmp_path))).status()
     assert caught.value.code == "peer_offline"
 
 
@@ -35,7 +37,7 @@ def test_a_refused_connection_means_offline(tmp_path):
         "extra": {"internal_api": {"port": 1, "version": 1}},
     }))
     with pytest.raises(PeerClientError) as caught:
-        PeerClient(http_transport(data_dir=tmp_path)).status()
+        PeerClient(http_transport(data_dir=data_folder(tmp_path))).status()
     assert caught.value.code == "peer_offline"
 
 
@@ -55,10 +57,7 @@ def test_in_process_calls_go_through_the_real_routes(app):
     assert caught.value.code == "engine_unavailable"
 
 
-def test_the_web_process_uses_itself_and_workers_use_http(app):
-    from types import SimpleNamespace
-
-    assert default_transport().__qualname__.startswith("http_transport")
-    app.extensions["p2p_service"] = SimpleNamespace(identity=None)
+def test_a_route_reaches_the_engine_in_its_own_process(app):
     with app.app_context():
-        assert default_transport().__qualname__.startswith("in_process_transport")
+        client = PeerClient(peer_transport())
+    assert client.status()["available"] is False  # no heartbeat, so HTTP would say peer_offline

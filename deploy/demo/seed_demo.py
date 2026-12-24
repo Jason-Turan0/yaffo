@@ -14,7 +14,7 @@ MediaItem.full_file_path/Face.full_file_path match what the running container
 will serve, and so face/label embeddings come from the exact model versions
 baked into the image. Never run this against a container with
 YAFFO_DEMO_MODE=1 — pairing/grant writes are rejected in demo mode by design
-(yaffo.runtime_mode.reject_in_demo); override it to "0" for this one-off run.
+(yaffo.lib.run_mode.RunMode.reject); override it to "0" for this one-off run.
 See deploy/demo/seed-local.sh for the full local orchestration.
 
 The fixture content (from yaffo_ui_tests/test_data) is two different sources:
@@ -67,8 +67,8 @@ def _data_dir() -> Path:
 
 
 def _seed_chicago_weekend_album(session, media_root: Path) -> None:
-    from yaffo.db.models import MediaItem
-    from yaffo.db.repositories import album_repository
+    from yaffo.lib.db.models import MediaItem
+    from yaffo.lib.db.repositories import album_repository
 
     if album_repository.get_album_by_name(session, ALBUM_NAME) is not None:
         print(f"  Album already exists: {ALBUM_NAME}")
@@ -114,12 +114,14 @@ def cmd_seed(role: str) -> None:
         seed_people,
     )
 
-    from yaffo import themes
-    from yaffo.app import create_app
-    from yaffo.db import db
-    from yaffo.db.models import ApplicationSettings, MediaItem
-    from yaffo.db.repositories.media_dir_repository import add_media_dir, get_media_dir_entries
-    from yaffo.p2p.identity import load_or_create_identity
+    from yaffo.lib import themes
+    from yaffo.web.app import create_app
+    from yaffo.lib.db import db
+    from yaffo.lib.db.models import ApplicationSettings, MediaItem
+    from yaffo.lib.db.repositories.media_dir_repository import add_media_dir, get_media_dir_entries
+    from yaffo.lib.secrets import KeychainSecrets
+    from yaffo.p2p.identity import identity_store, load_or_create_identity
+    from yaffo.lib.common import DATA_DIR
     from yaffo.scripts.db.migrate import run_migrations
 
     data_dir = _data_dir()
@@ -130,7 +132,7 @@ def cmd_seed(role: str) -> None:
     # `schema_migrations`. Seeding through db.create_all() (the UI-test-sandbox
     # shortcut) would leave that tracking table empty and make the next real
     # boot re-run every migration against tables that already exist.
-    run_migrations()
+    run_migrations(DATA_DIR)
 
     app = create_app()
     with app.app_context():
@@ -168,17 +170,17 @@ def cmd_seed(role: str) -> None:
             seed_custom_pages(db, SEED_PROFILES[role])
 
         if role == "receiver":
-            themes.set_theme("neobrutalist")
+            themes.set_theme("neobrutalist", db.session)
             print("  Theme set: neobrutalist")
 
-            from yaffo.utils.settings import get_shared_download_dir, set_shared_download_dir
+            from yaffo.lib.app_settings import get_shared_download_dir, set_shared_download_dir
 
             if get_shared_download_dir(db.session) is None:
                 RECEIVER_DOWNLOAD_DIR.mkdir(parents=True, exist_ok=True)
                 set_shared_download_dir(db.session, RECEIVER_DOWNLOAD_DIR)
                 print(f"  Download directory set: {RECEIVER_DOWNLOAD_DIR}")
 
-        identity = load_or_create_identity()
+        identity = load_or_create_identity(identity_store(KeychainSecrets(), DATA_DIR.root))
         IDENTITY_INFO_PATH.write_text(json.dumps({
             "device_id": identity.device_id,
             "pubkey": identity.public_key_b64,
@@ -195,8 +197,8 @@ def cmd_label() -> None:
     isolation only matters for golden-state seeding itself."""
     from seed_database import seed_media_labels
 
-    from yaffo.app import create_app
-    from yaffo.db import db
+    from yaffo.web.app import create_app
+    from yaffo.lib.db import db
 
     app = create_app()
     with app.app_context():
@@ -204,15 +206,17 @@ def cmd_label() -> None:
 
 
 def cmd_pair(role: str, peer_device_id: str, peer_pubkey: str, peer_display_name: str) -> None:
-    from yaffo.app import create_app
-    from yaffo.db import db
-    from yaffo.db.models import GRANT_SCOPE_ALBUM, GRANT_SCOPE_FOLDER
-    from yaffo.db.repositories import album_repository, p2p_repository
-    from yaffo.db.repositories.media_dir_repository import get_media_dir_entries
+    from yaffo.web.app import create_app
+    from yaffo.lib.db import db
+    from yaffo.lib.db.models import GRANT_SCOPE_ALBUM, GRANT_SCOPE_FOLDER
+    from yaffo.lib.db.repositories import album_repository, p2p_repository
+    from yaffo.lib.db.repositories.media_dir_repository import get_media_dir_entries
+    from yaffo.lib.run_mode import RunMode
 
+    run_mode = RunMode(demo=False)  # seeding is the one time these may change; see main()
     app = create_app()
     with app.app_context():
-        p2p_repository.upsert_trusted_device(db.session, peer_device_id, peer_pubkey, peer_display_name)
+        p2p_repository.upsert_trusted_device(db.session, run_mode, peer_device_id, peer_pubkey, peer_display_name)
         print(f"  Trusted peer: {peer_display_name} ({peer_device_id})")
 
         if role != "source":
@@ -224,13 +228,13 @@ def cmd_pair(role: str, peer_device_id: str, peer_pubkey: str, peer_display_name
         if media_dir is None:
             raise RuntimeError(f"no media dir registered for {MEDIA_ROOT}; run `seed` first")
         p2p_repository.create_grant(
-            db.session, peer_device_id, GRANT_SCOPE_FOLDER,
+            db.session, run_mode, peer_device_id, GRANT_SCOPE_FOLDER,
             media_dir_id=media_dir.id, relative_path=GRANTED_FOLDER,
         )
         album = album_repository.get_album_by_name(db.session, ALBUM_NAME)
         if album is None:
             raise RuntimeError(f"no {ALBUM_NAME!r} album; run `seed` first")
-        p2p_repository.create_grant(db.session, peer_device_id, GRANT_SCOPE_ALBUM, album_id=album.id)
+        p2p_repository.create_grant(db.session, run_mode, peer_device_id, GRANT_SCOPE_ALBUM, album_id=album.id)
         print(f"  Granted {peer_display_name}: folder {GRANTED_FOLDER!r} + album {ALBUM_NAME!r}")
 
 

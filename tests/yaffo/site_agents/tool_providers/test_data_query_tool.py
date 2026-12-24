@@ -1,4 +1,4 @@
-"""Unit tests for the run_data_query tool (yaffo/site_agents/common/tool_providers/
+"""Unit tests for the run_data_query tool (yaffo/lib/site_agents/common/tool_providers/
 data_query_tool.py).
 
 The tool previews real query results before the model writes a widget. For the
@@ -13,8 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from yaffo.site_agents.common.tool_providers import data_query_tool
-from yaffo.db.repositories.media_dir_repository import MediaDir
+from yaffo.lib.site_agents.common.tool_providers import data_query_tool
+from yaffo.lib.db.repositories.media_dir_repository import MediaDir
 
 pytestmark = pytest.mark.unit
 
@@ -25,15 +25,15 @@ def _patch(monkeypatch, target, fn):
 
 def _provider(monkeypatch, rows):
     """A provider whose resolver returns `rows` for any query (no DB)."""
-    _patch(monkeypatch, "yaffo.site_agents.common.tool_providers.data_query_tool.resolve_query",
+    _patch(monkeypatch, "yaffo.lib.site_agents.common.tool_providers.data_query_tool.resolve_query",
            lambda session, args: rows)
     return data_query_tool.DataQueryToolProvider(session=object())
 
 
 def _patch_media_dirs(monkeypatch, paths, entries):
-    _patch(monkeypatch, "yaffo.background_tasks.automation_sandbox.media_dirs."
+    _patch(monkeypatch, "yaffo.lib.automation.sandbox.media_dirs."
            "media_repository.get_paths_by_ids", lambda s, ids: paths)
-    _patch(monkeypatch, "yaffo.background_tasks.automation_sandbox.media_dirs."
+    _patch(monkeypatch, "yaffo.lib.automation.sandbox.media_dirs."
            "get_media_dir_entries", lambda s: entries)
 
 
@@ -132,7 +132,7 @@ class TestCallToolContract:
             seen.update(args)
             return []
 
-        _patch(monkeypatch, "yaffo.site_agents.common.tool_providers.data_query_tool.resolve_query", _resolve)
+        _patch(monkeypatch, "yaffo.lib.site_agents.common.tool_providers.data_query_tool.resolve_query", _resolve)
         provider = data_query_tool.DataQueryToolProvider(session=object())
         query = {"source": "people", "sort_by": [{"field": "name", "direction": "desc"}], "offset": 10, "limit": 5}
 
@@ -150,7 +150,7 @@ class TestCallToolContract:
         def _raise(session, args):
             raise ValueError("unknown source 'widgets'")
 
-        _patch(monkeypatch, "yaffo.site_agents.common.tool_providers.data_query_tool.resolve_query", _raise)
+        _patch(monkeypatch, "yaffo.lib.site_agents.common.tool_providers.data_query_tool.resolve_query", _raise)
         provider = data_query_tool.DataQueryToolProvider(session=object())
 
         assert provider.call_tool("run_data_query", {"source": "widgets"}) == (

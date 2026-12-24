@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from yaffo.utils import open_in_os as module
+from yaffo.web.helpers import open_in_os as module
 
 pytestmark = pytest.mark.unit
 

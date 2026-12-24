@@ -2,16 +2,19 @@
 separate databases and identities) plus a local hub on loopback — pair, call
 (relay + direct upgrade), presence, revocation, and re-pairing, end to end
 through the P2PService facade the Flask routes will use."""
+import asyncio
 import hashlib
 import re
 import socket
+import threading
 import time
 
 import pytest
 
-from yaffo.app import create_app
-from yaffo.db import db
-from yaffo.db.models import (
+from tests.yaffo.fakes import NORMAL_MODE
+from yaffo.web.app import create_app
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     GRANT_SCOPE_ALBUM,
     GRANT_SCOPE_MEDIA_DIR,
     MEDIA_TYPE_PHOTO,
@@ -21,16 +24,21 @@ from yaffo.db.models import (
     TRUST_STATE_REVOKED,
     TRUST_STATE_TRUSTED,
 )
-from yaffo.db.repositories import album_repository, media_dir_repository, p2p_repository
+from yaffo.lib.db.repositories import album_repository, media_dir_repository, p2p_repository
 from yaffo.p2p.identity import InMemorySecretStore
 from yaffo.p2p.lan_discovery import LanCandidate
 from yaffo.p2p.pairing import PairingError
 from yaffo.p2p.service import P2PService, P2PServiceError
 from yaffo.p2p.signaling import CallError
-from yaffo.sync import setup as sync_setup
-from yaffo.sync.engine import run_sync
-from yaffo.sync.run_common import RunContext
-from yaffo.utils import job_codes as codes
+from yaffo.lib.sync import setup as sync_setup
+from yaffo.lib.common import DATA_DIR
+from yaffo.lib.sync.peer_client import in_process_transport
+from yaffo.lib.trash import no_trash
+from yaffo.lib.media.exiftool import ExifTool
+from yaffo.lib.sync.engine import run_sync
+from yaffo.lib.sync.run_common import RunContext
+from yaffo.lib import job_codes as codes
+from yaffo.lib.secrets import InMemorySecrets
 
 pytestmark = pytest.mark.integration
 
@@ -88,11 +96,12 @@ def _make_instance(tmp_path, name, hub_url, lan_discovery=None):
         hub_url=hub_url,
         quic_port=port,
         bind_host="127.0.0.1",
-        secret_store=InMemorySecretStore(),
+        identity_store=InMemorySecretStore(),
+        run_mode=NORMAL_MODE,
         lan_discovery_factory=lambda _identity, _port, _bind_host: lan_discovery,
     )
     service.start()
-    app.extensions["p2p_service"] = service  # what _run_web does in production
+    app.extensions["p2p_service"] = service  # what entrypoints/web.py does in production
     return app, service
 
 
@@ -152,7 +161,7 @@ def test_mutual_peer_import_links_existing_photos_without_pulling(two_devices, t
     for name, app, other in (("a", app_a, service_b), ("b", app_b, service_a)):
         other_name = "b" if name == "a" else "a"
         with app.app_context():
-            p2p_repository.create_grant(db.session, other.identity.device_id, GRANT_SCOPE_MEDIA_DIR,
+            p2p_repository.create_grant(db.session, NORMAL_MODE, other.identity.device_id, GRANT_SCOPE_MEDIA_DIR,
                                         media_dir_id=libraries[name][1])
             sync = sync_setup.create_sync(db.session, f"From {other_name}", 3)
             sync_setup.set_import_root(db.session, sync, libraries[name][1], f"Imports/From {other_name}")
@@ -170,7 +179,10 @@ def test_mutual_peer_import_links_existing_photos_without_pulling(two_devices, t
     monkeypatch.setattr(service_b.peer_api, "start_pull", unexpected_pull)
     for name, app in (("a", app_a), ("b", app_b)):
         with app.app_context():
-            result = run_sync(db.session, sync_ids[name], RunContext(scratch_dir=tmp_path))
+            result = run_sync(db.session, sync_ids[name], RunContext(
+                exiftool=ExifTool(DATA_DIR.assets), secrets=InMemorySecrets(), peer_transport=in_process_transport(app),
+                trash=no_trash,
+                scratch_dir=tmp_path))
             assert result.outcome == codes.OUTCOME_SYNC_IMPORTED
             assert result.params["linked"] == 1 and result.params["imported"] == 0
         assert not list((libraries[name][0] / "Imports").rglob("*.jpg"))
@@ -410,7 +422,7 @@ def test_download_all_batch_rides_one_transfer_session(two_devices, loopback_hub
             db.session.add(MediaItem(full_file_path=str(path), media_type=MEDIA_TYPE_PHOTO))
         db.session.commit()
         p2p_repository.create_grant(
-            db.session,
+            db.session, NORMAL_MODE,
             service_a.identity.device_id,
             GRANT_SCOPE_MEDIA_DIR,
             media_dir_id=media_dir_id,
@@ -482,7 +494,7 @@ def test_album_grant_serves_exactly_its_membership(two_devices, tmp_path):
             db.session, album_id, [item_ids["trip/in-album-1.jpg"], item_ids["trip/in-album-2.jpg"]]
         )
         p2p_repository.create_grant(
-            db.session, service_a.identity.device_id, GRANT_SCOPE_ALBUM, album_id=album_id
+            db.session, NORMAL_MODE, service_a.identity.device_id, GRANT_SCOPE_ALBUM, album_id=album_id
         )
 
     # A sees the album offered as a scope, sized by its membership.
@@ -518,7 +530,7 @@ def test_album_grant_serves_exactly_its_membership(two_devices, tmp_path):
     # Revoking the album grant closes it entirely.
     with app_b.app_context():
         for grant in p2p_repository.list_active_grants(db.session, service_a.identity.device_id):
-            p2p_repository.revoke_grant(db.session, grant.id)
+            p2p_repository.revoke_grant(db.session, NORMAL_MODE, grant.id)
     with pytest.raises((CallError, P2PServiceError), match="no active share grant"):
         service_a.list_files.send(service_b.identity.device_id, album_id=album_id)
 
@@ -554,7 +566,7 @@ def test_album_batch_pulls_only_its_members(two_devices, tmp_path):
             db.session, album_id, [item_ids["trip/a.jpg"], item_ids["holiday/b.jpg"]]
         )
         p2p_repository.create_grant(
-            db.session, service_a.identity.device_id, GRANT_SCOPE_ALBUM, album_id=album_id
+            db.session, NORMAL_MODE, service_a.identity.device_id, GRANT_SCOPE_ALBUM, album_id=album_id
         )
 
     downloads = tmp_path / "downloads-a"
@@ -609,7 +621,7 @@ def test_internal_api_drives_a_session_and_a_resumed_pull(two_devices, tmp_path,
         media_dir_id = media_dir_repository.add_media_dir(db.session, str(library)).id
         db.session.add(MediaItem(full_file_path=str(photo), media_type=MEDIA_TYPE_PHOTO))
         db.session.commit()
-        p2p_repository.create_grant(db.session, service_a.identity.device_id, GRANT_SCOPE_MEDIA_DIR,
+        p2p_repository.create_grant(db.session, NORMAL_MODE, service_a.identity.device_id, GRANT_SCOPE_MEDIA_DIR,
                                     media_dir_id=media_dir_id)
 
     imports = tmp_path / "pictures-a" / "Imports"
@@ -679,3 +691,27 @@ def test_internal_api_drives_a_session_and_a_resumed_pull(two_devices, tmp_path,
     assert client.delete(f"{base}/sessions/{session_id}?owner=sync-27", headers=headers).status_code == 204
     expired = client.get(f"{base}/sessions/{session_id}", headers=headers)
     assert expired.get_json()["error"]["code"] == "session_expired"
+
+
+def test_slow_lan_discovery_does_not_hold_up_the_engine(tmp_path, loopback_hub):
+    """macOS can hold up local network calls until the user allows them; sharing through
+    the hub must start anyway, and stop while discovery is still starting."""
+    cancelled = threading.Event()
+
+    class StuckLanDiscovery(FakeLanDiscovery):
+        async def start(self):
+            try:
+                await asyncio.sleep(60)
+            except asyncio.CancelledError:
+                cancelled.set()
+                raise
+
+    app, service = _make_instance(tmp_path, "stuck", loopback_hub.url, StuckLanDiscovery())
+    try:
+        assert service.local_device_ids() == set()
+        assert service.connected_device_ids() is not None
+    finally:
+        service.stop()
+        with app.app_context():
+            db.session.remove()
+    assert cancelled.is_set()

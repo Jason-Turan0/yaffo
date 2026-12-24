@@ -7,9 +7,9 @@ from io import BytesIO
 import pytest
 import requests
 
-from yaffo.sync import fetch_docs as docs
-from yaffo.sync.doc_domains import registrable_domain
-from yaffo.sync.fetch_docs import (
+from yaffo.lib.sync import fetch_docs as docs
+from yaffo.lib.sync.doc_domains import registrable_domain
+from yaffo.lib.sync.fetch_docs import (
     STATUS_DENIED, STATUS_ERROR, STATUS_NEEDS_APPROVAL, STATUS_OK, condense_openapi, fetch_docs, html_to_markdown,
 )
 

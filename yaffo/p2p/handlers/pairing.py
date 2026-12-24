@@ -1,10 +1,10 @@
 import socket
 from typing import Optional
 
-from yaffo.db import db
-from yaffo.db.repositories import p2p_repository
+from yaffo.lib.db import db
+from yaffo.lib.db.repositories import p2p_repository
 from yaffo.p2p.identity import DeviceIdentity, device_id_from_pubkey_b64
-from yaffo.p2p.messages import PROTOCOL_VERSION, PeerLookup, build_signed_message, verify_signed_message
+from yaffo.p2p.messages import PROTOCOL_VERSION, PeerLookup, PeerRecord, build_signed_message, verify_signed_message
 from yaffo.p2p.pairing import PairingCode, PairingError, new_pairing_code, sign_nonce, verify_nonce_signature
 from yaffo.p2p.errors import P2PServiceError
 from yaffo.p2p.rate_limits import PAIRING_KEY
@@ -33,7 +33,7 @@ class PeeringEndpoint:
 
     def generate_pairing_code(self) -> PairingCode:
         service = self._service
-        code = new_pairing_code(service.identity.device_id, service.identity.public_key_b64)
+        code = new_pairing_code(service.run_mode, service.identity.device_id, service.identity.public_key_b64)
         with service._pending_lock:
             service._pending[code.nonce] = code
         return code
@@ -62,7 +62,7 @@ class PeeringEndpoint:
 
         with service._session() as session:
             p2p_repository.upsert_trusted_device(
-                session, code.device_id, code.pubkey, result.get("display_name", code.device_id)
+                session, service.run_mode, code.device_id, code.pubkey, result.get("display_name", code.device_id)
             )
         return {"peer_device_id": code.device_id, "via": report["path"]}
 
@@ -70,7 +70,7 @@ class PeeringEndpoint:
         """Revoke a paired peer and best-effort send a signed notice."""
         service = self._service
         with service._session() as session:
-            known = p2p_repository.mark_device_revoked(session, peer_device_id)
+            known = p2p_repository.mark_device_revoked(session, service.run_mode, peer_device_id)
         if not known:
             raise P2PServiceError(f"{peer_device_id} is not a known device")
 
@@ -108,7 +108,7 @@ class PeeringEndpoint:
             return {"status": "error", "detail": "signature verification failed"}
 
         with service._session():
-            p2p_repository.upsert_trusted_device(db.session, device_id, pubkey, device_id)
+            p2p_repository.upsert_trusted_device(db.session, service.run_mode, device_id, pubkey, device_id)
         return {"status": "ok", "display_name": display_name(service)}
 
     def handle_revocation_notice(self, message: dict) -> None:
@@ -116,7 +116,7 @@ class PeeringEndpoint:
         service = self._service
         with service._session():
             if verify_revocation_notice(message, peer_lookup()) is None:
-                p2p_repository.mark_device_revoked(db.session, message["device_id"])
+                p2p_repository.mark_device_revoked(db.session, service.run_mode, message["device_id"])
 
 
 
@@ -133,8 +133,6 @@ def peer_lookup():
         row = p2p_repository.get_known_device(db.session, device_id)
         if row is None:
             return None
-        from yaffo.p2p.messages import PeerRecord
-
         return PeerRecord(pubkey=row.pubkey, trust_state=row.trust_state)
 
     return lookup

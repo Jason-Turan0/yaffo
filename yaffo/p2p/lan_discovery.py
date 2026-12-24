@@ -13,7 +13,7 @@ import time
 from dataclasses import dataclass, replace
 from typing import Optional
 
-from yaffo.logging_config import get_logger
+from yaffo.lib.logging_config import get_logger
 from yaffo.p2p.identity import DeviceIdentity
 
 try:  # pragma: no cover - exercised when the optional runtime dependency exists.
@@ -27,7 +27,7 @@ except ImportError:  # pragma: no cover - local dev/test venv may not have zeroc
     ServiceInfo = None
 
 
-logger = get_logger(__name__, "webapp")
+logger = get_logger(__name__)
 
 SERVICE_TYPE = "_yaffo-p2p._udp.local."
 LAN_CANDIDATE_TTL_SECONDS = 120.0
@@ -87,7 +87,8 @@ class ZeroconfLanDiscovery:
 
     async def start(self) -> None:
         self._loop = asyncio.get_running_loop()
-        addresses = _advertise_addresses(self._bind_host)
+        # Resolving the hostname can block, and this loop also serves the hub and peers.
+        addresses = await asyncio.to_thread(_advertise_addresses, self._bind_host)
         self._zeroconf = AsyncZeroconf(ip_version=IPVersion.V4Only)
         if addresses:
             name = f"{self._identity.device_id}.{SERVICE_TYPE}"

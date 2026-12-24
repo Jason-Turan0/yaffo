@@ -7,20 +7,21 @@ from pathlib import Path
 import pytest
 from sqlalchemy.orm import Session
 
-from yaffo.db.models import (
+from yaffo.lib.db.models import (
     AutomationTrigger, MediaItem, SyncAdapter, SyncItem, SYNC_ITEM_DELETED_AT_SOURCE, SYNC_ITEM_FAILED,
     SYNC_ITEM_IMPORTED, TRIGGER_TYPE_SCHEDULE,
 )
-from yaffo.db.repositories import sync_repository
-from yaffo.sync import connections, preset_seed, source_run
-from yaffo.sync.engine import run_sync
-from yaffo.sync.handlers import ERROR_RATE_LIMITED
-from yaffo.sync.schemas import (
+from yaffo.lib.db.repositories import sync_repository
+from yaffo.lib.sync import connections, preset_seed, source_run
+from yaffo.lib.sync.engine import run_sync
+from tests.yaffo.fakes import FakeExifTool
+from yaffo.lib.sync.handlers import ERROR_RATE_LIMITED
+from yaffo.lib.sync.schemas import (
     CONNECTION_NEEDS_SIGN_IN, CURSOR_LIST, PAUSE_OPTION_MISSING, RUNTIME_NEEDS_SIGN_IN, RUNTIME_PAUSED,
 )
-from yaffo.sync.web import url_hash
-from yaffo.utils import job_codes as codes
-from yaffo.utils.time import utcnow
+from yaffo.lib.sync.web import url_hash
+from yaffo.lib.clock import utcnow
+from yaffo.lib import job_codes as codes
 
 
 def imported_files(library: Path) -> list[Path]:
@@ -184,7 +185,7 @@ def test_throttling_stops_the_run_and_schedules_the_next(session, library, onedr
 
 
 def test_a_revoked_account_stops_every_sync_until_sign_in(session, library, onedrive_sync, fake_onedrive,
-                                                           run_context):
+                                                           run_context, secrets):
     fake_onedrive.state.add_photos(3)
     automation = onedrive_sync()
     fake_onedrive.state.revoked = True
@@ -201,7 +202,7 @@ def test_a_revoked_account_stops_every_sync_until_sign_in(session, library, oned
 
     # Signing in again (same account) fixes it.
     fake_onedrive.state.revoked = False
-    connections.upsert_after_sign_in(session, "onedrive", "fake-user-1", "jason@example.com",
+    connections.upsert_after_sign_in(session, secrets, "onedrive", "fake-user-1", "jason@example.com",
                                      ["Files.Read", "User.Read"], fake_onedrive.grant_token())
     result = run(session, automation, run_context)
     assert result.problem is None and result.params["imported"] == 3
@@ -265,7 +266,7 @@ def test_exit_10000_photo_backfill_across_runs_and_restarts(session, library, on
     restarts, and later runs import only new photos."""
     # Reading each file's capture date with exiftool dominates a test this size and
     # isn't what's under test; the year/month folders fall back to the record's date.
-    monkeypatch.setattr(source_run, "get_exif_data_with_exiftool", lambda path: None)
+    run_context.exiftool = FakeExifTool()
     fake_onedrive.state.page_size = 200
     fake_onedrive.state.add_photos(10_000)
     automation = onedrive_sync()

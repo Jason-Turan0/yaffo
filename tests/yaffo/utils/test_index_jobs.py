@@ -1,4 +1,4 @@
-"""Integration tests for the index-jobs chord pipeline (utils/index_jobs).
+"""Integration tests for the index-jobs chord pipeline (indexing/index_jobs).
 
 enqueue_index_jobs dispatches a chord pipeline: import members run as a
 group, their completion finalizes the import job and triggers start_index_stage,
@@ -12,21 +12,24 @@ ordering guarantee the chord exists to provide.
 """
 from contextlib import contextmanager
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 from sqlalchemy import create_engine
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.tasks.implementations import index_stage  # importing the package registers every task
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     MediaItem, Job,
     JOB_STATUS_COMPLETED, MEDIA_STATUS_INDEXED,
 )
-from yaffo.background_tasks.config import task_queue
-from yaffo.background_tasks.utils import SessionFactory, engine as prod_engine
-import yaffo.background_tasks.tasks.complete_job as complete_job
-from yaffo.utils.index_jobs import enqueue_index_jobs
+from yaffo.lib.indexing.index_jobs import IMPORT_BATCH_SIZE, INDEX_BATCH_SIZE, enqueue_index_jobs
+from yaffo.lib.task_queue import task_queue
+from yaffo.taskq import TaskContext
+from tests.yaffo.fakes import FakeExifTool, FakeFaceDetector, FakeFfmpeg
+from yaffo.tasks import job_completion
 
 pytestmark = pytest.mark.unit
 
@@ -50,7 +53,7 @@ def _session(engine):
 
 @pytest.fixture
 def immediate_db(tmp_path, monkeypatch):
-    """Point the global SessionFactory at a temp DB, run the queue inline, and stub
+    """Give tasks sessions on a temp DB, run the queue inline, and stub
     the face-recognition leaf. Records the (in-order) job ids whose completion
     event fired, so tests can assert import completes before index."""
     engine = create_engine(
@@ -58,16 +61,18 @@ def immediate_db(tmp_path, monkeypatch):
         connect_args={'check_same_thread': False},
     )
     db.metadata.create_all(engine)
-    SessionFactory.configure(bind=engine)
     task_queue.immediate = True
+    task_queue.immediate_session_factory = sessionmaker(engine)
+    monkeypatch.setattr(task_queue, "immediate_services", SimpleNamespace(
+        faces=FakeFaceDetector(), exiftool=FakeExifTool(), ffmpeg=FakeFfmpeg()))
 
     monkeypatch.setattr(
-        "yaffo.background_tasks.tasks.index_photo.index_photo",
-        lambda path, thumb_dir: dict(_EMPTY_INDEX_RESULT),
+        "yaffo.tasks.implementations.index_photo.index_photo",
+        lambda path, thumb_dir, faces, detection, exif: dict(_EMPTY_INDEX_RESULT),
     )
     completed_events: list[str] = []
     monkeypatch.setattr(
-        complete_job, "emit_job_completed_event",
+        job_completion, "emit_job_completed_event",
         lambda session, job: completed_events.append(job.name),
     )
 
@@ -75,8 +80,7 @@ def immediate_db(tmp_path, monkeypatch):
         yield engine, completed_events
     finally:
         task_queue.immediate = False
-        SessionFactory.remove()
-        SessionFactory.configure(bind=prod_engine)
+        task_queue.immediate_session_factory = None
         engine.dispose()
 
 
@@ -192,9 +196,9 @@ def test_reindex_resets_the_rows_and_deletes_faces_thumbnails_and_assignments(im
     """The whole reindex action, end to end: the row is reset (IMPORTED, no faces, no
     assignments, thumbnail file gone), the affected person's gallery is rebuilt from
     what's left, and the index job re-runs on a file Sync would have skipped."""
-    from yaffo.db.models import Face, Person, PersonFace, PersonEmbedding, MEDIA_STATUS_INDEXED
-    from yaffo.domain.compare_utils import serialize_embedding
-    from yaffo.utils.index_jobs import reindex_media_items
+    from yaffo.lib.db.models import Face, Person, PersonFace, PersonEmbedding, MEDIA_STATUS_INDEXED
+    from yaffo.lib.faces.similarity import serialize_embedding
+    from yaffo.lib.indexing.index_jobs import reindex_media_items
 
     engine, _ = immediate_db
     photo = _make_files(tmp_path, 1)[0]
@@ -241,19 +245,19 @@ def test_a_pipeline_cancelled_before_it_runs_ends_cancelled_not_stopping(immedia
     """Scenario 23: cancel both Jobs as the pipeline starts. Every batch bails out,
     each chord's callback still fires, and both Jobs end CANCELLED with completed_at,
     so their rows read Cancelled, not Stopping."""
-    import yaffo.background_tasks.tasks.import_photo as import_photo_mod
-    from yaffo.db.models import JOB_STATUS_CANCELLED
-    from yaffo.routes.utilities.run_history import run_view
+    import yaffo.tasks.implementations.import_photo as import_photo_mod
+    from yaffo.lib.db.models import JOB_STATUS_CANCELLED
+    from yaffo.web.routes.utilities.run_history import run_view
     engine, _ = immediate_db
     files = _make_files(tmp_path, 3)
     real_status = import_photo_mod.get_job_status
 
-    def cancel_everything(job_id):
+    def cancel_everything(session_factory, job_id):
         with _session(engine) as s:
             for job in s.query(Job).all():
                 job.status = JOB_STATUS_CANCELLED
             s.commit()
-        return real_status(job_id)
+        return real_status(session_factory, job_id)
     monkeypatch.setattr(import_photo_mod, "get_job_status", cancel_everything)
 
     jobs = enqueue_index_jobs(Session(engine), files)
@@ -277,7 +281,7 @@ def test_finalize_after_a_crashed_batch_accounts_for_every_item(immediate_db):
                   completed_count=12, error_count=0, cancelled_count=0))  # one 8-item batch crashed
         s.commit()
 
-    complete_job.finalize_job("idx")
+    job_completion.finalize_job(sessionmaker(engine), "idx")
 
     with _session(engine) as s:
         job = s.get(Job, "idx")
@@ -295,9 +299,38 @@ def test_finalize_counts_a_cancelled_jobs_unreported_items_as_cancelled(immediat
                   completed_count=5, error_count=0, cancelled_count=3))
         s.commit()
 
-    complete_job.finalize_job("idx")
+    job_completion.finalize_job(sessionmaker(engine), "idx")
 
     with _session(engine) as s:
         job = s.get(Job, "idx")
         assert (job.completed_count, job.error_count, job.cancelled_count) == (5, 0, 15)
         assert job.status == "CANCELLED" and job.completed_at is not None
+
+
+def test_the_pipeline_is_queued_in_batches_and_the_index_stage_only_after_the_import(tmp_path, queued):
+    """What the producer and start_index_stage hand to a real queue: import batches,
+    then the callback that ends the import Job, then the index stage."""
+    engine = create_engine(f"sqlite:///{tmp_path / 'test.db'}")
+    db.metadata.create_all(engine)
+    files = [f"/photos/{i}.jpg" for i in range(IMPORT_BATCH_SIZE + 1)]
+
+    with _session(engine) as session:
+        jobs = enqueue_index_jobs(session, files)
+
+    assert queued.calls == [
+        ("import_photo_task", jobs.import_job_id, files[:IMPORT_BATCH_SIZE]),
+        ("import_photo_task", jobs.import_job_id, files[IMPORT_BATCH_SIZE:]),
+        ("complete_job_callback", jobs.import_job_id),
+        ("start_index_stage", jobs.index_job_id),
+    ]
+
+    queued.pipelines.clear()
+    # A pipeline step gets the previous step's result appended.
+    index_stage.start_index_stage(jobs.index_job_id, None, task=TaskContext("stage", sessionmaker(engine)))
+
+    batches = [files[i:i + INDEX_BATCH_SIZE] for i in range(0, len(files), INDEX_BATCH_SIZE)]
+    assert queued.calls == [
+        *(("index_photo_task", jobs.index_job_id, batch) for batch in batches),
+        ("complete_job_callback", jobs.index_job_id),
+    ]
+    engine.dispose()

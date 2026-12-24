@@ -7,14 +7,14 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from yaffo.background_tasks.automation_sandbox import automation_actions as actions
-from yaffo.background_tasks.automation_sandbox import automation_compare as compare
-from yaffo import themes
-from yaffo.background_tasks.automation_sandbox import duplicates, location_suggestions, preferences, undo
-from yaffo.db import db
-from yaffo.distance_units import get_saved_distance_unit
-from yaffo.i18n import get_saved_locale
-from yaffo.db.models import (
+from yaffo.lib.automation.sandbox import automation_actions as actions
+from yaffo.lib.automation.sandbox import automation_compare as compare
+from yaffo.lib import themes
+from yaffo.lib.automation.sandbox import duplicates, location_suggestions, preferences, undo
+from yaffo.lib.db import db
+from yaffo.lib.distance_units import get_saved_distance_unit
+from yaffo.lib.i18n import get_saved_locale
+from yaffo.lib.db.models import (
     FACE_STATUS_IGNORED, FACE_STATUS_UNASSIGNED, JOB_STATUS_COMPLETED, JOB_STATUS_RUNNING, ClassificationLabel, Face, Job, JobResult,
     MediaItem, MediaLabel, Person, PersonEmbedding, Tag,
 )
@@ -30,7 +30,6 @@ def _unit(vector) -> bytes:
 @pytest.fixture
 def session(tmp_path, monkeypatch):
     monkeypatch.setattr(actions, "emit_event", lambda *args: None)
-    monkeypatch.setattr(themes, "_cached_theme", None)  # set_theme caches the process-wide theme
     engine = create_engine(f"sqlite:///{tmp_path / 'lib.db'}")
     db.metadata.create_all(engine)
     with Session(engine) as session:
@@ -257,7 +256,7 @@ def test_add_label_is_idempotent_and_undo_keeps_a_label_once_photos_have_it(sess
 
 def test_theme_language_and_unit_changes_are_undone_unless_changed_since(session):
     for set_value, undo_of, read, value, later in [
-        (preferences.set_default_theme, preferences.undo_set_default_theme, themes.saved_theme, "darkroom", "memphis"),
+        (preferences.set_default_theme, preferences.undo_set_default_theme, themes.get_theme, "darkroom", "memphis"),
         (preferences.set_locale, preferences.undo_set_locale, get_saved_locale, "de", "fr"),
         (preferences.set_distance_unit, preferences.undo_set_distance_unit, get_saved_distance_unit, "km", "mi"),
     ]:

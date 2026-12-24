@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import pytest
 
-from yaffo.app import create_app
-from yaffo.db import db
+from yaffo.web.app import create_app
+from yaffo.lib.db import db
 
 pytestmark = pytest.mark.unit
 

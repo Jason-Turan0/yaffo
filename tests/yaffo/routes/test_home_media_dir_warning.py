@@ -3,8 +3,8 @@ disk — the symptom of an unplugged external drive, which otherwise just shows 
 grid of broken images."""
 import json
 
-from yaffo.db import db
-from yaffo.db.models import ApplicationSettings
+from yaffo.lib.db import db
+from yaffo.lib.db.models import ApplicationSettings
 
 
 def _set_media_dirs(paths: list[str]) -> None:

@@ -19,26 +19,27 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from yaffo.background_tasks.automation_sandbox import automation_actions, maintenance_actions
-from yaffo.background_tasks.automation_sandbox.automation_host import host_api
-from yaffo import themes
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.trash import no_trash
+from yaffo.lib.automation.sandbox import automation_actions, maintenance_actions
+from yaffo.lib.automation.sandbox.automation_host import host_api
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     FACE_STATUS_PROCESSING, FACE_STATUS_UNASSIGNED, JOB_STATUS_COMPLETED, JOB_STATUS_RUNNING, PLAN_STATUS_UNDONE,
     ApplicationSettings,
     Automation, Face, Job, MediaItem, Person,
 )
-from yaffo.db.repositories import assistant_repository
-from yaffo.site_agents import assistant
-from yaffo.site_agents.assistant import plans
-from yaffo.site_agents.assistant.tool_providers.diagnostics import diagnostics as diag
-from yaffo.site_agents.assistant.tool_providers.diagnostics.diagnostics import TOOLS, DiagnosticsToolProvider
-from yaffo.site_agents.assistant.tool_providers.diagnostics.fs import AssistantFS
-from yaffo.site_agents.assistant.tool_providers.knowledge.knowledge import DocSection, KnowledgeBase
-from yaffo.site_agents.assistant.tool_providers.links import LINK_TO_PAGE, LINK_TO_PHOTOS, LinkToolProvider
-from yaffo.site_agents.assistant.tool_providers.script_tool import RUN_SCRIPT, ScriptToolProvider
-from yaffo.site_agents.assistant.tool_providers.knowledge.tools import READ_DOC, SEARCH_DOCS, KnowledgeToolProvider
+from yaffo.lib.db.repositories import assistant_repository
+from yaffo.lib.site_agents import assistant
+from yaffo.lib.site_agents.assistant import plans
+from yaffo.lib.site_agents.assistant.tool_providers.diagnostics import diagnostics as diag
+from yaffo.lib.site_agents.assistant.tool_providers.diagnostics.diagnostics import TOOLS, DiagnosticsToolProvider
+from yaffo.lib.site_agents.assistant.tool_providers.diagnostics.fs import AssistantFS
+from yaffo.lib.site_agents.assistant.tool_providers.knowledge.knowledge import DocSection, KnowledgeBase
+from yaffo.lib.site_agents.assistant.tool_providers.links import LINK_TO_PAGE, LINK_TO_PHOTOS, LinkToolProvider
+from yaffo.lib.site_agents.assistant.tool_providers.script_tool import RUN_SCRIPT, ScriptToolProvider
+from yaffo.lib.site_agents.assistant.tool_providers.knowledge.tools import READ_DOC, SEARCH_DOCS, KnowledgeToolProvider
 from yaffo.taskq.store import Store
+from tests.yaffo.fakes import FakeExifTool, FakeFfmpeg, data_folder
 
 pytestmark = pytest.mark.unit
 
@@ -117,8 +118,8 @@ def test_every_tool_runs_offline(session, offline, monkeypatch):
     session, tmp_path = session
     session.add(Job(id="scan", name="find_duplicates", status=JOB_STATUS_COMPLETED))
     session.commit()
-    monkeypatch.setattr(diag, "is_exiftool_available", lambda: False)
-    monkeypatch.setattr(diag, "is_ffmpeg_available", lambda: False)
+    monkeypatch.setattr(diag, "ExifTool", lambda asset_dir: FakeExifTool(installed=False))
+    monkeypatch.setattr(diag, "Ffmpeg", lambda ffmpeg_dir: FakeFfmpeg(installed=False))
 
     knowledge = KnowledgeToolProvider(KnowledgeBase([DocSection(
         id="guide/a.md#", scope="guide", path="guide/a.md", page_title="A", heading="A", level=1,
@@ -130,7 +131,8 @@ def test_every_tool_runs_offline(session, offline, monkeypatch):
     data.mkdir()
     diagnostics = DiagnosticsToolProvider(
         session, groups=frozenset({"logs", "library", "files", "jobs", "metadata"}),
-        fs=AssistantFS({"m1": tmp_path / "media"}, data_dir=data),
+        data_dir=data_folder(data),
+        fs=AssistantFS({"m1": tmp_path / "media"}, data_dir=data_folder(data)),
         store=Store(str(tmp_path / "queue.db")), db_path=tmp_path / "lib.db")
     for tool in TOOLS:
         diagnostics.call_tool(tool.name, SAMPLE_ARGS.get(tool.name, {}))
@@ -190,7 +192,6 @@ def test_approving_and_undoing_a_plan_runs_offline(session, offline, monkeypatch
     session, _ = session
     monkeypatch.setattr(automation_actions, "emit_event", lambda *args: None)
     monkeypatch.setattr(maintenance_actions, "face_tasks_active", lambda: False)
-    monkeypatch.setattr(themes, "_cached_theme", None)
     session.add_all([Face(id=1, media_item_id=1, status=FACE_STATUS_UNASSIGNED),
                      Face(id=2, media_item_id=1, status=FACE_STATUS_PROCESSING),
                      Automation(slug="offline-test", name="Offline test", enabled=False),
@@ -208,7 +209,7 @@ def test_approving_and_undoing_a_plan_runs_offline(session, offline, monkeypatch
     plan = assistant_repository.get_plan(session, result.host_data["plan_id"])
     assert {step.name for step in plans.load_steps(plan)} == reversible
 
-    plans.approve(session, plan.id, conversation.id)
+    plans.approve(session, no_trash, plan.id, conversation.id)
     assert [step.state for step in plans.load_steps(plan)] == ["done"] * len(plans.load_steps(plan))
     plans.undo(session, plan.id, conversation.id)
     assert plan.status == PLAN_STATUS_UNDONE and plan.error is None
@@ -218,7 +219,7 @@ def test_approving_and_undoing_a_plan_runs_offline(session, offline, monkeypatch
             'delete_label(add_label_to_vocabulary("gone"))')
     assert {"delete_album", "repair_face_statuses", "cancel_job", "delete_label"} | reversible == offline_changes
     result = scripts.call_tool(RUN_SCRIPT, {"code": code, "purpose": "Delete"})
-    plans.approve(session, result.host_data["plan_id"], conversation.id)
+    plans.approve(session, no_trash, result.host_data["plan_id"], conversation.id)
 
 
 def test_merging_and_deleting_people_runs_offline(session, offline, monkeypatch):
@@ -233,6 +234,6 @@ def test_merging_and_deleting_people_runs_offline(session, offline, monkeypatch)
                                  actions=frozenset({"merge_people", "delete_person"}))
 
     result = scripts.call_tool(RUN_SCRIPT, {"code": "merge_people(2, 1)\ndelete_person(3)", "purpose": "People"})
-    plans.approve(session, result.host_data["plan_id"], conversation.id, confirm_count=1)
+    plans.approve(session, no_trash, result.host_data["plan_id"], conversation.id, confirm_count=1)
 
     assert {p.id for p in session.query(Person)} == {1}

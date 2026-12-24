@@ -1,10 +1,10 @@
 import { loadModule } from '../support/load_module.js';
-// The server's filter table (yaffo/domain/media_filter_params.py), kept in step
+// The server's filter table (yaffo/lib/filters/media_filter_params.py), kept in step
 // by tests/yaffo/domain/test_media_filter_params.py.
 import config from '../fixtures/media_filter_config.json';
 
 // The client-side filter engine mirrors the home route's server-side filter
-// semantics (yaffo/routes/home.py); these tests pin the shared rules: empty
+// semantics (yaffo/web/routes/home.py); these tests pin the shared rules: empty
 // controls mean "no filter", any/all people-and-label matching, tag name/value
 // matching, and the same flat-earth proximity bounding box.
 

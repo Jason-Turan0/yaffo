@@ -2,8 +2,8 @@
 assistant's and automations' host function) unassigns their faces."""
 import pytest
 
-from yaffo.db import db
-from yaffo.db.models import FACE_STATUS_ASSIGNED, FACE_STATUS_UNASSIGNED, Face, MediaItem, Person, PersonEmbedding, PersonFace
+from yaffo.lib.db import db
+from yaffo.lib.db.models import FACE_STATUS_ASSIGNED, FACE_STATUS_UNASSIGNED, Face, MediaItem, Person, PersonEmbedding, PersonFace
 
 pytestmark = pytest.mark.unit
 

@@ -37,7 +37,7 @@ from yaffo.p2p.quic_transport import (
     start_dialer,
 )
 from yaffo.p2p.relay import new_session_token
-from yaffo.logging_config import get_logger
+from yaffo.lib.logging_config import get_logger
 
 
 RECONNECT_DELAY_SECONDS = 2.0
@@ -59,7 +59,7 @@ SESSION_SOCKET_IDLE_SECONDS = 20.0
 SESSION_SOCKET_UPGRADE_IDLE_SECONDS = 60.0
 SESSION_SOCKET_REAP_POLL_SECONDS = 5.0
 
-logger = get_logger(__name__, 'webapp')
+logger = get_logger(__name__)
 
 class CallError(Exception):
     pass

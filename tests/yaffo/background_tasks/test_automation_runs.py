@@ -1,4 +1,4 @@
-"""Unit tests for custom-automation run recording (background_tasks/automation_runs).
+"""Unit tests for custom-automation run recording (automation/automation_runs).
 
 run_and_record runs a custom automation's sandboxed code and writes the run to the
 Job table (tagged with automation_id) -- a COMPLETED job on success, a FAILED job
@@ -13,16 +13,17 @@ from sqlalchemy import create_engine
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
-from yaffo.background_tasks import automation_runs
-from yaffo.background_tasks.automation_runs import RunOutcome, record_run, run_and_record
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.trash import no_trash
+from yaffo.lib.automation.automation_runs import RunOutcome, record_run, run_and_record
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     Automation,
     Job,
     JOB_STATUS_CANCELLED,
     JOB_STATUS_COMPLETED,
     JOB_STATUS_FAILED,
 )
+from yaffo.lib.automation import automation_runs
 
 pytestmark = pytest.mark.unit
 
@@ -48,7 +49,7 @@ def _custom_automation(session, slug, code):
 
 def test_successful_run_writes_completed_job(session, monkeypatch):
     monkeypatch.setattr(
-        "yaffo.background_tasks.automation_sandbox.automation_actions.resolve_query",
+        "yaffo.lib.automation.sandbox.automation_actions.resolve_query",
         lambda s, q: [{"id": 1}, {"id": 2}],
     )
     automation = _custom_automation(
@@ -57,7 +58,7 @@ def test_successful_run_writes_completed_job(session, monkeypatch):
         'for r in rows:\n    print(r)',
     )
 
-    job = run_and_record(session, automation, None)
+    job = run_and_record(session, automation, None, no_trash)
 
     assert job.automation_id == automation.id
     assert job.name == automation.slug
@@ -80,7 +81,7 @@ def test_report_progress_counts_are_kept_not_clobbered(session):
         "total = 5\nfor i in range(total):\n    report_progress(i + 1, total)\n",
     )
 
-    job = run_and_record(session, automation, None)
+    job = run_and_record(session, automation, None, no_trash)
 
     assert job.status == JOB_STATUS_COMPLETED
     assert job.task_count == 5
@@ -90,7 +91,7 @@ def test_report_progress_counts_are_kept_not_clobbered(session):
 def test_bad_script_writes_failed_job(session):
     automation = _custom_automation(session, "broken", "this is ( not valid starlark")
 
-    job = run_and_record(session, automation, None)
+    job = run_and_record(session, automation, None, no_trash)
 
     assert job.status == JOB_STATUS_FAILED
     assert job.error_count == 1
@@ -278,9 +279,9 @@ def test_custom_run_cancelled_while_it_runs_is_recorded_cancelled(session, monke
         _cancel_elsewhere(session, job.id)
         return []
     monkeypatch.setattr(
-        "yaffo.background_tasks.automation_sandbox.automation_actions.resolve_query", cancel_then_answer)
+        "yaffo.lib.automation.sandbox.automation_actions.resolve_query", cancel_then_answer)
 
-    job = run_and_record(session, automation, None)
+    job = run_and_record(session, automation, None, no_trash)
 
     session.refresh(job)
     assert job.status == JOB_STATUS_CANCELLED
@@ -322,10 +323,10 @@ def test_custom_run_cancel_kills_the_script_through_the_sandbox(session, monkeyp
         _cancel_elsewhere(session, job.id)
         return []
     monkeypatch.setattr(
-        "yaffo.background_tasks.automation_sandbox.automation_actions.resolve_query", cancel_then_answer)
+        "yaffo.lib.automation.sandbox.automation_actions.resolve_query", cancel_then_answer)
 
     started = time.monotonic()
-    job = run_and_record(session, automation, None)
+    job = run_and_record(session, automation, None, no_trash)
     elapsed = time.monotonic() - started
 
     session.refresh(job)
@@ -339,15 +340,15 @@ def test_custom_run_cancel_kills_the_script_through_the_sandbox(session, monkeyp
 def test_a_failed_script_records_a_script_problem(session, code, problem):
     automation = _custom_automation(session, "broken", code)
 
-    job = run_and_record(session, automation, None)
+    job = run_and_record(session, automation, None, no_trash)
 
     assert job.status == JOB_STATUS_FAILED and job.error
     assert json.loads(job.job_data)["problem"] == problem
 
 
 def test_sandbox_limit_errors_map_to_their_own_problems():
-    from yaffo.background_tasks.automation_runs import _script_problem
-    from yaffo.background_tasks.automation_sandbox.starlark_runner import HOST_CALL_LIMIT_ERROR, TIMEOUT_ERROR
+    from yaffo.lib.automation.automation_runs import _script_problem
+    from yaffo.lib.automation.sandbox.starlark_runner import HOST_CALL_LIMIT_ERROR, TIMEOUT_ERROR
     assert _script_problem(TIMEOUT_ERROR) == "script_timeout"
     assert _script_problem(HOST_CALL_LIMIT_ERROR) == "script_call_limit"
     assert _script_problem("NameError: x") == "script_error"

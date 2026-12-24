@@ -8,7 +8,7 @@ Usage:
 import json
 import sys
 
-from yaffo.db.repositories import data_query_repository as dq
+from yaffo.lib.db.repositories import data_query_repository as dq
 
 
 def _operators(filter_schema: dict) -> list[str]:

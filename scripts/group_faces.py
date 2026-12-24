@@ -4,10 +4,10 @@ from sqlalchemy.orm import sessionmaker
 from sklearn.cluster import DBSCAN
 import pickle
 
-from yaffo.common import DB_PATH
-from yaffo.db import db
-from yaffo.db.models import Face, Person, PersonFace  # adjust imports to your project
-from yaffo.domain.compare_utils import load_embedding
+from yaffo.lib.common import DATA_DIR
+from yaffo.lib.db import db
+from yaffo.lib.db.models import Face, Person, PersonFace  # adjust imports to your project
+from yaffo.lib.faces.similarity import load_embedding
 
 # --- CONFIG ---
 # ArcFace embeddings are L2-normalized, so we cluster by cosine distance (1 - cos).
@@ -15,7 +15,7 @@ from yaffo.domain.compare_utils import load_embedding
 EPS = 0.5  # cosine-distance threshold (tune this!)
 MIN_SAMPLES = 1  # how many faces needed to form a cluster
 
-engine = create_engine(f"sqlite:///{DB_PATH}")
+engine = create_engine(f"sqlite:///{DATA_DIR.database}")
 session = sessionmaker(bind=engine)()
 
 

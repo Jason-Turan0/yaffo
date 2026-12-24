@@ -17,7 +17,7 @@ import pytest
 
 pytestmark = pytest.mark.unit
 
-STATIC_DIR = Path(__file__).resolve().parents[2] / "yaffo" / "static"
+STATIC_DIR = Path(__file__).resolve().parents[2] / "yaffo" / "web" / "static"
 
 # The shared boundaries documented in docs/development/responsive.md. A page may
 # introduce another only when its content demonstrates the need — which means

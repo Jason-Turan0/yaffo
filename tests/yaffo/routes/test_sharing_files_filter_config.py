@@ -1,8 +1,8 @@
 """The remote gallery's filter panel is configurable like the home gallery's.
 There is one app-wide layout (order + visibility) — a purely local preference;
 nothing about it travels over the p2p protocol."""
-from yaffo.db import db
-from yaffo.db.models import KnownDevice
+from yaffo.lib.db import db
+from yaffo.lib.db.models import KnownDevice
 
 
 def _add_device() -> str:

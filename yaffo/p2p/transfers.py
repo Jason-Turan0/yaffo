@@ -29,7 +29,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
-from yaffo.logging_config import get_logger
+from yaffo.lib.logging_config import get_logger
 from yaffo.p2p.handlers.list_files import build_list_files_request
 from yaffo.p2p.handlers.sharing import (
     MAX_LIST_FILES_LIMIT,
@@ -51,9 +51,8 @@ from yaffo.p2p.puller import (
     TransferAborted,
     pace_relay_bytes,
 )
-from yaffo.runtime_mode import demo_mode_enabled
 
-logger = get_logger(__name__, "webapp")
+logger = get_logger(__name__)
 
 # Concurrent files per batch — as parallel streams on the ONE session
 # connection (which punches once and shares congestion control), never as
@@ -221,7 +220,7 @@ class TransferManager:
     # ---- engine-loop side --------------------------------------------------
 
     async def _admit(self, batch: TransferBatch) -> None:
-        if demo_mode_enabled() and any(existing.active for existing in self._batches.values()):
+        if self._service.run_mode.demo and any(existing.active for existing in self._batches.values()):
             raise ValueError("the public demo already has an active transfer")
         batch.resume_event = asyncio.Event()
         self._batches[batch.id] = batch
@@ -362,7 +361,7 @@ class TransferManager:
             )
 
     def _validate_demo_batch(self, batch: TransferBatch) -> None:
-        if not demo_mode_enabled():
+        if not self._service.run_mode.demo:
             return
         if len(batch.files) > DEMO_TRANSFER_MAX_FILES:
             raise TransferAborted(

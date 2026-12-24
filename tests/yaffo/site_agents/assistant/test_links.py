@@ -3,9 +3,9 @@ import pytest
 from flask import url_for
 from urllib.parse import parse_qs, urlsplit
 
-from yaffo.db import db
-from yaffo.db.models import Face, MediaItem, Person, PersonFace, FACE_STATUS_ASSIGNED
-from yaffo.site_agents.assistant.tool_providers.links import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import Face, MediaItem, Person, PersonFace, FACE_STATUS_ASSIGNED
+from yaffo.lib.site_agents.assistant.tool_providers.links import (
     LINK_TO_FILE, LINK_TO_PAGE, LINK_TO_PHOTOS, LinkToolProvider, gallery_url,
 )
 
@@ -118,7 +118,7 @@ def media_folder(app, tmp_path, monkeypatch):
     (root / "2019").mkdir(parents=True)
     photo_path = root / "2019" / "a.jpg"
     photo_path.write_bytes(b"x")
-    monkeypatch.setattr("yaffo.site_agents.assistant.file_targets.get_media_dir_entries",
+    monkeypatch.setattr("yaffo.lib.site_agents.assistant.file_targets.get_media_dir_entries",
                         lambda session: [SimpleNamespace(id="m1", path=root)])
     item = MediaItem(full_file_path=str(photo_path), year=2019)
     outside = MediaItem(full_file_path=str(tmp_path / "elsewhere.jpg"), year=2019)

@@ -3,18 +3,16 @@ their recorded paths without touching the faces (so people and ignored status
 survive), through to the one background task that runs a repair."""
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from PIL import Image
 from sqlalchemy import create_engine
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
-from yaffo.background_tasks.config import task_queue
-from yaffo.background_tasks.tasks import complete_job
-from yaffo.background_tasks.tasks.regenerate_thumbnails import regenerate_thumbnails_task
-from yaffo.background_tasks.utils import SessionFactory, engine as prod_engine
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.tasks.implementations.regenerate_thumbnails import regenerate_thumbnails_task
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     FACE_STATUS_ASSIGNED,
     FACE_STATUS_IGNORED,
     JOB_STATUS_CANCELLED,
@@ -26,10 +24,9 @@ from yaffo.db.models import (
     Person,
     PersonFace,
 )
-from yaffo.utils import thumbnail_repair
-from yaffo.utils.index_video import face_crop_frame_index
-from yaffo.utils.thumbnail_marker import THUMBNAIL_DIR_MARKER
-from yaffo.utils.thumbnail_repair import (
+from yaffo.lib.indexing.index_video import face_crop_frame_index
+from yaffo.lib.indexing.thumbnail_marker import THUMBNAIL_DIR_MARKER
+from yaffo.lib.indexing.thumbnail_repair import (
     THUMBNAIL_REPAIR_JOB,
     MissingThumbnails,
     find_missing_thumbnails,
@@ -37,6 +34,11 @@ from yaffo.utils.thumbnail_repair import (
     start_thumbnail_repair,
     thumbnail_dir_available,
 )
+from yaffo.lib.indexing import thumbnail_repair
+from yaffo.lib.task_queue import task_queue
+from yaffo.taskq import TaskContext
+from tests.yaffo.fakes import FakeFfmpeg
+from yaffo.tasks import job_completion
 
 pytestmark = pytest.mark.unit
 
@@ -137,7 +139,7 @@ def test_rebuilds_a_photo_face_crop_at_its_recorded_path(session, tmp_path, thum
     existing.write_bytes(b"left alone")
     _add_face(session, item, existing)
 
-    repair = repair_item_thumbnails(session, item)
+    repair = repair_item_thumbnails(session, item, FakeFfmpeg())
 
     assert (repair.written, repair.failures) == (1, [])
     with Image.open(crop) as image:
@@ -155,7 +157,7 @@ def test_rebuilding_leaves_people_and_ignored_status_alone(session, tmp_path, th
     session.add(PersonFace(person_id=person.id, face_id=assigned.id, similarity=0.9))
     session.commit()
 
-    repair_item_thumbnails(session, item)
+    repair_item_thumbnails(session, item, FakeFfmpeg())
     session.commit()
 
     assert session.query(Face).count() == 2
@@ -174,14 +176,14 @@ def test_rebuilds_video_faces_from_the_frame_their_name_records(session, tmp_pat
     _add_face(session, item, second)
     grabbed = []
 
-    def fake_frame(video, index, duration, out_path):
+    def fake_frame(video, index, duration, out_path, ffmpeg):
         grabbed.append((video, index, duration))
         Image.new("RGB", (320, 180), "blue").save(out_path, "PNG")
         return True
 
     monkeypatch.setattr(thumbnail_repair, "write_sampled_frame", fake_frame)
 
-    repair = repair_item_thumbnails(session, item)
+    repair = repair_item_thumbnails(session, item, FakeFfmpeg())
 
     assert (repair.written, repair.failures) == (2, [])
     assert grabbed == [(video_file, 2, 30.0)]  # both faces came from frame 2: grabbed once
@@ -196,7 +198,7 @@ def test_a_video_face_that_cant_be_placed_is_reported_not_guessed(session, tmp_p
     _add_face(session, item, thumbs / "face_clip_f1_0_bbbb.jpg")
     monkeypatch.setattr(thumbnail_repair, "write_sampled_frame", lambda *a: False)
 
-    repair = repair_item_thumbnails(session, item)
+    repair = repair_item_thumbnails(session, item, FakeFfmpeg())
 
     assert repair.written == 0
     assert len(repair.failures) == 2
@@ -212,9 +214,9 @@ def test_rebuilds_a_missing_poster(session, tmp_path, thumbs, monkeypatch):
                      poster_path=str(poster))
     calls = []
     monkeypatch.setattr(thumbnail_repair, "write_poster",
-                        lambda video, path, duration: calls.append((video, path, duration)) or True)
+                        lambda video, path, duration, ffmpeg: calls.append((video, path, duration)) or True)
 
-    repair = repair_item_thumbnails(session, item)
+    repair = repair_item_thumbnails(session, item, FakeFfmpeg())
 
     assert repair.written == 1
     assert calls == [(video_file, poster, 8.0)]
@@ -236,15 +238,15 @@ def test_face_crop_frame_index(name, index):
 def immediate_db(tmp_path, monkeypatch):
     engine = create_engine(f"sqlite:///{tmp_path / 'jobs.db'}", connect_args={'check_same_thread': False})
     db.metadata.create_all(engine)
-    SessionFactory.configure(bind=engine)
     task_queue.immediate = True
-    monkeypatch.setattr(complete_job, "emit_job_completed_event", lambda session, job: None)
+    task_queue.immediate_session_factory = sessionmaker(engine)
+    monkeypatch.setattr(task_queue, "immediate_services", SimpleNamespace(ffmpeg=FakeFfmpeg()))
+    monkeypatch.setattr(job_completion, "emit_job_completed_event", lambda session, job: None)
     try:
         yield engine
     finally:
         task_queue.immediate = False
-        SessionFactory.remove()
-        SessionFactory.configure(bind=prod_engine)
+        task_queue.immediate_session_factory = None
         engine.dispose()
 
 
@@ -310,21 +312,19 @@ def test_an_item_that_cant_be_rebuilt_counts_as_an_error_with_its_reason(immedia
         assert json.loads(job.job_data)["written"] == 1
 
 
-def test_a_job_cancelled_before_it_runs_does_no_work(immediate_db, tmp_path, thumbs, monkeypatch):
+def test_a_job_cancelled_before_it_runs_does_no_work(immediate_db, tmp_path, thumbs, queued):
     with Session(immediate_db) as session:
         item = _add_item(session, _photo(tmp_path))
         crop = thumbs / "face_photo_0_aaaa.jpg"
         _add_face(session, item, crop)
         session.commit()
         # Cancel between the Job row and the task: the task is queued, not run yet.
-        monkeypatch.setattr(task_queue, "immediate", False)
-        monkeypatch.setattr("yaffo.background_tasks.tasks.regenerate_thumbnails."
-                            "regenerate_thumbnails_task", lambda job_id: None)
         job_id = start_thumbnail_repair(session, find_missing_thumbnails(session, thumbs))
+        assert queued.calls == [("regenerate_thumbnails_task", job_id)]
         session.get(Job, job_id).status = JOB_STATUS_CANCELLED
         session.commit()
 
-    regenerate_thumbnails_task.fn(job_id)
+    regenerate_thumbnails_task(job_id, task=TaskContext("task-1", sessionmaker(immediate_db)))
 
     with Session(immediate_db) as session:
         job = session.get(Job, job_id)
@@ -334,7 +334,7 @@ def test_a_job_cancelled_before_it_runs_does_no_work(immediate_db, tmp_path, thu
 
 
 def test_a_cancel_mid_run_stops_at_the_next_check_and_counts_the_rest(immediate_db, tmp_path, thumbs, monkeypatch):
-    from yaffo.background_tasks.tasks import regenerate_thumbnails as task_module
+    from yaffo.tasks.implementations import regenerate_thumbnails as task_module
     count = task_module.PROGRESS_EVERY + 5
     with Session(immediate_db) as session:
         items = [_add_item(session, _photo(tmp_path, f"p{i}.jpg")) for i in range(count)]

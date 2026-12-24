@@ -90,7 +90,7 @@ def test_javascript_scanner_ignores_comments(tmp_path):
 
 def test_baseline_tracks_duplicate_occurrences():
     finding = HardcodedText(
-        path="yaffo/static/example.js",
+        path="yaffo/web/static/example.js",
         line=1,
         kind="javascript-notification",
         text="Could not save",

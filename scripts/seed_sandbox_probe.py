@@ -2,7 +2,7 @@
 """Seed a 'Sandbox probe' page: one widget that *attempts* to exfiltrate data.
 
 A defensive security test of the widget-frame CSP (see _widget_frame_csp in
-yaffo/routes/pages.py). The widget tries every common egress channel — fetch, XHR,
+yaffo/web/routes/pages.py). The widget tries every common egress channel — fetch, XHR,
 WebSocket, sendBeacon, an <img> pixel, an injected <script> — toward an attacker
 endpoint, and reports which the sandbox blocked. It listens for
 `securitypolicyviolation` events to show the CSP doing its job.
@@ -17,9 +17,9 @@ Idempotent: re-running replaces the 'Sandbox probe' page.
 """
 from __future__ import annotations
 
-from yaffo.app import create_app
-from yaffo.db import db
-from yaffo.db.repositories import custom_page_repository as page_repo
+from yaffo.web.app import create_app
+from yaffo.lib.db import db
+from yaffo.lib.db.repositories import custom_page_repository as page_repo
 
 _TITLE = "Sandbox probe"
 _SUBTITLE = "Security test: a widget that tries to exfiltrate data. The CSP should block every network channel."

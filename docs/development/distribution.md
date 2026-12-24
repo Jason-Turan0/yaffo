@@ -51,7 +51,7 @@ Setup can:
 
 Runtime startup still runs migrations and checks runtime assets, so direct
 `yaffo` launches remain self-healing. Shortcuts call the installed interpreter
-with `-m yaffo.launcher` so they do not depend on an interactive shell's `PATH`.
+with `-m yaffo.install.launcher` so they do not depend on an interactive shell's `PATH`.
 `[project.gui-scripts]` also exposes `yaffo-gui`, primarily to avoid a console
 window on Windows.
 
@@ -104,6 +104,10 @@ manual user prerequisites. `yaffo setup` should do that work up front when
 possible so the first app launch is predictable. Runtime startup still verifies
 assets and downloads missing files when needed.
 
+If ExifTool, ffmpeg or the face model isn't installed yet, startup serves the app but holds
+back the task host until those downloads end, whether they work or not. Photos and videos
+indexed without them would be saved without metadata, faces or posters.
+
 ExifTool is not a PyPI dependency, so pip and pipx do not install it as a normal
 package dependency. Yaffo downloads an app-managed ExifTool copy under the
 runtime asset directory and resolves metadata reads/writes through that binary.
@@ -154,7 +158,7 @@ source /tmp/yaffo-wheel-test/bin/activate
 python -m pip install --upgrade pip
 python -m pip install dist/yaffo-*.whl
 
-python -c "import yaffo.routes, yaffo.taskq.host, yaffo.scripts.db.migrate"
+python -c "import yaffo.web.routes, yaffo.taskq.host, yaffo.scripts.db.migrate"
 YAFFO_DATA_DIR=/tmp/yaffo-wheel-state yaffo setup
 YAFFO_DATA_DIR=/tmp/yaffo-wheel-state yaffo
 ```

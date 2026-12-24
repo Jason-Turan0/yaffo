@@ -6,8 +6,8 @@ assignments go with them; the button confirms that before calling this.
 """
 from types import SimpleNamespace
 
-from yaffo.db import db
-from yaffo.db.models import MediaItem
+from yaffo.lib.db import db
+from yaffo.lib.db.models import MediaItem
 
 
 def test_reindex_enqueues_a_forced_index_job(app, client, monkeypatch, tmp_path):
@@ -19,7 +19,7 @@ def test_reindex_enqueues_a_forced_index_job(app, client, monkeypatch, tmp_path)
 
     calls = {}
     monkeypatch.setattr(
-        "yaffo.routes.media.reindex_media_items",
+        "yaffo.web.routes.media.reindex_media_items",
         lambda session, items: calls.update(items=[item.id for item in items])
         or SimpleNamespace(import_job_id="i1", index_job_id="x1"),
     )

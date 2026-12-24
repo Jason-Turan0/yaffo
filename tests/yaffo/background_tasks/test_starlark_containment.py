@@ -1,4 +1,4 @@
-"""Containment tests for the Starlark sandbox (background_tasks/starlark_runner).
+"""Containment tests for the Starlark sandbox (automation/sandbox/starlark_runner).
 
 run_starlark must keep authored automation code hermetic: no Python eval/introspection
 builtins, no filesystem or stdlib reach, no `import`, no attribute-walking to host
@@ -13,7 +13,7 @@ gap in docs/development/automations.md, so the only true hardening is a subproce
 """
 import pytest
 
-from yaffo.background_tasks.automation_sandbox.starlark_runner import run_starlark
+from yaffo.lib.automation.sandbox.starlark_runner import run_starlark
 
 pytestmark = pytest.mark.unit
 

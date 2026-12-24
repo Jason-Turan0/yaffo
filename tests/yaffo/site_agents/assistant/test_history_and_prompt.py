@@ -1,7 +1,7 @@
 import pytest
 
-from yaffo.site_agents.assistant.history import normalize_turns
-from yaffo.site_agents.assistant.prompt_generator.prompt import (
+from yaffo.lib.site_agents.assistant.history import normalize_turns
+from yaffo.lib.site_agents.assistant.prompt_generator.prompt import (
     ONLY_PERSON_EXAMPLE,
     build_assistant_system_prompt,
     build_assistant_user_message,
@@ -91,7 +91,7 @@ def _events(*rows):
 
 
 def test_follow_up_turns_keep_the_earlier_context_redacted_and_escaped():
-    from yaffo.site_agents.assistant.history import transcript_turns
+    from yaffo.lib.site_agents.assistant.history import transcript_turns
     context = {"page": "/library/health", "job_id": "job-7",
                "error": "Could not read /Volumes/Photos/<a>.jpg"}
     events = _events(
@@ -109,13 +109,13 @@ def test_follow_up_turns_keep_the_earlier_context_redacted_and_escaped():
 
 
 def test_the_latest_messages_context_is_not_repeated_in_history():
-    from yaffo.site_agents.assistant.history import transcript_turns
+    from yaffo.lib.site_agents.assistant.history import transcript_turns
     events = _events((0, "user", "Why did this fail?", {"context": {"job_id": "job-7"}}))
     assert transcript_turns(events, frozenset(), str) == [("user", "Why did this fail?")]
 
 
 def test_plan_decisions_are_replayed_as_app_recorded_data():
-    from yaffo.site_agents.assistant.history import transcript_turns
+    from yaffo.lib.site_agents.assistant.history import transcript_turns
     events = _events(
         (0, "user", "Tag the trip", None),
         (1, "assistant", "Here's a plan; approve it on the card.", None),

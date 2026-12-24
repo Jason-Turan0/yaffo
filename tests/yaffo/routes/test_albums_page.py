@@ -6,9 +6,10 @@ from datetime import datetime
 
 import pytest
 
-import yaffo.routes.albums as albums_routes
-from yaffo.db import db
-from yaffo.db.models import (
+import yaffo.web.routes.albums as albums_routes
+from tests.yaffo.fakes import NORMAL_MODE
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     GRANT_SCOPE_ALBUM,
     Album,
     MediaItem,
@@ -16,8 +17,8 @@ from yaffo.db.models import (
     TRUST_STATE_TRUSTED,
     KnownDevice,
 )
-from yaffo.db.repositories import album_repository as repo
-from yaffo.db.repositories import p2p_repository
+from yaffo.lib.db.repositories import album_repository as repo
+from yaffo.lib.db.repositories import p2p_repository
 
 pytestmark = pytest.mark.unit
 
@@ -57,9 +58,9 @@ def _share(app, album_id, device_name="laptop"):
             )
         )
         db.session.commit()
-        from yaffo.db.repositories import p2p_repository
+        from yaffo.lib.db.repositories import p2p_repository
 
-        p2p_repository.create_grant(db.session, "PEER-1", GRANT_SCOPE_ALBUM, album_id=album_id)
+        p2p_repository.create_grant(db.session, NORMAL_MODE, "PEER-1", GRANT_SCOPE_ALBUM, album_id=album_id)
 
 
 def test_overview_lists_albums_as_tiles(app, client):
@@ -612,8 +613,8 @@ def test_unchecking_every_device_revokes_all_album_shares(app, client):
 def test_share_modal_reflects_a_grant_made_on_the_device_page(app, client, tmp_path):
     """The two entry points are one grant: sharing from the device page must show up
     checked in the album's Share modal."""
-    from yaffo.db.models import GRANT_SCOPE_ALBUM as ALBUM_SCOPE
-    from yaffo.db.repositories import media_dir_repository
+    from yaffo.lib.db.models import GRANT_SCOPE_ALBUM as ALBUM_SCOPE
+    from yaffo.lib.db.repositories import media_dir_repository
 
     _photos(app)
     album_id = _album(app, "Trip", items=[1])

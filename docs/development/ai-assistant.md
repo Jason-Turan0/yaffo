@@ -9,19 +9,19 @@ change them.
 
 ## Architecture
 
-The assistant uses the shared model clients and agent loop in `yaffo/site_agents/`.
+The assistant uses the shared model clients and agent loop in `yaffo/lib/site_agents/`.
 It uses the model and API key selected under **Settings → AI Generation**. The
 assistant is disabled in demo mode. Its entry points appear when the assistant
 is enabled and the selected provider has a key.
 
 | Part | Responsibility |
 |---|---|
-| `yaffo/routes/assistant.py` | Conversation, cancellation, plan, and settings endpoints |
-| `yaffo/background_tasks/tasks/assistant_run.py` | Background conversation turns |
-| `yaffo/site_agents/assistant/` | Prompt, history, settings, tools, redaction, and plans |
-| `yaffo/background_tasks/automation_sandbox/` | Starlark execution and the shared host function registry |
-| `yaffo/db/repositories/assistant_repository.py` | Conversations, events, and change plans |
-| `yaffo/static/assistant/` and `yaffo/templates/assistant/` | Panel, full page, activity lines, and plan cards |
+| `yaffo/web/routes/assistant.py` | Conversation, cancellation, plan, and settings endpoints |
+| `yaffo/tasks/implementations/assistant_run.py` | Background conversation turns |
+| `yaffo/lib/site_agents/assistant/` | Prompt, history, settings, tools, redaction, and plans |
+| `yaffo/lib/automation/sandbox/` | Starlark execution and the shared host function registry |
+| `yaffo/lib/db/repositories/assistant_repository.py` | Conversations, events, and change plans |
+| `yaffo/web/static/assistant/` and `yaffo/web/templates/assistant/` | Panel, full page, activity lines, and plan cards |
 
 The browser posts a message, then polls the conversation while an
 `assistant_run` task executes at interactive queue priority. Events are stored
@@ -139,7 +139,7 @@ do not store an unrestricted path supplied by the model.
 
 The assistant contacts the selected model API and, when **Read public websites** is
 enabled, public HTTPS domains the user approved in that conversation. `fetch_docs`
-reuses `yaffo/sync/fetch_docs.py`: domain matching uses the bundled Public Suffix
+reuses `yaffo/lib/sync/fetch_docs.py`: domain matching uses the bundled Public Suffix
 List, private addresses are rejected, redirects to a new domain wait for
 approval, and input bytes and returned text are bounded. The tool caps reads per
 turn, redacts returned text, and shows the same text in its activity line. It

@@ -12,31 +12,31 @@ preconditions:
 
 context:
   - tag: locations-template
-    path: templates/locations/list.html
+    path: web/templates/locations/list.html
     description: Map page with OpenLayers map, shared filter sidebar, configurable filter modal, and selection side panel
   - tag: locations-routes
-    path: routes/locations.py
+    path: web/routes/locations.py
     description: Routes for locations payload, bulk location-name update, assign-location nearby radius config, and reverse geocoding
   - tag: locations-map-js
-    path: static/locations/list.js
+    path: web/static/locations/list.js
     description: Client map wiring for clustering, photo-id based selection, partial cluster rendering, recommendation lookup, and bulk assignment
   - tag: client-filter-js
-    path: static/filters/client_filter.js
+    path: web/static/filters/client_filter.js
     description: Client-side implementation of the shared filter sidebar for the locations map
   - tag: filter-sidebar
-    path: templates/_sidebar.html
+    path: web/templates/_sidebar.html
     description: Shared filter form with Apply, Clear, and Configure controls
   - tag: locations-route-tests
     path: tests/yaffo/routes/test_locations.py
     description: Server-side expectations for payload fields, sidebar rendering, nearby radius config, bulk update, and geocode rate limits
   - tag: responsive-nav-js
-    path: static/nav.js
+    path: web/static/nav.js
     description: Narrow-screen Menu and the peer page-panel contract (moves/restores live panel DOM)
   - tag: responsive-nav-panel-template
-    path: templates/components/nav_panel.html
+    path: web/templates/components/nav_panel.html
     description: Declares a page panel and its peer navbar button; the registration contract
   - tag: responsive-shell
-    path: static/responsive.css
+    path: web/static/responsive.css
     description: Shared adaptive layout; owns the narrow-screen rules every page inherits
 
 data:

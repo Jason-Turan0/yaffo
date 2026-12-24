@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from werkzeug.datastructures import MultiDict
 
-from yaffo.domain import media_filter_params as fp
+from yaffo.lib.filters import media_filter_params as fp
 
 pytestmark = pytest.mark.unit
 
@@ -121,7 +121,7 @@ FIXTURE = Path(__file__).resolve().parents[3] / "tests_js" / "fixtures" / "media
 def test_js_fixture_matches_the_table():
     """tests_js reads the filter table from this fixture, so the browser's form
     reading is tested against the real table. Regenerate after changing the table:
-    python -c "import json; from yaffo.domain.media_filter_params import client_filter_config as c;
+    python -c "import json; from yaffo.lib.filters.media_filter_params import client_filter_config as c;
     open('tests_js/fixtures/media_filter_config.json','w').write(json.dumps(c(), indent=2) + '\\n')"
     """
     assert json.loads(FIXTURE.read_text()) == json.loads(json.dumps(fp.client_filter_config()))

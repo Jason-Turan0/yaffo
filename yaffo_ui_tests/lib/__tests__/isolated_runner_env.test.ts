@@ -14,8 +14,8 @@ describe("environmentWithoutProviderKeys", () => {
         expect(env).toEqual({PATH: "/usr/bin", HOME: "/home/me"});
     });
 
-    it("names every key the app reads (yaffo/site_agents/model_clients/providers.py)", () => {
-        const source = readFileSync(join(process.cwd(), "..", "yaffo/site_agents/model_clients/providers.py"), "utf8");
+    it("names every key the app reads (yaffo/lib/site_agents/model_clients/providers.py)", () => {
+        const source = readFileSync(join(process.cwd(), "..", "yaffo/lib/site_agents/model_clients/providers.py"), "utf8");
         const declared = [...source.matchAll(/Provider\(\s*"[^"]+",\s*"[^"]+",\s*"([A-Z_]+_API_KEY)"/g)].map(m => m[1]);
         expect(declared.length).toBeGreaterThan(0);
         expect([...PROVIDER_KEY_ENV_VARS].sort()).toEqual([...declared].sort());

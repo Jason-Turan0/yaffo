@@ -12,25 +12,25 @@ context:
     attribute: yaffo-pages
     description: Python routes tagged for the custom pages / AI page builder feature
   - tag: pages-design-template
-    path: templates/pages/design.html
+    path: web/templates/pages/design.html
     description: Design view — editable gridstack, page metadata form, and AI assistant chat
   - tag: pages-presentation-template
-    path: templates/pages/presentation.html
+    path: web/templates/pages/presentation.html
     description: Read-only presentation view of a published page
   - tag: pages-grid-js
-    path: static/pages/grid.js
+    path: web/static/pages/grid.js
     description: Client grid wiring — widget lifecycle, generation polling, save/publish
   - tag: pages-routes
-    path: routes/pages.py
+    path: web/routes/pages.py
     description: Routes for page CRUD, widget preview, version status/publish/cancel, and chat
   - tag: responsive-nav-js
-    path: static/nav.js
+    path: web/static/nav.js
     description: Narrow-screen Menu and the peer page-panel contract (moves/restores live panel DOM)
   - tag: responsive-nav-panel-template
-    path: templates/components/nav_panel.html
+    path: web/templates/components/nav_panel.html
     description: Declares a page panel and its peer navbar button; the registration contract
   - tag: responsive-shell
-    path: static/responsive.css
+    path: web/static/responsive.css
     description: Shared adaptive layout; owns the narrow-screen rules every page inherits
 
 data:

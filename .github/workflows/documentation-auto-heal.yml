@@ -83,7 +83,7 @@ jobs:
       - name: Compute documentation fixture cache key
         id: seed-key
         run: |
-          echo "seed_key=docs-seed-${{ runner.os }}-${{ hashFiles('yaffo_ui_tests/test_data/bennett/**', 'yaffo_ui_tests/test_data/obama/**', 'yaffo_ui_tests/scripts/seed_database.py', 'yaffo_ui_tests/lib/services/isolated_runner.ts', 'yaffo_ui_tests/docker/docs-capture/Dockerfile', 'yaffo/utils/index_photos.py', 'yaffo/utils/index_video.py', 'yaffo/utils/face_analysis.py', 'yaffo/utils/image_classifier.py', 'yaffo/download_assets.py', 'yaffo/db/models.py', 'pyproject.toml') }}-v2" >> "$GITHUB_OUTPUT"
+          echo "seed_key=docs-seed-${{ runner.os }}-${{ hashFiles('yaffo_ui_tests/test_data/bennett/**', 'yaffo_ui_tests/test_data/obama/**', 'yaffo_ui_tests/scripts/seed_database.py', 'yaffo_ui_tests/lib/services/isolated_runner.ts', 'yaffo_ui_tests/docker/docs-capture/Dockerfile', 'yaffo/lib/indexing/index_photos.py', 'yaffo/lib/indexing/index_video.py', 'yaffo/lib/faces/face_analysis.py', 'yaffo/lib/labeling/image_classifier.py', 'yaffo/install/download_assets.py', 'yaffo/lib/db/models.py', 'pyproject.toml') }}-v2" >> "$GITHUB_OUTPUT"
 
   seed-cache:
     name: Build documentation fixture

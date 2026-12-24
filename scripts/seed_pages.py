@@ -6,7 +6,7 @@ show without an API key. Modeled on the old stub-store widget catalog, but writt
 against the *current* contract: real sources + operator filters (data_query
 validated by data_query_repository), and the window.yaffo widget API
 (yaffo.data[name], yaffo.query, yaffo.publish/subscribe, yaffo.saveState,
-yaffo.mediaUrl) — see yaffo/static/pages/widget_api.js.
+yaffo.mediaUrl) — see yaffo/web/static/pages/widget_api.js.
 
 Run:
     python -m scripts.seed_pages
@@ -15,9 +15,9 @@ Idempotent: re-running replaces any seeded page with the same title.
 """
 from __future__ import annotations
 
-from yaffo.app import create_app
-from yaffo.db import db
-from yaffo.db.repositories import custom_page_repository as page_repo
+from yaffo.web.app import create_app
+from yaffo.lib.db import db
+from yaffo.lib.db.repositories import custom_page_repository as page_repo
 
 # Square-thumbnail grid, shared by the simple photo widgets.
 _GRID_CSS = (

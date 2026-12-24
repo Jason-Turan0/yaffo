@@ -35,7 +35,8 @@ def _dev_version() -> str:
 
 def get_build_info() -> BuildInfo:
     try:
-        from yaffo import _build_info  # generated at build time
+        # Imported here on purpose: only a packaged build has this file.
+        from yaffo import _build_info  # noqa: PLC0415
     except Exception:
         return BuildInfo(version=_dev_version(), build_time=None, git_sha=None)
     return BuildInfo(

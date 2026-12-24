@@ -276,7 +276,7 @@ export const environmentFileContents = (environment: IsolatedEnvironment): strin
 ].join("\n") + "\n";
 
 /**
- * The AI providers' API key variables (yaffo/site_agents/model_clients/providers.py).
+ * The AI providers' API key variables (yaffo/lib/site_agents/model_clients/providers.py).
  * An environment key wins over the keychain, so one inherited from the developer's
  * shell or .env would give the app under test a real, billed key: it would show
  * Ask Yaffo, hide Settings' key controls, and could call the provider for real.
@@ -319,7 +319,7 @@ const instanceEnv = (
     // with YAFFO_P2P_EPHEMERAL_IDENTITY. The docs container does the same.
     PYTHON_KEYRING_BACKEND: "keyring.backends.null.Keyring",
     YAFFO_SEED_PROFILE: seedProfile,
-    FLASK_APP: "yaffo.app:create_app",
+    FLASK_APP: "yaffo.entrypoints.web:flask_app",
     FLASK_ENV: "testing",
     // Demo mode applies to the served app, not fixture construction. These
     // overrides also prevent an ambient shell variable from changing how

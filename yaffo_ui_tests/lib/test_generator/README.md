@@ -12,7 +12,7 @@ Use the `@context` marker followed by a tag name to mark files as relevant to sp
 
 **Python** - Use the decorator:
 ```python
-from yaffo.utils.context import context
+from yaffo.web.helpers.context import context
 
 @context("yaffo-gallery")
 def init_home_routes(app: Flask):
@@ -51,7 +51,7 @@ Reference context in your YAML spec files using either direct paths or attribute
 context:
   # Direct file path
   - tag: gallery-template
-    path: templates/index.html
+    path: web/templates/index.html
     description: Main gallery template
 
   # Search by @context marker

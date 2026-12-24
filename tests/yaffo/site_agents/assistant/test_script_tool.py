@@ -5,12 +5,12 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from yaffo.background_tasks.automation_sandbox.starlark_runner import RunLimits
-from yaffo.db import db
-from yaffo.db.models import FACE_STATUS_ASSIGNED, FACE_STATUS_UNASSIGNED, Face, MediaItem, Person, PersonFace, Tag
-from yaffo.site_agents.assistant.prompt_generator.prompt import ONLY_PERSON_EXAMPLE
-from yaffo.site_agents.assistant.redact import Redactor
-from yaffo.site_agents.assistant.tool_providers.script_tool import DESCRIBE_SOURCE, RUN_SCRIPT, ScriptToolProvider
+from yaffo.lib.automation.sandbox.starlark_runner import RunLimits
+from yaffo.lib.db import db
+from yaffo.lib.db.models import FACE_STATUS_ASSIGNED, FACE_STATUS_UNASSIGNED, Face, MediaItem, Person, PersonFace, Tag
+from yaffo.lib.site_agents.assistant.prompt_generator.prompt import ONLY_PERSON_EXAMPLE
+from yaffo.lib.site_agents.assistant.redact import Redactor
+from yaffo.lib.site_agents.assistant.tool_providers.script_tool import DESCRIBE_SOURCE, RUN_SCRIPT, ScriptToolProvider
 
 pytestmark = pytest.mark.unit
 

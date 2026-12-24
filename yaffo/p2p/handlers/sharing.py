@@ -3,10 +3,10 @@ import os
 from pathlib import Path, PurePosixPath
 from typing import Optional
 
-from sqlalchemy import false, func, or_, select
+from sqlalchemy import and_, false, func, or_, select
 
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     GRANT_SCOPE_ALBUM,
     GRANT_SCOPE_FOLDER,
     GRANT_SCOPE_MEDIA_DIR,
@@ -19,9 +19,9 @@ from yaffo.db.models import (
     PersonFace,
     Tag,
 )
-from yaffo.db.repositories import media_dir_repository, p2p_repository
-from yaffo.db.repositories.media_filter_repository import apply_media_filters
-from yaffo.domain.media_filter_params import selections_from_wire, validate_wire_filters
+from yaffo.lib.db.repositories import media_dir_repository, p2p_repository
+from yaffo.lib.db.repositories.media_filter_repository import apply_media_filters
+from yaffo.lib.filters.media_filter_params import selections_from_wire, validate_wire_filters
 from yaffo.p2p.messages import PeerRecord
 
 DEFAULT_PULL_CHUNK_BYTES = 1024 * 1024
@@ -68,7 +68,7 @@ def resolve_scoped_request(body: dict):
 
 def validate_list_filters(filters: dict) -> Optional[dict]:
     """An error response for unacceptable filters, or None. The accepted names
-    and values come from domain/media_filter_params.py."""
+    and values come from filters/media_filter_params.py."""
     detail = validate_wire_filters(filters)
     return {"status": "error", "detail": detail} if detail is not None else None
 
@@ -160,11 +160,7 @@ def grant_target(root: Path, grant) -> Optional[Path]:
 
 
 def indexed_media_query(path: Path):
-    path_text = str(path).rstrip("/\\")
-    under = f"{path_text}{os.sep}%"
-    return db.session.query(MediaItem).filter(
-        or_(MediaItem.full_file_path == path_text, MediaItem.full_file_path.like(under))
-    )
+    return db.session.query(MediaItem).filter(under_path(path))
 
 
 def file_manifest(media_dir_id: str, relative_path: str, path: Path, item: MediaItem,
@@ -285,11 +281,17 @@ def scope_is_granted(peer_device_id: str, media_dir_id, scope_path: str, album_i
 
 
 def under_path(path: Path):
-    """MediaItems stored at, or beneath, this path."""
+    """MediaItems stored at, or beneath, this path.
+
+    Grants are decided here, so the match is exact: a range over every string starting
+    with "<path>/". LIKE would treat `_` and `%` in a folder name as wildcards and ignore
+    case, and so serve similarly named folders that were never shared."""
     path_text = str(path).rstrip("/\\")
+    prefix = f"{path_text}{os.sep}"
+    after_prefix = f"{path_text}{chr(ord(os.sep) + 1)}"
     return or_(
         MediaItem.full_file_path == path_text,
-        MediaItem.full_file_path.like(f"{path_text}{os.sep}%"),
+        and_(MediaItem.full_file_path >= prefix, MediaItem.full_file_path < after_prefix),
     )
 
 

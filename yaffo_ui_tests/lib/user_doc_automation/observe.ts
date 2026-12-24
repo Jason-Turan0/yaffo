@@ -8,12 +8,12 @@ export interface Observation {
     page: string;
     /** Same-origin paths visited, with numeric ids normalized. */
     urls: string[];
-    /** Source files under yaffo/static that the page loaded. */
+    /** Source files under yaffo/web/static that the page loaded. */
     static: string[];
     /**
      * Templates rendered and route modules hit, from the server-side observer
-     * (yaffo/doc_observer.py). A browser cannot see either: it observes that
-     * "GET /" returned HTML, not that Flask dispatched to yaffo/routes/home.py and
+     * (yaffo/web/doc_observer.py). A browser cannot see either: it observes that
+     * "GET /" returned HTML, not that Flask dispatched to yaffo/web/routes/home.py and
      * pulled in components/photo_card.html.
      */
     templates: string[];
@@ -35,7 +35,7 @@ export const PAGE_HEADER = "X-Yaffo-Doc-Page";
  */
 export const RUN_HEADER = "X-Yaffo-Doc-Run";
 
-/** Mirrors OBSERVER_PREFIX in yaffo/doc_observer.py. */
+/** Mirrors OBSERVER_PREFIX in yaffo/web/doc_observer.py. */
 const OBSERVER_PREFIX = "/__doc_observer__";
 
 export interface ServerObservation {
@@ -101,7 +101,7 @@ export const createObserver = (page: string, baseUrl: string): Observer => {
         }
         if (url.origin !== origin) return;
         if (url.pathname.startsWith("/static/")) {
-            statics.add(`yaffo${url.pathname}`);
+            statics.add(`yaffo/web${url.pathname}`);
             return;
         }
         urls.add(normalize(url.pathname));

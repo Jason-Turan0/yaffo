@@ -2,12 +2,14 @@
 openai SDK stubbed so nothing hits the network. Covers the two schema quirks the client
 normalizes — JSON-string tool arguments parsed to a dict, and finish_reason 'length'
 mapped to Anthropic's 'max_tokens' (the value the agent loop checks for)."""
+import json
 from types import SimpleNamespace
 
+import openai
 import pytest
 
-from yaffo.site_agents.model_clients.model_client_types import ToolCallResult
-from yaffo.site_agents.model_clients.openai_client import OpenAICompatibleModelClient
+from yaffo.lib.site_agents.model_clients.model_client_types import ToolCallResult
+from yaffo.lib.site_agents.model_clients.openai_client import OpenAICompatibleModelClient
 
 pytestmark = pytest.mark.unit
 
@@ -36,10 +38,11 @@ def _tc(index, *, id=None, name=None, arguments=None):
     return SimpleNamespace(index=index, id=id, function=SimpleNamespace(name=name, arguments=arguments))
 
 
-def _client(monkeypatch, chunks):
+def _client(tmp_path, chunks):
     client = OpenAICompatibleModelClient(
         model="deepseek-chat", provider_id="deepseek", base_url="https://api.deepseek.com/v1",
         system_prompt="SYS", tools=[{"type": "function", "function": {"name": "t"}}], api_key="x",
+        max_tokens=1024, log_dir=tmp_path,
     )
     captured = {}
 
@@ -52,7 +55,7 @@ def _client(monkeypatch, chunks):
     return client, captured
 
 
-def test_parses_text_tool_calls_and_usage(monkeypatch):
+def test_parses_text_tool_calls_and_usage(tmp_path):
     chunks = [
         SimpleNamespace(usage=None, choices=[_choice(content="Hel")]),
         SimpleNamespace(usage=None, choices=[_choice(content="lo")]),
@@ -63,7 +66,7 @@ def test_parses_text_tool_calls_and_usage(monkeypatch):
                                   prompt_tokens_details=SimpleNamespace(cached_tokens=40)),
             choices=[]),
     ]
-    client, _ = _client(monkeypatch, chunks)
+    client, _ = _client(tmp_path, chunks)
 
     resp = client.call_model_api()
 
@@ -78,16 +81,16 @@ def test_parses_text_tool_calls_and_usage(monkeypatch):
     assert resp.usage.cache_read_tokens == 40
 
 
-def test_length_finish_reason_maps_to_max_tokens(monkeypatch):
+def test_length_finish_reason_maps_to_max_tokens(tmp_path):
     chunks = [SimpleNamespace(usage=None, choices=[_choice(content="x", finish_reason="length")])]
-    client, _ = _client(monkeypatch, chunks)
+    client, _ = _client(tmp_path, chunks)
     resp = client.call_model_api()
     assert resp.stop_reason == "max_tokens"
 
 
-def test_build_params_includes_system_first_and_tools(monkeypatch):
+def test_build_params_includes_system_first_and_tools(tmp_path):
     chunks = [SimpleNamespace(usage=None, choices=[_choice(content="hi", finish_reason="stop")])]
-    client, captured = _client(monkeypatch, chunks)
+    client, captured = _client(tmp_path, chunks)
     client.add_user_message("hello there")
     client.call_model_api()
 
@@ -99,11 +102,11 @@ def test_build_params_includes_system_first_and_tools(monkeypatch):
     assert "max_tokens" in captured and "max_completion_tokens" not in captured
 
 
-def test_openai_provider_uses_max_completion_tokens(monkeypatch):
+def test_openai_provider_uses_max_completion_tokens(tmp_path):
     chunks = [SimpleNamespace(usage=None, choices=[_choice(content="hi", finish_reason="stop")])]
     client = OpenAICompatibleModelClient(
         model="gpt-5.1", provider_id="openai", base_url="https://api.openai.com/v1",
-        system_prompt="S", api_key="x")
+        system_prompt="S", api_key="x", max_tokens=1024, log_dir=tmp_path)
     captured = {}
     client._client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(
         create=lambda **kw: captured.update(kw) or _FakeStream(chunks))))
@@ -111,9 +114,9 @@ def test_openai_provider_uses_max_completion_tokens(monkeypatch):
     assert "max_completion_tokens" in captured and "max_tokens" not in captured
 
 
-def test_tool_result_messages_are_role_tool(monkeypatch):
+def test_tool_result_messages_are_role_tool(tmp_path):
     chunks = [SimpleNamespace(usage=None, choices=[_choice(content="ok", finish_reason="stop")])]
-    client, captured = _client(monkeypatch, chunks)
+    client, captured = _client(tmp_path, chunks)
     client.add_user_message("go")
     client.add_tool_result_message([ToolCallResult("call_1", "get_x", "the result")])
     client.call_model_api()
@@ -122,11 +125,11 @@ def test_tool_result_messages_are_role_tool(monkeypatch):
     assert tool_msgs == [{"role": "tool", "tool_call_id": "call_1", "content": "the result"}]
 
 
-def test_assistant_turn_with_tool_calls_is_replayed(monkeypatch):
+def test_assistant_turn_with_tool_calls_is_replayed(tmp_path):
     # First call yields a tool call; the stored assistant turn must carry it forward.
     chunks = [SimpleNamespace(usage=None, choices=[
         _choice(tool_calls=[_tc(0, id="c1", name="get_x", arguments='{}')], finish_reason="tool_calls")])]
-    client, _ = _client(monkeypatch, chunks)
+    client, _ = _client(tmp_path, chunks)
     client.add_user_message("go")
     client.call_model_api()
 
@@ -136,13 +139,39 @@ def test_assistant_turn_with_tool_calls_is_replayed(monkeypatch):
     assert assistant["tool_calls"][0]["function"]["name"] == "get_x"
 
 
-def test_cost_uses_registry_pricing(monkeypatch):
+def test_cost_uses_registry_pricing(tmp_path):
     chunks = [SimpleNamespace(
         usage=SimpleNamespace(prompt_tokens=1000, completion_tokens=500,
                               prompt_tokens_details=SimpleNamespace(cached_tokens=200)),
         choices=[_choice(content="x", finish_reason="stop")])]
-    client, _ = _client(monkeypatch, chunks)
+    client, _ = _client(tmp_path, chunks)
     resp = client.call_model_api()
     cost = client._estimate_cost(resp.usage)
     assert cost["cache_read_tokens"] == 200
     assert cost["total_usd"] > 0
+
+
+def test_a_failed_call_returns_none_and_logs_the_error(tmp_path):
+    client, _ = _client(tmp_path, [])
+
+    def fail(**_kwargs):
+        raise openai.OpenAIError("quota exceeded")
+    client._client.chat.completions.create = fail
+    client.add_user_message("go")
+
+    assert client.call_model_api() is None
+    summary = json.loads(next(tmp_path.glob("*/summary.json")).read_text())
+    assert summary[0]["success"] is False and summary[0]["cost"] is None
+    assert [m["role"] for m in client.messages] == ["user"]
+
+
+def test_a_successful_call_logs_its_cost_and_keeps_the_turn(tmp_path):
+    usage = SimpleNamespace(prompt_tokens=100, completion_tokens=20, prompt_tokens_details=None)
+    client, _ = _client(tmp_path, [SimpleNamespace(usage=usage, choices=[_choice(content="hi", finish_reason="stop")])])
+    client.add_user_message("go")
+
+    client.call_model_api()
+
+    summary = json.loads(next(tmp_path.glob("*/summary.json")).read_text())
+    assert summary[0]["success"] is True and summary[0]["cost"]["input_tokens"] == 100
+    assert client.messages[-1] == {"role": "assistant", "content": "hi"}

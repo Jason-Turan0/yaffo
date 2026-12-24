@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import re
 import time
 from dataclasses import asdict, dataclass
@@ -14,14 +15,14 @@ from tqdm import tqdm
 
 from scripts.i18n_llm_cli import CliOptions, CliUnavailableError, DEFAULT_TIMEOUT_SECONDS, translate_with_cli
 
-from yaffo.common import BUNDLE_ROOT
-from yaffo.logging_config import get_logger
-logger = get_logger(__name__)
+from yaffo.lib.common import BUNDLE_ROOT
+
+logger = logging.getLogger(__name__)
 
 ROOT = BUNDLE_ROOT
 POT_PATH = ROOT / "messages.pot"
 TRANSLATIONS_DIR = ROOT / "yaffo" / "translations"
-BROWSER_LOCALES_DIR = ROOT / "yaffo" / "static" / "locales"
+BROWSER_LOCALES_DIR = ROOT / "yaffo" / "web" / "static" / "locales"
 ENGLISH_BROWSER_PATH = BROWSER_LOCALES_DIR / "en.json"
 LOCALE_RE = re.compile(r"^[a-z]{2}(?:-[A-Z]{2})?$")
 I18NEXT_PLACEHOLDER_RE = re.compile(r"{{\s*([\w.-]+)\s*}}")
@@ -565,4 +566,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     main()

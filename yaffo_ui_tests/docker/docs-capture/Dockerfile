@@ -17,7 +17,7 @@
 #       -t yaffo-docs-capture:latest -f docker/docs-capture/Dockerfile .
 #
 # Pinned to the Playwright version in package.json; bump both together.
-FROM mcr.microsoft.com/playwright:v1.57.0-noble
+FROM mcr.microsoft.com/playwright:v1.64.1-noble
 
 # Python comes from uv rather than the distribution, so the interpreter matches the
 # version pinned in pyproject.toml rather than whatever Ubuntu ships.

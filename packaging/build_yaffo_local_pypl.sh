@@ -10,6 +10,6 @@ source /tmp/yaffo-wheel-test/bin/activate
 python -m pip install --upgrade pip
 python -m pip install dist/yaffo-*.whl
 
-python -c "import yaffo.routes, yaffo.taskq.host, yaffo.scripts.db.migrate"
+python -c "import yaffo.web.routes, yaffo.taskq.host, yaffo.scripts.db.migrate"
 cd /tmp/yaffo-wheel-test
 YAFFO_DATA_DIR=/tmp/yaffo-wheel-state yaffo

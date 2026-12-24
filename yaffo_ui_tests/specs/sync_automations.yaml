@@ -11,22 +11,22 @@ preconditions:
 
 context:
   - tag: sync-detail-template
-    path: templates/utilities/sync_detail.html
+    path: web/templates/utilities/sync_detail.html
     description: The sync page — Folder and options, What to send / Where to put them, When, Enable/Disable and Test in the header, Items, Run history
   - tag: sync-items-template
-    path: templates/utilities/sync_items.html
+    path: web/templates/utilities/sync_items.html
     description: The Items ledger fragment, filterable by status, with Retry failed
   - tag: sync-filter-template
-    path: templates/utilities/sync_filter.html
+    path: web/templates/utilities/sync_filter.html
     description: The "photos matching a filter" screen for a Send to… sync
   - tag: utilities-base-template
-    path: templates/utilities/_base.html
+    path: web/templates/utilities/_base.html
     description: The New automation dialog with the Custom / Import from… / Send to… type choice, and the Syncs sidebar group
   - tag: sync-routes
-    path: routes/utilities/sync_views.py
+    path: web/routes/utilities/sync_views.py
     description: Routes for options, selection, import folder, turn on/off, Items, retry, and Test
   - tag: sync-js
-    path: static/utilities/sync.js
+    path: web/static/utilities/sync.js
     description: Folder pickers, Run now, and rendering the Test preview
   - tag: sync-design
     path: ../docs/development/automation-sync-adapters.md

@@ -18,7 +18,7 @@ import {join, resolve} from "path";
  * Only the English sources are read. The other locales are downstream translations; a
  * change to `de.json` cannot make an English guide page wrong.
  */
-export const CATALOGUE_FILES = ["messages.pot", "yaffo/static/locales/en.json"];
+export const CATALOGUE_FILES = ["messages.pot", "yaffo/web/static/locales/en.json"];
 
 const REPO = resolve(join(process.cwd(), ".."));
 
@@ -135,8 +135,8 @@ export const diffCatalogues = (before: Catalogues, after: Catalogues): StringCha
  */
 export const changedStrings = (base: string, head: string | null = null): StringChange[] =>
     diffCatalogues(
-        {pot: catalogue(base, "messages.pot"), json: catalogue(base, "yaffo/static/locales/en.json")},
-        {pot: catalogue(head, "messages.pot"), json: catalogue(head, "yaffo/static/locales/en.json")},
+        {pot: catalogue(base, "messages.pot"), json: catalogue(base, "yaffo/web/static/locales/en.json")},
+        {pot: catalogue(head, "messages.pot"), json: catalogue(head, "yaffo/web/static/locales/en.json")},
     );
 
 /**

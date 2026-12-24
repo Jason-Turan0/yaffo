@@ -31,7 +31,7 @@ describe("memory tool path containment", () => {
 
     it("refuses to traverse into the application source", async () => {
         const {tool} = newTool();
-        await expect(write(tool, "/memories/../../../../yaffo/app.py")).rejects.toThrow(/escape|\.\./);
+        await expect(write(tool, "/memories/../../../../yaffo/web/app.py")).rejects.toThrow(/escape|\.\./);
     });
 
     it("refuses an absolute path outside /memories", async () => {

@@ -6,8 +6,8 @@ There is no per-request limit; these tests keep it that way.
 """
 import pytest
 
-from yaffo.db import db
-from yaffo.db.models import (
+from yaffo.lib.db import db
+from yaffo.lib.db.models import (
     FACE_STATUS_ASSIGNED,
     FACE_STATUS_IGNORED,
     FACE_STATUS_PROCESSING,
@@ -15,6 +15,7 @@ from yaffo.db.models import (
     Face,
     Person,
 )
+from yaffo.lib.task_refs import ASSIGN_FACES_TO_PERSON
 
 pytestmark = pytest.mark.unit
 
@@ -32,12 +33,7 @@ def _add_unassigned_faces(count: int) -> list[int]:
     return [face.id for face in faces]
 
 
-def test_assigns_every_selected_face_with_no_per_request_limit(app, client, monkeypatch):
-    queued = []
-    monkeypatch.setattr(
-        "yaffo.routes.api.assign_faces_to_person",
-        lambda person_id, face_ids: queued.append((person_id, face_ids)),
-    )
+def test_assigns_every_selected_face_with_no_per_request_limit(app, client, queued):
     with app.app_context():
         face_ids = _add_unassigned_faces(FACE_COUNT)
         person = Person(name="Ada")
@@ -52,7 +48,7 @@ def test_assigns_every_selected_face_with_no_per_request_limit(app, client, monk
     assert body["code"] == "faces_assigned"
     assert [face["id"] for face in body["faces"]] == face_ids
     assert {(face["status"], face["person_id"]) for face in body["faces"]} == {(FACE_STATUS_PROCESSING, person_id)}
-    assert queued == [(person_id, face_ids)]
+    assert queued.calls == [(ASSIGN_FACES_TO_PERSON.name, person_id, face_ids)]
     with app.app_context():
         statuses = {status for (status,) in db.session.query(Face.status)}
         assert statuses == {FACE_STATUS_PROCESSING}
@@ -97,14 +93,9 @@ def test_assigning_already_assigned_faces_conflicts(app, client):
     }
 
 
-def test_ignored_faces_can_be_assigned(app, client, monkeypatch):
+def test_ignored_faces_can_be_assigned(app, client, queued):
     """The Faces page's "Include ignored faces" filter shows ignored faces next to
     unassigned ones, so a mixed selection must assign rather than conflict."""
-    queued = []
-    monkeypatch.setattr(
-        "yaffo.routes.api.assign_faces_to_person",
-        lambda person_id, face_ids: queued.append((person_id, face_ids)),
-    )
     with app.app_context():
         face_ids = _add_unassigned_faces(2)
         db.session.get(Face, face_ids[0]).status = FACE_STATUS_IGNORED
@@ -116,7 +107,7 @@ def test_ignored_faces_can_be_assigned(app, client, monkeypatch):
     response = client.patch("/api/faces", json={"ids": face_ids, "person_id": person_id})
 
     assert response.status_code == 200
-    assert queued == [(person_id, face_ids)]
+    assert queued.calls == [(ASSIGN_FACES_TO_PERSON.name, person_id, face_ids)]
     with app.app_context():
         assert {status for (status,) in db.session.query(Face.status)} == {FACE_STATUS_PROCESSING}
 

@@ -1,9 +1,10 @@
 """The task queue facade and execution coordinator.
 
-`TaskQueue` is the per-process object every task module decorates against (the
-analogue of the old `huey` singleton). Calling a decorated task enqueues it;
-`task.s(...)` / `chord(...)` / `.then(...)` compose graphs; `enqueue(pipeline)`
-persists (or, in immediate mode, runs in-process synchronously for tests).
+A task is declared as a `TaskRef` and implemented elsewhere with
+`@queue.implements(REF)`, so producers never import its code. `queue.enqueue(REF, ...)`
+queues one call; `REF.s(...)` / `chord(...)` / `.then(...)` compose graphs, which
+`enqueue(pipeline)` persists (or, in immediate mode, runs in-process synchronously for
+tests).
 
 Two execution paths share the composition contract:
 - **immediate** (tests): recursive, depth-first, in-process; no store, no spawn.
@@ -17,28 +18,56 @@ tasks return None and ignore the appended value, but the signatures rely on it).
 """
 from __future__ import annotations
 
+import inspect
 import json
+import time
 import uuid
 from dataclasses import dataclass, replace as dataclass_replace
-from typing import Any, Callable, Optional
+from typing import TYPE_CHECKING, Any, Callable, Generic, Optional, TypeVar, Union, overload
 
-from yaffo.taskq.cron import CronSpec
 from yaffo.taskq.signatures import (
-    PRIORITY_INTERACTIVE, PRIORITY_NORMAL,
-    ChordLink, Link, Pipeline, Signature, SingleLink,
+    ChordLink, Link, Pipeline, Signature, SingleLink, TaskRef,
     iter_signatures, links_from_json, links_to_json,
 )
 from yaffo.taskq.store import Store, TaskRow
-from yaffo.runtime_mode import reject_in_demo
+
+if TYPE_CHECKING:
+    from sqlalchemy.orm import Session
 
 _NO_PREV = object()
 
+S = TypeVar("S")
+
+
+def _no_session_factory() -> Session:
+    raise RuntimeError(
+        "This task used task.session_factory, but none was provided. Pass session_factory "
+        "to worker_main, or to TaskContext when calling the task directly. In immediate "
+        "mode, set the queue's immediate_session_factory."
+    )
+
+
+class _NoServices:
+    def __getattr__(self, name: str) -> Any:
+        raise RuntimeError(
+            f"This task used task.services.{name}, but no services were provided. Pass services "
+            "to worker_main, or to TaskContext when calling the task directly. In immediate "
+            "mode, set the queue's immediate_services."
+        )
+
+
+NO_SERVICES: Any = _NoServices()
+
 
 @dataclass
-class TaskContext:
-    """Passed as the `task=` kwarg to tasks declared with `context=True`; `.id` is
-    the queue row id (the replacement for Huey's `task.id`)."""
+class TaskContext(Generic[S]):
+    """Passed to a task as its `task` keyword argument. `id` is the queue row id;
+    `session_factory` opens a database session (`with task.session_factory() as session`);
+    `services` is whatever the worker's entry point provided, and the queue never looks
+    inside it."""
     id: str
+    session_factory: Callable[[], Session] = _no_session_factory
+    services: S = NO_SERVICES
 
 
 class Result:
@@ -52,56 +81,23 @@ class Result:
         return self._value
 
 
-class Task:
-    def __init__(
-        self,
-        queue: "TaskQueue",
-        fn: Callable,
-        name: str,
-        *,
-        context: bool = False,
-        lock_name: Optional[str] = None,
-        priority: int = PRIORITY_NORMAL,
-    ):
-        self.queue = queue
-        self.fn = fn
-        self.name = name
-        self.context = context
-        self.lock_name = lock_name
-        self.priority = priority
-
-    def s(self, *args, **kwargs) -> Signature:
-        return Signature(
-            task_name=self.name,
-            args=tuple(args),
-            kwargs=dict(kwargs),
-            context=self.context,
-            lock_name=self.lock_name,
-            priority=self.priority,
-        )
-
-    def __call__(self, *args, **kwargs) -> Result:
-        return self.queue.enqueue(Pipeline([SingleLink(self.s(*args, **kwargs))]))
-
-    def enqueue_locked(self, lock_name: str, *args, **kwargs) -> Result:
-        """Enqueue one call under a lock named at call time (e.g. one lock per
-        automation), with `lock_task`'s semantics: if another task holds that lock
-        when this one is dispatched, this one is skipped."""
-        sig = dataclass_replace(self.s(*args, **kwargs), lock_name=lock_name)
-        return self.queue.enqueue(Pipeline([SingleLink(sig)]))
-
-    def schedule(self, args: tuple = (), delay: float = 0) -> Result:
-        return self.queue.enqueue(
-            Pipeline([SingleLink(self.s(*args))]), delay=delay
-        )
+@dataclass(frozen=True)
+class Implementation:
+    """The function that runs a `TaskRef`'s work."""
+    ref: TaskRef
+    fn: Callable[..., Any]
 
 
 class TaskQueue:
     def __init__(self, filename: str, immediate: bool = False):
         self.filename = filename
         self.immediate = immediate
-        self.registry: dict[str, Task] = {}
-        self.periodic: list[tuple[str, CronSpec]] = []
+        # What immediate mode puts in each TaskContext. Workers are passed their own.
+        self.immediate_session_factory: Optional[Callable[[], Session]] = None
+        self.immediate_services: Any = NO_SERVICES
+        # Called before anything is queued; it raises to refuse. The public demo sets it.
+        self.before_enqueue: Optional[Callable[[], None]] = None
+        self.registry: dict[str, Implementation] = {}
         self._store: Optional[Store] = None
 
     @property
@@ -112,49 +108,83 @@ class TaskQueue:
 
     # ---- registration ---------------------------------------------------
 
-    def task(self, context: bool = False, priority: int = PRIORITY_NORMAL) -> Callable[[Callable], Task]:
-        """Register a task. `priority=PRIORITY_INTERACTIVE` for work a person is
-        waiting on, so it is dispatched ahead of queued bulk work."""
-        def deco(fn: Callable) -> Task:
-            t = Task(
-                self, fn, fn.__name__,
-                context=context,
-                lock_name=getattr(fn, "_taskq_lock_name", None),
-                priority=priority,
-            )
-            self.registry[t.name] = t
-            return t
-        return deco
+    def implements(self, ref: TaskRef) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
+        """Register the decorated function as the code that runs `ref`.
 
-    def periodic_task(self, cron: CronSpec) -> Callable[[Callable], Task]:
-        """Register a periodic task. Its ticks are interactive priority (the host
-        inserts them so, see Host._tick_periodic): they're quick, and a tick stuck
-        behind bulk work would make every schedule late."""
-        def deco(fn: Callable) -> Task:
-            t = Task(self, fn, fn.__name__, priority=PRIORITY_INTERACTIVE)
-            self.registry[t.name] = t
-            self.periodic.append((t.name, cron))
-            return t
-        return deco
-
-    def lock_task(self, name: str) -> Callable[[Callable], Callable]:
-        def deco(fn: Callable) -> Callable:
-            fn._taskq_lock_name = name
+        It always receives a `TaskContext` as the keyword argument `task`. The function
+        is returned unchanged: calling it runs it here, and doesn't queue anything."""
+        def deco(fn: Callable[..., Any]) -> Callable[..., Any]:
+            task_param = inspect.signature(fn).parameters.get("task")
+            # Keyword-only, so a result appended by a chord or pipeline can't land in it.
+            # Without a default, so code that still calls the function to queue it fails
+            # instead of running it in the caller's process.
+            if (task_param is None or task_param.kind is not inspect.Parameter.KEYWORD_ONLY
+                    or task_param.default is not inspect.Parameter.empty):
+                raise TypeError(
+                    f"{fn.__qualname__} implements task '{ref.name}', so it must take its context "
+                    f"as a required keyword-only argument: (..., *, task: TaskContext)"
+                )
+            existing = self.registry.get(ref.name)
+            if existing is not None:
+                raise ValueError(
+                    f"task '{ref.name}' already has an implementation "
+                    f"({existing.fn.__module__}.{existing.fn.__qualname__}); "
+                    f"cannot also register {fn.__module__}.{fn.__qualname__}"
+                )
+            self.registry[ref.name] = Implementation(ref, fn)
             return fn
         return deco
 
     # ---- enqueue --------------------------------------------------------
 
-    def enqueue(self, pipeline: Pipeline, delay: float = 0) -> Result:
-        reject_in_demo("task enqueueing")
+    @overload
+    def enqueue(self, work: TaskRef, /, *args: Any, **kwargs: Any) -> Result: ...
+
+    @overload
+    def enqueue(self, work: Pipeline, /, delay: float = 0) -> Result: ...
+
+    def enqueue(self, work: Union[TaskRef, Pipeline], /, *args: Any, **kwargs: Any) -> Result:
+        """Queue one call of a task, `enqueue(REF, *args, **kwargs)`, or a composed
+        graph, `enqueue(chord(...))`."""
+        if isinstance(work, TaskRef):
+            return self._enqueue_pipeline(Pipeline([SingleLink(work.s(*args, **kwargs))]))
+        return self._enqueue_pipeline(work, *args, **kwargs)
+
+    def enqueue_locked(self, ref: TaskRef, lock_name: str, /, *args: Any, **kwargs: Any) -> Result:
+        """Queue one call under a lock named now (e.g. one per automation) instead of the
+        one in the declaration. If another task holds that lock when this one is
+        dispatched, this one is skipped."""
+        return self.enqueue(dataclass_replace(ref, lock_name=lock_name), *args, **kwargs)
+
+    def schedule(self, ref: TaskRef, args: tuple = (), delay: float = 0) -> Result:
+        """Queue one call that becomes ready after `delay` seconds."""
+        return self._enqueue_pipeline(Pipeline([SingleLink(ref.s(*args))]), delay=delay)
+
+    def _enqueue_pipeline(self, pipeline: Pipeline, delay: float = 0) -> Result:
+        if self.before_enqueue is not None:
+            self.before_enqueue()
         _assert_json_safe(pipeline.links)
         if self.immediate:
             value = self._run_immediate(pipeline.links, _NO_PREV)
             return Result(None, value)
-        import time
         eta = (time.time() + delay) if delay else None
         task_id = enqueue_pipeline_rows(self.store, pipeline.links, _NO_PREV, eta=eta)
         return Result(task_id)
+
+    # ---- execution ------------------------------------------------------
+
+    def run_task(self, name: str, args: list, kwargs: dict, context: TaskContext) -> Any:
+        """Run a task's code in this process and return its result."""
+        entry = self.registry.get(name)
+        if entry is None:
+            raise LookupError(
+                f"no implementation is registered for task '{name}'. Implement it with "
+                f"@task_queue.implements(...), in a module that the worker's bootstrap "
+                f"module imports (or, in immediate mode, that this process has imported)"
+            )
+        result = entry.fn(*args, **kwargs, task=context)
+        assert_json_result(name, result)
+        return result
 
     # ---- immediate (synchronous, in-process) ----------------------------
 
@@ -181,12 +211,9 @@ class TaskQueue:
         return None if prev is _NO_PREV else prev
 
     def _run_one(self, name: str, args: list, kwargs: dict) -> Any:
-        task = self.registry[name]
-        if task.context:
-            kwargs["task"] = TaskContext(id=str(uuid.uuid4()))
-        result = task.fn(*args, **kwargs)
-        assert_json_result(name, result)
-        return result
+        session_factory = self.immediate_session_factory or _no_session_factory
+        return self.run_task(name, args, kwargs, TaskContext(
+            str(uuid.uuid4()), session_factory, self.immediate_services))
 
 
 def _assert_json_safe(links: list[Link]) -> None:
@@ -242,7 +269,7 @@ def enqueue_pipeline_rows(
             args.append(prev)
         return store.insert_task(
             sig.task_name, args, dict(sig.kwargs),
-            context=sig.context, lock_name=sig.lock_name, priority=sig.priority, eta=eta,
+            lock_name=sig.lock_name, priority=sig.priority, eta=eta,
             continuation=links_to_json(rest) if rest else None,
         )
 
@@ -258,7 +285,7 @@ def enqueue_pipeline_rows(
             cb = head.callback
             return store.insert_task(
                 cb.task_name, list(cb.args) + [[]], dict(cb.kwargs),
-                context=cb.context, lock_name=cb.lock_name, priority=cb.priority,
+                lock_name=cb.lock_name, priority=cb.priority,
                 continuation=links_to_json(rest) if rest else None,
             )
         if rest:
@@ -268,7 +295,7 @@ def enqueue_pipeline_rows(
     for m in members:
         store.insert_task(
             m.task_name, list(m.args), dict(m.kwargs),
-            context=m.context, lock_name=m.lock_name, priority=m.priority, group_id=group_id,
+            lock_name=m.lock_name, priority=m.priority, group_id=group_id,
         )
     return None
 
@@ -286,7 +313,7 @@ def on_task_finished(store: Store, row: TaskRow, result: Any) -> None:
             cb = Signature.from_dict(json.loads(group.callback_json))
             store.insert_task(
                 cb.task_name, list(cb.args) + [group.results], dict(cb.kwargs),
-                context=cb.context, lock_name=cb.lock_name, priority=cb.priority,
+                lock_name=cb.lock_name, priority=cb.priority,
                 continuation=links_to_json(continuation) if continuation else None,
             )
         elif continuation:

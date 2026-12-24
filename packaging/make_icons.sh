@@ -6,7 +6,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-SVG="yaffo/static/themes/classic/favicon.svg"
+SVG="yaffo/web/static/themes/classic/favicon.svg"
 OUT_ICNS="packaging/icon.icns"
 OUT_MENU="resources/branding/menubar.png"
 

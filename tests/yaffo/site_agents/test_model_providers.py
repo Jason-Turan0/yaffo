@@ -1,10 +1,10 @@
 """Registry resolution + tool-schema conversion for the multi-vendor model clients."""
 import pytest
 
-from yaffo.site_agents.model_clients import providers
-from yaffo.site_agents.model_clients.factory import create_model_client
-from yaffo.site_agents.model_clients import AnthropicModelClient, OpenAICompatibleModelClient
-from yaffo.site_agents.common.tool_providers.tool_provider_types import RawToolDefinition
+from yaffo.lib.site_agents.model_clients import providers
+from yaffo.lib.site_agents.model_clients.factory import AgentLimits, ModelClients
+from yaffo.lib.site_agents.model_clients import AnthropicModelClient, OpenAICompatibleModelClient
+from yaffo.lib.site_agents.common.tool_providers.tool_provider_types import RawToolDefinition
 
 pytestmark = pytest.mark.unit
 
@@ -41,16 +41,20 @@ def test_raw_tool_to_openai_shape():
     }
 
 
-def test_factory_picks_client_by_provider():
-    anthropic = create_model_client(
-        model="claude-opus-4-8", system_prompt="s", providers=[], api_key="k")
-    openai = create_model_client(
-        model="deepseek-chat", system_prompt="s", providers=[], api_key="k")
+def _create(tmp_path, model):
+    return ModelClients(AgentLimits(max_output_tokens=2048), tmp_path).create(
+        model=model, api_key="k", system_prompt="s", providers=[], log_feature="page")
+
+
+def test_factory_picks_client_by_provider(tmp_path):
+    anthropic = _create(tmp_path, "claude-opus-4-8")
+    openai = _create(tmp_path, "deepseek-chat")
     assert isinstance(anthropic, AnthropicModelClient)
     assert isinstance(openai, OpenAICompatibleModelClient)
     assert openai.provider_id == "deepseek"
+    assert anthropic.max_tokens == openai.max_tokens == 2048
 
 
-def test_factory_rejects_unknown_model():
+def test_factory_rejects_unknown_model(tmp_path):
     with pytest.raises(ValueError):
-        create_model_client(model="nope", system_prompt="s", providers=[], api_key="k")
+        _create(tmp_path, "nope")

@@ -7,12 +7,13 @@ from io import BytesIO
 import pytest
 import requests
 
-from yaffo.db import db
-from yaffo.app import create_app
-from yaffo.db.repositories import llm_model_repository as repository
-from yaffo.site_agents import llm_config, model_catalog as catalog
-from yaffo.site_agents.model_clients import providers
-from yaffo.site_agents.model_clients.factory import create_model_client
+from tests.yaffo.fakes import NORMAL_MODE
+from yaffo.lib.db import db
+from yaffo.web.app import create_app
+from yaffo.lib.db.repositories import llm_model_repository as repository
+from yaffo.lib.site_agents import llm_config, model_catalog as catalog
+from yaffo.lib.site_agents.model_clients import providers
+from yaffo.lib.site_agents.model_clients.factory import AgentLimits, ModelClients
 
 pytestmark = pytest.mark.unit
 
@@ -117,12 +118,12 @@ def test_saved_discovery_routes_new_models_after_a_worker_restart(app, monkeypat
     _http(monkeypatch, {"models": [{"name": "models/gemini-example", "displayName": "Example Gemini",
                                     "supportedGenerationMethods": ["generateContent"], "outputTokenLimit": 8192}]})
     assert catalog.refresh(db.session, key)[0].status == "ok"
-    assert llm_config.set_model("gemini:gemini-example")
+    assert llm_config.set_model("gemini:gemini-example", db.session, NORMAL_MODE)
     providers.register_discovered_models([])
     assert llm_config.get_model(db.session) == "gemini:gemini-example"
     assert providers.get_model("gemini:gemini-example").label == "Example Gemini"
-    model = create_model_client(model=llm_config.get_model(), system_prompt="Test", providers=[], api_key="key",
-                                log_dir=tmp_path / "logs")
+    model = ModelClients(AgentLimits(), tmp_path / "logs").create(
+        model=llm_config.get_model(db.session), api_key="key", system_prompt="Test", providers=[], log_feature="page")
     assert model.provider_id == "gemini" and model._build_params()["model"] == "gemini-example"
     assert model.max_tokens == 8192
     assert model._estimate_cost(type("Usage", (), {"input_tokens": 5})()) is None
@@ -133,12 +134,12 @@ def test_failure_keeps_last_good_list_and_selected_model(app, monkeypatch):
     model = providers.Model("gpt-example", "Example", "openai", None)
     repository.save(db.session, "openai", {"models": [asdict(model)], "refreshed_at": None})
     db.session.commit()
-    assert llm_config.set_model("openai:gpt-example")
+    assert llm_config.set_model("openai:gpt-example", db.session, NORMAL_MODE)
     _http(monkeypatch, {"error": "private-key"}, status=401)
     result = catalog.refresh(db.session, lambda provider_id: "private-key" if provider_id == "openai" else None,
                              force=True)
     assert result[0].status == "auth"
-    assert llm_config.get_model() == "openai:gpt-example"
+    assert llm_config.get_model(db.session) == "openai:gpt-example"
     assert any(model.id == "gpt-example" for model in catalog.cached_models(db.session))
     assert "private-key" not in repr(result)
 

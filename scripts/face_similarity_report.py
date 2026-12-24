@@ -2,7 +2,7 @@
 """Explain one face's similarity to one person: its score against every life-stage
 medoid, and which of those the app actually uses.
 
-Scoring is per-stage (compare_utils.reference_embedding_for_face): a face is measured
+Scoring is per-stage (similarity.reference_embedding_for_face): a face is measured
 against the medoid of the stage it belongs to, falling back to the person's overall
 medoid for a stage they have no faces in. That makes a low score ambiguous from the
 outside -- is the face a poor match, or is it being bucketed into the wrong stage? This
@@ -18,16 +18,16 @@ from typing import Optional
 
 import numpy as np
 
-from yaffo.app import create_app
-from yaffo.common import APP_NAME
-from yaffo.db import db
-from yaffo.db.models import Face, Person, PersonFace
-from yaffo.db.repositories.person_repository import get_similarity_bounds
-from yaffo.domain.compare_utils import (
+from yaffo.web.app import create_app
+from yaffo.lib.common import APP_NAME
+from yaffo.lib.db import db
+from yaffo.lib.db.models import Face, Person, PersonFace
+from yaffo.lib.db.repositories.person_repository import get_similarity_bounds
+from yaffo.lib.faces.similarity import (
     load_embedding,
     similarity_to_ui_percent,
 )
-from yaffo.domain.life_stages import effective_birthdate, life_stage, life_stage_for_year
+from yaffo.lib.faces.life_stages import effective_birthdate, life_stage, life_stage_for_year
 YAFFO_DATA_DIR = Path.home() / "Pictures" / f"{APP_NAME}.db"
 
 def _resolve_person(value: str) -> Optional[Person]:

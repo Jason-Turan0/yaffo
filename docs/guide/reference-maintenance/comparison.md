@@ -226,7 +226,7 @@ So the question is not whether digiKam is good. It is where the two differ.
 | **Label vocabulary** | **Open** — CLIP zero-shot against natural-language prompts you write | **Fixed** — YOLOv11/EfficientNet class lists (COCO, ImageNet) |
 | RAW files | No | **Yes, extensive** |
 | Photo editing | None — organizing only | Full editor, batch queue manager, light table, tethered shooting |
-| Metadata in file | Opt-in, then automatic: `XMP:Location`, `XMP:PersonInImage`, keywords, dates (EXIF fallback without exiftool) | **Comprehensive** — XMP/IPTC/EXIF, sidecars, round-trips with other tools |
+| Metadata in file | Opt-in, then automatic: `XMP:Location`, `XMP:PersonInImage`, keywords, dates | **Comprehensive** — XMP/IPTC/EXIF, sidecars, round-trips with other tools |
 | Format coverage | JPEG, PNG, HEIC + common video | Effectively everything |
 | Sharing | P2P to a paired device | Export plugins to web services |
 | AI page builder / automations | Yes | No |

@@ -6,20 +6,21 @@ from io import BytesIO
 import pytest
 import requests
 
-from yaffo.db.models import SyncAdapter, SYNC_ITEM_IMPORTED, SYNC_ITEM_LINKED_EXISTING, SYNC_ITEM_SENT
-from yaffo.db.repositories import sync_repository
-from yaffo.sync import access, connections, credentials, setup
-from yaffo.sync.adapter_static import analyze_adapter
-from yaffo.sync.engine import run_sync
-from yaffo.sync.oauth import SignInError
-from yaffo.sync.preset_seed import ensure_presets
-from yaffo.sync.preview import RECORD_NEW, preview_sync
-from yaffo.sync.providers import IMMICH, InstanceUrlError, bind_instance, normalize_instance_url
-from yaffo.sync.schemas import CONNECTION_NEEDS_SIGN_IN, GRANT_ENDPOINT, Selection, WebGrant
-from yaffo.sync.web import CONNECTION_TOKEN, WebClient
-from yaffo.utils import job_codes as codes
+from tests.yaffo.fakes import no_peer_transport
+from yaffo.lib.db.models import SyncAdapter, SYNC_ITEM_IMPORTED, SYNC_ITEM_LINKED_EXISTING, SYNC_ITEM_SENT
+from yaffo.lib.db.repositories import sync_repository
+from yaffo.lib.sync import access, connections, credentials, setup
+from yaffo.lib.sync.adapter_static import analyze_adapter
+from yaffo.lib.sync.engine import run_sync
+from yaffo.lib.sync.oauth import SignInError
+from yaffo.lib.sync.preset_seed import ensure_presets
+from yaffo.lib.sync.preview import RECORD_NEW, preview_sync
+from yaffo.lib.sync.providers import IMMICH, InstanceUrlError, bind_instance, normalize_instance_url
+from yaffo.lib.sync.schemas import CONNECTION_NEEDS_SIGN_IN, GRANT_ENDPOINT, Selection, WebGrant
+from yaffo.lib.sync.web import CONNECTION_TOKEN, WebClient
 
 from .conftest import MEDIA_DIR_ID
+from yaffo.lib import job_codes as codes
 
 pytestmark = pytest.mark.unit
 
@@ -33,10 +34,10 @@ def immich():
 
 
 @pytest.fixture
-def signed_in(session, immich):
+def signed_in(session, immich, secrets):
     """The Immich account, signed in with its key at the fake's (http, loopback) address."""
     base_url = normalize_instance_url(immich.base_url, allow_http=True)
-    return credentials.sign_in_with_secret(session, IMMICH, {"api_key": "immich-test-key"},
+    return credentials.sign_in_with_secret(session, secrets, IMMICH, {"api_key": "immich-test-key"},
                                            {"base_url": base_url}, http=requests.Session())
 
 
@@ -46,10 +47,10 @@ def _adapter(session, slug):
 
 
 @pytest.fixture
-def immich_source(session, library, signed_in):
+def immich_source(session, library, signed_in, secrets):
     def make(album_id: str = "album-1", label: str = "Family"):
         automation = setup.create_sync(session, "From Immich", _adapter(session, "preset.immich_source").id)
-        setup.set_connection(session, automation, signed_in)
+        setup.set_connection(session, secrets, automation, signed_in)
         setup.set_import_root(session, automation, MEDIA_DIR_ID, "Imports/Immich")
         setup.set_options(session, automation, {"album": {"id": album_id, "label": label}})
         setup.turn_on(session, automation)
@@ -98,17 +99,17 @@ def test_signing_in_checks_the_key_and_names_the_account_per_server(session, imm
     assert immich.state.counters["calls"] == 1   # the check call
 
 
-def test_a_wrong_key_is_refused_and_nothing_is_stored(session, immich):
+def test_a_wrong_key_is_refused_and_nothing_is_stored(session, immich, secrets):
     with pytest.raises(SignInError) as refused:
-        credentials.sign_in_with_secret(session, IMMICH, {"api_key": "wrong"}, {"base_url": immich.base_url},
+        credentials.sign_in_with_secret(session, secrets, IMMICH, {"api_key": "wrong"}, {"base_url": immich.base_url},
                                         http=requests.Session())
     assert refused.value.code == "rejected"
     assert connections.find_for_provider(session, "immich") == []
 
 
-def test_an_unreachable_server_is_reported(session):
+def test_an_unreachable_server_is_reported(session, secrets):
     with pytest.raises(SignInError) as refused:
-        credentials.sign_in_with_secret(session, IMMICH, {"api_key": "k"}, {"base_url": "http://127.0.0.1:9"},
+        credentials.sign_in_with_secret(session, secrets, IMMICH, {"api_key": "k"}, {"base_url": "http://127.0.0.1:9"},
                                         http=requests.Session())
     assert refused.value.code == "unreachable"
 
@@ -150,8 +151,8 @@ def test_the_whole_library_can_be_imported(session, immich, immich_source, run_c
 
 def test_a_photo_the_library_has_is_linked_without_downloading(session, library, immich, immich_source,
                                                                run_context):
-    from yaffo.db.models import MediaItem, MEDIA_STATUS_INDEXED
-    from yaffo.sync.files import file_sha1
+    from yaffo.lib.db.models import MediaItem, MEDIA_STATUS_INDEXED
+    from yaffo.lib.files import file_sha1
 
     known = library / "known.jpg"
     known.write_bytes(immich.state.assets["asset-00001"].content)
@@ -167,18 +168,18 @@ def test_a_photo_the_library_has_is_linked_without_downloading(session, library,
     assert statuses["asset-00001"] == SYNC_ITEM_LINKED_EXISTING and statuses["asset-00002"] == SYNC_ITEM_IMPORTED
 
 
-def test_test_lists_the_album_with_read_only_access(session, immich, immich_source):
+def test_test_lists_the_album_with_read_only_access(session, immich, immich_source, secrets):
     sync = immich_source()
 
-    result = preview_sync(session, sync)
+    result = preview_sync(session, secrets, no_peer_transport, sync)
 
     assert result.problem is None and result.state_counts == {RECORD_NEW: 5}
 
 
-def test_the_album_picker_offers_the_library_and_the_albums(session, immich, immich_source, run_context):
+def test_the_album_picker_offers_the_library_and_the_albums(session, immich, immich_source, run_context, secrets):
     sync = immich_source()
     adapter = setup.adapter_of(session, sync)
-    access.attach(session, adapter, sync_repository.load_sync(sync).config, read_only=True)
+    access.attach(session, secrets, adapter, sync_repository.load_sync(sync).config, read_only=True)
 
     items = adapter.handler.choices("album", None, None, _ctx(sync, session))["items"]
 
@@ -199,10 +200,10 @@ def test_a_revoked_key_pauses_every_sync_until_signed_in_again(session, immich, 
 
 
 @pytest.fixture
-def immich_target(session, signed_in):
+def immich_target(session, signed_in, secrets):
     def make(album_row):
         automation = setup.create_sync(session, "To Immich", _adapter(session, "preset.immich_target").id)
-        setup.set_connection(session, automation, signed_in)
+        setup.set_connection(session, secrets, automation, signed_in)
         setup.set_selection(session, automation, Selection(kind="album", album_id=album_row.id))
         setup.turn_on(session, automation)
         return automation
@@ -228,7 +229,7 @@ def test_an_album_is_kept_in_an_immich_album_of_the_same_name(session, immich, a
 
 def test_a_photo_leaving_the_album_is_taken_out_and_only_yaffos_upload_trashed(
         session, immich, add_photo, album, immich_target, run_context):
-    from yaffo.db.models import AlbumItem
+    from yaffo.lib.db.models import AlbumItem
 
     mine = add_photo("mine.jpg", color=(1, 2, 3))
     theirs = add_photo("theirs.jpg", color=(4, 5, 6))
@@ -256,7 +257,7 @@ def test_a_photo_leaving_the_album_is_taken_out_and_only_yaffos_upload_trashed(
 def test_a_photo_already_in_the_album_stays_when_it_leaves_the_selection(
         session, immich, add_photo, album, immich_target, run_context):
     """Sending into the user's own album: what was there before isn't Yaffo's to take out."""
-    from yaffo.db.models import AlbumItem
+    from yaffo.lib.db.models import AlbumItem
     from scripts.fake_immich import Asset
 
     theirs = add_photo("theirs.jpg", color=(7, 8, 9))
@@ -285,8 +286,8 @@ def test_two_way_sync_moves_no_duplicates(session, library, immich, immich_sourc
                                           immich_target, run_context):
     source = immich_source()
     run_sync(session, source.id, run_context)
-    from yaffo.db.models import MediaItem
-    from yaffo.sync.files import file_sha1
+    from yaffo.lib.db.models import MediaItem
+    from yaffo.lib.files import file_sha1
     imported = session.query(MediaItem).all()
     for item in imported:
         item.sha1 = file_sha1(__import__("pathlib").Path(item.full_file_path))
@@ -350,8 +351,8 @@ def test_http_is_refused_except_to_the_signed_in_server():
 
 
 def _ctx(automation, session):
-    from yaffo.sync.handlers import HookContext
-    from yaffo.sync.schemas import PASS_INCREMENTAL
+    from yaffo.lib.sync.handlers import HookContext
+    from yaffo.lib.sync.schemas import PASS_INCREMENTAL
     column = sync_repository.load_sync(automation)
     return HookContext(options=column.config.options, state=column.runtime.state, run_id=None,
                        pass_kind=PASS_INCREMENTAL, preview=True, automation_id=automation.id)
@@ -362,7 +363,7 @@ def test_an_address_without_a_scheme_is_https(allow_http):
     assert normalize_instance_url("127.0.0.1:2283", allow_http=allow_http) == "https://127.0.0.1:2283"
 
 
-def test_https_to_an_http_only_server_says_so(session):
+def test_https_to_an_http_only_server_says_so(session, secrets):
     """An http server (Node, Flask) answers a TLS handshake with a plain HTTP 400."""
     import socket
     import threading
@@ -381,7 +382,7 @@ def test_https_to_an_http_only_server_says_so(session):
     https_url = f"https://127.0.0.1:{listener.getsockname()[1]}"
 
     with pytest.raises(SignInError) as refused:
-        credentials.sign_in_with_secret(session, IMMICH, {"api_key": "immich-test-key"}, {"base_url": https_url},
+        credentials.sign_in_with_secret(session, secrets, IMMICH, {"api_key": "immich-test-key"}, {"base_url": https_url},
                                         http=requests.Session())
     listener.close()
     assert refused.value.code == "tls_failed"

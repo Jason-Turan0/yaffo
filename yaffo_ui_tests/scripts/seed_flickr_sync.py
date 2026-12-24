@@ -5,13 +5,13 @@ import sys
 from dataclasses import replace
 from datetime import datetime, timezone
 
-from yaffo.app import create_app
-from yaffo.db import db
-from yaffo.db.models import Album
-from yaffo.db.repositories import automation_repository, sync_repository
-from yaffo.sync import setup
-from yaffo.sync.consent import consent_hash
-from yaffo.sync.schemas import RUNTIME_READY, Selection, SELECTION_ALBUM
+from yaffo.web.app import create_app
+from yaffo.lib.db import db
+from yaffo.lib.db.models import Album
+from yaffo.lib.db.repositories import automation_repository, sync_repository
+from yaffo.lib.sync import setup
+from yaffo.lib.sync.consent import consent_hash
+from yaffo.lib.sync.schemas import RUNTIME_READY, Selection, SELECTION_ALBUM
 
 
 def main() -> None:

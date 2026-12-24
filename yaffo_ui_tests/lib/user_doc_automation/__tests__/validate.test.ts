@@ -61,9 +61,9 @@ describe("validate", () => {
         write(join(repoDir, "yaffo", "manual_dependency.py"));
         write(join(contentDir, "library", "browsing", "browsing.lock.json"), JSON.stringify({
             observed: {
-                routes: ["yaffo/routes/home.py"],
-                templates: ["yaffo/templates/home.html"],
-                static: ["yaffo/static/app.js"],
+                routes: ["yaffo/web/routes/home.py"],
+                templates: ["yaffo/web/templates/home.html"],
+                static: ["yaffo/web/static/app.js"],
             },
         }));
 
@@ -142,13 +142,13 @@ describe("validate", () => {
             "    walkthrough: true",
             "    also_depends_on:",
             "      - yaffo/missing.py",
-            "      - yaffo/routes/home.py",
+            "      - yaffo/web/routes/home.py",
             "",
         ].join("\n"));
         page("library/browsing", "# Browsing");
-        write(join(repoDir, "yaffo", "routes", "home.py"));
+        write(join(repoDir, "yaffo", "web", "routes", "home.py"));
         write(join(contentDir, "library", "browsing", "browsing.lock.json"), JSON.stringify({
-            observed: {routes: ["yaffo/routes/home.py"]},
+            observed: {routes: ["yaffo/web/routes/home.py"]},
         }));
 
         expect(validate(options)).toEqual(expect.arrayContaining([
@@ -158,7 +158,7 @@ describe("validate", () => {
             },
             {
                 check: "depends",
-                detail: "library/browsing declares yaffo/routes/home.py, which its walkthrough already observes — delete it",
+                detail: "library/browsing declares yaffo/web/routes/home.py, which its walkthrough already observes — delete it",
             },
         ]));
     });

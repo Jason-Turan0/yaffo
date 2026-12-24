@@ -390,13 +390,13 @@ Page tabs are injected into every template via a context processor.
 
 | Concern | Where |
 | --- | --- |
-| Models + statuses | `yaffo/db/models.py` (`CustomPage`, `PageVersion`, `Widget`, `Conversation`, `PAGE_VERSION_STATUS_*`) |
-| Version repo | `yaffo/db/repositories/custom_page_repository.py` (`fork_version`, `restart_version`, `save_version_widgets`, `set_version_status`, `publish_version`, `delete_version`) |
-| Data-query engine | `yaffo/db/repositories/data_query_repository.py` (`validate_data_query`, `resolve_query`, `resolve_data_query`) + serializers |
-| Agent + tools | `yaffo/site_agents/` (`agent.py` `run_events`, `model_clients/`, `page/tool_providers/widget_tool.py`) |
-| Generation task | `yaffo/background_tasks/tasks/generate_page.py` (`generate_page_task` → `run_generation`) on `yaffo/taskq` |
-| Routes | `yaffo/routes/pages.py` |
-| Client | `yaffo/static/pages/` (grid + poll loop + elapsed timer + Save/Cancel) |
+| Models + statuses | `yaffo/lib/db/models.py` (`CustomPage`, `PageVersion`, `Widget`, `Conversation`, `PAGE_VERSION_STATUS_*`) |
+| Version repo | `yaffo/lib/db/repositories/custom_page_repository.py` (`fork_version`, `restart_version`, `save_version_widgets`, `set_version_status`, `publish_version`, `delete_version`) |
+| Data-query engine | `yaffo/lib/db/repositories/data_query_repository.py` (`validate_data_query`, `resolve_query`, `resolve_data_query`) + serializers |
+| Agent + tools | `yaffo/lib/site_agents/` (`agent.py` `run_events`, `model_clients/`, `page/tool_providers/widget_tool.py`) |
+| Generation task | `yaffo/tasks/implementations/generate_page.py` (`generate_page_task` → `run_generation`) on `yaffo/taskq` |
+| Routes | `yaffo/web/routes/pages.py` |
+| Client | `yaffo/web/static/pages/` (grid + poll loop + elapsed timer + Save/Cancel) |
 
 ## Claude integration
 
@@ -414,21 +414,26 @@ Page tabs are injected into every template via a context processor.
 
 The app is distributed as a native desktop app (PyInstaller) on Mac/Windows, so the
 API key is kept in the **OS credential vault**, never in the database or a file
-(`yaffo/site_agents/llm_config.py`, via the cross-platform `keyring` library):
+(`KeychainSecrets` in `yaffo/lib/secrets.py`, via the cross-platform `keyring` library):
 
 - **macOS** → Keychain · **Windows** → Credential Locker · **Linux** → Secret Service
 
 ### Resolution order (env wins)
 
-A single resolver (`llm_config.get_api_key()`) is the only thing that reads the key:
+A single resolver (`ApiKeys` in `yaffo/lib/site_agents/api_keys.py`) is the only thing that
+reads the key. Each entry point creates one and passes it on:
 
 1. **`ANTHROPIC_API_KEY` environment variable** — wins. The path for headless
    deploys (Secret Manager → container env), CI, and power users. A headless
-   container has no keychain backend, which is why env var stays. (This is also how
-   spawned task workers inherit the key — `prime_subprocess_env` — so a background
-   worker never pops a keychain prompt.)
+   container has no keychain backend, which is why env var stays.
 2. **OS keychain via `keyring`** — the local desktop path; set/cleared from the
    Settings UI.
+
+Each process reads the keychain itself, and only when it needs a key. The task host
+never does. A task worker does when it runs an AI task (page, theme, automation or
+service generation, or an assistant turn), so that is when the OS may ask the user for
+permission. The value is cached in memory for 5 minutes per provider and process, and
+workers are separate processes that restart regularly, so more than one can ask.
 
 If neither is set, generation is disabled with a clear message (the `/chat` route
 returns `400`).
@@ -477,7 +482,7 @@ Official references: [OpenAI](https://developers.openai.com/api/reference/resour
 
 ## Agent package organization
 
-`yaffo/site_agents/common/tool_providers/` owns shared tool contracts, result
+`yaffo/lib/site_agents/common/tool_providers/` owns shared tool contracts, result
 helpers, and data-query tools. `common/prompt_generator/` owns shared XML,
 language, and source-catalog helpers.
 

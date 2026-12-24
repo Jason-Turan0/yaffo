@@ -32,7 +32,7 @@ tags:
   - core
 context:
   - tag: face_assignment-template
-    path: templates/faces/index.html
+    path: web/templates/faces/index.html
     description: Main template for face assignment
 data:
   - Faces 1,11,13,18,26,37,41 belong to person Obama
@@ -181,7 +181,7 @@ tags:
 
 context:
   - tag: my-template
-    path: templates/my_feature/index.html
+    path: web/templates/my_feature/index.html
     description: Main template for this feature
 
 data:

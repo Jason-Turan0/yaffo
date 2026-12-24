@@ -19,10 +19,13 @@ Whenever a task is recorded as errored (crash or unhandled exception) the host
 calls its `on_task_failed(task_id, name, error)` hook, if given, so the app can
 finish whatever state the task left behind (yaffo: the run's Job). A failing hook
 is logged and never takes the host down.
+
+`worker_entry` is the function each child runs, called with `(inbox, outbox, worker_id,
+max_tasks, bootstrap, queue_ref)`. It must be a module-level function, because `spawn`
+pickles it by name. yaffo's hook and worker entry come from `yaffo/entrypoints/task_host.py`.
 """
 from __future__ import annotations
 
-import argparse
 import multiprocessing as mp
 import os
 import queue as _queue
@@ -30,16 +33,14 @@ import signal
 import time
 from typing import Any, Callable, Optional
 
-from yaffo.background_tasks.task_failures import on_task_failed as record_failed_run_job
 from yaffo.taskq.core import on_task_finished
 from yaffo.taskq.signatures import PRIORITY_INTERACTIVE
 from yaffo.taskq.cron import CronSpec
 from yaffo.taskq.store import Store, TaskRow
-from yaffo.taskq.worker import DEFAULT_BOOTSTRAP, DEFAULT_QUEUE_REF, DONE, worker_main
-from yaffo.logging_config import get_logger
-from yaffo.site_agents import llm_config
+from yaffo.taskq.worker import DEFAULT_BOOTSTRAP, DEFAULT_QUEUE_REF, DONE
+from yaffo.lib.logging_config import get_logger
 
-logger = get_logger(__name__, "background_tasks")
+logger = get_logger(__name__)
 
 POLL_INTERVAL = 0.1
 # How often the host records that it's alive (read by the assistant's worker_status).
@@ -68,9 +69,12 @@ class Host:
         bootstrap: str = DEFAULT_BOOTSTRAP,
         queue_ref: str = DEFAULT_QUEUE_REF,
         on_task_failed: Optional[Callable[[str, str, str], None]] = None,
+        *,
+        worker_entry: Callable[..., None],
     ):
         self.store = Store(filename)
         self.on_task_failed = on_task_failed
+        self.worker_entry = worker_entry
         self.periodic = periodic
         self.num_workers = num_workers
         self.max_tasks_per_worker = max_tasks_per_worker
@@ -110,13 +114,9 @@ class Host:
         self.running = False
 
     def _spawn(self, worker_id: int) -> None:
-        # Publish the API key into our env first so this spawn child inherits it and
-        # never reads the keychain itself (which would pop an OS prompt in a background
-        # process). A no-op until a key is configured; cheap to retry on every respawn.
-        llm_config.prime_subprocess_env()
         inbox: "mp.Queue" = self.ctx.Queue()
         proc = self.ctx.Process(
-            target=worker_main,
+            target=self.worker_entry,
             args=(
                 inbox, self.outbox, worker_id, self.max_tasks_per_worker,
                 self.bootstrap, self.queue_ref,
@@ -254,7 +254,7 @@ class Host:
             self.store.mark_running(row.id)
             w.busy_task = row
             w.lock_name = row.lock_name
-            w.inbox.put((row.id, row.name, row.args, row.kwargs, row.context))
+            w.inbox.put((row.id, row.name, row.args, row.kwargs))
 
     def shutdown(self) -> None:
         logger.info("draining workers")
@@ -272,33 +272,16 @@ class Host:
         logger.info("taskq host stopped")
 
 
-def main() -> None:
-    from yaffo.background_tasks.periodic import PERIODIC_TASKS
-    from yaffo.common import QUEUE_DB_PATH
-    from yaffo.config import get_int as get_config_int
-
-    # Defaults from config.toml ([tasks] workers / recycle); a CLI flag still wins
-    # over the config value, which wins over the built-in fallback.
-    parser = argparse.ArgumentParser(description="Run the yaffo task queue host")
-    parser.add_argument(
-        "-w", "--workers", type=int,
-        default=get_config_int("tasks", "workers", os.cpu_count() or 4),
-    )
-    parser.add_argument(
-        "-r", "--recycle", type=int,
-        default=get_config_int("tasks", "recycle", 100),
-        help="recycle each worker after this many tasks (caps native memory)",
-    )
-    args = parser.parse_args()
-
-    Host(
-        filename=str(QUEUE_DB_PATH),
-        periodic=PERIODIC_TASKS,
-        num_workers=args.workers,
-        max_tasks_per_worker=args.recycle,
-        on_task_failed=record_failed_run_job,
-    ).start()
+def default_workers() -> int:
+    """Workers when neither config nor the CLI says: one per core, up to 4. Each worker
+    is already multi-threaded and they share one GPU, so photo indexing on a 10-core M4
+    peaked at 4 workers and was a quarter slower at 10."""
+    return min(4, os.cpu_count() or 4)
 
 
 if __name__ == "__main__":
+    # Keeps `python -m yaffo.taskq.host` working. Only this block may name the entry
+    # point: the host itself is given what it needs.
+    from yaffo.entrypoints.task_host import main
+
     main()

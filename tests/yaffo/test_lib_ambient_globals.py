@@ -1,0 +1,52 @@
+"""Keeps Flask's ambient globals out of `yaffo.lib`.
+
+Code in `lib` loads in every process, and only the web app has an app context. Code that
+looks up `db.session` or `current_app` works there and fails in a worker or the watcher,
+so `lib` takes a session or a value as a parameter instead. See "Dependency Injection" in
+docs/development/coding-standards.md.
+"""
+import ast
+from pathlib import Path
+
+import pytest
+
+pytestmark = pytest.mark.unit
+
+LIB = Path(__file__).resolve().parents[2] / "yaffo" / "lib"
+FLASK_GLOBALS = {"current_app", "g", "has_app_context", "has_request_context", "request", "session"}
+
+
+def _ambient_globals(source: str) -> set[str]:
+    found = set()
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.ImportFrom) and node.module == "flask":
+            found |= {f"flask.{alias.name}" for alias in node.names if alias.name in FLASK_GLOBALS}
+        elif isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
+            if (node.value.id, node.attr) == ("db", "session"):
+                found.add("db.session")
+            elif node.value.id == "flask" and node.attr in FLASK_GLOBALS:
+                found.add(f"flask.{node.attr}")
+    return found
+
+
+def test_lib_uses_no_ambient_globals() -> None:
+    found = {
+        path.relative_to(LIB).as_posix(): sorted(names) for path in LIB.rglob("*.py")
+        if (names := _ambient_globals(path.read_text(encoding="utf-8")))
+    }
+    assert not found, (
+        f"yaffo/lib code uses globals that exist only in the web app: {found}\n"
+        "Take a Session or a plain value as a parameter instead. Routes pass db.session; tasks "
+        "pass a session from task.session_factory."
+    )
+
+
+@pytest.mark.parametrize("source, expected", [
+    ("from yaffo.lib.db import db\ndb.session.commit()", {"db.session"}),
+    ("def f():\n    from flask import current_app, abort", {"flask.current_app"}),
+    ("import flask\nflask.request.args", {"flask.request"}),
+    ("def f(session):\n    session.commit()  # not db.session", set()),
+    ("from flask import url_for", set()),
+])
+def test_finds_ambient_globals(source: str, expected: set[str]) -> None:
+    assert _ambient_globals(source) == expected

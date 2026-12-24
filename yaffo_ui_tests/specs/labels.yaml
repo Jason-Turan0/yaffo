@@ -11,22 +11,22 @@ preconditions:
 
 context:
   - tag: settings-labels-template
-    path: templates/settings/_labels.html
+    path: web/templates/settings/_labels.html
     description: Settings vocabulary panel — label chips with enable toggles, filter box, add-label form, and the re-classify backfill button
   - tag: settings-labels-js
-    path: static/settings/labels.js
+    path: web/static/settings/labels.js
     description: Client wiring for the vocabulary panel (chip filter box)
   - tag: settings-routes
-    path: routes/settings.py
+    path: web/routes/settings.py
     description: HTMX endpoints — /settings/labels (create/toggle/delete keyed by `action`) and /settings/labels/reclassify (backfill)
   - tag: labels-filter-template
-    path: templates/filters/_labels.html
+    path: web/templates/filters/_labels.html
     description: Gallery sidebar Label filter — multi-select with any/all match type
   - tag: media-view-template
-    path: templates/media/view.html
+    path: web/templates/media/view.html
     description: Photo details page — the Labels section renders assigned labels as chips with a confidence tooltip
   - tag: classify-labels-task
-    path: background_tasks/tasks/classify_labels_automation.py
+    path: tasks/implementations/classify_labels_automation.py
     description: The classify_labels system automation task — zero-shot CLIP scoring against the enabled vocabulary
 
 data:

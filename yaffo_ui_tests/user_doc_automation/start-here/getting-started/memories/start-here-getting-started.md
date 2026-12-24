@@ -2,7 +2,7 @@
 
 ## media-detail.webp
 - Clip `.photo-viewer`, whose height is `calc(100dvh - 60px)`
-  (`yaffo/static/media/view.css`), so the captured frame is viewport/dvh-derived and
+  (`yaffo/web/static/media/view.css`), so the captured frame is viewport/dvh-derived and
   gets capped by the visible viewport.
 - 2026 run: recapture 2784x2092 -> 2784x2106 (+14 device px = +7 CSS px). 39181 px
   differ, but 2784x14 = 38976 of them are the new bottom band; only ~200 px differ
@@ -26,8 +26,8 @@
 
 ## gallery-home.webp
 - 2026 run: 12618 device px differ (0.2836% of the 2784x1600 frame), all inside one 242x82
-  device box at (2468, 73) = the header's Grid|Timeline `view-toggle` (`yaffo/templates/index.html`
-  + `.view-toggle` in `yaffo/static/index.css`). Frame size, clip, grid, sidebar, subtitle count
+  device box at (2468, 73) = the header's Grid|Timeline `view-toggle` (`yaffo/web/templates/index.html`
+  + `.view-toggle` in `yaffo/web/static/index.css`). Frame size, clip, grid, sidebar, subtitle count
   ("Showing 25 of 32 photos") and both card rows are pixel-identical; the labels and the active
   (Grid) state match too.
 - No dependency hash in `getting-started.lock.json` changed, so the same templates + CSS rendered

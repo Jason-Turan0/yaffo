@@ -6,37 +6,26 @@ from datetime import timedelta
 
 import pytest
 from sqlalchemy import create_engine
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
-from yaffo.background_tasks.tasks import complete_job, orphaned_jobs
-from yaffo.background_tasks.tasks.orphaned_jobs import find_orphaned_jobs, sweep_orphaned_jobs
-from yaffo.db import db
-from yaffo.db.models import Job
+from yaffo.tasks.implementations import orphaned_jobs
+from yaffo.tasks.implementations.orphaned_jobs import find_orphaned_jobs, sweep_orphaned_jobs
+from yaffo.lib.db import db
+from yaffo.lib.db.models import Job
+from yaffo.taskq import TaskContext
 from yaffo.taskq.store import Store
-from yaffo.utils.time import utcnow
+from yaffo.lib.clock import utcnow
+from yaffo.tasks import job_completion
 
 pytestmark = pytest.mark.unit
 
 OLD = utcnow() - timedelta(hours=1)
 
 
-class _Factory:
-    def __init__(self, engine):
-        self.engine = engine
-
-    def __call__(self):
-        return Session(self.engine)
-
-    def remove(self):
-        pass
-
-
 @pytest.fixture
-def engine(tmp_path, monkeypatch):
+def engine(tmp_path):
     engine = create_engine(f"sqlite:///{tmp_path / 'app.db'}")
     db.metadata.create_all(engine)
-    monkeypatch.setattr(orphaned_jobs, "SessionFactory", _Factory(engine))
-    monkeypatch.setattr(complete_job, "SessionFactory", _Factory(engine))
     yield engine
     engine.dispose()
 
@@ -52,7 +41,7 @@ def store(tmp_path, monkeypatch):
 @pytest.fixture
 def completed_events(monkeypatch):
     emitted = []
-    monkeypatch.setattr(complete_job, "emit_job_completed_event", lambda session, job: emitted.append(job.id))
+    monkeypatch.setattr(job_completion, "emit_job_completed_event", lambda session, job: emitted.append(job.id))
     return emitted
 
 
@@ -75,6 +64,10 @@ def _callback(job_id):
     return json.dumps({"name": "complete_job_callback", "args": [job_id], "kwargs": {}})
 
 
+def _sweep(engine):
+    sweep_orphaned_jobs(task=TaskContext("sweep-1", sessionmaker(engine)))
+
+
 def _orphans(engine, store):
     with Session(engine) as s:
         return find_orphaned_jobs(s, store)
@@ -89,7 +82,7 @@ def test_a_job_whose_chord_finished_without_finishing_it_is_finalized(engine, st
     callback = store.insert_task("complete_job_callback", ["index-1", [None]], {})
     store.mark_done(callback, None)  # its commit was lost; the queue thinks it's done
 
-    sweep_orphaned_jobs.fn()
+    _sweep(engine)
 
     job = _get(engine, "index-1")
     assert job.status == "COMPLETED" and job.error_count == 14 and job.completed_at is not None
@@ -126,11 +119,11 @@ def test_a_recently_touched_job_is_left_alone(engine, store):
 
 
 def test_a_run_job_whose_task_ended_is_failed(engine, store, completed_events):
-    task_id = store.insert_task("sync_run_task", [10], {}, context=True)
+    task_id = store.insert_task("sync_run_task", [10], {})
     _job(engine, task_id, name="from-peer")
     store.mark_done(task_id, None)
 
-    sweep_orphaned_jobs.fn()
+    _sweep(engine)
 
     job = _get(engine, task_id)
     assert job.status == "FAILED" and json.loads(job.job_data)["problem"] == "worker_stopped"
@@ -138,7 +131,7 @@ def test_a_run_job_whose_task_ended_is_failed(engine, store, completed_events):
 
 
 def test_a_run_job_whose_task_is_running_is_left_alone(engine, store):
-    task_id = store.insert_task("sync_run_task", [10], {}, context=True)
+    task_id = store.insert_task("sync_run_task", [10], {})
     _job(engine, task_id, name="from-peer")
     store.mark_running(task_id)
 
@@ -148,7 +141,7 @@ def test_a_run_job_whose_task_is_running_is_left_alone(engine, store):
 def test_a_cancelled_job_that_never_stopped_gets_its_stop_time(engine, store):
     _job(engine, "index-1", status="CANCELLED", task_count=10, completed_count=4)
 
-    sweep_orphaned_jobs.fn()
+    _sweep(engine)
 
     job = _get(engine, "index-1")
     assert job.status == "CANCELLED" and job.completed_at is not None

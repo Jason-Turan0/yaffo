@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from yaffo.db.models import Automation, MediaItem, SyncAdapter, SyncItem
-from yaffo.scripts.db.migrate import MIGRATIONS_DIR, _discover
+from yaffo.lib.db.models import Automation, MediaItem, SyncAdapter, SyncItem
+from yaffo.lib.db.migration_files import MIGRATIONS_DIR, discover_migrations
 
 pytestmark = pytest.mark.unit
 
@@ -19,7 +19,7 @@ def _load(path: Path):
 
 
 def _apply(connection: sqlite3.Connection, up_to: int) -> None:
-    for number, path in _discover():
+    for number, path in discover_migrations():
         if number <= up_to:
             _load(path).migrate(connection)
 
@@ -100,7 +100,7 @@ def test_sync_items_are_unique_per_automation_and_key(fresh_db):
 def test_018_gives_existing_imports_the_year_and_month_layout_and_keeps_them_on():
     connection = sqlite3.connect(":memory:")
     _apply(connection, up_to=17)
-    migration = _load(next(path for number, path in _discover() if number == 18))
+    migration = _load(next(path for number, path in discover_migrations() if number == 18))
     root = {"media_dir_id": "md1", "subpath": "Imports/Card"}
 
     def sync(role, root, valid):

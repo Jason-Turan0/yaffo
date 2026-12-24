@@ -5,7 +5,7 @@ import time
 
 import pytest
 
-from yaffo.sync.files import PARTIAL_MAX_AGE_SECONDS, stable_temp_path, sweep_temps
+from yaffo.lib.sync.files import PARTIAL_MAX_AGE_SECONDS, stable_temp_path, sweep_temps
 
 pytestmark = pytest.mark.unit
 

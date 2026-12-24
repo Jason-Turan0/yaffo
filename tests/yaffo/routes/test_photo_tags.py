@@ -4,8 +4,8 @@ once per save). emit_event is stubbed so tests don't enqueue a real dispatch tas
 """
 import pytest
 
-from yaffo.db import db
-from yaffo.db.models import EVENT_MEDIA_MODIFIED, MediaItem, Tag
+from yaffo.lib.db import db
+from yaffo.lib.db.models import EVENT_MEDIA_MODIFIED, MediaItem, Tag
 
 
 @pytest.fixture
@@ -22,7 +22,7 @@ def media_item_id(app):
 def captured_events(monkeypatch):
     """Capture (and neutralise) emitted events so no real dispatch task is enqueued."""
     events: list[tuple] = []
-    for module in ("yaffo.routes.media", "yaffo.routes.api"):
+    for module in ("yaffo.web.routes.media", "yaffo.web.routes.api"):
         monkeypatch.setattr(f"{module}.emit_event",
                             lambda event_type, payload: events.append((event_type, payload)))
     return events

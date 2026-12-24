@@ -1,9 +1,9 @@
 """Route test for the folder-picker's filesystem listing endpoint."""
 import pytest
 
-from yaffo.db import db
-from yaffo.db.repositories import media_dir_repository
-from yaffo.utils import file_system
+from yaffo.lib.db import db
+from yaffo.lib.db.repositories import media_dir_repository
+from yaffo.web.helpers import file_system
 
 pytestmark = pytest.mark.unit
 

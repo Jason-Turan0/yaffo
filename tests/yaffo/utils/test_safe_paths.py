@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from yaffo.utils.safe_paths import PathOutsideAllowedRoots, resolve_path_in_roots
+from yaffo.lib.safe_paths import PathOutsideAllowedRoots, resolve_path_in_roots
 
 pytestmark = pytest.mark.unit
 

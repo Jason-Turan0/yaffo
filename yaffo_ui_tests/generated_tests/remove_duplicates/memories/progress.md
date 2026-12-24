@@ -6,7 +6,7 @@
 
 ## Corpus Design (the key insight)
 - Grouping is by **exact perceptual hash** (`imagehash.phash`, see
-  `background_tasks/tasks/find_duplicates.py`) — NOT content hash. Copies of one
+  `tasks/implementations/find_duplicates.py`) — NOT content hash. Copies of one
   image with different appended bytes all collapse into ONE group.
 - The corpus is generated per run: `../venv/bin/python -c` with PIL renders
   GROUP_COUNT (12) distinct random-noise 64×64 JPEGs (`dup-<g>-a.jpg`), each copied

@@ -3,7 +3,7 @@
 ## people-list.webp
 - 2026 run: recapture differed by ~1.1% of pixels, bounded to the region right of
   the left-aligned Name column and spanning the whole table (headers included).
-- Cause: the Faces/Photos counts are now emphasized — `yaffo/static/people/list.css`
+- Cause: the Faces/Photos counts are now emphasized — `yaffo/web/static/people/list.css`
   styles `.stat-number` with `font-variant-numeric: tabular-nums; font-weight: 600`
   (the stale lock still records that file as empty). The wider digits move the
   auto-layout column boundaries by a pixel or two, so every cell from Gender
@@ -15,7 +15,7 @@
 
 ## 2026 run — dependency-only flag (no screenshot diff)
 - Flag: "no screenshot changed, but dependency fingerprints changed" for
-  `yaffo/static/base.css` and `yaffo/static/sidebar.css`. Both are shared global
+  `yaffo/web/static/base.css` and `yaffo/web/static/sidebar.css`. Both are shared global
   stylesheets loaded on every page, so a fingerprint change there is usually a
   lock-staleness artifact (same shape as the `people/list.css` false alarm above:
   the file had already been recorded as stale/older content).
