@@ -488,32 +488,34 @@ have shown. The cache is gone.
 
 **Still open:** photos indexed while the model is downloading are saved without faces, and
 those indexed before ExifTool arrives without the metadata it reads. They count as
-indexed, so File Sync does not go back to them. Item 1 below would let the task retry.
+indexed, so File Sync does not go back to them. The fix is to start the workers only when
+those downloads have ended; see [Waiting for the first download](#waiting-for-the-first-download).
 
 ### Inject these
 
-In priority order:
+In priority order. Each has a [proposed interface](#proposed-interfaces) below.
 
-| # | Dependency | Today | Suggestion | Test patches |
+| # | Dependency | Today | Becomes | Test patches |
 |---|---|---|---|---|
-| 1 | Face and label models | Module globals in `faces/face_analysis.py`, two in `labeling/image_classifier.py` | A `FaceDetector` and a `LabelModel` object that own their loaded model. The worker creates one of each, and they load on first use. A missing model is an error that the task can see and retry, not an empty result | 29 |
-| 2 | Current theme | `get_theme` reads `db.session` for itself | Take a session, through the settings repository | – |
-| 3 | Secrets | `keyring` called directly in `llm_config`, `sync/secrets_store` and `p2p/identity`, each with its own error handling | One `SecretStore` (`get`, `set`, `delete`) with keychain, file and in-memory versions. Entry points choose one, so tests can never open the real keychain | 23 |
-| 4 | ExifTool and ffmpeg | Looked up on each call. `_EXIFTOOL_PATH` (twice) and `_HAS_EXIFTOOL` are never set by the app, only by tests | Pass a `MediaTools(exiftool, ffmpeg)` value to indexing and metadata code. Build it per task, not at startup, because the downloads can finish later. Delete the three globals | 39 |
-| 5 | Demo mode | `runtime_mode` asks Flask if there is an app context, and otherwise reads an environment variable. `taskq` imports it, so the queue library depends on `lib` | Read it once in each entry point and pass the value. Give `TaskQueue` an optional check to run before queueing | 4 |
-| 6 | Connection to the P2P engine | `default_transport()` picks in-process or HTTP by checking for a Flask app | Make `transport` required. Routes pass the in-process one and tasks pass HTTP. The interface already exists | – |
+| 1 | Face and label models | Module globals in `faces/face_analysis.py` and `labeling/image_classifier.py` | `FaceDetector`, `LabelModel` | 29 |
+| 2 | ExifTool and ffmpeg | Looked up on each call. `_EXIFTOOL_PATH` (twice) and `_HAS_EXIFTOOL` are set only by tests | `ExifTool`, `Ffmpeg` | 39 |
+| 3 | Secrets | `keyring` called directly in `llm_config`, `sync/secrets_store` and `p2p/identity`, each with its own error handling | `SecretStore`, with `ApiKeys` on top | 23 |
+| 4 | Connection to the P2P engine | `default_transport()` picks in-process or HTTP by checking for a Flask app | A required `Transport` | – |
+| 5 | Demo mode | `runtime_mode` asks Flask if there is an app context, and otherwise reads an environment variable. `taskq` imports it, so the queue library depends on `lib` | `RunMode` | 4 |
+| 6 | Current theme | `get_theme` reads `db.session` for itself | `get_theme(session)` | – |
+| 7 | AI model clients | Built inside the five `create_*_agent` functions, so tests replace those whole functions | `ModelClients` | 17 |
+| 8 | Data folder | `ROOT_DIR` imported by 13 modules, each building its own paths | `DataDir` | 5 |
+| 9 | Moving files to the trash | `send2trash` called in four places | A `trash` argument | 4 |
 
-Items 2, 5 and 6 also clear entries from the exceptions
-in `test_lib_ambient_globals.py`.
+Items 4, 5 and 6 also clear entries from the exceptions in `test_lib_ambient_globals.py`.
 
 ### Inject these when already changing the code
 
 | Dependency | Today | Suggestion |
 |---|---|---|
 | Database tuning | `lib/db/__init__.py` reads three `config.toml` values when it is imported, and applies them to every engine in the process | Pass them to `create_session_factory` and `create_app` |
-| AI limits | `agent.py`, `model_client.py`, `openai_client.py` and `call_log.py` read `config.toml` at import | One `AgentLimits` value, passed in where agents are created. Those functions already take the model, key and session |
+| AI limits | `agent.py`, `model_client.py`, `openai_client.py` and `call_log.py` read `config.toml` at import | One `AgentLimits` value, given to `ModelClients` |
 | Place names | `reverse_geocode` calls Nominatim directly, and `web/routes/api.py` has its own copy of the client for searching | One `Geocoder` with `reverse` and `search`. It would also be the place to respect Nominatim's one request per second |
-| Moving files to the trash | `send2trash` called in four places | Pass a `trash(path)` function, so a test can't move a real file |
 | Discovered AI models | `providers._discovered_models`, a global that is refreshed as a side effect of reading the catalog | Return the catalog and pass it to `get_model` |
 
 ### Leave these alone
@@ -522,32 +524,345 @@ in `test_lib_ambient_globals.py`.
 |---|---|
 | Clock (about 120 calls in 49 files) | Passing it everywhere costs more than it gives. Take `now` as a parameter only where the logic depends on it, such as schedules and expiry |
 | `task_queue` object | It is the same in every process and opens nothing until used, and tests have the `queued` fixture |
-| Paths in `common.py` | Fixed for the life of the process. `DB_PATH` is already read almost only by entry points. Take a path as a parameter where a function works on more than one |
+| Bundled files (`BUNDLE_ROOT`, `STATIC_DIR`, `RESOURCES_DIR`) | They ship with the app and never move |
+| A general `FileSystem` object | `pathlib` is already that interface, and tests use a real temporary folder. Share the [file helpers](#files) and pass paths instead |
 | Loggers | Looking them up by name is how Python logging is meant to work |
 | `_event_chain` in `automation/events.py` | A `ContextVar` that is set for each run on purpose |
 | `db`, `babel` | Flask extensions, bound to the app by `create_app` |
 | Subprocess and browser calls in `web/` and `install/` | Used by one process only |
 
-### How a task gets them
+### Proposed interfaces
 
-`TaskContext` has only `id` and `session_factory`. Items 1, 3 and 4 need a way in that
-doesn't make `taskq` import Yaffo code:
+None of this is built yet. The rules they share:
 
-- The worker's `build()` creates one small frozen `WorkerServices` dataclass, for example
-  with `faces`, `labels` and `secrets`.
-- `TaskContext` carries it as `task.services`, which `taskq` passes on without knowing
-  what it is.
-- The task unpacks what it needs and passes that on. It never passes `task.services`
-  further down, as with the [other conventions](#conventions).
+- **Creating one does nothing.** No file is read, no model loaded and no keychain opened
+  until a method needs it. An entry point can create all of them cheaply.
+- **Installed is not loaded.** `is_installed()` checks for files on disk, so any process
+  can ask. Loading happens inside the first call that needs the model, and callers never
+  see it.
+- **A missing asset is looked for again on every call,** because downloads can finish
+  while the process is running.
+- **Concrete classes,** except `SecretStore`, which has more than one implementation.
 
-Create services lazily. A worker that only runs syncs should not load the face model, and
-the keychain should be read only when a task needs a key.
+#### Models
+
+```python
+# yaffo/lib/model_errors.py
+class ModelUnavailable(Exception): ...
+class ModelNotInstalled(ModelUnavailable): ...   # may arrive later; look again next time
+class ModelLoadFailed(ModelUnavailable): ...     # the files are there but don't load
+
+# yaffo/lib/faces/face_detector.py
+class FaceDetector:
+    def __init__(self, model_dir: Path) -> None: ...
+    def is_installed(self) -> bool: ...
+    def detect(self, image_rgb: np.ndarray, settings: DetectionSettings) -> list[DetectedFace]: ...
+
+# yaffo/lib/labeling/label_model.py
+class LabelModel:
+    def __init__(self, model_dir: Path) -> None: ...
+    def is_installed(self) -> bool: ...
+    def embed_image(self, image_rgb: np.ndarray) -> np.ndarray: ...       # (512,)
+    def embed_texts(self, texts: list[str]) -> np.ndarray: ...            # (N, 512)
+```
+
+- `FaceDetector` keeps today's behavior inside: the CoreML to CPU fallback, reloading when
+  the settings change, and trying a broken model only once.
+- `detect` raises where `detect_faces` returns `[]`, so "no faces" and "no model" stop
+  looking the same. `index_photo` and `index_video` catch `ModelUnavailable`, log it, and
+  save the item without faces, as they do now.
+- The CLIP tokenizer stays a cached function. It reads a bundled file that never changes.
+
+#### ExifTool and ffmpeg
+
+```python
+# yaffo/lib/media/exiftool.py
+class ExifTool:
+    def __init__(self, asset_dir: Path) -> None: ...
+    @property
+    def path(self) -> Path | None: ...            # looked up each time; Settings shows it
+    def is_installed(self) -> bool: ...
+    def read(self, path: Path) -> dict | None: ...
+    def read_batch(self, paths: list[Path]) -> dict[Path, dict | None]: ...
+    def write(self, args: list[str]) -> None: ...
+
+# yaffo/lib/media/ffmpeg.py
+class Ffmpeg:
+    def __init__(self, ffmpeg_dir: Path) -> None: ...
+    @property
+    def path(self) -> Path | None: ...
+    def is_installed(self) -> bool: ...
+    def grab_frame(self, video: Path, offset_seconds: float, out_path: Path) -> bool: ...
+```
+
+`read` and `read_batch` are today's `get_exif_data_with_exiftool` and
+`get_exif_data_batch`. `write_photo_metadata` takes an `ExifTool`, and the video functions
+in `index_video.py` take an `Ffmpeg`. These are two objects because most callers need only
+one.
+
+#### Secrets
+
+```python
+# yaffo/lib/secrets.py
+class SecretUnavailable(Exception): ...
+
+class SecretStore(Protocol):
+    def get(self, name: str) -> str | None: ...   # raises SecretUnavailable
+    def set(self, name: str, value: str) -> None: ...
+    def delete(self, name: str) -> None: ...      # no error if it isn't there
+
+class KeychainSecrets: ...     # the app
+class FileSecrets: ...         # UI-test sandbox: a JSON file, shared between processes
+class InMemorySecrets: ...     # tests
+class NoSecrets: ...           # demo mode: `get` returns None, `set` and `delete` raise
+
+# yaffo/lib/site_agents/api_keys.py
+class ApiKeys:
+    def __init__(self, secrets: SecretStore, environ: Mapping[str, str]) -> None: ...
+    def get(self, provider_id: str) -> str | None: ...     # environment first, then the store
+    def set(self, provider_id: str, key: str) -> None: ...
+    def clear(self, provider_id: str) -> None: ...
+```
+
+- **Names must not change.** Existing keychain entries use the service `yaffo` with the
+  provider's `keychain_key`, a connection's `secret_ref`, or `p2p_device_key:<data dir>`.
+  A changed name would sign users out and give the device a new identity.
+- **Only `ApiKeys` caches,** for five minutes as today, to limit keychain prompts. The
+  store itself must not: one process can refresh an OAuth token that another then needs.
+- `ApiKeys.get` treats `SecretUnavailable` as no key, as today. Sync lets it through, so
+  a run can report the problem. Sync also keeps its JSON encoding, on top of the store.
+- Saving a key also clears that provider's model list in the database. That moves to the
+  settings route, which has the session.
+- `p2p/identity.py` already has its own `SecretStore`, holding a single value. It becomes
+  this one plus a name. Its `YAFFO_P2P_KEY_FILE` store holds a bare PEM file with strict
+  permissions, so that stays a separate implementation.
+
+#### Connection to the P2P engine
+
+```python
+# yaffo/lib/sync/peer_client.py: Transport, http_transport and in_process_transport exist
+class PeerClient:
+    def __init__(self, transport: Transport) -> None: ...      # no default
+```
+
+The web process passes `in_process_transport(app)` if its P2P engine started, and
+`http_transport()` otherwise. Workers always pass `http_transport()`. The work is in
+between: `BuiltinAdapter.make_handler` takes no arguments, so loading an adapter has to
+accept the transport and hand it to `PeerSource`.
+
+#### Demo mode
+
+```python
+# yaffo/lib/run_mode.py
+@dataclass(frozen=True)
+class RunMode:
+    demo: bool
+    def reject(self, operation: str) -> None: ...              # raises in demo mode
+
+# yaffo/taskq/core.py
+class TaskQueue:
+    before_enqueue: Callable[[], None] | None = None           # set by the web entry point
+```
+
+This is wider than its four test patches suggest: about 30 places check it, including
+`p2p_repository`, the assistant's settings and file browsing. Those checks back up the
+route rules in `web/demo.py`, so each has to be kept or replaced, never just dropped:
+
+- `NoSecrets` replaces the API key checks in `llm_config`.
+- `before_enqueue` replaces the check in `taskq`.
+- The rest take a `RunMode` argument. It has no default, so a caller can't forget it.
+
+#### Current theme
+
+```python
+# yaffo/lib/themes.py
+def get_theme(session: Session) -> str: ...                    # replaces `saved_theme`
+```
+
+#### AI model clients
+
+```python
+# yaffo/lib/site_agents/model_clients/factory.py
+class ModelClients:
+    def __init__(self, limits: AgentLimits, log_dir: Path) -> None: ...
+    def create(
+        self, *, model: str, api_key: str, system_prompt: str, providers: list[ToolProvider],
+        log_feature: str, conversation_log_dir: Path | None = None,
+    ) -> ModelClient: ...
+```
+
+- This is today's `create_model_client` with its limits and log folder supplied once. The
+  five `create_*_agent` functions take a `ModelClients`. A test then passes one that
+  returns a scripted `ModelClient`, and the real agent, prompt and tools run.
+- The key stays an argument. The caller has already read it, to report a missing key.
+- The Anthropic and OpenAI clients repeat their setup, timing, and logging. That moves to
+  the `ModelClient` base class. Their cost calculations differ (one counts cached tokens
+  separately, the other includes them), so each keeps its own.
+
+#### Files
+
+There is no shared module for writing files. The code handles two kinds, with different
+risks:
+
+- **Yaffo's own files,** in the data folder. "Write a temporary file, then rename it" is
+  written six times: `config`, `process_status`, `call_log`, `secrets_store`,
+  `download_assets` and `p2p/identity`.
+- **The user's photos and videos.** The careful helpers are in `sync/files.py`, where only
+  sync, sharing and hashing use them. Remove Duplicates, automations and tag export each
+  have their own way.
+
+```python
+# yaffo/lib/files.py: plain functions, nothing to inject
+def write_atomic(path: Path, data: bytes | str, mode: int | None = None) -> None: ...
+def temp_path(folder: Path, tag: str | None = None) -> Path: ...
+def numbered_name(name: str, n: int) -> str: ...
+def place_copy(
+    source: Path, folder: Path, name: str,
+    mtime: float | None = None, temp_tag: str | None = None,
+) -> Path: ...
+def move_into_place(temp: Path, folder: Path, name: str) -> Path: ...
+def replace_file(source: Path, destination: Path, temp_tag: str | None = None) -> None: ...
+```
+
+- All but `write_atomic` move from `sync/files.py` unchanged. What is specific to sync,
+  such as cleaning up after a crashed run, stays there.
+- `p2p/identity` keeps its own version, which also refuses links and sets permissions
+  before writing.
+- `move_into_place` only renames, so it works within one drive. Remove Duplicates can move
+  to another drive, which needs a copy, a check, and then a delete.
+
+Moving to the trash is the exception that is injected, as `trash: Callable[[Path], None]`,
+so a test can't put a real file in the Trash.
+
+#### Data folder
+
+```python
+# yaffo/lib/data_dir.py
+@dataclass(frozen=True)
+class DataDir:
+    root: Path
+    assets: Path                              # YAFFO_ASSET_DIR, or the same as root
+
+    @property
+    def database(self) -> Path: ...           # also queue_database, config_file, web_log,
+                                              # background_log, backups, model_logs,
+                                              # assistant_logs, models, ffmpeg
+    def status_file(self, role: str) -> Path: ...
+```
+
+Each name is then written once. Today `model_logs` appears in the code that writes it, in
+diagnostics and in the uninstaller, and nothing keeps them the same. The uninstaller had
+already fallen behind: until December 2026 it left `assistant_model_logs`, which holds the
+assistant's conversations.
+
+`config.toml` and logging are read while modules are being imported, before an entry point
+can pass anything. They keep using the default `DataDir` from `common.py`. The other
+modules take the path they need, usually not the whole object.
+
+#### Lower priority
+
+```python
+class Geocoder:                                                # yaffo/lib/geo/geocoder.py
+    def reverse(self, lat: float, lon: float) -> str | None: ...       # raises GeocoderRateLimited
+    def search(self, query: str, limit: int = 5) -> list[Place]: ...
+
+@dataclass(frozen=True)
+class AgentLimits:                                             # from config.toml [ai]
+    max_iterations: int = 25
+    max_output_tokens: int = 64_000
+
+@dataclass(frozen=True)
+class DatabaseTuning:                                          # from config.toml [database]
+    synchronous: str = "NORMAL"
+    busy_timeout_ms: int = 30_000
+    slow_query_ms: int = 0
+
+class ModelCatalog:                                            # returned by `cached_models(session)`
+    def get(self, model_id: str) -> Model | None: ...
+    def all(self) -> list[Model]: ...
+```
+
+`Geocoder` keeps to one request per second within a process, which replaces the
+automation's own throttle.
+
+### How each process gets them
+
+| | Web | Worker | Host | Watcher |
+|---|---|---|---|---|
+| `FaceDetector`, `LabelModel` | `is_installed()` only | Yes | – | – |
+| `ExifTool`, `Ffmpeg` | `is_installed()` and `path` | Yes | – | – |
+| `SecretStore`, `ApiKeys` | Yes | Yes | – | – |
+| `Transport` | In-process | HTTP | – | – |
+| `RunMode` | Yes | – | – | – |
+| `ModelClients` | – | Yes | – | – |
+| `DataDir` | Yes | Yes | Yes | Yes |
+| `trash` | Yes | Yes | – | – |
+
+Demo mode runs only the web process, so the others don't need a `RunMode`.
+
+**Tasks.** `TaskContext` becomes generic, so `taskq` can carry the services without
+importing Yaffo code, and tasks still get them typed:
+
+```python
+# yaffo/taskq/core.py
+@dataclass(frozen=True)
+class TaskContext(Generic[S]):
+    id: str
+    session_factory: Callable[[], Session]
+    services: S
+
+# yaffo/tasks/services.py: here so that tasks can name the type without importing entrypoints
+@dataclass(frozen=True)
+class WorkerServices:
+    faces: FaceDetector
+    labels: LabelModel
+    exiftool: ExifTool
+    ffmpeg: Ffmpeg
+    secrets: SecretStore
+    api_keys: ApiKeys
+    peer: Transport
+    model_clients: ModelClients
+    trash: Callable[[Path], None]
+
+@task_queue.implements(INDEX_PHOTO)
+def index_photo_task(job_id: str, file_paths: list[str], *, task: TaskContext[WorkerServices]) -> None:
+    exif = task.services.exiftool.read_batch([Path(path) for path in file_paths])
+    ...
+    index_photo(path, thumbnail_dir, task.services.faces, detection, exif[path])
+```
+
+The worker's `build()` creates `WorkerServices`, inside the child process, so nothing has
+to be pickled. A task takes what it needs and passes that on. It never passes
+`task.services` further down, as with the [other conventions](#conventions).
+
+**Routes.** `create_app` takes a `WebServices` dataclass and keeps it in `app.extensions`.
+Routes read it through one helper in `yaffo/web/`, and pass plain arguments to `lib`.
+
+**Tests** pass a small fake, for example a detector that returns fixed faces. Immediate
+mode gets its services the same way as its session factory today.
+
+### Waiting for the first download
+
+The web process runs the downloads, so it is the one that knows if a download is still
+going or has failed. On a launch where `FaceDetector` or `ExifTool` isn't installed, it
+starts the host only when those downloads have ended, whether they worked or not. Work
+queued before then runs once the host starts. The other launches don't wait.
+
+If a download failed, the host starts anyway and photos are indexed without faces or
+ExifTool metadata, with a warning in the log. A download also needs a timeout, so a
+stalled connection can't hold up the host forever.
 
 ### Suggested order
 
-1. `MediaTools` and demo mode, which need only plain arguments.
-2. `task.services`, with the models as its first users, and then `SecretStore`.
-3. The peer transport.
+1. `FaceDetector` and `LabelModel`, with `task.services` to carry them.
+2. `ExifTool` and `Ffmpeg`.
+3. Waiting for the first download, which uses `is_installed()` from both.
+4. `SecretStore` and `ApiKeys`.
+5. The peer transport, then demo mode.
+6. `lib/files.py` and `trash`, then `DataDir`.
+7. `ModelClients`, after moving the shared code into the base class.
+8. `get_theme(session)`, with the settings repository work. The lower-priority ones when
+   their code is being changed anyway.
 
 ## Decisions
 
