@@ -16,6 +16,7 @@ from yaffo.db.repositories import media_dir_repository, p2p_repository
 from yaffo.p2p.handlers.list_files import build_list_files_request
 from yaffo.p2p.handlers.list_shared import MESSAGE_LIST_SHARED
 from yaffo.p2p.handlers.pull_file import build_pull_file_request
+from yaffo.p2p.handlers.sharing import granted_media_query, indexed_media_query
 from yaffo.p2p.handlers.pull_preview import build_pull_preview_request
 from yaffo.p2p.identity import InMemorySecretStore, load_or_create_identity
 from yaffo.p2p.messages import build_signed_message
@@ -601,3 +602,46 @@ def test_every_answer_says_its_protocol_even_errors(serving_context):
     assert unknown["status"] == "error" and unknown["protocol"] == 2
     denied = service._handle_stream_request(build_list_shared_request(load_or_create_identity(InMemorySecretStore())))
     assert denied["status"] == "error" and denied["protocol"] == 2
+
+
+@pytest.mark.parametrize("granted, lookalikes", [
+    ("2019_06", ["2019-06", "2019x06", "2019_06b", "2019_06 (1)", "2019_0"]),
+    ("k%", ["kids", "k", "k%2"]),
+    ("Kids", ["kids", "KIDS"]),
+    ("trip", ["trip2", "trip-2", "trip.old", "a/trip"]),
+])
+def test_a_folder_grant_never_covers_a_similarly_named_folder(serving_context, granted, lookalikes):
+    """Rows only, no files: a case-insensitive disk can't hold Kids and kids."""
+    app, service, requester, media_dir, root = serving_context
+    with app.app_context():
+        inside = [str(root / granted / name) for name in ("a.jpg", "deep/er/b.jpg", "\uffffz.jpg")]
+        outside = [str(root / name / "secret.jpg") for name in lookalikes]
+        db.session.add_all(
+            MediaItem(full_file_path=path, media_type=MEDIA_TYPE_PHOTO) for path in inside + outside)
+        db.session.commit()
+        p2p_repository.create_grant(
+            db.session, requester.device_id, GRANT_SCOPE_FOLDER,
+            media_dir_id=media_dir.id, relative_path=granted)
+
+        served = {item.full_file_path for item in granted_media_query(requester.device_id)}
+        counted = {item.full_file_path for item in indexed_media_query(root / granted)}
+
+    assert served == counted == set(inside)
+
+
+def test_a_media_dir_grant_never_covers_a_similarly_named_directory(serving_context, tmp_path):
+    app, service, requester, _, _ = serving_context
+    shared = tmp_path / "my_photos"
+    shared.mkdir()
+    with app.app_context():
+        media_dir = media_dir_repository.add_media_dir(db.session, str(shared))
+        allowed = _index_file(shared / "a.jpg", b"shared")
+        secret = _index_file(tmp_path / "my-photos" / "secret.jpg", b"private")
+        p2p_repository.create_grant(
+            db.session, requester.device_id, GRANT_SCOPE_MEDIA_DIR, media_dir_id=media_dir.id)
+
+        assert [item.id for item in granted_media_query(requester.device_id)] == [allowed]
+
+    response = service._handle_stream_request(build_pull_file_request(requester, secret, offset=0, length=10))
+    assert response["status"] == "error"
+    assert "no active share grant" in response["detail"]

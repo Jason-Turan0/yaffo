@@ -59,6 +59,9 @@ nothing stops them from breaking without anyone noticing.
 
 #### 2. Covered code can still be wrong: the folder-grant leak
 
+**Fixed in December 2026** with an exact range comparison and regression tests for
+the cases below. The description is of the code as reviewed.
+
 `under_path()` in `yaffo/p2p/handlers/sharing.py` decides whether a file is inside
 a granted folder. It uses `full_file_path.like(f"{path}/%")`. In SQLite's `LIKE`,
 `_` and `%` are wildcards and ASCII letters match regardless of case. So:
@@ -135,7 +138,7 @@ the state needs manual repair.
    If some tests need to stay out of the per-PR run, mark those explicitly
    (`slow`, `integration`) and deselect them with `-m "not slow"`. A test should be
    included unless it says otherwise. The full suite takes about 5½ minutes locally.
-2. **Fix the folder-grant leak.** Compare path prefixes exactly instead of with
+2. **Fix the folder-grant leak (done).** Compare path prefixes exactly instead of with
    `LIKE`. For example, a range check is index-friendly, case-sensitive and has
    no wildcards: `full_file_path >= prefix + "/"` and
    `full_file_path < prefix + "0"`, where `0` is the character right after `/`.
@@ -459,7 +462,7 @@ evidence rather than intuition.
 | Step | Effort | Catches |
 |---|---|---|
 | Level 1.1: run all tests in CI | An hour | Regressions in the 665 tests CI skips today |
-| Level 1.2–1.3: fix the leak, block `LIKE` path checks | A day | The known authorization leak, and that kind of mistake coming back |
+| Level 1.2–1.3: fix the leak (done), block `LIKE` path checks | A day | The known authorization leak, and that kind of mistake coming back |
 | Process step 1: local results log | An hour | Starts building evidence for every later decision |
 | Level 2: Hypothesis on the grant query and path functions | A few days | Disagreements with the rules for what a grant covers |
 | Level 1.4–1.5: coverage floor, wider static checks | A few days, gradually | Backsliding, common Python mistakes, type errors in core modules |
