@@ -94,6 +94,7 @@ def test_face_app_uses_file_sync_detection_config(app, monkeypatch, tmp_path):
     monkeypatch.setattr(face_analysis, "MODEL_CACHE_DIR", model_cache)
     monkeypatch.setattr(face_analysis, "_app", None)
     monkeypatch.setattr(face_analysis, "_app_settings", None)
+    monkeypatch.setattr(face_analysis, "select_providers", lambda: ["CPUExecutionProvider"])
 
     with app.app_context():
         db.session.add(Automation(
@@ -142,6 +143,7 @@ def test_face_app_reprepares_when_detection_config_changes(app, monkeypatch, tmp
     monkeypatch.setattr(face_analysis, "MODEL_CACHE_DIR", model_cache)
     monkeypatch.setattr(face_analysis, "_app", None)
     monkeypatch.setattr(face_analysis, "_app_settings", None)
+    monkeypatch.setattr(face_analysis, "select_providers", lambda: ["CPUExecutionProvider"])
 
     with app.app_context():
         automation = Automation(

@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 import numpy as np
 
@@ -40,9 +40,15 @@ DETECTION_SIZES = {
 }
 DET_SIZE = DETECTION_SIZES[DEFAULT_DETECTION_SIZE]
 EMBEDDING_DIM = 512
+CPU_PROVIDER = "CPUExecutionProvider"
+COREML_PROVIDER = "CoreMLExecutionProvider"
+# The detector's ONNX graph is exported for 640x640, and CoreML compiles it for that
+# shape: at any other size every inference raises. Those sizes detect on the CPU.
+COREML_DETECTION_SIZE = (640, 640)
 
 _app = None
-_app_settings = None
+_app_settings: Any = None
+_app_providers: list[str] = []
 _load_failed = False
 
 
@@ -115,29 +121,83 @@ def get_detection_settings() -> DetectionSettings:
     )
 
 
+def select_providers() -> list[str]:
+    """ONNX Runtime providers in preference order: CoreML where this build of
+    onnxruntime has it (macOS), and always the CPU last."""
+    import onnxruntime
+
+    if COREML_PROVIDER in onnxruntime.get_available_providers():
+        return [COREML_PROVIDER, CPU_PROVIDER]
+    return [CPU_PROVIDER]
+
+
+def _load_app(providers: list[str]) -> Any:
+    from insightface.app import FaceAnalysis
+
+    logger.info("loading InsightFace model '%s' (%s)", MODEL_NAME, providers[0])
+    return FaceAnalysis(
+        name=MODEL_NAME,
+        root=_model_root(),
+        providers=providers,
+        # genderage adds a cheap per-face age estimate, aggregated later into a
+        # person's birthdate; landmark modules stay off.
+        allowed_modules=["detection", "recognition", "genderage"],
+    )
+
+
+def _prepare_app(app: Any, settings: DetectionSettings, providers: list[str]) -> None:
+    # A negative ctx_id makes InsightFace force every model onto the CPU.
+    accelerated = providers[0] != CPU_PROVIDER
+    app.prepare(
+        ctx_id=0 if accelerated else -1,
+        det_thresh=settings.threshold,
+        det_size=settings.size,
+    )
+    if accelerated:
+        wanted = providers if settings.size == COREML_DETECTION_SIZE else [CPU_PROVIDER]
+        session = app.models["detection"].session
+        if session.get_providers() != wanted:
+            session.set_providers(wanted)
+
+
+def _infer(app: Any, bgr: np.ndarray) -> list[Any]:
+    """Run the pipeline, moving this process to the CPU for good if CoreML fails.
+    Callers index a photo without faces when detection raises, so an accelerator
+    fault would otherwise silently drop the faces from every photo."""
+    global _app_providers
+    try:
+        return app.get(bgr)
+    except Exception as e:  # noqa: BLE001 - any accelerator failure is worth one CPU retry
+        if _app_providers[:1] != [COREML_PROVIDER]:
+            raise
+        logger.warning("CoreML face inference failed; using the CPU from now on: %s", e)
+        _app_providers = [CPU_PROVIDER]
+        _prepare_app(app, _app_settings, _app_providers)
+        return app.get(bgr)
+
+
 def get_app():
-    global _app, _app_settings
+    global _app, _app_settings, _app_providers
     if get_model_location().path is None:
         raise FileNotFoundError(f"InsightFace model package is not installed: {MODEL_NAME}")
     settings = get_detection_settings()
     if _app is None:
-        from insightface.app import FaceAnalysis
-        logger.info(f"loading InsightFace model '{MODEL_NAME}' (CPU)")
-        _app = FaceAnalysis(
-            name=MODEL_NAME,
-            root=_model_root(),
-            providers=["CPUExecutionProvider"],
-            # genderage adds a cheap per-face age estimate, aggregated later into a
-            # person's birthdate; landmark modules stay off.
-            allowed_modules=["detection", "recognition", "genderage"],
-        )
+        _app_providers = select_providers()
+        try:
+            _app = _load_app(_app_providers)
+        except Exception as e:  # noqa: BLE001 - a CoreML compile failure should not disable faces
+            if _app_providers[0] == CPU_PROVIDER:
+                raise
+            logger.warning("CoreML could not load the face model; using the CPU: %s", e)
+            _app_providers = [CPU_PROVIDER]
+            _app = _load_app(_app_providers)
     if _app_settings != settings:
         logger.info(
             "preparing InsightFace detector threshold=%s det_size=%s",
             settings.threshold,
             settings.size,
         )
-        _app.prepare(ctx_id=-1, det_thresh=settings.threshold, det_size=settings.size)
+        _prepare_app(_app, settings, _app_providers)
         _app_settings = settings
     return _app
 
@@ -174,7 +234,7 @@ def detect_faces(image_rgb: np.ndarray) -> list[DetectedFace]:
     h, w = image_rgb.shape[:2]
     bgr = np.ascontiguousarray(image_rgb[:, :, ::-1])  # InsightFace expects BGR
     out: list[DetectedFace] = []
-    for f in app.get(bgr):
+    for f in _infer(app, bgr):
         x1, y1, x2, y2 = f.bbox
         top, left = max(0, int(round(y1))), max(0, int(round(x1)))
         bottom, right = min(h, int(round(y2))), min(w, int(round(x2)))
