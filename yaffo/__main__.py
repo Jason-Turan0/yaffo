@@ -55,8 +55,6 @@ def _web_threads() -> int:
 
 PORT = _web_port()
 WEB_THREADS = _web_threads()
-WORKERS = max(2, (os.cpu_count() or 4) - 1)
-RECYCLE = 100
 
 logger = get_logger(__name__, "webapp")
 

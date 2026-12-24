@@ -66,7 +66,7 @@ slow_query_ms = 0
 
 [tasks]
 # Background worker processes: more = more parallel indexing, more CPU/RAM. Defaults
-# to the CPU count when unset; a `--workers` CLI flag still overrides this.
+# to the CPU count, up to 4, when unset; a `--workers` CLI flag still overrides this.
 # workers = 4
 # Recycle (restart) a worker after this many tasks, to bound slow leaks.
 recycle = 100

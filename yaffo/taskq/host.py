@@ -272,6 +272,13 @@ class Host:
         logger.info("taskq host stopped")
 
 
+def default_workers() -> int:
+    """Workers when neither config nor the CLI says: one per core, up to 4. Each worker
+    is already multi-threaded and they share one GPU, so photo indexing on a 10-core M4
+    peaked at 4 workers and was a quarter slower at 10."""
+    return min(4, os.cpu_count() or 4)
+
+
 def main() -> None:
     from yaffo.background_tasks.periodic import PERIODIC_TASKS
     from yaffo.common import QUEUE_DB_PATH
@@ -282,7 +289,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Run the yaffo task queue host")
     parser.add_argument(
         "-w", "--workers", type=int,
-        default=get_config_int("tasks", "workers", os.cpu_count() or 4),
+        default=get_config_int("tasks", "workers", default_workers()),
     )
     parser.add_argument(
         "-r", "--recycle", type=int,
