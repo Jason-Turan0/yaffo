@@ -181,27 +181,11 @@ window.PHOTO_ORGANIZER.people.initList = (i18n, config) => {
         filter();
     }
 
-    /** @param {Element | null} [except] */
-    const closeMenus = (except) => {
-        document.querySelectorAll('.people-card-menu[open]').forEach((menu) => {
-            if (menu !== except) menu.removeAttribute('open');
-        });
-    };
-    document.addEventListener('click', (event) => {
-        closeMenus(event.target instanceof Element ? event.target.closest('.people-card-menu') : null);
-    });
-    document.addEventListener('keydown', (event) => {
-        if (event.key !== 'Escape') return;
-        const summary = document.activeElement?.closest('.people-card-menu[open]')?.querySelector('summary');
-        closeMenus();
-        summary?.focus();
-    });
-
     document.querySelector('.people-cards')?.addEventListener('click', (event) => {
         if (!(event.target instanceof Element)) return;
         const action = event.target.closest('[data-action]');
         if (!(action instanceof HTMLElement)) return;
-        closeMenus();
+        window.PHOTO_ORGANIZER.COMPONENTS?.closeDropdownMenus?.();
 
         if (action.dataset.action === 'edit') {
             const gender = action.dataset.personGender === ''

@@ -20,6 +20,7 @@ START_INDEX_STAGE = TaskRef("start_index_stage")
 INDEX_PHOTO = TaskRef("index_photo_task")
 COMPLETE_JOB_CALLBACK = TaskRef("complete_job_callback")
 REGENERATE_THUMBNAILS = TaskRef("regenerate_thumbnails_task")
+FILL_MEDIA_SIZES = TaskRef("fill_media_sizes_task", lock_name="fill-media-sizes")
 FILE_SYNC = TaskRef("file_sync_task", lock_name="file-sync")
 
 # AI generation and the assistant

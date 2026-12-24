@@ -23,13 +23,13 @@ export default defineWalkthrough({
             annotations: {
                 "filter-sidebar": "#home-filters",
                 "photo-count": ".photo-gallery .page-header .subtitle",
-                "grid-and-timeline": ".view-toggle",
+                "view-menu": ".view-menu",
                 "media-card": ".photo-grid .photo-card >> nth=0",
             },
             viewport: {width: 1400, height: 1100},
             // Pin the gallery view and the beach trip so the shot includes photo
             // cards alongside the real video's play badge and duration.
-            goto: "/?view=grid&year=2021",
+            goto: "/?view=grid&density=comfortable&year=2021",
             clip: ".main-container-layout",
             // End on a whole row; a raw height cut slices the bottom tiles in half.
             rows: {grid: ".photo-grid", item: ".photo-card", count: 2},
@@ -48,8 +48,21 @@ export default defineWalkthrough({
             // capped by the viewport, so a short viewport truncates the shot mid-filter
             // instead of failing.
             viewport: {width: 1400, height: 2000},
-            goto: "/?view=grid",
+            goto: "/?view=grid&density=comfortable",
             clip: ".sidebar",
+        },
+
+        // "Change the View" — last, because the choice is remembered: the first flow
+        // puts it back.
+        "gallery-compact.webp": {
+            viewport: {width: 1400, height: 1000},
+            goto: "/?view=grid&density=compact",
+            clip: ".photo-gallery",
+            rows: {grid: ".photo-grid", item: ".photo-card", count: 3},
+            setup: async (page) => {
+                await page.locator(".view-menu summary").click();
+                await page.mouse.move(0, 0);
+            },
         },
     },
 
@@ -59,7 +72,12 @@ export default defineWalkthrough({
         // rather than the widgets: the sidebar's searchable-select controls are custom
         // and do not respond to Playwright's selectOption, and the server renders the
         // same templates either way.
-        await visit("/?view=grid&year=2017");
+        await visit("/?view=grid&density=comfortable&year=2017");
+
+        // The timeline, opened directly: `visit` waits for every image, and those far
+        // down the timeline only load once scrolled to.
+        await page.goto("/?view=timeline");
+        await page.locator(".timeline .photo-card").first().waitFor();
 
         // "When Results Look Wrong" — the empty state is its own template branch.
         await visit("/?view=grid&year=1900");

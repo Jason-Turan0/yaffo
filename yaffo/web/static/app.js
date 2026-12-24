@@ -32,6 +32,7 @@ window.closeAlert = app.closeAlert;
 
 app.COMPONENTS.initAll = () => {
     const components = app.COMPONENTS;
+    components.initDropdownMenus?.();
     const i18n = /** @type {I18nService} */ (app.i18n);
 
     components.navPagesBar = components.initNavPagesBar?.(i18n, window.APP_CONFIG);

@@ -47,6 +47,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='assistant/assistant.css') }}">
     {% endif %}
     <link rel="stylesheet" href="{{ url_for('static', filename='components/tooltip.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='components/dropdown_menu.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='pages/nav.css') }}">
     {# Only the active theme's stylesheet: a static skin for built-in themes, or
        DB-stored CSS for runtime (AI-generated) custom themes. A page may override
@@ -291,6 +292,7 @@
 <script src="{{ url_for('static', filename='components/file_browser.js') }}"></script>
 <script src="{{ url_for('static', filename='components/intl_date_input.js') }}"></script>
 <script src="{{ url_for('static', filename='components/tooltip.js') }}"></script>
+<script src="{{ url_for('static', filename='components/dropdown_menu.js') }}"></script>
 <script src="{{ url_for('static', filename='utils.js') }}"></script>
 <script src="{{ url_for('static', filename='app.js') }}"></script>
 {% if assistant_available | default(false) %}

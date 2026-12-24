@@ -1,0 +1,82 @@
+/* A small menu under its button: <details class="dropdown-menu"> with a <summary> and
+   a .dropdown-menu-items box. dropdown_menu.js closes it. */
+
+.dropdown-menu {
+    position: relative;
+}
+
+.dropdown-menu[open] {
+    z-index: 20;
+}
+
+.dropdown-menu > summary {
+    list-style: none;
+    cursor: pointer;
+}
+
+.dropdown-menu > summary::-webkit-details-marker {
+    display: none;
+}
+
+.dropdown-menu-items {
+    position: absolute;
+    top: calc(100% + 6px);
+    inset-inline-end: 0;
+    display: flex;
+    flex-direction: column;
+    min-width: 110px;
+    padding: 4px 0;
+    background: var(--color-surface);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+}
+
+.dropdown-menu-items :is(a, button) {
+    display: flex;
+    align-items: center;
+    padding: 8px 14px;
+    border: 0;
+    background: none;
+    color: var(--color-text);
+    font: inherit;
+    font-size: var(--font-size-base);
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.dropdown-menu-items :is(a, button):hover {
+    background: var(--color-surface-hover);
+}
+
+.dropdown-menu-items .delete {
+    color: var(--color-danger);
+}
+
+.dropdown-menu-heading {
+    padding: 8px 14px 4px;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-heading);
+}
+
+/* One of a set: a tick marks the current choice, and the others keep its space. */
+.dropdown-menu-choice::before {
+    content: "";
+    flex: none;
+    width: 12px;
+    margin-inline-end: 8px;
+}
+
+.dropdown-menu-choice[aria-current]::before {
+    content: "✓";
+    color: var(--color-accent);
+    font-weight: 700;
+}
+
+@media (hover: none), (pointer: coarse) {
+    .dropdown-menu-items :is(a, button) {
+        min-height: 44px;
+    }
+}

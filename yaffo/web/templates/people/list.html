@@ -42,9 +42,9 @@
                     <span>{{ _("Born %(date)s", date=person.birthdate | format_date("date")) }}</span>
                     {% endif %}
                 </div>
-                <details class="people-card-menu">
+                <details class="dropdown-menu people-card-menu">
                     <summary aria-label="{{ _('Actions for %(name)s', name=person.name or _('Unnamed')) }}">⋯</summary>
-                    <div class="people-card-menu-items">
+                    <div class="dropdown-menu-items">
                         <button type="button" data-action="edit"
                                 data-person-id="{{ person.id }}"
                                 data-person-name="{{ person.name or '' }}"

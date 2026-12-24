@@ -76,6 +76,7 @@ from yaffo.taskq.store import STATUS_READY, STATUS_RUNNING, Store
 from yaffo.lib.media.exiftool import ExifTool
 from yaffo.lib.media.ffmpeg import Ffmpeg
 from yaffo.lib.app_settings import get_thumbnail_dir
+from yaffo.lib.media.preview_cache import PREVIEW_DIR_NAME
 from yaffo.lib.indexing.thumbnail_marker import THUMBNAIL_DIR_MARKER
 from yaffo.lib.job_codes import load_job_data
 
@@ -877,7 +878,7 @@ class DiagnosticsToolProvider(ToolProvider):
             files = facts.pop("_files", [])
             used = {p for (p,) in self.session.query(Face.full_file_path).filter(Face.full_file_path.isnot(None))}
             used |= {p for (p,) in self.session.query(MediaItem.poster_path).filter(MediaItem.poster_path.isnot(None))}
-            orphaned = sum(1 for f in files if f not in used)
+            orphaned = sum(1 for f in files if f not in used and PREVIEW_DIR_NAME not in Path(f).parts)
             more = "+" if facts.get("capped") else ""
             lines.append(f"Files: {len(files)}{more}, {health.format_size(facts.get('size') or 0)}{more}")
             lines.append(f"Not used by any face or video: {orphaned}{more}")

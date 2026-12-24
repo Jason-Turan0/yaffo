@@ -197,44 +197,6 @@
     color: var(--color-text);
     box-shadow: var(--shadow-sm);
     font-weight: 700;
-    list-style: none;
-    cursor: pointer;
-}
-
-.people-card-menu summary::-webkit-details-marker {
-    display: none;
-}
-
-.people-card-menu-items {
-    position: absolute;
-    top: calc(100% + 6px);
-    inset-inline-end: 0;
-    display: flex;
-    flex-direction: column;
-    min-width: 110px;
-    padding: 4px 0;
-    background: var(--color-surface);
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-lg);
-}
-
-.people-card-menu-items button {
-    padding: 8px 14px;
-    border: 0;
-    background: none;
-    color: var(--color-text);
-    font: inherit;
-    text-align: start;
-    cursor: pointer;
-}
-
-.people-card-menu-items button:hover {
-    background: var(--color-surface-hover);
-}
-
-.people-card-menu-items .delete {
-    color: var(--color-danger);
 }
 
 @media (max-width: 1200px) {
@@ -272,7 +234,6 @@
         height: 44px;
     }
 
-    .people-card-menu-items button,
     .people-suggestion-dismiss {
         min-height: 44px;
     }

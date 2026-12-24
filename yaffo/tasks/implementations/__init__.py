@@ -14,6 +14,7 @@ from yaffo.tasks.implementations import (  # noqa: F401 - registers the tasks
     duplicate_scan,
     export_photo_tag,
     file_sync,
+    fill_media_sizes,
     find_duplicates,
     generate_adapter,
     generate_automation,

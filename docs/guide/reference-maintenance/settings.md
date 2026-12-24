@@ -88,7 +88,9 @@ progress. See [Indexing & Library Management](../library-basics/indexing-library
 
 ## Thumbnail Directory
 
-Where Yaffo stores the cropped face thumbnails it generates for quick loading.
+Where Yaffo stores the images it generates for quick loading: cropped faces, video
+stills, and small previews of your photos. Yaffo makes a preview the first time a photo
+appears in the gallery, so this folder grows as you browse.
 The section also reports the current directory, file count, and total size, and
 lets you change the location. A thumbnail directory must be set for face
 thumbnails to be generated.

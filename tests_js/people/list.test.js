@@ -131,29 +131,3 @@ describe('people search', () => {
     expect(empty.hidden).toBe(true);
   });
 });
-
-describe('people card menus', () => {
-  beforeEach(async () => {
-    document.body.innerHTML = `
-      <ul class="people-cards">
-        <details class="people-card-menu" open><summary id="first" tabindex="0"></summary></details>
-        <details class="people-card-menu" open><summary id="second" tabindex="0"></summary></details>
-      </ul>`;
-    window.PHOTO_ORGANIZER.COMPONENTS.modal = { init: vi.fn(fakeModal) };
-    (await loadModule('people/list.js')).people.initList(window.testI18n, config());
-  });
-
-  const openMenus = () => [...document.querySelectorAll('.people-card-menu[open] summary')].map((el) => el.id);
-
-  it('closes the others when a click lands elsewhere', () => {
-    document.querySelector('.people-cards').click();
-    expect(openMenus()).toEqual([]);
-  });
-
-  it('closes on Escape and keeps focus on its button', () => {
-    document.querySelector('#second').focus();
-    document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(openMenus()).toEqual([]);
-    expect(document.activeElement.id).toBe('second');
-  });
-});

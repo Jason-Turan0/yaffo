@@ -18,30 +18,47 @@ from yaffo.lib.db.repositories.media_dir_repository import get_media_dirs
 from yaffo.lib.db.repositories.media_filter_repository import apply_media_filters
 from yaffo.lib.db.repositories import settings_repository
 from yaffo.lib.filters.layout import FILTER_LAYOUT, default_keys, merge_layout
-from yaffo.lib.filters.media_filter_params import LIBRARY_VIEWS
+from yaffo.lib.filters.media_filter_params import LIBRARY_DENSITIES, LIBRARY_VIEWS
 from yaffo.web.routes.filter_panel import build_filters_context, to_media_filters, to_query_params
 from yaffo.web.helpers.context import context
+from yaffo.lib.indexing.media_sizes import has_photos_without_size
 from yaffo.lib.media.photo_dates import parse_date_taken
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import FILL_MEDIA_SIZES
+from yaffo.web.services import web_services
 
 LIBRARY_VIEW_SETTING = "library_view"
+LIBRARY_DENSITY_SETTING = "library_density"
 
 
-def _resolve_library_view(session) -> str:
-    """The view to render: the URL's (persisted as the new preference when it
-    changes) or the saved preference, defaulting to grid. The preference lives in
+def _resolve_preference(session, param: str, setting_name: str, options: tuple[str, ...]) -> str:
+    """The URL's choice (saved as the new preference when it changes) or the saved
+    preference, defaulting to the first option. The preference lives in
     ApplicationSettings like the theme and distance-unit choices."""
-    setting = session.query(ApplicationSettings).filter_by(name=LIBRARY_VIEW_SETTING).first()
-    saved = setting.value if setting and setting.value in LIBRARY_VIEWS else "grid"
-    requested = request.args.get("view")
-    if requested not in LIBRARY_VIEWS:
+    setting = session.query(ApplicationSettings).filter_by(name=setting_name).first()
+    saved = setting.value if setting and setting.value in options else options[0]
+    requested = request.args.get(param)
+    if requested not in options:
         return saved
     if requested != saved:
         if setting is None:
-            session.add(ApplicationSettings(name=LIBRARY_VIEW_SETTING, type="string", value=requested))
+            session.add(ApplicationSettings(name=setting_name, type="string", value=requested))
         else:
             setting.value = requested
         session.commit()
     return requested
+
+
+# Narrower or wider photos are cropped to these shapes in the compact layout: a
+# panorama would otherwise be a thin strip, and a tall screenshot a sliver.
+_MIN_RATIO, _MAX_RATIO = 0.5, 3.0
+
+
+def _display_ratio(media_item: MediaItem) -> float:
+    """Width / height as the compact layout shows it; square when the size is unknown."""
+    if not media_item.width or not media_item.height:
+        return 1.0
+    return round(min(_MAX_RATIO, max(_MIN_RATIO, media_item.width / media_item.height)), 4)
 
 
 # "No item precedes this batch" — distinct from None, which means the preceding
@@ -235,7 +252,13 @@ def init_home_routes(app: Flask):
         # First: saving a changed view commits, and a commit expires everything the
         # session has loaded. After the page's items, each would be re-fetched one by
         # one as the template touched it.
-        view = _resolve_library_view(db.session)
+        view = _resolve_preference(db.session, "view", LIBRARY_VIEW_SETTING, LIBRARY_VIEWS)
+        density = _resolve_preference(db.session, "density", LIBRARY_DENSITY_SETTING, LIBRARY_DENSITIES)
+        # Compact shows photos of unknown size as squares, so find the sizes when it is
+        # chosen. File sync does the same, but only for people who turned it on.
+        if (request.args.get("density") == "compact" and not web_services().run_mode.demo
+                and has_photos_without_size(db.session)):
+            task_queue.enqueue(FILL_MEDIA_SIZES)
         # Parse filter parameters + build the sidebar's option lists (shared with
         # the locations page, which filters client-side from the same panel).
         filters = build_filters_context(db.session, request.args)
@@ -283,6 +306,7 @@ def init_home_routes(app: Flask):
             file_path = Path(media_item.full_file_path) if media_item.full_file_path else None
             media_item.file_name = file_path.name if file_path else ""
             media_item.folder = str(file_path.parent) if file_path else ""
+            media_item.display_ratio = _display_ratio(media_item)
 
         filters["page_sizes"] = [10, 25, 50, 100, 250]
         filters["page_size"] = filter_page_size
@@ -327,6 +351,12 @@ def init_home_routes(app: Flask):
             option: f"{url_for('index')}?{urlencode({**base_params, 'view': option}, doseq=True)}"
             for option in LIBRARY_VIEWS
         }
+        # The density toggle: same filters, view and page, other density.
+        density_params = {**base_params, "view": view, "page-size": filter_page_size, "page": page}
+        density_urls = {
+            option: f"{url_for('index')}?{urlencode({**density_params, 'density': option}, doseq=True)}"
+            for option in LIBRARY_DENSITIES
+        }
 
         # Surface unavailable media folders (an unplugged external drive makes
         # every photo under it 404) so the gallery explains itself instead of
@@ -353,6 +383,8 @@ def init_home_routes(app: Flask):
             filter_params=filter_params,
             view=view,
             view_urls=view_urls,
+            density=density,
+            density_urls=density_urls,
             timeline_groups=timeline_groups,
             timeline_index=timeline_index,
             timeline_bars=timeline_bars,

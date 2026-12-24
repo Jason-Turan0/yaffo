@@ -298,6 +298,8 @@ type PhotoOrganizerComponents = {
     searchableSelect?: SearchableSelectApi;
     percentageSlider?: PercentageSliderApi;
     initSliders?: (i18n: I18nService) => void;
+    initDropdownMenus?: () => void;
+    closeDropdownMenus?: (except?: Element | null) => void;
     initFacePreview?: (
         container: HTMLElement, i18n: I18nService, config: AppConfig, detailsFor?: (faceEl: HTMLElement) => Node[],
     ) => void;
@@ -333,7 +335,14 @@ type TimelineStreamNamespace = {
     init?: (i18n: I18nService, config: AppConfig) => void;
 };
 
+type CompactLayoutNamespace = {
+    rows: (ratios: number[], width: number, gap: number, target: number) => { start: number, end: number, height: number }[];
+    layout?: () => void;
+    init?: () => void;
+};
+
 type MediaNamespace = {
+    compactLayout?: CompactLayoutNamespace;
     favorite?: FavoriteNamespace;
     initGalleryVideos?: (i18n: I18nService, config: AppConfig) => void;
     timelineScrubber?: TimelineScrubberNamespace;

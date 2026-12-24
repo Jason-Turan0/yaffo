@@ -479,7 +479,9 @@ route), so its import/index Jobs show up in the UI exactly like a hand-triggered
 sync — tagged with `automation_id` as the run history.
 
 Every successful reconciliation also removes unreferenced thumbnail files,
-sweeps person links, labels and tags whose face or media item is gone, and checks
+sweeps person links, labels and tags whose face or media item is gone, removes the
+previews of deleted photos, queues `fill_media_sizes_task` if any photo has no stored
+width and height (indexed before Yaffo kept them), and checks
 for missing face crops and video posters. Missing thumbnails with an available
 original are queued through the existing thumbnail repair job, preserving face
 assignments and ignored status. These checks run even when there are no photos

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-24 16:29-0600\n"
+"POT-Creation-Date: 2026-12-24 17:19-0600\n"
 "PO-Revision-Date: 2026-06-24 18:49-0500\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -480,8 +480,8 @@ msgstr ""
 msgid "Send the request body as JSON."
 msgstr "Den Anfragekörper als JSON senden."
 
-#: yaffo/web/routes/api.py:73 yaffo/web/routes/media.py:52 yaffo/web/routes/media.py:202
-#: yaffo/web/routes/media.py:222
+#: yaffo/web/routes/api.py:73 yaffo/web/routes/media.py:56 yaffo/web/routes/media.py:73
+#: yaffo/web/routes/media.py:226 yaffo/web/routes/media.py:246
 msgid "Photo not found"
 msgstr "Foto nicht gefunden"
 
@@ -712,7 +712,7 @@ msgstr "Als Favoriten markieren"
 
 #: yaffo/web/routes/assistant.py:203 yaffo/web/templates/albums/_base.html:27
 #: yaffo/web/templates/albums/_base.html:33 yaffo/web/templates/albums/index.html:7
-#: yaffo/web/templates/base.html:136
+#: yaffo/web/templates/base.html:137
 msgid "Albums"
 msgstr "Alben"
 
@@ -1009,7 +1009,7 @@ msgstr "Männlich"
 msgid "Female"
 msgstr "Weiblich"
 
-#: yaffo/web/routes/home.py:78 yaffo/web/templates/albums/add.html:74
+#: yaffo/web/routes/home.py:95 yaffo/web/templates/albums/add.html:74
 #: yaffo/web/templates/components/photo_card.html:46 yaffo/web/templates/components/photo_card.html:70
 #: yaffo/web/templates/people/faces.html:111 yaffo/web/templates/sharing/files.html:118
 #: yaffo/web/templates/sharing/files.html:133 yaffo/web/templates/utilities/sync_filter.html:64
@@ -1017,7 +1017,7 @@ msgstr "Weiblich"
 msgid "Unknown date"
 msgstr "Unbekanntes Datum"
 
-#: yaffo/web/routes/home.py:337
+#: yaffo/web/routes/home.py:367
 #, python-format
 msgid ""
 "Media folders are not available: %(directories)s. If they are on an external drive, make sure the"
@@ -1042,28 +1042,28 @@ msgstr "Breiten- und Längengrad sind erforderlich"
 msgid "Could not determine a location name"
 msgstr "Es konnte kein Ortsname ermittelt werden"
 
-#: yaffo/web/routes/media.py:56 yaffo/web/routes/media.py:90 yaffo/web/routes/media.py:104
-#: yaffo/web/routes/media.py:208
+#: yaffo/web/routes/media.py:60 yaffo/web/routes/media.py:76 yaffo/web/routes/media.py:114
+#: yaffo/web/routes/media.py:128 yaffo/web/routes/media.py:232
 msgid "File not found"
 msgstr "Datei nicht gefunden"
 
-#: yaffo/web/routes/media.py:68 yaffo/web/routes/media.py:71
+#: yaffo/web/routes/media.py:92 yaffo/web/routes/media.py:95
 msgid "Poster not found"
 msgstr "Vorschaubild nicht gefunden"
 
-#: yaffo/web/routes/media.py:100
+#: yaffo/web/routes/media.py:124
 msgid "Face not found"
 msgstr "Gesicht nicht gefunden"
 
-#: yaffo/web/routes/media.py:230
+#: yaffo/web/routes/media.py:254
 msgid "Tags must be a list"
 msgstr "Tags müssen als Liste angegeben werden"
 
-#: yaffo/web/routes/media.py:238
+#: yaffo/web/routes/media.py:262
 msgid "Each tag must be an object"
 msgstr "Jeder Tag muss ein Objekt sein"
 
-#: yaffo/web/routes/media.py:245
+#: yaffo/web/routes/media.py:269
 msgid "Tag name is required"
 msgstr "Ein Tag-Name ist erforderlich"
 
@@ -3050,8 +3050,8 @@ msgstr ""
 "einmal — wenn es weiterhin auftritt, liegt das Problem bei uns, nicht bei Ihnen."
 
 #: yaffo/web/templates/500.html:19 yaffo/web/templates/assistant/_panel.html:11
-#: yaffo/web/templates/assistant/_panel.html:46 yaffo/web/templates/base.html:157
-#: yaffo/web/templates/base.html:205 yaffo/web/templates/base.html:225
+#: yaffo/web/templates/assistant/_panel.html:46 yaffo/web/templates/base.html:158
+#: yaffo/web/templates/base.html:206 yaffo/web/templates/base.html:226
 #: yaffo/web/templates/components/run_history.html:45
 #: yaffo/web/templates/fragments/job_status_fragment.html:36
 msgid "Ask Yaffo"
@@ -3097,90 +3097,90 @@ msgstr "Keine Ergebnisse gefunden"
 msgid "Select…"
 msgstr "Auswählen…"
 
-#: yaffo/web/templates/base.html:111 yaffo/web/templates/demo/feature_disabled.html:18
+#: yaffo/web/templates/base.html:112 yaffo/web/templates/demo/feature_disabled.html:18
 msgid "Public demo"
 msgstr "Öffentliche Demo"
 
-#: yaffo/web/templates/base.html:112
+#: yaffo/web/templates/base.html:113
 msgid "This is one shared, disposable sandbox."
 msgstr "Dies ist eine gemeinsam genutzte, verfügbare Sandbox."
 
-#: yaffo/web/templates/base.html:113
+#: yaffo/web/templates/base.html:114
 msgid "Changes may affect other visitors."
 msgstr "Änderungen können Auswirkungen auf andere Besucher haben."
 
-#: yaffo/web/templates/base.html:115
+#: yaffo/web/templates/base.html:116
 msgid "Next reset:"
 msgstr "Nächster Reset:"
 
-#: yaffo/web/templates/base.html:127 yaffo/web/templates/base.html:129
-#: yaffo/web/templates/base.html:132
+#: yaffo/web/templates/base.html:128 yaffo/web/templates/base.html:130
+#: yaffo/web/templates/base.html:133
 msgid "Menu"
 msgstr "Menü"
 
-#: yaffo/web/templates/base.html:133
+#: yaffo/web/templates/base.html:134
 msgid "Home"
 msgstr "Startseite"
 
-#: yaffo/web/templates/base.html:138
+#: yaffo/web/templates/base.html:139
 msgid "Faces"
 msgstr "Gesichter"
 
-#: yaffo/web/templates/base.html:141 yaffo/web/templates/faces/index.html:135
+#: yaffo/web/templates/base.html:142 yaffo/web/templates/faces/index.html:135
 #: yaffo/web/templates/filters/_people.html:6 yaffo/web/templates/people/list.html:19
 msgid "People"
 msgstr "Personen"
 
-#: yaffo/web/templates/base.html:143 yaffo/web/templates/filters/_locations.html:4
+#: yaffo/web/templates/base.html:144 yaffo/web/templates/filters/_locations.html:4
 msgid "Locations"
 msgstr "Orte"
 
-#: yaffo/web/templates/base.html:145 yaffo/web/templates/utilities/_base.html:79
+#: yaffo/web/templates/base.html:146 yaffo/web/templates/utilities/_base.html:79
 #: yaffo/web/templates/utilities/_base.html:87
 msgid "Library"
 msgstr "Bibliothek"
 
-#: yaffo/web/templates/base.html:147 yaffo/web/templates/sharing/_base.html:9
+#: yaffo/web/templates/base.html:148 yaffo/web/templates/sharing/_base.html:9
 #: yaffo/web/templates/sharing/_sidebar.html:8
 msgid "Sharing"
 msgstr "Teilen"
 
-#: yaffo/web/templates/base.html:149 yaffo/web/templates/themes_page/index.html:14
+#: yaffo/web/templates/base.html:150 yaffo/web/templates/themes_page/index.html:14
 #: yaffo/web/templates/themes_page/index.html:20
 msgid "Themes"
 msgstr "Designs"
 
-#: yaffo/web/templates/base.html:152 yaffo/web/templates/settings/index.html:13
+#: yaffo/web/templates/base.html:153 yaffo/web/templates/settings/index.html:13
 msgid "Settings"
 msgstr "Einstellungen"
 
-#: yaffo/web/templates/base.html:163
+#: yaffo/web/templates/base.html:164
 msgid "Pages"
 msgstr "Seiten"
 
-#: yaffo/web/templates/base.html:180
+#: yaffo/web/templates/base.html:181
 msgid "Edit page"
 msgstr "Seite bearbeiten"
 
-#: yaffo/web/templates/base.html:188
+#: yaffo/web/templates/base.html:189
 msgid "New page"
 msgstr "Neue Seite"
 
-#: yaffo/web/templates/assistant/_panel.html:31 yaffo/web/templates/base.html:208
+#: yaffo/web/templates/assistant/_panel.html:31 yaffo/web/templates/base.html:209
 #: yaffo/web/templates/components/info_modal.html:6 yaffo/web/templates/components/info_modal.html:12
 #: yaffo/web/templates/components/modal.html:9 yaffo/web/templates/utilities/sync_detail.html:427
 msgid "Close"
 msgstr "Schließen"
 
-#: yaffo/web/templates/base.html:233
+#: yaffo/web/templates/base.html:234
 msgid "Select a folder"
 msgstr "Ordner auswählen"
 
-#: yaffo/web/templates/base.html:237
+#: yaffo/web/templates/base.html:238
 msgid "Up"
 msgstr "Nach oben"
 
-#: yaffo/web/templates/base.html:252 yaffo/web/templates/base.html:268
+#: yaffo/web/templates/base.html:253 yaffo/web/templates/base.html:269
 #: yaffo/web/templates/components/chat_dialog.html:39 yaffo/web/templates/components/modal.html:17
 #: yaffo/web/templates/components/run_history.html:40
 #: yaffo/web/templates/fragments/job_status_fragment.html:46
@@ -3192,11 +3192,11 @@ msgstr "Nach oben"
 msgid "Cancel"
 msgstr "Abbrechen"
 
-#: yaffo/web/templates/base.html:253
+#: yaffo/web/templates/base.html:254
 msgid "Select this folder"
 msgstr "Diesen Ordner auswählen"
 
-#: yaffo/web/templates/base.html:262 yaffo/web/templates/base.html:269
+#: yaffo/web/templates/base.html:263 yaffo/web/templates/base.html:270
 msgid "Confirm"
 msgstr "Bestätigen"
 
@@ -3221,47 +3221,64 @@ msgstr ""
 msgid "Home - Yaffo"
 msgstr "Startseite - Yaffo"
 
-#: yaffo/web/templates/index.html:39
-msgid "Library view"
-msgstr "Bibliotheksansicht"
-
-#: yaffo/web/templates/index.html:42
-msgid "Grid"
-msgstr "Netz"
+#: yaffo/web/templates/index.html:43
+msgctxt "menu"
+msgid "View"
+msgstr "Ansicht"
 
 #: yaffo/web/templates/index.html:45
+msgid "Layout"
+msgstr "Layout"
+
+#: yaffo/web/templates/index.html:47
+msgid "Grid"
+msgstr "Raster"
+
+#: yaffo/web/templates/index.html:48
 msgid "Timeline"
 msgstr "Zeitleiste"
 
-#: yaffo/web/templates/index.html:48
+#: yaffo/web/templates/index.html:50
+msgid "Photo size"
+msgstr "Fotogröße"
+
+#: yaffo/web/templates/index.html:52
+msgid "Comfortable"
+msgstr "Komfortabel"
+
+#: yaffo/web/templates/index.html:53
+msgid "Compact"
+msgstr "Kompakt"
+
+#: yaffo/web/templates/index.html:58
 msgid "Photo Library"
 msgstr "Fotobibliothek"
 
-#: yaffo/web/templates/albums/add.html:97 yaffo/web/templates/index.html:50
-#: yaffo/web/templates/index.html:145 yaffo/web/templates/utilities/sync_filter.html:71
+#: yaffo/web/templates/albums/add.html:97 yaffo/web/templates/index.html:60
+#: yaffo/web/templates/index.html:155 yaffo/web/templates/utilities/sync_filter.html:71
 #: yaffo/web/templates/utilities/sync_peer_filter.html:74
 msgid "No photos found"
 msgstr "Keine Fotos gefunden"
 
-#: yaffo/web/templates/index.html:54
+#: yaffo/web/templates/index.html:64
 #, python-format
 msgid "%(total)s photo"
 msgid_plural "%(total)s photos"
 msgstr[0] "%(total)s Foto"
 msgstr[1] "%(total)s Fotos"
 
-#: yaffo/web/templates/index.html:60
+#: yaffo/web/templates/index.html:70
 #, python-format
 msgid "Showing %(shown)s of %(total)s photo"
 msgid_plural "Showing %(shown)s of %(total)s photos"
 msgstr[0] "%(shown)s von %(total)s Foto wird angezeigt"
 msgstr[1] "%(shown)s von %(total)s Fotos werden angezeigt"
 
-#: yaffo/web/templates/index.html:79 yaffo/web/templates/index.html:100
+#: yaffo/web/templates/index.html:89 yaffo/web/templates/index.html:110
 msgid "Jump to a date"
 msgstr "Springe zu einem Datum"
 
-#: yaffo/web/templates/index.html:146
+#: yaffo/web/templates/index.html:156
 msgid "Try adjusting your filters or check back later."
 msgstr "Passen Sie die Filter an oder versuchen Sie es später erneut."
 
@@ -5448,7 +5465,7 @@ msgstr "Öffnen Sie die Freigabe von %(device)s"
 
 #: yaffo/web/templates/sharing/_sidebar_shared_with_me.html:15
 msgid "View"
-msgstr "Sicht"
+msgstr "Ansehen"
 
 #: yaffo/web/templates/sharing/_sidebar_shared_with_me.html:21
 msgid "No shares from other devices"

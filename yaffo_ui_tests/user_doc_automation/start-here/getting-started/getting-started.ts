@@ -52,7 +52,7 @@ export default defineWalkthrough({
             viewport: {width: 1400, height: 1100},
             // Grid is persisted server-side, so pin it instead of inheriting the
             // state left by another walkthrough.
-            goto: "/?view=grid",
+            goto: "/?view=grid&density=comfortable",
             clip: ".main-container-layout",
             rows: {grid: ".photo-grid", item: ".photo-card", count: 2},
         },
@@ -60,7 +60,7 @@ export default defineWalkthrough({
         "gallery-filter-sidebar.webp": {
             // Tall enough for the entire sidebar; otherwise its box is viewport-capped.
             viewport: {width: 1400, height: 2000},
-            goto: "/?view=grid",
+            goto: "/?view=grid&density=comfortable",
             clip: ".sidebar",
         },
 

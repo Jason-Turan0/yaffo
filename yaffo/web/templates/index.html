@@ -34,16 +34,26 @@
             render_hidden_block=view_param_input,
             panel_prefix="home"
         ) }}
-        <div class="main-content photo-gallery">
+        <div class="main-content photo-gallery{% if density == 'compact' %} is-compact{% endif %}">
             {% set header_actions %}
-                <div class="view-toggle" role="group" aria-label="{{ _('Library view') }}">
-                    <a class="btn-secondary btn-sm{% if view == 'grid' %} is-active{% endif %}"
-                       href="{{ view_urls['grid'] }}"
-                       {% if view == 'grid' %}aria-current="true"{% endif %}>{{ _("Grid") }}</a>
-                    <a class="btn-secondary btn-sm{% if view == 'timeline' %} is-active{% endif %}"
-                       href="{{ view_urls['timeline'] }}"
-                       {% if view == 'timeline' %}aria-current="true"{% endif %}>{{ _("Timeline") }}</a>
-                </div>
+                {% macro view_choice(label, url, is_current) %}
+                    <a class="dropdown-menu-choice" href="{{ url }}"{% if is_current %} aria-current="true"{% endif %}>{{ label }}</a>
+                {% endmacro %}
+                <details class="dropdown-menu view-menu">
+                    <summary class="btn btn-secondary btn-sm" data-icon="view">{{ pgettext("menu", "View") }}</summary>
+                    <div class="dropdown-menu-items">
+                        <div class="dropdown-menu-heading" id="view-menu-layout">{{ _("Layout") }}</div>
+                        <div role="group" aria-labelledby="view-menu-layout">
+                            {{ view_choice(_("Grid"), view_urls['grid'], view == 'grid') }}
+                            {{ view_choice(_("Timeline"), view_urls['timeline'], view == 'timeline') }}
+                        </div>
+                        <div class="dropdown-menu-heading" id="view-menu-size">{{ _("Photo size") }}</div>
+                        <div role="group" aria-labelledby="view-menu-size">
+                            {{ view_choice(_("Comfortable"), density_urls['comfortable'], density == 'comfortable') }}
+                            {{ view_choice(_("Compact"), density_urls['compact'], density == 'compact') }}
+                        </div>
+                    </div>
+                </details>
             {% endset %}
             {% call page_header(_("Photo Library"), actions=header_actions) %}
                 {% if media_items|length == 0 %}
@@ -159,8 +169,11 @@
     <script src="{{ url_for('static', filename='media/favorite.js') }}"></script>
     <script src="{{ url_for('static', filename='media/gallery_video.js') }}"></script>
     <script src="{{ url_for('static', filename='media/timeline_scrubber.js') }}"></script>
+    <script src="{{ url_for('static', filename='media/compact_layout.js') }}"></script>
     <script src="{{ url_for('static', filename='media/timeline_stream.js') }}"></script>
     <script>
+        // Before the translations load, so the rows don't visibly reflow.
+        window.PHOTO_ORGANIZER.media.compactLayout.init();
         document.addEventListener('yaffo:app-init-complete', (event) => {
             const app = event.detail.app;
             app.filters.initTags(app.i18n, window.APP_CONFIG);

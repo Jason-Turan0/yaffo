@@ -29,6 +29,10 @@ from yaffo.lib.safe_paths import PathOutsideAllowedRoots, resolve_path_in_roots
 from yaffo.lib.indexing.thumbnail_marker import ensure_thumbnail_dir, in_marked_thumbnail_dir
 from yaffo.lib.indexing.thumbnail_repair import find_missing_thumbnails, start_thumbnail_repair
 from yaffo.lib.clock import utcnow
+from yaffo.lib.indexing.media_sizes import has_photos_without_size
+from yaffo.lib.media.preview_cache import delete_orphaned_previews
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import FILL_MEDIA_SIZES
 
 logger = get_logger(__name__)
 
@@ -410,6 +414,9 @@ def _file_sync(session: Session, run: Job, scope_paths: list[str] | None = None)
 def _maintain_media_dependents(session: Session, thumbnail_dir: Path, data: dict) -> None:
     cleaned = sweep_orphaned_media_dependents(session)
     logger.info("file_sync: orphaned dependents removed: %s", cleaned)
+    logger.info("file_sync: orphaned previews removed: %s", delete_orphaned_previews(session, thumbnail_dir))
+    if has_photos_without_size(session):
+        task_queue.enqueue(FILL_MEDIA_SIZES)
     missing = find_missing_thumbnails(session, thumbnail_dir)
     if missing.available and missing.total:
         data["thumbnail_repair_job_id"] = start_thumbnail_repair(session, missing)

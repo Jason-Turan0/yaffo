@@ -185,6 +185,10 @@ Face thumbnails are cropped from the frame files into the persistent
 - `GET /media/<id>` streams the original file with `send_file(..., conditional=True)`,
   which emits `Accept-Ranges` and honors `Range`, so `<video>` seeking works
   directly against the source file. No transcoding.
+- `GET /media/<id>/preview` serves a small JPEG of a **photo**, which is what grids of
+  photos load. `lib/media/preview_cache.py` makes it on first view and keeps it in
+  `previews/` inside the thumbnail folder; file sync removes the previews of deleted
+  photos.
 - `GET /media/<id>/poster` serves `poster_path`; the gallery `<img>` points here,
   never at the multi-MB original.
 - `GET /media/view/<id>` passes `playable=is_browser_playable_video(file_path)` to

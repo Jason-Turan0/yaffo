@@ -17,7 +17,7 @@ Narrows the gallery to matching media. [Read about filters](#use-the-filter-side
 
 </div>
 
-<div class="screenshot-annotation" data-x="85.6" data-y="10.6" data-region="24.1 9.5 62.9 2.1" markdown="1">
+<div class="screenshot-annotation" data-x="89.5" data-y="10.6" data-region="24.1 9.5 66.8 2.1" markdown="1">
 
 ### Photo Count
 
@@ -25,11 +25,11 @@ How many photos match out of your whole library.
 
 </div>
 
-<div class="screenshot-annotation" data-x="86.6" data-y="14.1" data-region="88.1 6.4 9.3 3.5" markdown="1">
+<div class="screenshot-annotation" data-x="90.5" data-y="14.1" data-region="92 6.4 5.4 3.5" markdown="1">
 
-### Grid and Timeline
+### View Menu
 
-Switch between the photo grid and the timeline view.
+Change the layout and how large photos appear. [Read about the View menu](#change-the-view).
 
 </div>
 
@@ -57,6 +57,33 @@ Use the gallery to:
 - move through large libraries with pagination.
 
 Click a card to open the media detail page.
+
+## Change the View
+
+Click **View** at the top of the gallery to choose how it looks. Yaffo applies your
+choice right away, keeps your filters, and remembers it for next time.
+
+![The View menu open over the Compact gallery](assets/browsing-filtering/gallery-compact.webp)
+
+**Layout**
+
+- **Grid:** pages of photos, newest first.
+- **Timeline:** photos grouped by day, loading more as you scroll. Use the dates along
+  the edge to jump to a month or year.
+
+**Photo size**
+
+- **Comfortable:** large cards, all the same size, with the date and people below each
+  photo. Point at a card for more details.
+- **Compact:** many more photos at once, in rows that fill the width. Photos keep their
+  own shape, except very wide or very tall ones, which are cropped a little. Point at a
+  photo to see its date. In the timeline, days with only a few photos share a line.
+
+The first time you choose Compact, some older photos may appear as squares. Yaffo is
+still finding their sizes in the background; reload the page a few minutes later.
+
+On a touch screen, Compact shows the heart only on photos that are already favorites. To
+mark a new favorite, open the photo.
 
 ## Use the Filter Sidebar
 

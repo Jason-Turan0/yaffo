@@ -95,7 +95,7 @@ pages:
   library-basics/browsing-filtering:
     covers: >-
       Every filter group in the sidebar, any/all matching, clearing filters,
-      configuring which groups are visible, the grid and timeline views, and what
+      configuring which groups are visible, the View menu (layout and photo size), and what
       to do when results look wrong. A new filter is a gap.
     walkthrough: true
     also_depends_on:

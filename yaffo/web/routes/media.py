@@ -12,10 +12,14 @@ from yaffo.lib.common import is_browser_playable_video
 from yaffo.lib.db.models import EVENT_MEDIA_MODIFIED, Face, MediaItem, Person, Tag, db
 from yaffo.lib.db.repositories.media_dir_repository import get_media_dirs
 from yaffo.lib.themes import get_theme
+from yaffo.lib.logging_config import get_logger
 from yaffo.lib.media.image import upright_image_from_path
+from yaffo.lib.media.preview_cache import photo_preview
 from yaffo.lib.indexing.index_jobs import reindex_media_items
 from yaffo.lib.safe_paths import PathOutsideAllowedRoots, resolve_path_in_roots
 from yaffo.lib.app_settings import get_thumbnail_dir
+
+logger = get_logger(__name__)
 
 
 def _heic_as_jpeg(file_path: Path):
@@ -60,6 +64,26 @@ def init_media_routes(app: Flask):
         # send_file emits Accept-Ranges and honours the Range header (conditional=True
         # by default), so <video> seeking works against the original file directly.
         return send_file(file_path, conditional=True)
+
+    @app.route("/media/<int:media_item_id>/preview")
+    def media_preview(media_item_id: int):
+        """A small JPEG of a photo, for grids of many."""
+        media_item = db.session.get(MediaItem, media_item_id)
+        if not media_item:
+            return gettext("Photo not found"), 404
+        file_path, _root = _demo_contained_media_path(media_item.full_file_path)
+        if not file_path.exists():
+            return gettext("File not found"), 404
+        thumbnail_dir = get_thumbnail_dir(db.session)
+        db.session.rollback()  # making a preview is slow; don't hold a read transaction
+        try:
+            preview = photo_preview(thumbnail_dir, media_item_id, file_path)
+        except Exception as error:  # noqa: BLE001 - a browser may still draw what Pillow can't
+            logger.warning("No preview for %s: %s", file_path, error)
+            return send_file(file_path, conditional=True)
+        if isinstance(preview, bytes):
+            return send_file(io.BytesIO(preview), mimetype="image/jpeg")
+        return send_file(preview, mimetype="image/jpeg", conditional=True)
 
     @app.route("/media/<int:media_item_id>/poster")
     def media_poster(media_item_id: int):
