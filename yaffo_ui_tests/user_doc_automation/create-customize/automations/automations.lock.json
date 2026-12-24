@@ -1,6 +1,6 @@
 {
     "page": "create-customize/automations",
-    "lastVerifiedSha": "2d5cc694c01cc4105a89f6987ef2e1cf6a7d7fef",
+    "lastVerifiedSha": "711969343265ff35db33b156ae3f9c2def4d7f98",
     "observed": {
         "page": "create-customize/automations",
         "urls": [
@@ -239,7 +239,7 @@
         "yaffo/web/templates/utilities/automations_triggers_edit.html": "1d1accd94b5c5e8f125a5163c7492ce7e3cf5bcfd7bc631426626e5077d9e98e"
     },
     "captureInputs": {
-        "walkthrough": "397adfb95ab38b84bb0fe8ec5c6fa938a2d84f187712f6bcd31ff27dad8a35c7",
+        "walkthrough": "a7b43b7af21179cf6666af1d08c8e02f783291054b7274f8c50b939005e026fc",
         "fixture": "0bf6febec980fba8fd291358336127e4a1ce08c61226fb097c32ef9e5c7b888e",
         "renderer": "7a65becbe88de9dff843b466fb36dce2bd8aa5ec40e6fd1dbec95534e4f87c68",
         "harness": "5d8c7c3bdb277d9723afdccb04dc206e4388cd5f6055904505e949f5c27f7729"
@@ -247,8 +247,8 @@
     "shots": {
         "create-customize/assets/automations/automations-list.webp": {
             "width": 1440,
-            "height": 1000,
-            "sha256": "3d3f47a1929a640c9b50e1eeec23543cd5386ebec09a42912b4a1522e56310ea",
+            "height": 1060,
+            "sha256": "0a7c6d83b6230c3e0709a1d4a6761e2252d489ceb9be52f058b097880e032343",
             "layout": [
                 "link \"YAFFO!\" 65×20",
                 "heading \"Library\" 61×20",

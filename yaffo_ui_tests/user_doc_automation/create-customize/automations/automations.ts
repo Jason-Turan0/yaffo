@@ -98,7 +98,8 @@ export default defineWalkthrough({
                 "when": "#automation-trigger-panel",
                 "run-history": "#automation-runs",
             },
-            viewport: {width: 1440, height: 1000},
+            // Tall enough for the whole sidebar, down to New automation.
+            viewport: {width: 1440, height: 1060},
             goto: `/utilities/automations/${SEEDED_SLUG}`,
             setup: async (page) => {
                 await openSeededAutomation(page);

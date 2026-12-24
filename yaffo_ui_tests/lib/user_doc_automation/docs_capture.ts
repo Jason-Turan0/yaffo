@@ -34,6 +34,7 @@ import {join, resolve} from "path";
 import {pathToFileURL} from "url";
 import {parse as parseYaml} from "yaml";
 import {syncAnnotations} from "./annotations";
+import {keepIndistinguishableShots} from "./rendering_noise";
 import {loadWalkthroughs} from "./load";
 import {writePageLock} from "./lockfile";
 import {BASE_URL, CAPTURE_DIR, CONTENT_DIR, DOCS_DATA_DIR, GUIDE_DIR} from "./paths";
@@ -125,6 +126,9 @@ export const main = async (
         const raw = JSON.parse(readFileSync(rawPath, "utf8")) as {results: RawResult[]};
         results = processResults(raw.results, {
             guideDir: GUIDE_DIR, stagingDir: CAPTURE_DIR, promote: false,
+        });
+        results = keepIndistinguishableShots(results, {
+            contentDir: CONTENT_DIR, guideDir: GUIDE_DIR, stagingDir: CAPTURE_DIR,
         });
         const stabilityPages = pagesNeedingStability(results);
         if (stabilityPages.length) {
