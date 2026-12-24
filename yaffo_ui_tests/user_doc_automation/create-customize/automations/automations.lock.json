@@ -288,7 +288,7 @@
         "create-customize/assets/automations/automation-test.webp": {
             "width": 1122,
             "height": 1032,
-            "sha256": "87323c2afff034cb66713b5d96dcd32e3c25dc960782b954ff4e3542d7dc2545",
+            "sha256": "bd6d7ead2d5ebe5b1b693044282055806ca581fd0dcf4ee7ef58ae4f537b1838",
             "layout": [
                 "heading \"Edit · File favorite kid photos\" 329×27",
                 "text \"Describe what this automation should do and the assistant will write it.\" 433×16",

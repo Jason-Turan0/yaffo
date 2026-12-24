@@ -430,7 +430,7 @@
         "organize-review/assets/albums/album-details.webp": {
             "width": 500,
             "height": 401,
-            "sha256": "decf35a9ed7f04c9d6a305a23c8143313fc04cb6dfe08b48e9db43822412355c",
+            "sha256": "298f99ec9f5e0ad84a81ac24610e5bfad1adf04f86a8e530be4d6550e5518e3c",
             "layout": [
                 "heading \"Edit album\" 92×20",
                 "button \"Close\" 19×18",

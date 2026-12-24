@@ -238,7 +238,7 @@
         "create-customize/assets/themes/theme-editor.webp": {
             "width": 1400,
             "height": 900,
-            "sha256": "e118619b2027ed03848e151e4393ed24c041f42bdba11a5b0a0834695d75a19d",
+            "sha256": "da53664ea4cb5dedd703dfa372322f242372c31ec49df8b03bf2b1358a3d1e7c",
             "layout": [
                 "link \"YAFFO!\" 65×20",
                 "heading \"Themes\" 68×20",
