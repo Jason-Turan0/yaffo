@@ -22,6 +22,7 @@ from yaffo.lib.sync.adapter_test import CALL_LIVE, CALL_RECORDED, run_adapter_te
 from yaffo.lib.sync.adapters import load_adapter, runnable_adapters
 from yaffo.lib.sync.providers import normalize_instance_url
 from yaffo.taskq import TaskContext
+from tests.yaffo.fakes import ScriptedModelClients, says, uses_tool
 
 pytestmark = pytest.mark.unit
 
@@ -192,53 +193,39 @@ def test_the_prompts_worked_example_passes_the_check():
 # ---- the generation task ------------------------------------------------------------------------
 
 
-class FakeAgent:
-    def __init__(self, session, adapter_id):
-        self.session, self.adapter_id = session, adapter_id
-        self.prompts = []
-
-    def run_events(self, message, should_cancel=None):
-        self.prompts.append(message)
-        AdapterToolProvider(self.adapter_id, self.session).call_tool(
-            "write_adapter_code", {"code": custom("immich_source")})
-        yield SimpleNamespace(type="tool", name="write_adapter_code")
-        yield SimpleNamespace(type="assistant", text="Drafted. Sign in a test account and press Test.")
-
-
 def test_a_generation_records_its_conversation_and_draft(session, service, monkeypatch):
     monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key")
-    agent = FakeAgent(session, service.id)
-    monkeypatch.setattr(task, "create_adapter_builder_agent", lambda *a, **k: agent)
+    clients = ScriptedModelClients(uses_tool("write_adapter_code", {"code": custom("immich_source")}),
+                                   says("Drafted. Sign in a test account and press Test."))
     services.add_message(session, service.id, CONVERSATION_TYPE_USER, "Import from my Immich")
     services.add_message(session, service.id, CONVERSATION_TYPE_TEST, "Test of the draft (live reads): passed.")
     services.set_builder_status(session, service.id, AUTOMATION_STATUS_IN_PROGRESS)
 
-    task.run_adapter_generation(session, service.id, "Import from my Immich", should_cancel=lambda: False)
+    task.run_adapter_generation(session, service.id, "Import from my Immich", clients=clients,
+                                should_cancel=lambda: False)
 
     kinds = [(m.type, m.content) for m in services.messages(session, service.id)]
     assert (CONVERSATION_TYPE_STATUS, "Writing the service…") in kinds
     assert kinds[-1] == (CONVERSATION_TYPE_ASSISTANT, "Drafted. Sign in a test account and press Test.")
     assert session.get(SyncAdapter, service.id).builder_status == AUTOMATION_STATUS_READY
-    assert service.working and "<user_test>" in agent.prompts[0] and "<request>" in agent.prompts[0]
+    prompt = clients.model.user_messages[0]
+    assert service.working and "<user_test>" in prompt and "<request>" in prompt
 
 
 def test_the_task_sees_a_cancel_the_web_app_commits_mid_run(session, service, monkeypatch):
     monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key")
     services.set_builder_status(session, service.id, AUTOMATION_STATUS_IN_PROGRESS)
-    polls = []
 
-    class Agent:
-        def run_events(self, _message, should_cancel=None):
-            polls.append(should_cancel())
-            services.set_builder_status(session, service.id, AUTOMATION_STATUS_READY)
-            polls.append(should_cancel())
-            yield SimpleNamespace(type="cancelled")
+    def cancel_meanwhile():
+        services.set_builder_status(session, service.id, AUTOMATION_STATUS_READY)
+        return uses_tool("test_adapter")
 
-    monkeypatch.setattr(task, "create_adapter_builder_agent", lambda *a, **k: Agent())
+    clients = ScriptedModelClients(cancel_meanwhile)
+    worker = SimpleNamespace(model_clients=clients)
 
-    task.generate_adapter_task(service.id, "go", task=TaskContext("t1", sessionmaker(session.get_bind())))
+    task.generate_adapter_task(service.id, "go", task=TaskContext("t1", sessionmaker(session.get_bind()), worker))
 
-    assert polls == [False, True]
+    assert len(clients.model.tool_results) == 1  # and no second call to the model
 
 
 # ---- the builder's permissions --------------------------------------------------------------

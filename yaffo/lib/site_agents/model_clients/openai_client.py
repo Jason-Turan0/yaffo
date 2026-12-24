@@ -16,28 +16,18 @@ to a dict for `ToolCall.input`), and the token-limit `finish_reason` is `"length
 from __future__ import annotations
 
 import json
-import time
-from datetime import datetime
-from pathlib import Path
 from typing import Any, Optional
 
 import openai
 
-from yaffo.lib.config import get_int as get_config_int
-from yaffo.lib.logging_config import get_logger
-from yaffo.lib.site_agents.model_clients.call_log import CallLogger
-from yaffo.lib.site_agents.model_clients.providers import get_model, pricing_for
+from yaffo.lib.site_agents.model_clients.base_client import BaseModelClient
+from yaffo.lib.site_agents.model_clients.providers import pricing_for
 from yaffo.lib.site_agents.model_clients.model_client_types import (
-    ModelClient,
     ModelResponse,
     ToolCall,
     ToolCallResult,
     Usage,
 )
-
-logger = get_logger(__name__)
-
-_MAX_OUTPUT_TOKENS = get_config_int("ai", "max_output_tokens", 64000, minimum=1024)
 
 # OpenAI's newer (reasoning) models reject the legacy `max_tokens` and require
 # `max_completion_tokens`; the other compat vendors take `max_tokens`. Keyed by provider.
@@ -47,34 +37,17 @@ _MAX_TOKENS_PARAM = {"openai": "max_completion_tokens"}
 _STOP_REASON = {"length": "max_tokens", "tool_calls": "tool_use", "stop": "end_turn"}
 
 
-class OpenAICompatibleModelClient(ModelClient):
-    def __init__(
-        self,
-        *,
-        model: str,
-        provider_id: str,
-        base_url: str,
-        system_prompt: str,
-        tools: Optional[list[dict]] = None,
-        output_schema: Optional[dict] = None,
-        max_tokens: int = _MAX_OUTPUT_TOKENS,
-        log_dir: Optional[Path] = None,
-        persistent_log: bool = False,
-        log_feature: str = "unknown",
-        api_key: str,
-    ):
-        resolved = get_model(model)
-        self.model = resolved.id if resolved else model
-        self.model_selection = model
+class OpenAICompatibleModelClient(BaseModelClient):
+    api_error = openai.OpenAIError
+
+    def __init__(self, *, provider_id: str, base_url: str, api_key: str, **settings: Any):
+        super().__init__(**settings)
         self.provider_id = provider_id
-        self.system_prompt = system_prompt
-        self.tools = tools or []
-        self.output_schema = output_schema
-        self.max_tokens = min(max_tokens, resolved.max_output_tokens) if resolved and resolved.max_output_tokens else max_tokens
-        # System prompt is the first message; the rest of the turns append after it.
-        self.messages: list[dict] = []
         self._client = openai.OpenAI(api_key=api_key, base_url=base_url)
-        self._log = CallLogger(log_dir, persistent=persistent_log, feature=log_feature)
+
+    @property
+    def vendor(self) -> str:
+        return self.provider_id
 
     # ---- conversation building ------------------------------------------
 
@@ -97,34 +70,9 @@ class OpenAICompatibleModelClient(ModelClient):
         for role, text in turns:
             self.messages.append({"role": role, "content": text})
 
-    def set_system_prompt(self, prompt: str) -> None:
-        self.system_prompt = prompt
-
-    def set_output_schema(self, schema: dict) -> None:
-        self.output_schema = schema
-
     # ---- the call -------------------------------------------------------
 
-    def call_model_api(self) -> Optional[ModelResponse]:
-        params = self._build_params()
-        timestamp = datetime.now()
-        started = time.monotonic()
-        response: Optional[ModelResponse] = None
-        error: Optional[openai.OpenAIError] = None
-        try:
-            response = self._stream(params)
-            self.messages.append(self._assistant_message(response))
-            if response.text:
-                logger.debug("🤖 %s", response.text[:100])
-            return response
-        except openai.OpenAIError as e:
-            logger.error("%s API call failed: %s", self.provider_id, e)
-            error = e
-            return None
-        finally:
-            self._write_log(timestamp, (time.monotonic() - started) * 1000, params, response, error)
-
-    def _stream(self, params: dict) -> ModelResponse:
+    def _send(self, params: dict) -> ModelResponse:
         """Consume the streamed chunks into a ModelResponse: concatenate text deltas
         and tool-call fragments (arguments arrive in pieces), then parse each tool
         call's JSON-string arguments into a dict."""
@@ -235,36 +183,20 @@ class OpenAICompatibleModelClient(ModelClient):
             "total_usd": round(total, 6),
         }
 
-    def _write_log(
-        self,
-        timestamp: datetime,
-        duration_ms: float,
-        params: dict,
-        response: Optional[ModelResponse],
-        error: Optional[openai.OpenAIError],
-    ) -> None:
-        payload: Any
-        if response is not None:
-            payload = {
-                "text": response.text,
-                "stop_reason": response.stop_reason,
-                "tool_calls": [{"id": t.id, "name": t.name, "input": t.input} for t in response.tool_calls],
-            }
-        elif error is not None:
-            payload = {"type": type(error).__name__, "message": str(error),
-                       "status_code": getattr(error, "status_code", None),
-                       "body": getattr(error, "body", None)}
-        else:
-            payload = None
-        self._log.write(
-            model=self.model_selection,
-            timestamp=timestamp,
-            duration_ms=duration_ms,
-            success=response is not None,
-            request=params,
-            response=payload,
-            cost=self._estimate_cost(response.usage) if response is not None else None,
-        )
+    def _response_payload(self, response: ModelResponse) -> Any:
+        return {
+            "text": response.text,
+            "stop_reason": response.stop_reason,
+            "tool_calls": [{"id": t.id, "name": t.name, "input": t.input} for t in response.tool_calls],
+        }
+
+    def _error_payload(self, error: Exception) -> dict:
+        return {
+            "type": type(error).__name__,
+            "message": str(error),
+            "status_code": getattr(error, "status_code", None),
+            "body": getattr(error, "body", None),
+        }
 
 
 def _parse_args(raw: str) -> dict:

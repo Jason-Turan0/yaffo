@@ -7,7 +7,7 @@ interface rather than a specific SDK. The valid model/provider ids live in the
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Optional
 
 # A model id / provider id from the registry (model_clients.providers). Kept as plain
@@ -48,15 +48,6 @@ class ModelResponse:
     tool_calls: list[ToolCall]
     usage: Usage
     message: Any  # the raw provider assistant message
-
-
-@dataclass
-class ModelClientConfig:
-    run_log_dir: str
-    model: ModelAlias
-    system_prompt: str
-    tools: list[dict] = field(default_factory=list)
-    output_schema: Optional[dict] = None
 
 
 def to_text_part(text: str) -> dict:

@@ -17,9 +17,9 @@ from sqlalchemy.orm import Session
 from yaffo.lib.site_agents.model_clients import (
     ModelAlias,
     ModelClient,
+    ModelClients,
     ToolCall,
     ToolCallResult,
-    create_model_client,
 )
 from yaffo.lib.site_agents.page.prompt_generator import build_system_prompt
 from yaffo.lib.site_agents.theme.prompt_generator.theme_system_prompt import build_template_builder_system_prompt
@@ -45,11 +45,6 @@ from yaffo.lib.site_agents.common.tool_providers.tool_provider_types import Tool
 from yaffo.lib.site_agents.common.tool_providers.tool_provider_types import ToolResult
 from yaffo.lib.site_agents.page.tool_providers.widget_template_tool import WidgetTemplateToolProvider
 from yaffo.lib.site_agents.page.tool_providers.widget_tool import WidgetToolProvider
-from yaffo.lib.config import get_int as get_config_int
-
-# Default cap on the agent's tool-use loop per generation, from config.toml
-# ([ai] max_iterations) — bounds cost/runtime if the model keeps calling tools.
-_MAX_ITERATIONS = get_config_int("ai", "max_iterations", 25)
 
 
 @dataclass
@@ -87,7 +82,7 @@ class Agent:
         self,
         client: ModelClient,
         tool_providers: list[ToolProvider],
-        max_iterations: int = _MAX_ITERATIONS,
+        max_iterations: int,
     ):
         self.client = client
         self.tool_providers = tool_providers
@@ -205,8 +200,8 @@ def create_page_builder_agent(
     *,
     model: ModelAlias,
     api_key: str,
+    clients: ModelClients,
     session: Session,
-    max_iterations: int = _MAX_ITERATIONS,
     history: Sequence[tuple[str, str]] = (),
 ) -> Agent:
     """Wire the agent for a working version: data-query + widget tools, the stable
@@ -220,7 +215,7 @@ def create_page_builder_agent(
         WidgetTemplateToolProvider(),
         WidgetToolProvider(version_id, session=session),
     ]
-    client = create_model_client(
+    client = clients.create(
         model=model,
         system_prompt=build_system_prompt(),
         log_feature="page",
@@ -228,15 +223,15 @@ def create_page_builder_agent(
         api_key=api_key,
     )
     client.load_history(list(history))
-    return Agent(client, providers, max_iterations=max_iterations)
+    return Agent(client, providers, max_iterations=clients.limits.max_iterations)
 
 def create_theme_builder_agent(
     slug: str,
     *,
     model: ModelAlias,
     api_key: str,
+    clients: ModelClients,
     session: Session,
-    max_iterations: int = _MAX_ITERATIONS,
     history: Sequence[tuple[str, str]] = (),
 ) -> Agent:
     """Wire the agent for a custom theme: the write_theme tool (scoped to `slug`, which
@@ -247,7 +242,7 @@ def create_theme_builder_agent(
         ThemeToolProvider(slug, session=session),
         ThemeCatalogToolProvider(session=session),
     ]
-    client = create_model_client(
+    client = clients.create(
         model=model,
         system_prompt=build_template_builder_system_prompt(),
         log_feature="theme",
@@ -255,15 +250,15 @@ def create_theme_builder_agent(
         api_key=api_key,
     )
     client.load_history(list(history))
-    return Agent(client, providers, max_iterations=max_iterations)
+    return Agent(client, providers, max_iterations=clients.limits.max_iterations)
 
 def create_automation_builder_agent(
     slug: str,
     *,
     model: ModelAlias,
     api_key: str,
+    clients: ModelClients,
     session: Session,
-    max_iterations: int = _MAX_ITERATIONS,
     history: Sequence[tuple[str, str]] = (),
     selector_mode: bool = False,
 ) -> Agent:
@@ -286,7 +281,7 @@ def create_automation_builder_agent(
               "at most 5,000. Call write_automation_code to save it. "
               "Do not add triggers or mutate the library.\n\n"
               + render_host_api(include_mutating=False)) if selector_mode else build_automation_builder_system_prompt()
-    client = create_model_client(
+    client = clients.create(
         model=model,
         system_prompt=prompt,
         log_feature="automation",
@@ -294,7 +289,7 @@ def create_automation_builder_agent(
         api_key=api_key,
     )
     client.load_history(list(history))
-    return Agent(client, providers, max_iterations=max_iterations)
+    return Agent(client, providers, max_iterations=clients.limits.max_iterations)
 
 
 def create_adapter_builder_agent(
@@ -302,15 +297,15 @@ def create_adapter_builder_agent(
     *,
     model: ModelAlias,
     api_key: str,
+    clients: ModelClients,
     session: Session,
-    max_iterations: int = _MAX_ITERATIONS,
     history: Sequence[tuple[str, str]] = (),
 ) -> Agent:
     """Wire the service builder for one custom adapter: write_adapter_code and
     test_adapter, scoped to `adapter_id`, and the adapter contract as the system
     prompt. No data-query tool: an adapter never reads the library."""
     providers: list[ToolProvider] = [AdapterToolProvider(adapter_id, session=session)]
-    client = create_model_client(
+    client = clients.create(
         model=model,
         system_prompt=build_adapter_builder_system_prompt(),
         log_feature="adapter",
@@ -318,20 +313,20 @@ def create_adapter_builder_agent(
         api_key=api_key,
     )
     client.load_history(list(history))
-    return Agent(client, providers, max_iterations=max_iterations)
+    return Agent(client, providers, max_iterations=clients.limits.max_iterations)
 
 
 def create_assistant_agent(
     *,
     model: ModelAlias,
     api_key: str,
+    clients: ModelClients,
     history: list[tuple[str, str]],
     session: Optional[Session] = None,
     diagnostics: frozenset[str] = frozenset(),
     redactor: Optional[Redactor] = None,
     model_label: str = "",
     log_dir: Optional[Path] = None,
-    max_iterations: int = _MAX_ITERATIONS,
     conversation_id: Optional[int] = None,
     actions: frozenset[str] = frozenset(),
     web: bool = False,
@@ -363,13 +358,13 @@ def create_assistant_agent(
             providers.append(ScriptToolProvider(
                 session, redactor=redactor, conversation_id=conversation_id, actions=actions))
             providers.append(LinkToolProvider(session))
-    client = create_model_client(
+    client = clients.create(
         model=model,
         system_prompt=build_assistant_system_prompt(diagnostics, actions, web=web),
         log_feature="assistant",
-        log_dir=log_dir, persistent_log=log_dir is not None,
+        conversation_log_dir=log_dir,
         providers=providers,
         api_key=api_key,
     )
     client.load_history(history)
-    return Agent(client, providers, max_iterations=max_iterations)
+    return Agent(client, providers, max_iterations=clients.limits.max_iterations)

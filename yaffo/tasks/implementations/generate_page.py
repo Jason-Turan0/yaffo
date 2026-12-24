@@ -30,6 +30,7 @@ from yaffo.lib.db.repositories import custom_page_repository as page_repo
 from yaffo.lib.i18n import DEFAULT_LOCALE, get_saved_locale
 from yaffo.lib.logging_config import get_logger
 from yaffo.lib.site_agents import llm_config
+from yaffo.lib.site_agents.model_clients import ModelClients
 from yaffo.lib.site_agents.agent import create_page_builder_agent
 from yaffo.lib.site_agents.common.history import builder_history
 from yaffo.lib.site_agents.page.prompt_generator import build_user_message
@@ -37,6 +38,7 @@ from yaffo.lib.site_agents.serializers import widget_draft
 from yaffo.lib.task_queue import task_queue
 from yaffo.lib.task_refs import GENERATE_PAGE
 from yaffo.taskq import TaskContext
+from yaffo.tasks.services import WorkerServices
 
 logger = get_logger(__name__, 'background_tasks')
 
@@ -58,6 +60,7 @@ def run_generation(
     message: str,
     widget_errors: Optional[dict] = None,
     *,
+    clients: ModelClients,
     should_cancel: Callable[[], bool],
 ) -> None:
     """Run the agent against a version and persist its widgets / conversation /
@@ -92,7 +95,7 @@ def run_generation(
 
     try:
         history = builder_history((m.type, m.content) for m in version.messages)
-        agent = create_page_builder_agent(version_id, model=model, api_key=api_key, session=session,
+        agent = create_page_builder_agent(version_id, model=model, api_key=api_key, clients=clients, session=session,
                                           history=history)
         # The model call takes a while, and the web app can change or delete rows meanwhile:
         # drop what was read above, so the tools and the writes below read it again.
@@ -128,9 +131,10 @@ def run_generation(
 
 
 @task_queue.implements(GENERATE_PAGE)
-def generate_page_task(version_id: int, message: str, widget_errors: Optional[dict] = None, *, task: TaskContext):
+def generate_page_task(version_id: int, message: str, widget_errors: Optional[dict] = None, *, task: TaskContext[WorkerServices]):
     def should_cancel() -> bool:
         return get_version_status(task.session_factory, version_id) == PAGE_VERSION_STATUS_CANCELLED
 
     with task.session_factory() as session:
-        run_generation(session, version_id, message, widget_errors, should_cancel=should_cancel)
+        run_generation(session, version_id, message, widget_errors, clients=task.services.model_clients,
+                       should_cancel=should_cancel)

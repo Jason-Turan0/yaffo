@@ -20,7 +20,8 @@ def test_build_gives_tasks_what_each_folder_holds(tmp_path):
     for name in ("ffmpeg", "ffmpeg.exe"):
         (ffmpeg_dir / name).touch()
 
-    services = task_worker.build(tmp_path / "test.db", tmp_path / "models", assets, ffmpeg_dir).services
+    services = task_worker.build(tmp_path / "test.db", tmp_path / "models", assets, ffmpeg_dir,
+                                 tmp_path / "model_logs").services
 
     assert services.faces.path == folder
     assert not services.labels.is_installed()
@@ -32,7 +33,7 @@ def test_importing_the_entry_point_does_not_load_the_model_code():
     # The host imports it, to start workers.
     code = ("import sys, yaffo.entrypoints.task_host; "
             "print([m for m in ('yaffo.lib.faces.face_analysis', 'yaffo.tasks.services', "
-            "'yaffo.lib.media.exiftool', 'yaffo.lib.media.ffmpeg', 'cv2', "
+            "'yaffo.lib.media.exiftool', 'yaffo.lib.media.ffmpeg', 'cv2', 'anthropic', 'openai', "
             "'onnxruntime') if m in sys.modules])")
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True, timeout=60)
     assert out.stdout.strip().splitlines()[-1] == "[]"

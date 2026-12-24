@@ -1,10 +1,10 @@
 """Unit tests for the generate_page background task (run_generation).
 
-Drives the task's core against a throwaway SQLite database with the agent stubbed
-(a _FakeAgent replaying canned AgentEvents), so widget/conversation persistence and
-the IN_PROGRESS -> READY/FAILED transitions are exercised without a worker, an app
-context, or the model.
+Drives the task's core against a throwaway SQLite database with a scripted model, so the
+real agent and its tools run without a worker, an app context, or a provider.
 """
+from types import SimpleNamespace
+
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
@@ -19,8 +19,9 @@ from yaffo.lib.db.models import (
 )
 from yaffo.lib.db.models import ApplicationSettings
 from yaffo.lib.db.repositories import custom_page_repository as repo
-from yaffo.lib.site_agents.agent import AgentEvent
 from yaffo.taskq import TaskContext
+from tests.yaffo.fakes import ScriptedModelClients, says, uses_tool
+from yaffo.lib.site_agents.model_clients import AgentLimits
 
 pytestmark = pytest.mark.unit
 
@@ -48,149 +49,101 @@ def version(session):
     return repo.fork_version(session, page.id)
 
 
-class _FakeAgent:
-    def __init__(self, events):
-        self._events = events
-
-    def run_events(self, user_message, should_cancel=None):
-        yield from self._events
-
-
-def _use_agent(monkeypatch, events):
-    monkeypatch.setattr(task, "create_page_builder_agent", lambda *a, **k: _FakeAgent(events))
-
-
-def _widget(wid="g1", title="Gallery", **overrides):
-    w = {"id": wid, "title": title, "data_query": {}, "html": "<div>", "css": "", "js": "",
-         "grid_x": None, "grid_y": None, "grid_w": 4, "grid_h": 3, "state": {}}
-    w.update(overrides)
-    return w
+WIDGET = {"title": "Gallery", "data_query": {}, "html": "<div></div>"}
 
 
 def _no_cancel():
     return False
 
 
-class TestHappyPath:
-    def test_marks_ready_on_clean_finish(self, session, version, monkeypatch):
-        _use_agent(monkeypatch, [
-            AgentEvent("assistant", text="Here is a gallery."),
-            AgentEvent("tool", name="create_widget", tool_result_data=_widget()),
-            AgentEvent("done"),
-        ])
-        task.run_generation(session, version.id, "make a gallery", should_cancel=_no_cancel)
+def _run(session, version_id, clients, message="go", should_cancel=_no_cancel):
+    task.run_generation(session, version_id, message, clients=clients, should_cancel=should_cancel)
+    return repo.get_version(session, version_id)
 
-        fetched = repo.get_version(session, version.id)
+
+class TestHappyPath:
+    def test_saves_the_widget_and_marks_the_version_ready(self, session, version):
+        fetched = _run(session, version.id, ScriptedModelClients(
+            uses_tool("create_widget", WIDGET, text="Working on it."), says("Here is a gallery.")))
+
         assert fetched.status == PAGE_VERSION_STATUS_READY
         assert fetched.completed_at is not None
-        # The task does not persist widgets itself — the widget tool writes them into
-        # the version (covered in test_widget_tool); with the agent stubbed, none land.
-        assert fetched.widgets == []
+        assert [w.title for w in fetched.widgets] == ["Gallery"]
+        assert [(m.type, m.content) for m in fetched.messages] == [
+            ("assistant", "Working on it."), ("status", "Creating widget…"), ("assistant", "Here is a gallery.")]
 
-    def test_records_assistant_and_status_lines(self, session, version, monkeypatch):
-        _use_agent(monkeypatch, [
-            AgentEvent("assistant", text="Working on it."),
-            AgentEvent("tool", name="create_widget", tool_result_data=_widget()),
-            AgentEvent("done"),
-        ])
-        task.run_generation(session, version.id, "go", should_cancel=_no_cancel)
+    def test_a_data_query_adds_a_status_line_but_no_widget(self, session, version):
+        fetched = _run(session, version.id, ScriptedModelClients(
+            uses_tool("get_source_schema"), uses_tool("run_data_query"), says("Done.")))
 
-        types = [(m.type, m.content) for m in repo.get_version(session, version.id).messages]
-        assert ("assistant", "Working on it.") in types
-        assert ("status", "Creating widget…") in types
-
-    def test_data_query_tool_adds_status_but_no_widget(self, session, version, monkeypatch):
-        _use_agent(monkeypatch, [
-            AgentEvent("tool", name="run_data_query", tool_result_data=None),
-            AgentEvent("done"),
-        ])
-        task.run_generation(session, version.id, "go", should_cancel=_no_cancel)
-
-        fetched = repo.get_version(session, version.id)
         assert fetched.widgets == []
         assert ("status", "Looking up information…") in [(m.type, m.content) for m in fetched.messages]
 
 
 class TestFailure:
-    def test_error_event_marks_failed_and_records_it(self, session, version, monkeypatch):
-        _use_agent(monkeypatch, [
-            AgentEvent("error", text="hit the output token limit", stop_reason="max_tokens"),
-        ])
-        task.run_generation(session, version.id, "go", should_cancel=_no_cancel)
+    def test_an_answer_cut_off_at_the_token_limit_fails_the_version(self, session, version):
+        fetched = _run(session, version.id, ScriptedModelClients(says("Here is", stop_reason="max_tokens")))
 
-        fetched = repo.get_version(session, version.id)
         assert fetched.status == PAGE_VERSION_STATUS_FAILED
-        assert fetched.error == "hit the output token limit"
-        assert ("error", "hit the output token limit") in [(m.type, m.content) for m in fetched.messages]
+        assert "output token limit" in fetched.error
+        assert ("error", fetched.error) in [(m.type, m.content) for m in fetched.messages]
+
+    def test_the_iteration_limit_stops_a_model_that_keeps_calling_tools(self, session, version):
+        clients = ScriptedModelClients(*[uses_tool("list_widget_templates")] * 3, limits=AgentLimits(max_iterations=2))
+
+        fetched = _run(session, version.id, clients)
+
+        assert fetched.status == PAGE_VERSION_STATUS_FAILED
+        assert "max iterations" in fetched.error
 
     def test_missing_api_key_fails_closed(self, session, version, monkeypatch):
         monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: None)
-        # the agent must never be built without a key.
-        monkeypatch.setattr(task, "create_page_builder_agent",
-                            lambda *a, **k: pytest.fail("agent built without a key"))
-        task.run_generation(session, version.id, "go", should_cancel=_no_cancel)
+        clients = ScriptedModelClients()
 
-        fetched = repo.get_version(session, version.id)
+        fetched = _run(session, version.id, clients)
+
+        assert clients.created == []
         assert fetched.status == PAGE_VERSION_STATUS_FAILED
         assert any(m.type == "error" and "API key" in m.content for m in fetched.messages)
 
-    def test_unexpected_exception_marks_failed(self, session, version, monkeypatch):
-        class _Boom:
-            def run_events(self, user_message, should_cancel=None):
-                raise RuntimeError("kaboom")
-                yield  # pragma: no cover -- makes this a generator
-        monkeypatch.setattr(task, "create_page_builder_agent", lambda *a, **k: _Boom())
-        task.run_generation(session, version.id, "go", should_cancel=_no_cancel)
+    def test_unexpected_exception_marks_failed(self, session, version):
+        fetched = _run(session, version.id, ScriptedModelClients(RuntimeError("kaboom")))
 
-        fetched = repo.get_version(session, version.id)
         assert fetched.status == PAGE_VERSION_STATUS_FAILED
         assert "kaboom" in fetched.error
         assert any(m.type == "error" and "kaboom" in m.content for m in fetched.messages)
 
 
 class TestCancellation:
-    def test_cancelled_event_leaves_version_in_progress(self, session, version, monkeypatch):
-        # The agent reports a cancel; run_generation must not flip to READY/FAILED --
-        # the cancel route owns deleting the version and reverting.
-        _use_agent(monkeypatch, [AgentEvent("cancelled", text="Generation cancelled.")])
-        task.run_generation(session, version.id, "go", should_cancel=lambda: True)
+    def test_cancelling_leaves_the_version_in_progress(self, session, version):
+        # The cancel route owns deleting the version and reverting.
+        fetched = _run(session, version.id, ScriptedModelClients(), should_cancel=lambda: True)
 
-        fetched = repo.get_version(session, version.id)
         assert fetched.status == PAGE_VERSION_STATUS_IN_PROGRESS
         assert fetched.completed_at is None
 
 
-class TestMissingVersion:
-    def test_missing_version_is_a_noop(self, session, monkeypatch):
-        _use_agent(monkeypatch, [AgentEvent("done")])
-        task.run_generation(session, 9999, "go", should_cancel=_no_cancel)  # does not raise
+def test_missing_version_is_a_noop(session):
+    clients = ScriptedModelClients()
+    assert _run(session, 9999, clients) is None
+    assert clients.created == []
+
 
 class TestLocale:
     """The worker has no request context, so the task resolves the saved application
     locale itself and feeds it to the user turn as the response-language fallback."""
 
-    def _capture_user_message(self, monkeypatch):
-        captured = {}
-
-        class _CapturingAgent:
-            def run_events(self, user_message, should_cancel=None):
-                captured["msg"] = user_message
-                yield AgentEvent("done")
-
-        monkeypatch.setattr(task, "create_page_builder_agent", lambda *a, **k: _CapturingAgent())
-        return captured
-
-    def test_saved_locale_rides_in_the_user_turn(self, session, version, monkeypatch):
+    def test_saved_locale_rides_in_the_user_turn(self, session, version):
         session.add(ApplicationSettings(name="locale", type="string", value="de"))
         session.commit()
-        captured = self._capture_user_message(monkeypatch)
-        task.run_generation(session, version.id, "go", should_cancel=_no_cancel)
-        assert "<application_locale>de</application_locale>" in captured["msg"]
+        clients = ScriptedModelClients(says("Fertig."))
+        _run(session, version.id, clients)
+        assert "<application_locale>de</application_locale>" in clients.model.user_messages[0]
 
-    def test_defaults_to_english_without_a_saved_locale(self, session, version, monkeypatch):
-        captured = self._capture_user_message(monkeypatch)
-        task.run_generation(session, version.id, "go", should_cancel=_no_cancel)
-        assert "<application_locale>en</application_locale>" in captured["msg"]
+    def test_defaults_to_english_without_a_saved_locale(self, session, version):
+        clients = ScriptedModelClients(says("Done."))
+        _run(session, version.id, clients)
+        assert "<application_locale>en</application_locale>" in clients.model.user_messages[0]
 
 
 class TestProgressLabelsCoverAgentTools:
@@ -216,54 +169,43 @@ class TestProgressLabelsCoverAgentTools:
         assert not missing, f"_TOOL_STATUS is missing progress text for: {sorted(missing)}"
 
 
-def test_a_follow_up_sends_the_earlier_turns(session, version, monkeypatch):
-    seen = {}
-
-    def agent(*args, **kwargs):
-        seen["history"] = kwargs.get("history")
-        return _FakeAgent([AgentEvent("done")])
-    monkeypatch.setattr(task, "create_page_builder_agent", agent)
+def test_a_follow_up_sends_the_earlier_turns(session, version):
     repo.add_version_message(session, version.id, "user", "make a gallery")
     repo.add_version_message(session, version.id, "assistant", "Here is a gallery.")
     repo.add_version_message(session, version.id, "user", "add captions")
+    clients = ScriptedModelClients(says("Done."))
 
-    task.run_generation(session, version.id, "add captions", should_cancel=_no_cancel)
+    _run(session, version.id, clients, "add captions")
 
-    assert seen["history"] == [("user", "make a gallery"), ("assistant", "Here is a gallery.")]
+    assert clients.model.history == [("user", "make a gallery"), ("assistant", "Here is a gallery.")]
 
 
 class TestTask:
     """The task itself, with the web app's side played by a session of its own."""
 
-    def test_sees_a_cancel_the_web_app_commits_mid_run(self, session, version, monkeypatch):
-        polls = []
+    def _task(self, session, clients):
+        return TaskContext("t1", sessionmaker(session.get_bind()), SimpleNamespace(model_clients=clients))
 
-        class _Agent:
-            def run_events(self, user_message, should_cancel=None):
-                polls.append(should_cancel())
-                yield AgentEvent("assistant", text="Working on it.")
-                repo.delete_version(session, version_id)
-                polls.append(should_cancel())
-                yield AgentEvent("cancelled")
-
+    def test_sees_a_cancel_the_web_app_commits_mid_run(self, session, version):
         version_id = version.id
-        monkeypatch.setattr(task, "create_page_builder_agent", lambda *a, **k: _Agent())
 
-        task.generate_page_task(version_id, "go", {}, task=TaskContext("t1", sessionmaker(session.get_bind())))
+        def cancel_meanwhile():
+            repo.delete_version(session, version_id)
+            return uses_tool("list_widget_templates")
 
-        assert polls == [False, True]
+        clients = ScriptedModelClients(cancel_meanwhile)
+        task.generate_page_task(version_id, "go", {}, task=self._task(session, clients))
 
-    def test_a_version_deleted_during_the_first_model_call_gets_no_messages(self, session, version, monkeypatch):
+        assert len(clients.model.tool_results) == 1  # and no second call to the model
+
+    def test_a_version_deleted_during_the_first_model_call_gets_no_messages(self, session, version):
         # SQLite reuses freed ids, so a leftover message would show up in a later version.
-        class _Agent:
-            def run_events(self, user_message, should_cancel=None):
-                repo.delete_version(session, version_id)
-                yield AgentEvent("assistant", text="Here is a gallery.")
-                yield AgentEvent("done")
-
         version_id = version.id
-        monkeypatch.setattr(task, "create_page_builder_agent", lambda *a, **k: _Agent())
 
-        task.generate_page_task(version_id, "go", task=TaskContext("t1", sessionmaker(session.get_bind())))
+        def delete_meanwhile():
+            repo.delete_version(session, version_id)
+            return says("Here is a gallery.")
+
+        task.generate_page_task(version_id, "go", task=self._task(session, ScriptedModelClients(delete_meanwhile)))
 
         assert session.query(Conversation).count() == 0

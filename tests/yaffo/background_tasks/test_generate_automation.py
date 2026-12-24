@@ -1,5 +1,7 @@
-"""The generate_automation background task (run_automation_generation), with the agent
-stubbed, against a throwaway SQLite database."""
+"""The generate_automation background task (run_automation_generation), with a
+scripted model, against a throwaway SQLite database."""
+from types import SimpleNamespace
+
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
@@ -16,8 +18,8 @@ from yaffo.lib.db.models import (
     Automation,
 )
 from yaffo.lib.db.repositories import automation_repository as repo
-from yaffo.lib.site_agents.agent import AgentEvent
 from yaffo.taskq import TaskContext
+from tests.yaffo.fakes import ScriptedModelClients, says, uses_tool
 
 pytestmark = pytest.mark.unit
 
@@ -47,46 +49,29 @@ def automation(session):
     return row
 
 
-class _FakeAgent:
-    def __init__(self, events):
-        self._events = events
-
-    def run_events(self, user_message, should_cancel=None):
-        yield from self._events
-
-
-def test_a_follow_up_sends_the_earlier_turns(session, automation, monkeypatch):
-    seen = {}
-
-    def agent(*args, **kwargs):
-        seen["history"] = kwargs.get("history")
-        return _FakeAgent([AgentEvent("done")])
-    monkeypatch.setattr(task, "create_automation_builder_agent", agent)
+def test_a_follow_up_sends_the_earlier_turns(session, automation):
     repo.add_message(session, automation.id, CONVERSATION_TYPE_USER, "tag beach photos")
     repo.add_message(session, automation.id, CONVERSATION_TYPE_STATUS, "Writing the automation…")
     repo.add_message(session, automation.id, CONVERSATION_TYPE_ASSISTANT, "Done. Skipping videos.")
     repo.add_message(session, automation.id, CONVERSATION_TYPE_USER, "also lakes")
+    clients = ScriptedModelClients(says("Done."))
 
-    task.run_automation_generation(session, SLUG, "also lakes", should_cancel=lambda: False)
+    task.run_automation_generation(session, SLUG, "also lakes", clients=clients, should_cancel=lambda: False)
 
-    assert seen["history"] == [("user", "tag beach photos"), ("assistant", "Done. Skipping videos.")]
+    assert clients.model.history == [("user", "tag beach photos"), ("assistant", "Done. Skipping videos.")]
     assert repo.get_by_slug(session, SLUG).status == AUTOMATION_STATUS_READY
 
 
-def test_the_task_sees_a_cancel_the_web_app_commits_mid_run(session, automation, monkeypatch):
-    polls = []
+def test_the_task_sees_a_cancel_the_web_app_commits_mid_run(session, automation):
+    def cancel_meanwhile():
+        repo.set_status(session, SLUG, AUTOMATION_STATUS_ACCEPTED)
+        return uses_tool("get_source_schema")
 
-    class _Agent:
-        def run_events(self, user_message, should_cancel=None):
-            polls.append(should_cancel())
-            repo.set_status(session, SLUG, AUTOMATION_STATUS_ACCEPTED)
-            polls.append(should_cancel())
-            yield AgentEvent("cancelled")
+    clients = ScriptedModelClients(cancel_meanwhile)
+    services = SimpleNamespace(model_clients=clients)
 
-    monkeypatch.setattr(task, "create_automation_builder_agent", lambda *a, **k: _Agent())
+    task.generate_automation_task(SLUG, "go", task=TaskContext("t1", sessionmaker(session.get_bind()), services))
 
-    task.generate_automation_task(SLUG, "go", task=TaskContext("t1", sessionmaker(session.get_bind())))
-
-    assert polls == [False, True]
+    assert len(clients.model.tool_results) == 1  # and no second call to the model
     session.expire_all()
     assert repo.get_by_slug(session, SLUG).status == AUTOMATION_STATUS_ACCEPTED

@@ -35,12 +35,14 @@ from yaffo.lib.db.models import (
 from yaffo.lib.i18n import DEFAULT_LOCALE, get_saved_locale
 from yaffo.lib.logging_config import get_logger
 from yaffo.lib.site_agents import llm_config
+from yaffo.lib.site_agents.model_clients import ModelClients
 from yaffo.lib.site_agents.agent import create_theme_builder_agent
 from yaffo.lib.site_agents.common.history import builder_history
 from yaffo.lib.site_agents.theme.prompt_generator.theme_user_prompt import build_theme_user_message
 from yaffo.lib.task_queue import task_queue
 from yaffo.lib.task_refs import GENERATE_THEME
 from yaffo.taskq import TaskContext
+from yaffo.tasks.services import WorkerServices
 
 logger = get_logger(__name__, 'background_tasks')
 
@@ -58,6 +60,7 @@ def run_theme_generation(
     slug: str,
     message: str,
     *,
+    clients: ModelClients,
     should_cancel: Callable[[], bool],
 ) -> None:
     """Run the agent against a custom theme and persist its conversation / status.
@@ -92,7 +95,7 @@ def run_theme_generation(
 
     try:
         history = builder_history((m.type, m.content) for m in theme.conversations)
-        agent = create_theme_builder_agent(slug, model=model, api_key=api_key, session=session,
+        agent = create_theme_builder_agent(slug, model=model, api_key=api_key, clients=clients, session=session,
                                            history=history)
         # The model call takes a while, and the web app can change or delete rows meanwhile:
         # drop what was read above, so the tools and the writes below read it again.
@@ -124,9 +127,10 @@ def run_theme_generation(
 
 
 @task_queue.implements(GENERATE_THEME)
-def generate_theme_task(slug: str, message: str, *, task: TaskContext) -> None:
+def generate_theme_task(slug: str, message: str, *, task: TaskContext[WorkerServices]) -> None:
     def should_cancel() -> bool:
         return get_theme_status(task.session_factory, slug) != PAGE_VERSION_STATUS_IN_PROGRESS
 
     with task.session_factory() as session:
-        run_theme_generation(session, slug, message, should_cancel=should_cancel)
+        run_theme_generation(session, slug, message, clients=task.services.model_clients,
+                             should_cancel=should_cancel)

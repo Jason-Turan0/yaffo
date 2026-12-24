@@ -15,7 +15,6 @@ from pathlib import Path
 from typing import Any, Optional
 from uuid import uuid4
 
-from yaffo.lib.common import ROOT_DIR
 from yaffo.lib.config import get_int as get_config_int
 from yaffo.lib.logging_config import get_logger
 from yaffo.lib.site_agents.model_clients.providers import provider_for_model
@@ -33,8 +32,8 @@ def _jsonable(obj: Any) -> Any:
 
 
 class CallLogger:
-    def __init__(self, log_dir: Optional[Path] = None, *, persistent: bool = False, feature: str = "unknown"):
-        self.log_dir = Path(log_dir) if log_dir else (ROOT_DIR / "model_logs")
+    def __init__(self, log_dir: Path, *, persistent: bool = False, feature: str = "unknown"):
+        self.log_dir = log_dir
         self.task_start = datetime.now()
         self._call_count = 0
         self.persistent = persistent

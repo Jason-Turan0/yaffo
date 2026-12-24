@@ -11,6 +11,7 @@ from yaffo.lib.faces.face_analysis import FaceDetector
 from yaffo.lib.labeling.image_classifier import LabelModel
 from yaffo.lib.media.exiftool import ExifTool
 from yaffo.lib.media.ffmpeg import Ffmpeg
+from yaffo.lib.site_agents.model_clients import ModelClients
 
 
 @dataclass(frozen=True)
@@ -19,3 +20,4 @@ class WorkerServices:
     labels: LabelModel
     exiftool: ExifTool
     ffmpeg: Ffmpeg
+    model_clients: ModelClients

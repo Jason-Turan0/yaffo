@@ -14,21 +14,13 @@ the assistant turn, inspect `response.tool_calls`, then feed results back with
 """
 from __future__ import annotations
 
-import time
-from datetime import datetime
-from pathlib import Path
 from typing import Any, Optional
 
 import anthropic
 
-from yaffo.lib.config import get_int as get_config_int
-from yaffo.lib.logging_config import get_logger
-from yaffo.lib.site_agents.model_clients.call_log import CallLogger
-from yaffo.lib.site_agents.model_clients.providers import get_model, pricing_for
+from yaffo.lib.site_agents.model_clients.base_client import BaseModelClient
+from yaffo.lib.site_agents.model_clients.providers import pricing_for
 from yaffo.lib.site_agents.model_clients.model_client_types import (
-    ModelAlias,
-    ModelClient,
-    ModelClientConfig,
     ModelResponse,
     ToolCall,
     ToolCallResult,
@@ -39,19 +31,11 @@ from yaffo.lib.site_agents.model_clients.model_client_types import (
 
 _CACHE_WRITE_MULT = 1.25  # 5-minute TTL write premium (Anthropic-specific; the read rate is the registry's cached_input)
 
-# Default output-token budget per model call, from config.toml ([ai] max_output_tokens).
-# Floored well above zero — this is shared with the thinking budget, so a tiny value
-# would cut off every generation (stop_reason=max_tokens). See the max_tokens note below.
-_MAX_OUTPUT_TOKENS = get_config_int("ai", "max_output_tokens", 64000, minimum=1024)
-
-logger = get_logger(__name__)
-
-
 def _supports_adaptive_thinking(model: str) -> bool:
     return model.startswith("claude-opus-4") or model.startswith("claude-sonnet-4-6")
 
 
-def _error_payload(error: anthropic.APIError) -> dict:
+def _error_payload(error: Exception) -> dict:
     """Serialize an Anthropic APIError's HTTP response for the log. APIStatusError
     carries the response (status, body, headers); connection/timeout errors never
     got one, so every field is read defensively with getattr."""
@@ -73,46 +57,13 @@ def _error_payload(error: anthropic.APIError) -> dict:
     return payload
 
 
-class AnthropicModelClient(ModelClient):
-    def __init__(
-        self,
-        *,
-        model: ModelAlias,
-        system_prompt: str,
-        tools: Optional[list[dict]] = None,
-        output_schema: Optional[dict] = None,
-        # Adaptive thinking draws from this same budget, so it must be generous —
-        # at 8192 the model could spend the whole budget thinking and get cut off
-        # (stop_reason=max_tokens) before emitting a widget. The streaming path
-        # (call_model_api) avoids HTTP timeouts at this size. Opus 4.8 allows 128K.
-        # Default from config.toml ([ai] max_output_tokens).
-        max_tokens: int = _MAX_OUTPUT_TOKENS,
-        log_dir: Optional[Path] = None,
-        persistent_log: bool = False,
-        log_feature: str = "unknown",
-        api_key: str,
-    ):
-        resolved = get_model(model)
-        self.model: ModelAlias = resolved.id if resolved else model
-        self.model_selection = model
-        self.system_prompt = system_prompt
-        self.tools = tools or []
-        self.output_schema = output_schema
-        self.max_tokens = min(max_tokens, resolved.max_output_tokens) if resolved and resolved.max_output_tokens else max_tokens
-        self.messages: list[dict] = []
-        self._client = anthropic.Anthropic(api_key=api_key)
-        self._log = CallLogger(log_dir, persistent=persistent_log, feature=log_feature)
+class AnthropicModelClient(BaseModelClient):
+    api_error = anthropic.APIError
+    vendor = "Anthropic"
 
-    @classmethod
-    def from_config(cls, config: ModelClientConfig, **kwargs: Any) -> "AnthropicModelClient":
-        return cls(
-            model=config.model,
-            system_prompt=config.system_prompt,
-            tools=config.tools,
-            output_schema=config.output_schema,
-            log_dir=Path(config.run_log_dir),
-            **kwargs,
-        )
+    def __init__(self, *, api_key: str, **settings: Any):
+        super().__init__(**settings)
+        self._client = anthropic.Anthropic(api_key=api_key)
 
     # ---- conversation building ------------------------------------------
 
@@ -130,38 +81,15 @@ class AnthropicModelClient(ModelClient):
         for role, text in turns:
             self.messages.append({"role": role, "content": [to_text_part(text)]})
 
-    def set_system_prompt(self, prompt: str) -> None:
-        self.system_prompt = prompt
-
-    def set_output_schema(self, schema: dict) -> None:
-        self.output_schema = schema
-
     # ---- the call -------------------------------------------------------
 
-    def call_model_api(self) -> Optional[ModelResponse]:
-        params = self._build_params()
-        timestamp = datetime.now()
-        started = time.monotonic()
-        message: Optional[anthropic.types.Message] = None
-        error: Optional[anthropic.APIError] = None
-        try:
-            with self._client.messages.stream(**params) as stream:
-                message = stream.get_final_message()
-            # Append the full assistant content (incl. thinking/tool_use blocks)
-            # so the next turn preserves it.
-            self.messages.append({"role": "assistant", "content": message.content})
-            response = self._to_response(message)
-            if response.text:
-                logger.debug("🤖 %s", response.text[:100])
-            return response
-        except anthropic.APIError as e:
-            logger.error("Anthropic API call failed: %s", e)
-            error = e
-            return None
-        finally:
-            # Log the raw request + raw response: the SDK message on success, or the
-            # error's HTTP response (status / body / headers) on failure.
-            self._write_log(timestamp, (time.monotonic() - started) * 1000, params, message, error)
+    def _send(self, params: dict) -> ModelResponse:
+        with self._client.messages.stream(**params) as stream:
+            return self._to_response(stream.get_final_message())
+
+    def _assistant_message(self, response: ModelResponse) -> dict:
+        # The full content (incl. thinking/tool_use blocks), so the next turn preserves it.
+        return {"role": "assistant", "content": response.message.content}
 
     def _to_response(self, message: anthropic.types.Message) -> ModelResponse:
         text = "".join(b.text for b in message.content if b.type == "text")
@@ -242,27 +170,8 @@ class AnthropicModelClient(ModelClient):
             "total_usd": round(total, 6),
         }
 
-    def _write_log(
-        self,
-        timestamp: datetime,
-        duration_ms: float,
-        params: dict,
-        message: Any,
-        error: Optional[anthropic.APIError] = None,
-    ) -> None:
-        usage = self._usage(message.usage) if message is not None else None
-        if message is not None:
-            response: Any = message.model_dump()
-        elif error is not None:
-            response = _error_payload(error)
-        else:
-            response = None
-        self._log.write(
-            model=self.model_selection,
-            timestamp=timestamp,
-            duration_ms=duration_ms,
-            success=message is not None,
-            request=params,
-            response=response,
-            cost=self._estimate_cost(usage) if usage is not None else None,
-        )
+    def _response_payload(self, response: ModelResponse) -> Any:
+        return response.message.model_dump()
+
+    def _error_payload(self, error: Exception) -> dict:
+        return _error_payload(error)

@@ -20,6 +20,7 @@ from yaffo.lib.db.repositories import service_builder_repository as services
 from yaffo.lib.i18n import DEFAULT_LOCALE, get_saved_locale
 from yaffo.lib.logging_config import get_logger
 from yaffo.lib.site_agents import llm_config
+from yaffo.lib.site_agents.model_clients import ModelClients
 from yaffo.lib.site_agents.adapter.prompt_generator.adapter_user_prompt import build_adapter_user_message
 from yaffo.lib.site_agents.agent import create_adapter_builder_agent
 from yaffo.lib.site_agents.common.history import builder_history
@@ -27,6 +28,7 @@ from yaffo.lib.sync.adapter_static import analyze_adapter
 from yaffo.lib.task_queue import task_queue
 from yaffo.lib.task_refs import GENERATE_ADAPTER
 from yaffo.taskq import TaskContext
+from yaffo.tasks.services import WorkerServices
 
 logger = get_logger(__name__, 'background_tasks')
 
@@ -38,7 +40,7 @@ _TOOL_STATUS = {
 
 
 def run_adapter_generation(session: Session, adapter_id: int, message: str, *,
-                           should_cancel: Callable[[], bool]) -> None:
+                           clients: ModelClients, should_cancel: Callable[[], bool]) -> None:
     """Run the agent and record its conversation. Split from the task for tests."""
     row = session.get(SyncAdapter, adapter_id)
     if row is None:
@@ -61,7 +63,7 @@ def run_adapter_generation(session: Session, adapter_id: int, message: str, *,
         message, name=row.name, locale=get_saved_locale(session) or DEFAULT_LOCALE, current_code=code,
         problems=problems, published=bool(row.published), last_test=last_test)
     try:
-        agent = create_adapter_builder_agent(adapter_id, model=model, api_key=api_key, session=session,
+        agent = create_adapter_builder_agent(adapter_id, model=model, api_key=api_key, clients=clients, session=session,
                                              history=builder_history((m.type, m.content) for m in entries))
         for event in agent.run_events(user_message, should_cancel=should_cancel):
             if event.type == "assistant":
@@ -84,10 +86,11 @@ def run_adapter_generation(session: Session, adapter_id: int, message: str, *,
 
 
 @task_queue.implements(GENERATE_ADAPTER)
-def generate_adapter_task(adapter_id: int, message: str, *, task: TaskContext) -> None:
+def generate_adapter_task(adapter_id: int, message: str, *, task: TaskContext[WorkerServices]) -> None:
     def should_cancel() -> bool:
         with task.session_factory() as check:
             return services.builder_status(check, adapter_id) != AUTOMATION_STATUS_IN_PROGRESS
 
     with task.session_factory() as session:
-        run_adapter_generation(session, adapter_id, message, should_cancel=should_cancel)
+        run_adapter_generation(session, adapter_id, message, clients=task.services.model_clients,
+                               should_cancel=should_cancel)

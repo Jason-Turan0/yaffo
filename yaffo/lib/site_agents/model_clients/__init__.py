@@ -3,7 +3,6 @@ Anthropic and OpenAI-compatible implementations)."""
 from yaffo.lib.site_agents.model_clients.model_client_types import (
     ModelAlias,
     ModelClient,
-    ModelClientConfig,
     ModelProvider,
     ModelResponse,
     ToolCall,
@@ -14,12 +13,11 @@ from yaffo.lib.site_agents.model_clients.model_client_types import (
 )
 from yaffo.lib.site_agents.model_clients.model_client import AnthropicModelClient
 from yaffo.lib.site_agents.model_clients.openai_client import OpenAICompatibleModelClient
-from yaffo.lib.site_agents.model_clients.factory import create_model_client
+from yaffo.lib.site_agents.model_clients.factory import AgentLimits, ModelClients
 
 __all__ = [
     "ModelAlias",
     "ModelClient",
-    "ModelClientConfig",
     "ModelProvider",
     "ModelResponse",
     "ToolCall",
@@ -29,5 +27,6 @@ __all__ = [
     "to_tool_result_part",
     "AnthropicModelClient",
     "OpenAICompatibleModelClient",
-    "create_model_client",
+    "AgentLimits",
+    "ModelClients",
 ]

@@ -12,7 +12,7 @@ from yaffo.web.app import create_app
 from yaffo.lib.db.repositories import llm_model_repository as repository
 from yaffo.lib.site_agents import llm_config, model_catalog as catalog
 from yaffo.lib.site_agents.model_clients import providers
-from yaffo.lib.site_agents.model_clients.factory import create_model_client
+from yaffo.lib.site_agents.model_clients.factory import AgentLimits, ModelClients
 
 pytestmark = pytest.mark.unit
 
@@ -121,8 +121,8 @@ def test_saved_discovery_routes_new_models_after_a_worker_restart(app, monkeypat
     providers.register_discovered_models([])
     assert llm_config.get_model(db.session) == "gemini:gemini-example"
     assert providers.get_model("gemini:gemini-example").label == "Example Gemini"
-    model = create_model_client(model=llm_config.get_model(), system_prompt="Test", providers=[], api_key="key",
-                                log_dir=tmp_path / "logs")
+    model = ModelClients(AgentLimits(), tmp_path / "logs").create(
+        model=llm_config.get_model(), api_key="key", system_prompt="Test", providers=[], log_feature="page")
     assert model.provider_id == "gemini" and model._build_params()["model"] == "gemini-example"
     assert model.max_tokens == 8192
     assert model._estimate_cost(type("Usage", (), {"input_tokens": 5})()) is None

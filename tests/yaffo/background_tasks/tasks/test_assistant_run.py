@@ -1,7 +1,8 @@
 """assistant_run: answers a conversation's latest message and records the run.
 
-The agent is replaced by a scripted stand-in, so nothing reaches a model."""
+The model is scripted, so the real agent and its tools run without a provider."""
 import json
+from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import create_engine
@@ -14,10 +15,13 @@ from yaffo.lib.db.models import (
     Automation, Job,
 )
 from yaffo.lib.db.repositories import assistant_repository as repo
-from yaffo.lib.site_agents.agent import AgentEvent
+from yaffo.lib.site_agents.assistant.tool_providers.web_tool import WebToolProvider
+from yaffo.lib.site_agents.model_clients import AgentLimits
+from yaffo.lib.site_agents.assistant import settings as assistant_settings
 from yaffo.lib.site_agents.assistant.tool_providers.diagnostics.diagnostics import DiagnosticsToolProvider
 from yaffo.taskq import TaskContext
 from yaffo.taskq.store import Store
+from tests.yaffo.fakes import ScriptedModelClients, says, uses_tool
 
 pytestmark = pytest.mark.unit
 
@@ -31,39 +35,17 @@ def session(tmp_path, monkeypatch):
         yield sess
 
 
-class ScriptedAgent:
-    def __init__(self, events):
-        self.events = events
-        self.messages = []
-
-    def run_events(self, user_message, should_cancel=None):
-        self.messages.append(user_message)
-        yield from self.events
+@pytest.fixture(autouse=True)
+def api_key(monkeypatch):
+    monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: "test-key")
 
 
-@pytest.fixture
-def agent_factory(monkeypatch):
-    """Install a scripted agent; records the history and model it was built with."""
-    calls = {}
+def _run(session, conversation_id, clients, should_cancel=lambda: False):
+    run_module.run_assistant_turn(session, conversation_id, clients=clients, should_cancel=should_cancel)
 
-    def install(events, api_key="key", model="claude-haiku-4-5-20251001"):
-        agent = ScriptedAgent(events)
 
-        def create(*, model, api_key, history, session=None, diagnostics=frozenset(), redactor=None, model_label="",
-                   log_dir=None, conversation_id=None, actions=frozenset(), web=False):
-            calls.update(model=model, api_key=api_key, history=history, diagnostics=diagnostics,
-                         redactor=redactor, model_label=model_label, conversation_id=conversation_id,
-                         actions=actions, web=web)
-            return agent
-
-        monkeypatch.setattr(run_module, "create_assistant_agent", create)
-        monkeypatch.setattr(run_module.assistant_settings, "api_key", lambda session=None: api_key)
-        monkeypatch.setattr(run_module.assistant_settings, "resolve_model", lambda session=None: model)
-        monkeypatch.setattr(run_module.assistant_settings, "provider_label", lambda session=None: "Anthropic")
-        return agent
-
-    install.calls = calls
-    return install
+def _provider(clients, kind):
+    return next((p for p in clients.model.request["providers"] if isinstance(p, kind)), None)
 
 
 def _conversation(session, *turns):
@@ -79,143 +61,128 @@ def _events(session, conversation_id):
             for e in repo.list_events(session, conversation_id)]
 
 
-def test_records_tools_and_answer_then_goes_idle(session, agent_factory):
-    tool_payload = {"tool": "search_docs", "query": "folders", "count": 2, "sources": []}
-    agent = agent_factory([
-        AgentEvent("tool", name="search_docs", tool_result_data=tool_payload),
-        AgentEvent("assistant", text="  Open Settings → Media Directories.  "),
-        AgentEvent("done", stop_reason="end_turn"),
-    ])
+def test_records_tools_and_answer_then_goes_idle(session):
+    clients = ScriptedModelClients(
+        uses_tool("search_docs", {"query": "folders"}), says("  Open Settings → Media Directories.  "))
     conversation_id = _conversation(session, ("user", "How do I add folders?"))
 
-    run_module.run_assistant_turn(session, conversation_id, should_cancel=lambda: False)
+    _run(session, conversation_id, clients)
 
-    assert _events(session, conversation_id)[1:] == [
-        ("tool", "", tool_payload),
-        ("assistant", "Open Settings → Media Directories.", None),
-    ]
+    tool, answer = _events(session, conversation_id)[1:]
+    assert tool[0] == "tool" and tool[2]["tool"] == "search_docs" and tool[2]["query"] == "folders"
+    assert answer == ("assistant", "Open Settings → Media Directories.", None)
     assert repo.get_conversation(session, conversation_id).status == ASSISTANT_STATUS_IDLE
-    assert "How do I add folders?" in agent.messages[0]
-    assert "<application_locale>en</application_locale>" in agent.messages[0]
+    assert "How do I add folders?" in clients.model.user_messages[0]
+    assert "<application_locale>en</application_locale>" in clients.model.user_messages[0]
+    assert clients.model.request["conversation_log_dir"].name == str(conversation_id)
 
 
-def test_earlier_turns_are_replayed_as_history(session, agent_factory):
-    agent_factory([AgentEvent("done")])
+def test_earlier_turns_are_replayed_as_history(session):
+    clients = ScriptedModelClients(says("Done."))
     conversation_id = _conversation(
         session, ("user", "first"), ("assistant", "answer"), ("user", "follow-up"))
 
-    run_module.run_assistant_turn(session, conversation_id, should_cancel=lambda: False)
+    _run(session, conversation_id, clients)
 
-    assert agent_factory.calls["history"] == [("user", "first"), ("assistant", "answer")]
+    assert clients.model.history == [("user", "first"), ("assistant", "answer")]
 
 
-def test_missing_api_key_fails_with_a_code(session, agent_factory):
-    agent_factory([], api_key=None)
+def test_missing_api_key_fails_with_a_code(session, monkeypatch):
+    monkeypatch.setattr("yaffo.lib.site_agents.llm_config.get_api_key", lambda *a, **k: None)
+    clients = ScriptedModelClients()
     conversation_id = _conversation(session, ("user", "hi"))
 
-    run_module.run_assistant_turn(session, conversation_id, should_cancel=lambda: False)
+    _run(session, conversation_id, clients)
 
     kind, _text, payload = _events(session, conversation_id)[-1]
+    assert clients.created == []
     assert kind == "error"
-    assert payload == {"code": "api_key_missing", "provider": "Anthropic"}
+    assert payload == {"code": "api_key_missing", "provider": assistant_settings.provider_label(session)}
     assert repo.get_conversation(session, conversation_id).status == ASSISTANT_STATUS_FAILED
 
 
-def test_web_tools_are_enabled_only_by_the_saved_setting(session, agent_factory):
-    agent_factory([])
-    conversation_id = _conversation(session, ("user", "Read this web page"))
-    run_module.run_assistant_turn(session, conversation_id, should_cancel=lambda: False)
-    assert agent_factory.calls["web"] is True
+def test_web_tools_are_enabled_only_by_the_saved_setting(session):
+    clients = ScriptedModelClients(says("Done."))
+    _run(session, _conversation(session, ("user", "Read this web page")), clients)
+    assert _provider(clients, WebToolProvider)
+
     session.add(ApplicationSettings(name="assistant_web_enabled", type="string", value="false"))
     session.commit()
-    conversation_id = _conversation(session, ("user", "Read this web page"))
-    run_module.run_assistant_turn(session, conversation_id, should_cancel=lambda: False)
-    assert agent_factory.calls["web"] is False
+    _run(session, _conversation(session, ("user", "Read this web page")), clients)
+    assert len(clients.created) == 2 and _provider(clients, WebToolProvider) is None
 
 
-@pytest.mark.parametrize("stop_reason, code", [
-    ("max_tokens", "output_limit"),
-    ("max_iterations", "iteration_limit"),
-    ("error", "model_error"),
+@pytest.mark.parametrize("turn, code", [
+    (says("Open", stop_reason="max_tokens"), "output_limit"),
+    (uses_tool("search_docs", {"query": "folders"}), "iteration_limit"),
+    (None, "model_error"),
 ])
-def test_agent_errors_are_recorded_with_codes(session, agent_factory, stop_reason, code):
-    agent_factory([AgentEvent("error", text="boom", stop_reason=stop_reason)])
+def test_agent_errors_are_recorded_with_codes(session, turn, code):
     conversation_id = _conversation(session, ("user", "hi"))
 
-    run_module.run_assistant_turn(session, conversation_id, should_cancel=lambda: False)
+    _run(session, conversation_id, ScriptedModelClients(turn, limits=AgentLimits(max_iterations=1)))
 
-    assert _events(session, conversation_id)[-1] == ("error", "boom", {"code": code})
+    kind, _text, payload = _events(session, conversation_id)[-1]
+    assert (kind, payload) == ("error", {"code": code})
     assert repo.get_conversation(session, conversation_id).status == ASSISTANT_STATUS_FAILED
 
 
-def test_an_exception_fails_the_run_instead_of_the_worker(session, agent_factory):
-    class Exploding:
-        def run_events(self, *_args, **_kwargs):
-            raise RuntimeError("provider down")
-            yield  # pragma: no cover
-
-    agent_factory([])
-    run_module.create_assistant_agent = lambda **_kwargs: Exploding()
+def test_an_exception_fails_the_run_instead_of_the_worker(session):
     conversation_id = _conversation(session, ("user", "hi"))
 
-    run_module.run_assistant_turn(session, conversation_id, should_cancel=lambda: False)
+    _run(session, conversation_id, ScriptedModelClients(RuntimeError("provider down")))
 
     kind, text, payload = _events(session, conversation_id)[-1]
     assert (kind, payload) == ("error", {"code": "run_failed"})
     assert "provider down" in text
 
 
-def test_cancel_stops_without_recording_further_output(session, agent_factory):
-    agent_factory([
-        AgentEvent("assistant", text="partial"),
-        AgentEvent("assistant", text="more"),
-    ])
+def test_a_run_cancelled_before_it_starts_never_calls_the_model(session):
     conversation_id = _conversation(session, ("user", "hi"))
     repo.set_status(session, conversation_id, ASSISTANT_STATUS_IDLE)  # the cancel route
 
-    run_module.run_assistant_turn(
-        session, conversation_id,
-        should_cancel=lambda: repo.get_conversation(session, conversation_id).status != ASSISTANT_STATUS_RUNNING,
-    )
+    _run(session, conversation_id, ScriptedModelClients(),
+         should_cancel=lambda: repo.get_conversation(session, conversation_id).status != ASSISTANT_STATUS_RUNNING)
 
     assert [kind for kind, _t, _p in _events(session, conversation_id)] == ["user"]
 
 
-def test_nothing_to_answer_settles_idle(session, agent_factory):
-    agent_factory([AgentEvent("assistant", text="should not run")])
+def test_nothing_to_answer_settles_idle(session):
+    clients = ScriptedModelClients()
     conversation_id = _conversation(session, ("user", "q"), ("assistant", "a"))
 
-    run_module.run_assistant_turn(session, conversation_id, should_cancel=lambda: False)
+    _run(session, conversation_id, clients)
 
+    assert clients.created == []
     assert repo.get_conversation(session, conversation_id).status == ASSISTANT_STATUS_IDLE
     assert len(_events(session, conversation_id)) == 2
 
 
-def test_passes_enabled_diagnostics_and_attached_context(session, agent_factory):
-    agent = agent_factory([AgentEvent("done", stop_reason="end_turn")])
+def test_passes_enabled_diagnostics_and_attached_context(session):
+    clients = ScriptedModelClients(says("Done."))
     conversation = repo.create_conversation(session, "Q")
     repo.add_event(session, conversation.id, "user", "Why did this fail?",
                    {"context": {"page": "Utilities → Index Photos", "error_code": "filesystem_scan_failed"}})
     repo.start_run(session, conversation.id, "m")
 
-    run_module.run_assistant_turn(session, conversation.id, should_cancel=lambda: False)
+    _run(session, conversation.id, clients)
 
-    assert agent_factory.calls["diagnostics"] == frozenset({"logs", "library", "files", "jobs"})
-    assert "Anthropic" in agent_factory.calls["model_label"]
-    assert "<error_code>filesystem_scan_failed</error_code>" in agent.messages[0]
-    assert "<page>Utilities → Index Photos</page>" in agent.messages[0]
+    diagnostics = _provider(clients, DiagnosticsToolProvider)
+    assert diagnostics.groups == frozenset({"logs", "library", "files", "jobs"})
+    assert assistant_settings.provider_label(session) in diagnostics.model_label
+    assert "<error_code>filesystem_scan_failed</error_code>" in clients.model.user_messages[0]
+    assert "<page>Utilities → Index Photos</page>" in clients.model.user_messages[0]
 
 
-
-def test_follow_up_includes_prior_tool_evidence(session, agent_factory):
-    agent_factory([AgentEvent("done")])
+def test_follow_up_includes_prior_tool_evidence(session):
+    clients = ScriptedModelClients(says("Done."))
     conversation_id = _conversation(session, ("user", "check"))
     repo.add_event(session, conversation_id, "tool", "", {"tool": "read_log", "detail": "disk failed"})
     repo.add_event(session, conversation_id, "assistant", "There is a disk error.")
     repo.add_event(session, conversation_id, "user", "Which disk?")
-    run_module.run_assistant_turn(session, conversation_id, should_cancel=lambda: False)
-    assert "disk failed" in agent_factory.calls["history"][1][1]
-    assert "historical_tool_result" in agent_factory.calls["history"][1][1]
+    _run(session, conversation_id, clients)
+    assert "disk failed" in clients.model.history[1][1]
+    assert "historical_tool_result" in clients.model.history[1][1]
 
 
 # ---- contextual checks run before the model starts (context_prefetch.py) ----------------
@@ -234,54 +201,52 @@ def _ask_from(session, context):
     return conversation.id
 
 
-def test_a_failed_job_is_looked_up_before_the_model_starts(session, agent_factory, queue_store):
-    agent = agent_factory([AgentEvent("assistant", text="It failed."), AgentEvent("done")])
+def test_a_failed_job_is_looked_up_before_the_model_starts(session, queue_store):
+    clients = ScriptedModelClients(says("It failed."))
     session.add_all([Automation(id=1, slug="file-sync", name="File Sync", enabled=True),
                      Job(id="j1", name="file_sync", status=JOB_STATUS_FAILED, automation_id=1, message="Drive gone")])
     session.commit()
     conversation_id = _ask_from(session, {"job_id": "j1", "automation": "file-sync"})
 
-    run_module.run_assistant_turn(session, conversation_id, should_cancel=lambda: False)
+    _run(session, conversation_id, clients)
 
     events = _events(session, conversation_id)
     assert [kind for kind, _, _ in events] == ["user", "tool", "tool", "assistant"]
     assert [payload["tool"] for kind, _, payload in events if kind == "tool"] == ["job_detail", "automation_runs"]
-    message = agent.messages[0]
+    message = clients.model.user_messages[0]
     assert "<prefetched>" in message and "Message: Drive gone" in message
     assert '<data source="automation_runs">' in message
 
 
-def test_no_lookup_when_jobs_are_switched_off_or_the_job_is_gone(session, agent_factory, queue_store):
-    agent = agent_factory([AgentEvent("done")])
+def test_no_lookup_when_jobs_are_switched_off_or_the_job_is_gone(session, queue_store):
+    clients = ScriptedModelClients(says("Done."))
     conversation_id = _ask_from(session, {"job_id": "missing"})
-    run_module.run_assistant_turn(session, conversation_id, should_cancel=lambda: False)
-    assert "<prefetched>" not in agent.messages[0]
-    assert [kind for kind, _, _ in _events(session, conversation_id)] == ["user"]
+    _run(session, conversation_id, clients)
+    assert "<prefetched>" not in clients.model.user_messages[0]
+    assert [kind for kind, _, _ in _events(session, conversation_id)] == ["user", "assistant"]
 
     session.add_all([Job(id="j2", name="file_sync", status=JOB_STATUS_FAILED),
                      ApplicationSettings(name="assistant_diag_jobs", type="string", value="false")])
     session.commit()
-    agent = agent_factory([AgentEvent("done")])
+    clients = ScriptedModelClients(says("Done."))
     conversation_id = _ask_from(session, {"job_id": "j2"})
-    run_module.run_assistant_turn(session, conversation_id, should_cancel=lambda: False)
-    assert "<prefetched>" not in agent.messages[0]
-    assert [kind for kind, _, _ in _events(session, conversation_id)] == ["user"]
+    _run(session, conversation_id, clients)
+    assert "<prefetched>" not in clients.model.user_messages[0]
+    assert [kind for kind, _, _ in _events(session, conversation_id)] == ["user", "assistant"]
 
 
-def test_the_task_drops_an_answer_the_user_cancelled(session, agent_factory):
+def test_the_task_drops_an_answer_the_user_cancelled(session):
     """The web app commits the cancel in its own session while the model is answering."""
-    class Cancelled:
-        def run_events(self, _message, should_cancel=None):
-            assert not should_cancel()
-            yield AgentEvent("assistant", text="partial")
-            repo.set_status(session, conversation_id, ASSISTANT_STATUS_IDLE)
-            yield AgentEvent("assistant", text="more")
-
-    agent_factory([])
-    run_module.create_assistant_agent = lambda **_kwargs: Cancelled()
     conversation_id = _conversation(session, ("user", "hi"))
 
-    run_module.assistant_run_task(conversation_id, task=TaskContext("t1", sessionmaker(session.get_bind())))
+    def cancel_meanwhile():
+        repo.set_status(session, conversation_id, ASSISTANT_STATUS_IDLE)
+        return says("more")
+
+    clients = ScriptedModelClients(uses_tool("search_docs", {"query": "x"}, text="partial"), cancel_meanwhile)
+    services = SimpleNamespace(model_clients=clients)
+
+    run_module.assistant_run_task(conversation_id, task=TaskContext("t1", sessionmaker(session.get_bind()), services))
 
     assert [(kind, text) for kind, text, _ in _events(session, conversation_id)] == [
-        ("user", "hi"), ("assistant", "partial")]
+        ("user", "hi"), ("assistant", "partial"), ("tool", "")]

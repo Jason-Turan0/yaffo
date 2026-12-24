@@ -6,6 +6,9 @@ from typing import Any
 import numpy as np
 
 from yaffo.lib.faces.face_analysis import DetectedFace, DetectionSettings
+from yaffo.lib.site_agents.model_clients import (
+    AgentLimits, ModelClient, ModelResponse, ToolCall, ToolCallResult, Usage,
+)
 
 
 class FakeFaceDetector:
@@ -90,3 +93,69 @@ class FakeFfmpeg:
             return False
         out_path.write_bytes(self.frame)
         return True
+
+
+def says(text: str, stop_reason: str = "end_turn") -> ModelResponse:
+    return ModelResponse(text, stop_reason, [], Usage(), None)
+
+
+def uses_tool(name: str, args: dict[str, Any] | None = None, text: str = "") -> ModelResponse:
+    return ModelResponse(text, "tool_use", [ToolCall(f"call-{name}", name, args or {})], Usage(), None)
+
+
+# One model turn: the response, None when the API call fails, an exception to raise, or a
+# function to call for the response, which can act as the user meanwhile.
+ModelTurn = ModelResponse | Exception | Callable[[], ModelResponse | None] | None
+
+
+class ScriptedModel(ModelClient):
+    """Plays `turns` in order. Keeps the history and the messages it was given."""
+
+    def __init__(self, turns: Sequence[ModelTurn], request: dict[str, Any]) -> None:
+        self.model = request["model"]
+        self.request = request
+        self.history: list[tuple[str, str]] = []
+        self.user_messages: list[str] = []
+        self.tool_results: list[ToolCallResult] = []
+        self._turns = list(turns)
+
+    def add_user_message(self, content: Any) -> None:
+        self.user_messages.append(content)
+
+    def add_tool_result_message(self, results: list[ToolCallResult]) -> None:
+        self.tool_results.extend(results)
+
+    def load_history(self, turns: list[tuple[str, str]]) -> None:
+        self.history.extend(turns)
+
+    def call_model_api(self) -> ModelResponse | None:
+        if not self._turns:
+            raise AssertionError("the model was called more often than scripted")
+        turn = self._turns.pop(0)
+        if isinstance(turn, Exception):
+            raise turn
+        return turn() if callable(turn) else turn
+
+    def set_system_prompt(self, prompt: str) -> None:
+        self.request["system_prompt"] = prompt
+
+    def set_output_schema(self, schema: dict) -> None:
+        self.request["output_schema"] = schema
+
+
+class ScriptedModelClients:
+    """A `ModelClients` whose every conversation plays `turns`. `created` holds the clients."""
+
+    def __init__(self, *turns: ModelTurn, limits: AgentLimits = AgentLimits()) -> None:
+        self.turns = turns
+        self.limits = limits
+        self.created: list[ScriptedModel] = []
+
+    def create(self, **request: Any) -> ScriptedModel:
+        self.created.append(ScriptedModel(self.turns, request))
+        return self.created[-1]
+
+    @property
+    def model(self) -> ScriptedModel:
+        """The latest client made."""
+        return self.created[-1]

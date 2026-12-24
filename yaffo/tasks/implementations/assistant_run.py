@@ -31,6 +31,7 @@ from yaffo.lib.db.repositories import assistant_repository as repo
 from yaffo.lib.i18n import DEFAULT_LOCALE, get_saved_locale
 from yaffo.lib.logging_config import get_logger
 from yaffo.lib.site_agents.agent import create_assistant_agent
+from yaffo.lib.site_agents.model_clients import ModelClients
 from yaffo.lib.site_agents.assistant import settings as assistant_settings
 from yaffo.lib.site_agents.assistant.call_logs import conversation_log_dir
 from yaffo.lib.site_agents.assistant.context_prefetch import prefetch_for_context
@@ -40,6 +41,7 @@ from yaffo.lib.site_agents.assistant.redact import redactor_for
 from yaffo.lib.task_queue import task_queue
 from yaffo.lib.task_refs import ASSISTANT_RUN
 from yaffo.taskq import TaskContext
+from yaffo.tasks.services import WorkerServices
 
 logger = get_logger(__name__, 'background_tasks')
 
@@ -73,6 +75,7 @@ def run_assistant_turn(
     session: Session,
     conversation_id: int,
     *,
+    clients: ModelClients,
     should_cancel: Callable[[], bool],
 ) -> None:
     """Answer the conversation's latest user message. Split out from the task
@@ -110,7 +113,7 @@ def run_assistant_turn(
         context=_redacted_context(context, redactor), prefetched=[r.model_text for r in prefetched])
     try:
         agent = create_assistant_agent(
-            model=model, api_key=api_key, history=history, session=session,
+            model=model, api_key=api_key, clients=clients, history=history, session=session,
             log_dir=conversation_log_dir(conversation_id),
             diagnostics=diagnostics,
             redactor=redactor,
@@ -143,9 +146,10 @@ def run_assistant_turn(
 
 
 @task_queue.implements(ASSISTANT_RUN)
-def assistant_run_task(conversation_id: int, *, task: TaskContext) -> None:
+def assistant_run_task(conversation_id: int, *, task: TaskContext[WorkerServices]) -> None:
     def should_cancel() -> bool:
         return get_assistant_status(task.session_factory, conversation_id) != ASSISTANT_STATUS_RUNNING
 
     with task.session_factory() as session:
-        run_assistant_turn(session, conversation_id, should_cancel=should_cancel)
+        run_assistant_turn(session, conversation_id, clients=task.services.model_clients,
+                           should_cancel=should_cancel)
