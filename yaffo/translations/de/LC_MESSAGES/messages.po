@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-24 14:00-0600\n"
+"POT-Creation-Date: 2026-12-24 14:14-0600\n"
 "PO-Revision-Date: 2026-06-24 18:49-0500\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -50,81 +50,89 @@ msgstr "Fotos-App"
 msgid "Memphis"
 msgstr "Memphis"
 
-#: yaffo/lib/automation/automation_config.py:74
-msgid "Threshold"
-msgstr "Schwellenwert"
+#: yaffo/lib/automation/automation_config.py:76
+msgid "Face detection strictness"
+msgstr "Strenge der Gesichtserkennung"
 
-#: yaffo/lib/automation/automation_config.py:75
-msgid "Low finds more faces, Medium is balanced, and High keeps only more confident faces."
-msgstr "Niedrig findet mehr Gesichter, Mittel ist ausgewogen, und Hoch behält nur konfidentere Gesichter."
+#: yaffo/lib/automation/automation_config.py:78
+msgid ""
+"How sure Yaffo must be that something is a face. Low finds more small, blurry, or side-angle "
+"faces, but also more things that aren't faces. High keeps only clear faces and may miss some. "
+"Applies the next time a photo or video is indexed."
+msgstr ""
+"Wie sicher Yaffo sein muss, dass etwas ein Gesicht ist. Niedrig findet mehr kleine, unscharfe "
+"oder seitlich aufgenommene Gesichter, aber auch mehr, was kein Gesicht ist. Hoch behält nur "
+"deutliche Gesichter und kann einige übersehen. Gilt, wenn ein Foto oder Video das nächste Mal "
+"indiziert wird."
 
-#: yaffo/lib/automation/automation_config.py:81
+#: yaffo/lib/automation/automation_config.py:87
 msgid "Low"
 msgstr "Niedrig"
 
-#: yaffo/lib/automation/automation_config.py:82
+#: yaffo/lib/automation/automation_config.py:88
 msgid "More sensitive; finds more weak, small, blurry, or side-angle faces, but may add false positives."
 msgstr ""
 "Empfindlicher; findet mehr schwache, kleine, unscharfe oder seitlich aufgenommene Gesichter, kann"
 " aber falsch-positive Ergebnisse erzeugen."
 
-#: yaffo/lib/automation/automation_config.py:86
+#: yaffo/lib/automation/automation_config.py:92
 msgid "Medium"
 msgstr "Mittel"
 
-#: yaffo/lib/automation/automation_config.py:87
+#: yaffo/lib/automation/automation_config.py:93
 msgid "Balanced default for normal library indexing."
 msgstr "Ausgewogener Standard für normale Bibliotheksindizierung."
 
-#: yaffo/lib/automation/automation_config.py:91
+#: yaffo/lib/automation/automation_config.py:97
 msgid "High"
 msgstr "Hoch"
 
-#: yaffo/lib/automation/automation_config.py:92
+#: yaffo/lib/automation/automation_config.py:98
 msgid "Stricter; keeps fewer, more confident faces and may miss harder faces."
 msgstr "Strenger; behält weniger, aber konfidentere Gesichter und kann schwierigere Gesichter übersehen."
 
-#: yaffo/lib/automation/automation_config.py:98
-msgid "Scan Speed"
-msgstr "Scangeschwindigkeit"
+#: yaffo/lib/automation/automation_config.py:104
+msgid "Face scan detail"
+msgstr "Detailgrad der Gesichtssuche"
 
-#: yaffo/lib/automation/automation_config.py:100
+#: yaffo/lib/automation/automation_config.py:106
 msgid ""
-"Fast scans quickest, Balanced keeps the default behavior, and Thorough is slower but better at "
-"finding small or distant faces."
+"How closely Yaffo looks for faces. Fast is quickest but misses more small or distant faces. "
+"Thorough finds the most and is slowest. Applies the next time a photo or video is indexed."
 msgstr ""
-"Schnell scannt am schnellsten, Ausgewogen behält das Standardverhalten bei, und Gründlich ist "
-"langsamer, aber besser beim Auffinden kleiner oder entfernter Gesichter."
+"Wie genau Yaffo nach Gesichtern sucht. Schnell ist am schnellsten, übersieht aber mehr kleine "
+"oder entfernte Gesichter. Gründlich findet die meisten und ist am langsamsten. Gilt, wenn ein "
+"Foto oder Video das nächste Mal indiziert wird."
 
-#: yaffo/lib/automation/automation_config.py:107
+#: yaffo/lib/automation/automation_config.py:115
 msgid "Fast"
 msgstr "Schnell"
 
-#: yaffo/lib/automation/automation_config.py:108
+#: yaffo/lib/automation/automation_config.py:116
 msgid "Faster scans that may miss small or distant faces."
 msgstr "Schnellere Scans, die kleine oder entfernte Gesichter möglicherweise übersehen."
 
-#: yaffo/lib/automation/automation_config.py:112
+#: yaffo/lib/automation/automation_config.py:120
 msgid "Balanced"
 msgstr "Ausgewogen"
 
-#: yaffo/lib/automation/automation_config.py:113
+#: yaffo/lib/automation/automation_config.py:121
 msgid "Balanced default for detection quality and scan speed."
 msgstr "Ausgewogener Standard für Erkennungsqualität und Scangeschwindigkeit."
 
-#: yaffo/lib/automation/automation_config.py:117
+#: yaffo/lib/automation/automation_config.py:125
 msgid "Thorough"
 msgstr "Gründlich"
 
-#: yaffo/lib/automation/automation_config.py:118
+#: yaffo/lib/automation/automation_config.py:126
 msgid "Slower scans with better detection for small or distant faces."
 msgstr "Langsamere Scans mit besserer Erkennung kleiner oder entfernter Gesichter."
 
-#: yaffo/lib/automation/automation_config.py:126
+#: yaffo/lib/automation/automation_config.py:134
 msgid "Match threshold"
 msgstr "Übereinstimmungsschwelle"
 
-#: yaffo/lib/automation/automation_config.py:128
+#: yaffo/lib/automation/automation_config.py:136
 msgid ""
 "How alike a face must look to someone before Yaffo assigns it (0 = least similar, 100 = most "
 "similar). Higher is stricter: fewer assignments, and fewer mistakes."
@@ -132,11 +140,11 @@ msgstr ""
 "Wie ähnlich ein Gesicht einer Person sein muss, bevor Yaffo es zuweist (0 = am wenigsten ähnlich,"
 " 100 = am ähnlichsten). Ein höherer Wert ist strenger: weniger Zuweisungen und weniger Fehler."
 
-#: yaffo/lib/automation/automation_config.py:141
+#: yaffo/lib/automation/automation_config.py:149
 msgid "Assign when multiple people match"
 msgstr "Zuweisen, wenn mehrere Personen übereinstimmen"
 
-#: yaffo/lib/automation/automation_config.py:143
+#: yaffo/lib/automation/automation_config.py:151
 msgid ""
 "When on, a face that looks like more than one person is always assigned to the best match. When "
 "off, it's assigned only if one person is clearly the best match, and otherwise left for you."
@@ -145,43 +153,43 @@ msgstr ""
 "zugewiesen. Wenn deaktiviert, wird es nur zugewiesen, wenn eine Person eindeutig am besten passt;"
 " andernfalls bleibt es Ihnen überlassen."
 
-#: yaffo/lib/automation/automation_config.py:154
+#: yaffo/lib/automation/automation_config.py:162
 msgid "Export Location Tags"
 msgstr "Orts-Tags exportieren"
 
-#: yaffo/lib/automation/automation_config.py:160
+#: yaffo/lib/automation/automation_config.py:168
 msgid "Export People Tags"
 msgstr "Personen-Tags exportieren"
 
-#: yaffo/lib/automation/automation_config.py:166
+#: yaffo/lib/automation/automation_config.py:174
 msgid "Export Labels"
 msgstr "Labels exportieren"
 
-#: yaffo/lib/automation/automation_config.py:167
+#: yaffo/lib/automation/automation_config.py:175
 msgid "Write the photo's classification labels into the file's keywords."
 msgstr "Schreibt die Klassifizierungslabels des Fotos in die Schlüsselwörter der Datei."
 
-#: yaffo/lib/automation/automation_config.py:173
+#: yaffo/lib/automation/automation_config.py:181
 msgid "Export Custom Tags"
 msgstr "Benutzerdefinierte Tags exportieren"
 
-#: yaffo/lib/automation/automation_config.py:174
+#: yaffo/lib/automation/automation_config.py:182
 msgid "Write the photo's manual tags (name, or name: value) into the file's keywords."
 msgstr "Schreibt die manuellen Tags des Fotos (Name oder Name: Wert) in die Schlüsselwörter der Datei."
 
-#: yaffo/lib/automation/automation_config.py:180
+#: yaffo/lib/automation/automation_config.py:188
 msgid "Export Favorite"
 msgstr "Favorit exportieren"
 
-#: yaffo/lib/automation/automation_config.py:181
+#: yaffo/lib/automation/automation_config.py:189
 msgid "Write a \"Favorite\" keyword into the file when the photo is marked a favorite."
 msgstr "Schreibt ein „Favorite“-Schlüsselwort in die Datei, wenn das Foto als Favorit markiert ist."
 
-#: yaffo/lib/automation/automation_config.py:189
+#: yaffo/lib/automation/automation_config.py:197
 msgid "Reuse a nearby photo's name"
 msgstr "Namen eines Fotos in der Nähe wiederverwenden"
 
-#: yaffo/lib/automation/automation_config.py:191
+#: yaffo/lib/automation/automation_config.py:199
 msgid ""
 "Copy the location name of the closest already-named photo within the radius below. Free, offline,"
 " and keeps your own naming."
@@ -189,11 +197,11 @@ msgstr ""
 "Kopiert den Ortsnamen des nächstgelegenen bereits benannten Fotos innerhalb des unten angegebenen"
 " Radius. Kostenlos, offline und mit Ihren eigenen Benennungen."
 
-#: yaffo/lib/automation/automation_config.py:199
+#: yaffo/lib/automation/automation_config.py:207
 msgid "Nearby radius"
 msgstr "Nahegelegener Radius"
 
-#: yaffo/lib/automation/automation_config.py:201
+#: yaffo/lib/automation/automation_config.py:209
 msgid ""
 "How close an already-named photo must be to copy its name. Larger values reuse names more "
 "aggressively and make fewer online lookups."
@@ -201,11 +209,11 @@ msgstr ""
 "Legt fest, wie nah ein bereits benanntes Foto sein muss, damit sein Name kopiert wird. Größere "
 "Werte verwenden Namen aggressiver wieder und führen zu weniger Online-Abfragen."
 
-#: yaffo/lib/automation/automation_config.py:211
+#: yaffo/lib/automation/automation_config.py:219
 msgid "Look up name online (OpenStreetMap)"
 msgstr "Namen online nachschlagen (OpenStreetMap)"
 
-#: yaffo/lib/automation/automation_config.py:213
+#: yaffo/lib/automation/automation_config.py:221
 msgid ""
 "When no nearby photo is named, reverse-geocode the coordinates via OpenStreetMap Nominatim "
 "(throttled to ~1 request/second)."
@@ -213,19 +221,19 @@ msgstr ""
 "Wenn kein Foto in der Nähe benannt ist, werden die Koordinaten über OpenStreetMap Nominatim "
 "rückwärts geokodiert (gedrosselt auf ca. 1 Anfrage/Sekunde)."
 
-#: yaffo/lib/automation/automation_config.py:221
+#: yaffo/lib/automation/automation_config.py:229
 msgid "Overwrite existing location names"
 msgstr "Vorhandene Ortsnamen überschreiben"
 
-#: yaffo/lib/automation/automation_config.py:222
+#: yaffo/lib/automation/automation_config.py:230
 msgid "When off, photos that already have a location name are left untouched."
 msgstr "Wenn deaktiviert, bleiben Fotos mit bereits vorhandenem Ortsnamen unverändert."
 
-#: yaffo/lib/automation/automation_config.py:230
+#: yaffo/lib/automation/automation_config.py:238
 msgid "Time window (minutes)"
 msgstr "Zeitfenster (Minuten)"
 
-#: yaffo/lib/automation/automation_config.py:232
+#: yaffo/lib/automation/automation_config.py:240
 msgid ""
 "A photo with no GPS borrows the coordinates of the closest-in-time GPS-tagged photo, but only if "
 "it was taken within this many minutes (so coordinates aren't copied across a long gap / a "
@@ -235,24 +243,24 @@ msgstr ""
 "aber nur, wenn es innerhalb so vieler Minuten aufgenommen wurde (damit Koordinaten nicht über "
 "eine lange Lücke oder an einen anderen Ort kopiert werden)."
 
-#: yaffo/lib/automation/automation_config.py:246
+#: yaffo/lib/automation/automation_config.py:254
 msgid "Confidence threshold"
 msgstr "Konfidenzschwelle"
 
-#: yaffo/lib/automation/automation_config.py:248
+#: yaffo/lib/automation/automation_config.py:256
 msgid ""
-"A photo gets a label only when the CLIP image–text similarity is at or above this confidence (0 ="
-" least similar, 100 = most similar) Higher is stricter: fewer, more confident labels."
+"How well a label must match a photo before Yaffo adds it (0 = weakest match, 100 = strongest "
+"match). Higher is stricter: fewer, more confident labels."
 msgstr ""
-"Ein Foto erhält nur dann ein Label, wenn die CLIP-Bild-Text-Ähnlichkeit diese Konfidenz erreicht "
-"oder überschreitet (0 = am wenigsten ähnlich, 100 = am ähnlichsten). Höher ist strenger: weniger,"
-" aber zuverlässigere Labels."
+"Wie gut ein Label zu einem Foto passen muss, bevor Yaffo es hinzufügt (0 = schwächste "
+"Übereinstimmung, 100 = stärkste Übereinstimmung). Ein höherer Wert ist strenger: weniger, aber "
+"zuverlässigere Labels."
 
-#: yaffo/lib/automation/automation_config.py:259
+#: yaffo/lib/automation/automation_config.py:269
 msgid "Max labels per photo"
 msgstr "Maximale Labels pro Foto"
 
-#: yaffo/lib/automation/automation_config.py:260
+#: yaffo/lib/automation/automation_config.py:270
 msgid "At most this many labels are kept per photo (the highest-scoring ones)."
 msgstr "Pro Foto werden höchstens so viele Labels behalten (die mit der höchsten Bewertung)."
 
@@ -498,7 +506,7 @@ msgid "Couldn't open it on this computer."
 msgstr "Konnte auf diesem Computer nicht geöffnet werden."
 
 #: yaffo/web/routes/assistant.py:92 yaffo/web/routes/pages.py:263 yaffo/web/routes/themes_page.py:242
-#: yaffo/web/routes/utilities/automations.py:625 yaffo/web/routes/utilities/sync_services.py:275
+#: yaffo/web/routes/utilities/automations.py:626 yaffo/web/routes/utilities/sync_services.py:275
 msgid "Message is required."
 msgstr "Nachricht ist erforderlich."
 
@@ -508,7 +516,7 @@ msgid "Messages can be at most %(count)s characters."
 msgstr "Nachrichten dürfen höchstens %(count)s Zeichen lang sein."
 
 #: yaffo/web/routes/assistant.py:101 yaffo/web/routes/pages.py:267 yaffo/web/routes/themes_page.py:246
-#: yaffo/web/routes/utilities/automations.py:629 yaffo/web/routes/utilities/sync_services.py:277
+#: yaffo/web/routes/utilities/automations.py:630 yaffo/web/routes/utilities/sync_services.py:277
 #, python-format
 msgid "No API key configured. Add your %(provider)s API key in Settings → AI Generation."
 msgstr ""
@@ -1024,7 +1032,7 @@ msgid "Untitled Page"
 msgstr "Unbenannte Seite"
 
 #: yaffo/web/routes/pages.py:281 yaffo/web/routes/themes_page.py:238
-#: yaffo/web/routes/utilities/automations.py:622
+#: yaffo/web/routes/utilities/automations.py:623
 msgid "A generation is already running."
 msgstr "Eine Generierung läuft bereits."
 
@@ -1086,7 +1094,7 @@ msgstr ""
 "Medien- und Miniaturansichtsverzeichnisse können nicht geändert werden, während ein Import oder "
 "eine Indexierung läuft."
 
-#: yaffo/web/routes/settings.py:184 yaffo/web/routes/utilities/automations.py:380
+#: yaffo/web/routes/settings.py:184 yaffo/web/routes/utilities/automations.py:381
 msgid "Unsupported distance unit"
 msgstr "Nicht unterstützte Entfernungseinheit"
 
@@ -1432,89 +1440,89 @@ msgstr "Album geändert"
 msgid "Media deleted"
 msgstr "Medium gelöscht"
 
-#: yaffo/web/routes/utilities/automations.py:255 yaffo/web/routes/utilities/automations.py:326
+#: yaffo/web/routes/utilities/automations.py:256 yaffo/web/routes/utilities/automations.py:327
 msgid "Automation name is required"
 msgstr "Automatisierungsname ist erforderlich"
 
-#: yaffo/web/routes/utilities/automations.py:263
+#: yaffo/web/routes/utilities/automations.py:264
 msgid "Choose a service"
 msgstr "Dienst auswählen"
 
-#: yaffo/web/routes/utilities/automations.py:323 yaffo/web/routes/utilities/automations.py:620
+#: yaffo/web/routes/utilities/automations.py:324 yaffo/web/routes/utilities/automations.py:621
 msgid "System automations cannot be edited."
 msgstr "Systemautomatisierungen können nicht bearbeitet werden."
 
-#: yaffo/web/routes/utilities/automations.py:345
+#: yaffo/web/routes/utilities/automations.py:346
 msgid "This automation has no configurable settings."
 msgstr "Diese Automatisierung hat keine konfigurierbaren Einstellungen."
 
-#: yaffo/web/routes/utilities/automations.py:361 yaffo/web/routes/utilities/automations.py:391
+#: yaffo/web/routes/utilities/automations.py:362 yaffo/web/routes/utilities/automations.py:392
 #, python-format
 msgid "%(label)s must be a number."
 msgstr "%(label)s muss eine Zahl sein."
 
-#: yaffo/web/routes/utilities/automations.py:369 yaffo/web/routes/utilities/automations.py:399
+#: yaffo/web/routes/utilities/automations.py:370 yaffo/web/routes/utilities/automations.py:400
 #, python-format
 msgid "%(label)s must be between %(min)s and %(max)s."
 msgstr "%(label)s muss zwischen %(min)s und %(max)s liegen."
 
-#: yaffo/web/routes/utilities/automations.py:410
+#: yaffo/web/routes/utilities/automations.py:411
 #, python-format
 msgid "%(label)s is required."
 msgstr "%(label)s ist erforderlich."
 
-#: yaffo/web/routes/utilities/automations.py:419
+#: yaffo/web/routes/utilities/automations.py:420
 #, python-format
 msgid "%(label)s has an unsupported value."
 msgstr "%(label)s hat einen nicht unterstützten Wert."
 
-#: yaffo/web/routes/utilities/automations.py:437
+#: yaffo/web/routes/utilities/automations.py:438
 msgid "System automations cannot be deleted"
 msgstr "Systemautomatisierungen können nicht gelöscht werden"
 
-#: yaffo/web/routes/utilities/automations.py:455
+#: yaffo/web/routes/utilities/automations.py:456
 msgid "Review the setup and turn the sync on from its page."
 msgstr "Überprüfe die Einrichtung und aktiviere die Synchronisierung auf der entsprechenden Seite."
 
-#: yaffo/web/routes/utilities/automations.py:491
+#: yaffo/web/routes/utilities/automations.py:492
 msgid "A file sync is already running. Wait for it to finish, then run it again."
 msgstr ""
 "Eine Dateisynchronisierung läuft bereits. Warte, bis sie abgeschlossen ist, und führe sie dann "
 "erneut aus."
 
-#: yaffo/web/routes/utilities/automations.py:502
+#: yaffo/web/routes/utilities/automations.py:503
 msgid "No indexed photos found under that path."
 msgstr "Unter diesem Pfad wurden keine indizierten Fotos gefunden."
 
-#: yaffo/web/routes/utilities/automations.py:510
+#: yaffo/web/routes/utilities/automations.py:511
 msgid "Nothing to run yet — publish the automation's code first."
 msgstr "Noch nichts auszuführen — veröffentlichen Sie zuerst den Code der Automatisierung."
 
-#: yaffo/web/routes/utilities/automations.py:584
+#: yaffo/web/routes/utilities/automations.py:585
 msgid "Enter a valid 5-field cron expression (e.g. */30 * * * *)."
 msgstr "Geben Sie einen gültigen 5-Feld-Cron-Ausdruck ein (z. B. */30 * * * *)."
 
-#: yaffo/web/routes/utilities/automations.py:586
+#: yaffo/web/routes/utilities/automations.py:587
 msgid "Choose at least one configured media directory or a folder inside one."
 msgstr "Wähle mindestens ein konfiguriertes Medienverzeichnis oder einen Ordner darin aus."
 
-#: yaffo/web/routes/utilities/automations.py:597
+#: yaffo/web/routes/utilities/automations.py:598
 msgid "Choose an event type."
 msgstr "Wählen Sie einen Ereignistyp aus."
 
-#: yaffo/web/routes/utilities/automations.py:610
+#: yaffo/web/routes/utilities/automations.py:611
 msgid "Unknown trigger action."
 msgstr "Unbekannte Auslöseraktion."
 
-#: yaffo/web/routes/utilities/automations.py:665
+#: yaffo/web/routes/utilities/automations.py:666
 msgid "No code to test yet."
 msgstr "Noch kein Code zum Testen vorhanden."
 
-#: yaffo/web/routes/utilities/automations.py:669
+#: yaffo/web/routes/utilities/automations.py:670
 msgid "No path selected."
 msgstr "Kein Pfad ausgewählt."
 
-#: yaffo/web/routes/utilities/automations.py:680
+#: yaffo/web/routes/utilities/automations.py:681
 msgid "No draft to publish."
 msgstr "Kein Entwurf zum Veröffentlichen vorhanden."
 

@@ -3,11 +3,14 @@ selection in _classify_media_items and the handler's enqueue/no-op behaviour. Th
 encoders, image loading, and repositories are stubbed so the test stays fast and
 DB-free; what's under test is the labeling policy and the handler wiring.
 """
+from contextlib import nullcontext
 from types import SimpleNamespace
 
 import pytest
 
 from tests.yaffo.fakes import FakeFfmpeg, FakeLabelModel
+from yaffo.lib.db.models import CLASSIFY_LABELS_DEFAULT_THRESHOLD
+from yaffo.lib.labeling.image_classifier import get_clip_threshold
 from yaffo.lib.model_errors import ModelNotInstalled
 from yaffo.tasks.implementations import classify_labels_automation as mod
 
@@ -160,3 +163,25 @@ def test_unreadable_image_is_skipped(monkeypatch, progress_reporter):
     assert mod._classify_media_items(_session(), model, FakeFfmpeg(), progress_reporter, media_item_ids=[2], threshold=0.5, max_labels=5) == []
     assert written == {}  # skipped entirely, not replaced
     assert progress_reporter.run_with_progress_calls == [[2]]
+
+
+@pytest.mark.parametrize("config, ui_threshold", [
+    ({"confidence_threshold": 0}, 0),  # the loosest setting, not "unset"
+    ({}, CLASSIFY_LABELS_DEFAULT_THRESHOLD),
+])
+def test_task_uses_the_saved_threshold_even_at_zero(monkeypatch, progress_reporter, config, ui_threshold):
+    used = []
+    automation = SimpleNamespace(id=1, config=config)
+    task = SimpleNamespace(
+        id="run",
+        services=SimpleNamespace(labels=None, ffmpeg=None),
+        session_factory=lambda: nullcontext(SimpleNamespace(get=lambda _model, _id: automation)),
+    )
+    monkeypatch.setattr(
+        mod, "classify_media_items",
+        lambda session, labels, ffmpeg, ids, threshold, *args, **kwargs: used.append(threshold))
+    monkeypatch.setattr(mod, "record_run", lambda session, automation, work, *args, **kwargs: work(progress_reporter))
+
+    mod.classify_labels_automation_task(1, [1], task=task)
+
+    assert used == [get_clip_threshold(ui_threshold)]

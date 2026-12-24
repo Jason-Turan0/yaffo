@@ -150,6 +150,7 @@ def init_automations_routes(app: Flask):
                 "help": str(f.help) if f.help is not None else None,
                 "helper": str(f.helper) if f.helper is not None else None,
                 "preview": f.preview,
+                "unit": f.unit,
                 "min": f.min, "max": f.max, "step": f.step, "type": f.type,
                 "required": f.required,
                 "value": config_value(automation, f),

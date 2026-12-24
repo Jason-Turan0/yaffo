@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-24 14:00-0600\n"
+"POT-Creation-Date: 2026-12-24 14:14-0600\n"
 "PO-Revision-Date: 2026-06-26 20:19-0500\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh\n"
@@ -50,188 +50,191 @@ msgstr "照片应用程序"
 msgid "Memphis"
 msgstr "孟菲斯"
 
-#: yaffo/lib/automation/automation_config.py:74
-msgid "Threshold"
-msgstr "阈值"
+#: yaffo/lib/automation/automation_config.py:76
+msgid "Face detection strictness"
+msgstr "人脸检测严格度"
 
-#: yaffo/lib/automation/automation_config.py:75
-msgid "Low finds more faces, Medium is balanced, and High keeps only more confident faces."
-msgstr "低：检测更多人脸；中：均衡模式；高：仅保留置信度较高的人脸。"
+#: yaffo/lib/automation/automation_config.py:78
+msgid ""
+"How sure Yaffo must be that something is a face. Low finds more small, blurry, or side-angle "
+"faces, but also more things that aren't faces. High keeps only clear faces and may miss some. "
+"Applies the next time a photo or video is indexed."
+msgstr "Yaffo 需要多确定某物是人脸。“低”会找到更多较小、模糊或侧面的人脸，但也会误认更多非人脸的内容。“高”只保留清晰的人脸，可能会漏掉一些。下次为照片或视频建立索引时生效。"
 
-#: yaffo/lib/automation/automation_config.py:81
+#: yaffo/lib/automation/automation_config.py:87
 msgid "Low"
 msgstr "低"
 
-#: yaffo/lib/automation/automation_config.py:82
+#: yaffo/lib/automation/automation_config.py:88
 msgid "More sensitive; finds more weak, small, blurry, or side-angle faces, but may add false positives."
 msgstr "更灵敏；可检测更多模糊、细小、侧角或不清晰的人脸，但可能产生误报。"
 
-#: yaffo/lib/automation/automation_config.py:86
+#: yaffo/lib/automation/automation_config.py:92
 msgid "Medium"
 msgstr "中"
 
-#: yaffo/lib/automation/automation_config.py:87
+#: yaffo/lib/automation/automation_config.py:93
 msgid "Balanced default for normal library indexing."
 msgstr "适用于常规媒体库索引的均衡默认值。"
 
-#: yaffo/lib/automation/automation_config.py:91
+#: yaffo/lib/automation/automation_config.py:97
 msgid "High"
 msgstr "高"
 
-#: yaffo/lib/automation/automation_config.py:92
+#: yaffo/lib/automation/automation_config.py:98
 msgid "Stricter; keeps fewer, more confident faces and may miss harder faces."
 msgstr "更严格；仅保留置信度较高的人脸，可能会遗漏难以识别的人脸。"
 
-#: yaffo/lib/automation/automation_config.py:98
-msgid "Scan Speed"
-msgstr "扫描速度"
+#: yaffo/lib/automation/automation_config.py:104
+msgid "Face scan detail"
+msgstr "人脸扫描精细度"
 
-#: yaffo/lib/automation/automation_config.py:100
+#: yaffo/lib/automation/automation_config.py:106
 msgid ""
-"Fast scans quickest, Balanced keeps the default behavior, and Thorough is slower but better at "
-"finding small or distant faces."
-msgstr "快速：扫描最快；均衡：保持默认行为；精细：速度较慢，但更善于发现细小或远处的人脸。"
+"How closely Yaffo looks for faces. Fast is quickest but misses more small or distant faces. "
+"Thorough finds the most and is slowest. Applies the next time a photo or video is indexed."
+msgstr "Yaffo 查找人脸的仔细程度。“快速”最快，但会漏掉更多较小或较远的人脸。“精细”找到的最多，也最慢。下次为照片或视频建立索引时生效。"
 
-#: yaffo/lib/automation/automation_config.py:107
+#: yaffo/lib/automation/automation_config.py:115
 msgid "Fast"
 msgstr "快速"
 
-#: yaffo/lib/automation/automation_config.py:108
+#: yaffo/lib/automation/automation_config.py:116
 msgid "Faster scans that may miss small or distant faces."
 msgstr "扫描速度较快，但可能遗漏细小或远处的人脸。"
 
-#: yaffo/lib/automation/automation_config.py:112
+#: yaffo/lib/automation/automation_config.py:120
 msgid "Balanced"
 msgstr "均衡"
 
-#: yaffo/lib/automation/automation_config.py:113
+#: yaffo/lib/automation/automation_config.py:121
 msgid "Balanced default for detection quality and scan speed."
 msgstr "检测质量与扫描速度的均衡默认值。"
 
-#: yaffo/lib/automation/automation_config.py:117
+#: yaffo/lib/automation/automation_config.py:125
 msgid "Thorough"
 msgstr "精细"
 
-#: yaffo/lib/automation/automation_config.py:118
+#: yaffo/lib/automation/automation_config.py:126
 msgid "Slower scans with better detection for small or distant faces."
 msgstr "扫描速度较慢，但对细小或远处的人脸有更好的检测效果。"
 
-#: yaffo/lib/automation/automation_config.py:126
+#: yaffo/lib/automation/automation_config.py:134
 msgid "Match threshold"
 msgstr "匹配阈值"
 
-#: yaffo/lib/automation/automation_config.py:128
+#: yaffo/lib/automation/automation_config.py:136
 msgid ""
 "How alike a face must look to someone before Yaffo assigns it (0 = least similar, 100 = most "
 "similar). Higher is stricter: fewer assignments, and fewer mistakes."
 msgstr "人脸与某人有多相似时，Yaffo 才会进行分配（0 = 最不相似，100 = 最相似）。数值越高越严格：分配更少，错误也更少。"
 
-#: yaffo/lib/automation/automation_config.py:141
+#: yaffo/lib/automation/automation_config.py:149
 msgid "Assign when multiple people match"
 msgstr "多人匹配时分配"
 
-#: yaffo/lib/automation/automation_config.py:143
+#: yaffo/lib/automation/automation_config.py:151
 msgid ""
 "When on, a face that looks like more than one person is always assigned to the best match. When "
 "off, it's assigned only if one person is clearly the best match, and otherwise left for you."
 msgstr "开启时，与多人相似的人脸始终分配给最佳匹配的人。关闭时，只有某个人明显是最佳匹配时才会分配，否则留给你处理。"
 
-#: yaffo/lib/automation/automation_config.py:154
+#: yaffo/lib/automation/automation_config.py:162
 msgid "Export Location Tags"
 msgstr "导出位置标签"
 
-#: yaffo/lib/automation/automation_config.py:160
+#: yaffo/lib/automation/automation_config.py:168
 msgid "Export People Tags"
 msgstr "导出人物标签"
 
-#: yaffo/lib/automation/automation_config.py:166
+#: yaffo/lib/automation/automation_config.py:174
 msgid "Export Labels"
 msgstr "出口标签"
 
-#: yaffo/lib/automation/automation_config.py:167
+#: yaffo/lib/automation/automation_config.py:175
 msgid "Write the photo's classification labels into the file's keywords."
 msgstr "将照片的分类标签写入文件的关键字中。"
 
-#: yaffo/lib/automation/automation_config.py:173
+#: yaffo/lib/automation/automation_config.py:181
 msgid "Export Custom Tags"
 msgstr "导出自定义标签"
 
-#: yaffo/lib/automation/automation_config.py:174
+#: yaffo/lib/automation/automation_config.py:182
 msgid "Write the photo's manual tags (name, or name: value) into the file's keywords."
 msgstr "将照片的手动标签（名称或名称：值）写入文件的关键字中。"
 
-#: yaffo/lib/automation/automation_config.py:180
+#: yaffo/lib/automation/automation_config.py:188
 msgid "Export Favorite"
 msgstr "导出收藏夹"
 
-#: yaffo/lib/automation/automation_config.py:181
+#: yaffo/lib/automation/automation_config.py:189
 msgid "Write a \"Favorite\" keyword into the file when the photo is marked a favorite."
 msgstr "当照片被标记为收藏时，在文件中写入“收藏”关键字。"
 
-#: yaffo/lib/automation/automation_config.py:189
+#: yaffo/lib/automation/automation_config.py:197
 msgid "Reuse a nearby photo's name"
 msgstr "重复使用附近照片的名称"
 
-#: yaffo/lib/automation/automation_config.py:191
+#: yaffo/lib/automation/automation_config.py:199
 msgid ""
 "Copy the location name of the closest already-named photo within the radius below. Free, offline,"
 " and keeps your own naming."
 msgstr "复制下面半径内最接近的已命名照片的位置名称。免费、离线，并保留您自己的命名。"
 
-#: yaffo/lib/automation/automation_config.py:199
+#: yaffo/lib/automation/automation_config.py:207
 msgid "Nearby radius"
 msgstr "附近半径"
 
-#: yaffo/lib/automation/automation_config.py:201
+#: yaffo/lib/automation/automation_config.py:209
 msgid ""
 "How close an already-named photo must be to copy its name. Larger values reuse names more "
 "aggressively and make fewer online lookups."
 msgstr "一张已经命名的照片必须有多接近才能复制它的名字。较大的值会更积极地重用名称并减少在线查找。"
 
-#: yaffo/lib/automation/automation_config.py:211
+#: yaffo/lib/automation/automation_config.py:219
 msgid "Look up name online (OpenStreetMap)"
 msgstr "在线查找名称（OpenStreetMap）"
 
-#: yaffo/lib/automation/automation_config.py:213
+#: yaffo/lib/automation/automation_config.py:221
 msgid ""
 "When no nearby photo is named, reverse-geocode the coordinates via OpenStreetMap Nominatim "
 "(throttled to ~1 request/second)."
 msgstr "当没有命名附近的照片时，通过 OpenStreetMap Nominatim 对坐标进行反向地理编码（限制为每秒 1 个请求）。"
 
-#: yaffo/lib/automation/automation_config.py:221
+#: yaffo/lib/automation/automation_config.py:229
 msgid "Overwrite existing location names"
 msgstr "覆盖现有位置名称"
 
-#: yaffo/lib/automation/automation_config.py:222
+#: yaffo/lib/automation/automation_config.py:230
 msgid "When off, photos that already have a location name are left untouched."
 msgstr "关闭后，已有位置名称的照片将保持不变。"
 
-#: yaffo/lib/automation/automation_config.py:230
+#: yaffo/lib/automation/automation_config.py:238
 msgid "Time window (minutes)"
 msgstr "时间窗口（分钟）"
 
-#: yaffo/lib/automation/automation_config.py:232
+#: yaffo/lib/automation/automation_config.py:240
 msgid ""
 "A photo with no GPS borrows the coordinates of the closest-in-time GPS-tagged photo, but only if "
 "it was taken within this many minutes (so coordinates aren't copied across a long gap / a "
 "different place)."
 msgstr "没有 GPS 的照片会借用最近的带 GPS 标签的照片的坐标，但前提是该照片是在这么多分钟内拍摄的（因此坐标不会复制到很长的间隙/不同的地方）。"
 
-#: yaffo/lib/automation/automation_config.py:246
+#: yaffo/lib/automation/automation_config.py:254
 msgid "Confidence threshold"
 msgstr "置信阈值"
 
-#: yaffo/lib/automation/automation_config.py:248
+#: yaffo/lib/automation/automation_config.py:256
 msgid ""
-"A photo gets a label only when the CLIP image–text similarity is at or above this confidence (0 ="
-" least similar, 100 = most similar) Higher is stricter: fewer, more confident labels."
-msgstr "仅当 CLIP 图像-文本相似度等于或高于此置信度时，照片才会获得标签（0 = 最不相似，100 = 最相似）越高越严格：标签越少，置信度越高。"
+"How well a label must match a photo before Yaffo adds it (0 = weakest match, 100 = strongest "
+"match). Higher is stricter: fewer, more confident labels."
+msgstr "标签与照片的匹配程度达到多少时，Yaffo 才会添加该标签（0 = 匹配最弱，100 = 匹配最强）。数值越高越严格：标签更少，但更可靠。"
 
-#: yaffo/lib/automation/automation_config.py:259
+#: yaffo/lib/automation/automation_config.py:269
 msgid "Max labels per photo"
 msgstr "每张照片的最大标签数"
 
-#: yaffo/lib/automation/automation_config.py:260
+#: yaffo/lib/automation/automation_config.py:270
 msgid "At most this many labels are kept per photo (the highest-scoring ones)."
 msgstr "每张照片最多保留这么多标签（得分最高的标签）。"
 
@@ -458,7 +461,7 @@ msgid "Couldn't open it on this computer."
 msgstr "无法在此电脑上打开。"
 
 #: yaffo/web/routes/assistant.py:92 yaffo/web/routes/pages.py:263 yaffo/web/routes/themes_page.py:242
-#: yaffo/web/routes/utilities/automations.py:625 yaffo/web/routes/utilities/sync_services.py:275
+#: yaffo/web/routes/utilities/automations.py:626 yaffo/web/routes/utilities/sync_services.py:275
 msgid "Message is required."
 msgstr "需要留言。"
 
@@ -468,7 +471,7 @@ msgid "Messages can be at most %(count)s characters."
 msgstr "消息最多 %(count)s 个字符。"
 
 #: yaffo/web/routes/assistant.py:101 yaffo/web/routes/pages.py:267 yaffo/web/routes/themes_page.py:246
-#: yaffo/web/routes/utilities/automations.py:629 yaffo/web/routes/utilities/sync_services.py:277
+#: yaffo/web/routes/utilities/automations.py:630 yaffo/web/routes/utilities/sync_services.py:277
 #, python-format
 msgid "No API key configured. Add your %(provider)s API key in Settings → AI Generation."
 msgstr "未配置 API 密钥。添加您的 %(provider)s 设置 → AI 生成中的 API 密钥。"
@@ -953,7 +956,7 @@ msgid "Untitled Page"
 msgstr "无标题页面"
 
 #: yaffo/web/routes/pages.py:281 yaffo/web/routes/themes_page.py:238
-#: yaffo/web/routes/utilities/automations.py:622
+#: yaffo/web/routes/utilities/automations.py:623
 msgid "A generation is already running."
 msgstr "一代人已经在奔跑。"
 
@@ -1012,7 +1015,7 @@ msgstr[0] "已将 %(count)s 张人脸移至 %(person)s"
 msgid "Media and thumbnail directories cannot be changed while importing or indexing is in progress."
 msgstr "导入或索引正在进行时，无法更改媒体和缩略图目录。"
 
-#: yaffo/web/routes/settings.py:184 yaffo/web/routes/utilities/automations.py:380
+#: yaffo/web/routes/settings.py:184 yaffo/web/routes/utilities/automations.py:381
 msgid "Unsupported distance unit"
 msgstr "不支持的距离单位"
 
@@ -1354,87 +1357,87 @@ msgstr "相册已更改"
 msgid "Media deleted"
 msgstr "媒体已删除"
 
-#: yaffo/web/routes/utilities/automations.py:255 yaffo/web/routes/utilities/automations.py:326
+#: yaffo/web/routes/utilities/automations.py:256 yaffo/web/routes/utilities/automations.py:327
 msgid "Automation name is required"
 msgstr "自动化名称为必填项"
 
-#: yaffo/web/routes/utilities/automations.py:263
+#: yaffo/web/routes/utilities/automations.py:264
 msgid "Choose a service"
 msgstr "选择一项服务"
 
-#: yaffo/web/routes/utilities/automations.py:323 yaffo/web/routes/utilities/automations.py:620
+#: yaffo/web/routes/utilities/automations.py:324 yaffo/web/routes/utilities/automations.py:621
 msgid "System automations cannot be edited."
 msgstr "系统自动化无法编辑。"
 
-#: yaffo/web/routes/utilities/automations.py:345
+#: yaffo/web/routes/utilities/automations.py:346
 msgid "This automation has no configurable settings."
 msgstr "此自动化没有可配置的设置。"
 
-#: yaffo/web/routes/utilities/automations.py:361 yaffo/web/routes/utilities/automations.py:391
+#: yaffo/web/routes/utilities/automations.py:362 yaffo/web/routes/utilities/automations.py:392
 #, python-format
 msgid "%(label)s must be a number."
 msgstr "%(label)s 必须是一个数字。"
 
-#: yaffo/web/routes/utilities/automations.py:369 yaffo/web/routes/utilities/automations.py:399
+#: yaffo/web/routes/utilities/automations.py:370 yaffo/web/routes/utilities/automations.py:400
 #, python-format
 msgid "%(label)s must be between %(min)s and %(max)s."
 msgstr "%(label)s 必须介于 %(min)s 和 %(max)s."
 
-#: yaffo/web/routes/utilities/automations.py:410
+#: yaffo/web/routes/utilities/automations.py:411
 #, python-format
 msgid "%(label)s is required."
 msgstr "%(label)s 是必须的。"
 
-#: yaffo/web/routes/utilities/automations.py:419
+#: yaffo/web/routes/utilities/automations.py:420
 #, python-format
 msgid "%(label)s has an unsupported value."
 msgstr "%(label)s 的值不受支持。"
 
-#: yaffo/web/routes/utilities/automations.py:437
+#: yaffo/web/routes/utilities/automations.py:438
 msgid "System automations cannot be deleted"
 msgstr "系统自动化无法删除"
 
-#: yaffo/web/routes/utilities/automations.py:455
+#: yaffo/web/routes/utilities/automations.py:456
 msgid "Review the setup and turn the sync on from its page."
 msgstr "请检查设置，并从其页面开启同步。"
 
-#: yaffo/web/routes/utilities/automations.py:491
+#: yaffo/web/routes/utilities/automations.py:492
 msgid "A file sync is already running. Wait for it to finish, then run it again."
 msgstr "文件同步已在运行中。请等待其完成后重试。"
 
-#: yaffo/web/routes/utilities/automations.py:502
+#: yaffo/web/routes/utilities/automations.py:503
 msgid "No indexed photos found under that path."
 msgstr "在该路径下找不到索引照片。"
 
-#: yaffo/web/routes/utilities/automations.py:510
+#: yaffo/web/routes/utilities/automations.py:511
 msgid "Nothing to run yet — publish the automation's code first."
 msgstr "还没有什么可以运行的——首先发布自动化的代码。"
 
-#: yaffo/web/routes/utilities/automations.py:584
+#: yaffo/web/routes/utilities/automations.py:585
 msgid "Enter a valid 5-field cron expression (e.g. */30 * * * *)."
 msgstr "输入有效的 5 字段 cron 表达式（例如 */30 * * * *）。"
 
-#: yaffo/web/routes/utilities/automations.py:586
+#: yaffo/web/routes/utilities/automations.py:587
 msgid "Choose at least one configured media directory or a folder inside one."
 msgstr "请至少选择一个已配置的媒体目录或其中的子文件夹。"
 
-#: yaffo/web/routes/utilities/automations.py:597
+#: yaffo/web/routes/utilities/automations.py:598
 msgid "Choose an event type."
 msgstr "选择事件类型。"
 
-#: yaffo/web/routes/utilities/automations.py:610
+#: yaffo/web/routes/utilities/automations.py:611
 msgid "Unknown trigger action."
 msgstr "未知的触发动作。"
 
-#: yaffo/web/routes/utilities/automations.py:665
+#: yaffo/web/routes/utilities/automations.py:666
 msgid "No code to test yet."
 msgstr "尚无代码可供测试。"
 
-#: yaffo/web/routes/utilities/automations.py:669
+#: yaffo/web/routes/utilities/automations.py:670
 msgid "No path selected."
 msgstr "未选择路径。"
 
-#: yaffo/web/routes/utilities/automations.py:680
+#: yaffo/web/routes/utilities/automations.py:681
 msgid "No draft to publish."
 msgstr "没有草稿可供发布。"
 

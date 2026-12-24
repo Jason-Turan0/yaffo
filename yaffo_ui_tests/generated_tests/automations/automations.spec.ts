@@ -351,7 +351,7 @@ test.describe('Automations', () => {
       const loosest = await summary.innerText();
       await panel.locator('#config-threshold').fill('100');
       await expect(summary).not.toHaveText(loosest);
-      await expect(panel.locator('.slider-value')).toHaveText('100');
+      await expect(panel.locator('.slider-value')).toHaveText('100%');
 
       // The breakdown is in the slider's help icon.
       await panel.locator('.slider .help-tip').hover();

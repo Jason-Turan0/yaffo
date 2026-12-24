@@ -904,6 +904,19 @@ def test_only_settings_that_declare_a_preview_have_one(app, client):
     assert f'data-url="{base}/auto_assign_faces/config/threshold/preview"' in body
 
 
+def test_label_settings_are_sliders_with_helper_text(app, client):
+    _add(app, slug="classify_labels", name="Classify labels", is_system=True, handler="classify_labels",
+         config={"confidence_threshold": 60, "max_labels": 7})
+    body = client.get("/utilities/automations/classify_labels").get_data(as_text=True)
+    assert ('<input type="range" id="config-confidence_threshold" name="confidence_threshold" '
+            'min="0" max="100" step="1" value="60">') in body
+    assert '<input type="range" id="config-max_labels" name="max_labels" min="1" max="20" step="1" value="7">' in body
+    assert '<output class="slider-value" for="config-confidence_threshold">60%</output>' in body
+    assert '<output class="slider-value" for="config-max_labels">7</output>' in body
+    assert 'data-tooltip="How well a label must match' in body
+    assert 'data-tooltip="At most this many labels' in body
+
+
 def test_every_declared_preview_has_a_builder():
     declared = {field.preview for fields in AUTOMATION_CONFIG.values() for field in fields if field.preview}
     assert declared == set(CONFIG_PREVIEWS)
@@ -992,15 +1005,15 @@ def test_file_sync_config_renders_face_detection_presets(app, client):
 
     body = client.get("/utilities/automations/file_sync").get_data(as_text=True)
 
-    assert "Threshold" in body
-    assert "Scan Speed" in body
+    assert "Face detection strictness" in body
+    assert "Face scan detail" in body
+    assert 'data-tooltip="How sure Yaffo must be' in body
+    assert 'data-tooltip="How closely Yaffo looks' in body
     assert 'name="face_detection_threshold"' in body
     assert 'class="searchable-select" data-search-disabled' in body
     assert 'value="low" selected' in body
-    assert "Low finds more faces, Medium is balanced, and High keeps only more confident faces." in body
     assert 'name="face_detection_size"' in body
     assert 'value="large" selected' in body
-    assert "Fast scans quickest, Balanced keeps the default behavior, and Thorough is slower but better at finding small or distant faces." in body
     assert "Thorough" in body
 
 
@@ -1053,6 +1066,7 @@ def test_detail_page_shows_configure_for_configurable(app, client):
     assert 'id="automation-configure-panel"' in body
     assert body.count('class="settings-section sync-step collapsible-panel"') == 2
     assert '<input type="range" id="config-threshold" name="threshold" min="0" max="100" step="1" value="60">' in body
+    assert '<output class="slider-value" for="config-threshold">60%</output>' in body
     assert 'data-tooltip="How alike a face must look' in body
     assert 'data-tooltip="When on, a face that looks like more than one person' in body
     assert body.index('id="automation-trigger-panel"') < body.index('id="automation-configure-panel"')

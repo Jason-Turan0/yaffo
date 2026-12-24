@@ -46,7 +46,8 @@ class ConfigField:
     applied on save: 'float'/'int' -> number input, 'slider' -> range input for a
     whole number (needs min and max), 'string' -> text input,
     'bool' -> checkbox, 'distance' -> numeric input plus mi/km unit selector.
-    min/max/step apply to the numeric types only.
+    min/max/step apply to the numeric types only. A slider's `unit` can be 'percent' to
+    show its 0-100 value as a percentage.
 
     `help` is always shown under the input. `helper` is shown when its icon beside the
     label is hovered, for text most people don't need. `preview` names what shows the
@@ -59,6 +60,7 @@ class ConfigField:
     help: Optional[Any] = None
     helper: Optional[Any] = None
     preview: Optional[str] = None
+    unit: str = ""
     min: Optional[float] = None
     max: Optional[float] = None
     step: Optional[float] = None
@@ -71,8 +73,12 @@ AUTOMATION_CONFIG: dict[str, list[ConfigField]] = {
     AUTOMATION_HANDLER_FILE_SYNC: [
         ConfigField(
             key="face_detection_threshold",
-            label=lazy_gettext("Threshold"),
-            help=lazy_gettext("Low finds more faces, Medium is balanced, and High keeps only more confident faces."),
+            label=lazy_gettext("Face detection strictness"),
+            helper=lazy_gettext(
+                "How sure Yaffo must be that something is a face. Low finds more small, blurry, "
+                "or side-angle faces, but also more things that aren't faces. High keeps only "
+                "clear faces and may miss some. Applies the next time a photo or video is indexed."
+            ),
             default="medium",
             type="select",
             options=(
@@ -95,9 +101,11 @@ AUTOMATION_CONFIG: dict[str, list[ConfigField]] = {
         ),
         ConfigField(
             key="face_detection_size",
-            label=lazy_gettext("Scan Speed"),
-            help=lazy_gettext(
-                "Fast scans quickest, Balanced keeps the default behavior, and Thorough is slower but better at finding small or distant faces."
+            label=lazy_gettext("Face scan detail"),
+            helper=lazy_gettext(
+                "How closely Yaffo looks for faces. Fast is quickest but misses more small or "
+                "distant faces. Thorough finds the most and is slowest. Applies the next time a "
+                "photo or video is indexed."
             ),
             default="medium",
             type="select",
@@ -134,6 +142,7 @@ AUTOMATION_CONFIG: dict[str, list[ConfigField]] = {
             step=1,
             default=AUTO_ASSIGN_FACES_DEFAULT_THRESHOLD,
             type='slider',
+            unit='percent',
             preview="face_match",
         ),
         ConfigField(
@@ -244,25 +253,27 @@ AUTOMATION_CONFIG: dict[str, list[ConfigField]] = {
         ConfigField(
             key="confidence_threshold",
             label=lazy_gettext("Confidence threshold"),
-            help=lazy_gettext(
-                "A photo gets a label only when the CLIP image–text similarity is at or above this confidence "
-                "(0 = least similar, 100 = most similar) Higher is stricter: fewer, more confident labels."
+            helper=lazy_gettext(
+                "How well a label must match a photo before Yaffo adds it "
+                "(0 = weakest match, 100 = strongest match). Higher is stricter: "
+                "fewer, more confident labels."
             ),
-            min=0.0,
-            max=100.0,
+            min=0,
+            max=100,
             step=1,
             default=CLASSIFY_LABELS_DEFAULT_THRESHOLD,
-            type='int',
+            type='slider',
+            unit='percent',
         ),
         ConfigField(
             key="max_labels",
             label=lazy_gettext("Max labels per photo"),
-            help=lazy_gettext("At most this many labels are kept per photo (the highest-scoring ones)."),
+            helper=lazy_gettext("At most this many labels are kept per photo (the highest-scoring ones)."),
             min=1,
             max=20,
             step=1,
             default=CLASSIFY_LABELS_DEFAULT_MAX,
-            type='int',
+            type='slider',
         ),
     ],
 }

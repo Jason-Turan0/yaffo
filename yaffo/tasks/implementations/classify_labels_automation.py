@@ -20,7 +20,6 @@ from yaffo.lib.automation.progress_reporter import ProgressReporter
 from yaffo.lib.db.models import (
     Automation,
     AUTOMATION_HANDLER_CLASSIFY_LABELS,
-    CLASSIFY_LABELS_DEFAULT_THRESHOLD,
     EVENT_MEDIA_LABELED,
     MEDIA_TYPE_VIDEO,
 )
@@ -168,8 +167,7 @@ def classify_labels_automation_task(
         automation = session.get(Automation, automation_id)
         if automation is None:
             return
-        ui_threshold = int(
-            config_value(automation, _FIELDS["confidence_threshold"])) or CLASSIFY_LABELS_DEFAULT_THRESHOLD
+        ui_threshold = int(config_value(automation, _FIELDS["confidence_threshold"]))
         threshold = get_clip_threshold(ui_threshold)
         max_labels = int(config_value(automation, _FIELDS["max_labels"]))
 

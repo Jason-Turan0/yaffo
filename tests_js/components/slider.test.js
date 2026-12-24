@@ -16,4 +16,12 @@ describe('slider', () => {
     input.dispatchEvent(new Event('input'));
     expect([first.textContent, second.textContent]).toEqual(['45', '10']);
   });
+
+  it('can show its value as a percentage', async () => {
+    document.body.innerHTML = `
+      <div class="slider" data-unit="percent"><output class="slider-value"></output><input type="range" value="50"></div>`;
+    await loadModule('components/slider.js');
+    window.PHOTO_ORGANIZER.COMPONENTS.initSliders(window.testI18n);
+    expect(document.querySelector('.slider-value').textContent).toBe('50%');
+  });
 });

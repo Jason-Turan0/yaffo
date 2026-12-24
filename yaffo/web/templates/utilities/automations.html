@@ -28,7 +28,7 @@
             {% endif %}
             {% if field.type == 'slider' %}
                 {{ slider('config-' ~ field.key, field.key, field.label, field.value,
-                          min=field.min, max=field.max, step=field.step or 1, helper=field.helper) }}
+                          min=field.min, max=field.max, step=field.step or 1, helper=field.helper, unit=field.unit) }}
             {% endif %}
             {% if field.type == 'string' %}
                 {{ field_label(field) }}

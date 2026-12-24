@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-24 14:00-0600\n"
+"POT-Creation-Date: 2026-12-24 14:14-0600\n"
 "PO-Revision-Date: 2026-06-26 20:19-0500\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: hi\n"
@@ -50,81 +50,88 @@ msgstr "फ़ोटो ऐप"
 msgid "Memphis"
 msgstr "मेम्फिस"
 
-#: yaffo/lib/automation/automation_config.py:74
-msgid "Threshold"
-msgstr "थ्रेशोल्ड"
+#: yaffo/lib/automation/automation_config.py:76
+msgid "Face detection strictness"
+msgstr "चेहरा पहचान की सख्ती"
 
-#: yaffo/lib/automation/automation_config.py:75
-msgid "Low finds more faces, Medium is balanced, and High keeps only more confident faces."
-msgstr "Low अधिक चेहरे खोजता है, Medium संतुलित है, और High केवल अधिक आत्मविश्वासी चेहरे रखता है।"
+#: yaffo/lib/automation/automation_config.py:78
+msgid ""
+"How sure Yaffo must be that something is a face. Low finds more small, blurry, or side-angle "
+"faces, but also more things that aren't faces. High keeps only clear faces and may miss some. "
+"Applies the next time a photo or video is indexed."
+msgstr ""
+"Yaffo को कितना यकीन होना चाहिए कि कोई चीज़ चेहरा है। \"Low\" ज़्यादा छोटे, धुंधले या साइड से "
+"दिखने वाले चेहरे ढूँढता है, लेकिन ऐसी चीज़ें भी ज़्यादा जो चेहरे नहीं हैं। \"High\" केवल साफ़ "
+"चेहरे रखता है और कुछ छूट सकते हैं। यह अगली बार फ़ोटो या वीडियो इंडेक्स होने पर लागू होता है।"
 
-#: yaffo/lib/automation/automation_config.py:81
+#: yaffo/lib/automation/automation_config.py:87
 msgid "Low"
 msgstr "Low"
 
-#: yaffo/lib/automation/automation_config.py:82
+#: yaffo/lib/automation/automation_config.py:88
 msgid "More sensitive; finds more weak, small, blurry, or side-angle faces, but may add false positives."
 msgstr ""
 "अधिक संवेदनशील; कमज़ोर, छोटे, धुंधले या साइड-एंगल चेहरे खोजता है, लेकिन गलत परिणाम भी जोड़ सकता "
 "है।"
 
-#: yaffo/lib/automation/automation_config.py:86
+#: yaffo/lib/automation/automation_config.py:92
 msgid "Medium"
 msgstr "Medium"
 
-#: yaffo/lib/automation/automation_config.py:87
+#: yaffo/lib/automation/automation_config.py:93
 msgid "Balanced default for normal library indexing."
 msgstr "सामान्य लाइब्रेरी इंडेक्सिंग के लिए संतुलित डिफ़ॉल्ट।"
 
-#: yaffo/lib/automation/automation_config.py:91
+#: yaffo/lib/automation/automation_config.py:97
 msgid "High"
 msgstr "High"
 
-#: yaffo/lib/automation/automation_config.py:92
+#: yaffo/lib/automation/automation_config.py:98
 msgid "Stricter; keeps fewer, more confident faces and may miss harder faces."
 msgstr "सख्त; कम लेकिन अधिक आत्मविश्वासी चेहरे रखता है और कठिन चेहरे छूट सकते हैं।"
 
-#: yaffo/lib/automation/automation_config.py:98
-msgid "Scan Speed"
-msgstr "स्कैन गति"
+#: yaffo/lib/automation/automation_config.py:104
+msgid "Face scan detail"
+msgstr "चेहरा स्कैन की बारीकी"
 
-#: yaffo/lib/automation/automation_config.py:100
+#: yaffo/lib/automation/automation_config.py:106
 msgid ""
-"Fast scans quickest, Balanced keeps the default behavior, and Thorough is slower but better at "
-"finding small or distant faces."
+"How closely Yaffo looks for faces. Fast is quickest but misses more small or distant faces. "
+"Thorough finds the most and is slowest. Applies the next time a photo or video is indexed."
 msgstr ""
-"Fast सबसे तेज़ स्कैन करता है, Balanced डिफ़ॉल्ट व्यवहार रखता है, और Thorough धीमा लेकिन छोटे या "
-"दूर के चेहरे खोजने में बेहतर है।"
+"Yaffo कितनी बारीकी से चेहरे ढूँढता है। \"Fast\" सबसे तेज़ है, लेकिन छोटे या दूर के ज़्यादा चेहरे "
+"छोड़ देता है। \"Thorough\" सबसे ज़्यादा चेहरे ढूँढता है और सबसे धीमा है। यह अगली बार फ़ोटो या "
+"वीडियो इंडेक्स होने पर लागू होता है।"
 
-#: yaffo/lib/automation/automation_config.py:107
+#: yaffo/lib/automation/automation_config.py:115
 msgid "Fast"
 msgstr "Fast"
 
-#: yaffo/lib/automation/automation_config.py:108
+#: yaffo/lib/automation/automation_config.py:116
 msgid "Faster scans that may miss small or distant faces."
 msgstr "तेज़ स्कैन जो छोटे या दूर के चेहरे छोड़ सकता है।"
 
-#: yaffo/lib/automation/automation_config.py:112
+#: yaffo/lib/automation/automation_config.py:120
 msgid "Balanced"
 msgstr "Balanced"
 
-#: yaffo/lib/automation/automation_config.py:113
+#: yaffo/lib/automation/automation_config.py:121
 msgid "Balanced default for detection quality and scan speed."
 msgstr "डिटेक्शन गुणवत्ता और स्कैन गति के लिए संतुलित डिफ़ॉल्ट।"
 
-#: yaffo/lib/automation/automation_config.py:117
+#: yaffo/lib/automation/automation_config.py:125
 msgid "Thorough"
 msgstr "Thorough"
 
-#: yaffo/lib/automation/automation_config.py:118
+#: yaffo/lib/automation/automation_config.py:126
 msgid "Slower scans with better detection for small or distant faces."
 msgstr "धीमे स्कैन जो छोटे या दूर के चेहरों की बेहतर पहचान करते हैं।"
 
-#: yaffo/lib/automation/automation_config.py:126
+#: yaffo/lib/automation/automation_config.py:134
 msgid "Match threshold"
 msgstr "मिलान सीमा"
 
-#: yaffo/lib/automation/automation_config.py:128
+#: yaffo/lib/automation/automation_config.py:136
 msgid ""
 "How alike a face must look to someone before Yaffo assigns it (0 = least similar, 100 = most "
 "similar). Higher is stricter: fewer assignments, and fewer mistakes."
@@ -132,11 +139,11 @@ msgstr ""
 "Yaffo किसी चेहरे को असाइन करे, इसके लिए वह किसी व्यक्ति से कितना मिलता-जुलता होना चाहिए (0 = सबसे"
 " कम समान, 100 = सबसे अधिक समान)। अधिक मान ज़्यादा सख्त है: कम असाइनमेंट और कम गलतियाँ।"
 
-#: yaffo/lib/automation/automation_config.py:141
+#: yaffo/lib/automation/automation_config.py:149
 msgid "Assign when multiple people match"
 msgstr "जब कई लोग मेल खाते हों तो असाइन करें"
 
-#: yaffo/lib/automation/automation_config.py:143
+#: yaffo/lib/automation/automation_config.py:151
 msgid ""
 "When on, a face that looks like more than one person is always assigned to the best match. When "
 "off, it's assigned only if one person is clearly the best match, and otherwise left for you."
@@ -145,43 +152,43 @@ msgstr ""
 " बंद होने पर, इसे केवल तभी असाइन किया जाता है जब कोई एक व्यक्ति स्पष्ट रूप से सबसे अच्छा मिलान "
 "हो, अन्यथा इसे आपके लिए छोड़ दिया जाता है।"
 
-#: yaffo/lib/automation/automation_config.py:154
+#: yaffo/lib/automation/automation_config.py:162
 msgid "Export Location Tags"
 msgstr "स्थान टैग निर्यात करें"
 
-#: yaffo/lib/automation/automation_config.py:160
+#: yaffo/lib/automation/automation_config.py:168
 msgid "Export People Tags"
 msgstr "लोग टैग निर्यात करें"
 
-#: yaffo/lib/automation/automation_config.py:166
+#: yaffo/lib/automation/automation_config.py:174
 msgid "Export Labels"
 msgstr "निर्यात लेबल"
 
-#: yaffo/lib/automation/automation_config.py:167
+#: yaffo/lib/automation/automation_config.py:175
 msgid "Write the photo's classification labels into the file's keywords."
 msgstr "फ़ोटो के वर्गीकरण लेबल को फ़ाइल के कीवर्ड में लिखें।"
 
-#: yaffo/lib/automation/automation_config.py:173
+#: yaffo/lib/automation/automation_config.py:181
 msgid "Export Custom Tags"
 msgstr "कस्टम टैग निर्यात करें"
 
-#: yaffo/lib/automation/automation_config.py:174
+#: yaffo/lib/automation/automation_config.py:182
 msgid "Write the photo's manual tags (name, or name: value) into the file's keywords."
 msgstr "फ़ाइल के कीवर्ड में फ़ोटो के मैन्युअल टैग (नाम, या नाम: मान) लिखें।"
 
-#: yaffo/lib/automation/automation_config.py:180
+#: yaffo/lib/automation/automation_config.py:188
 msgid "Export Favorite"
 msgstr "निर्यात पसंदीदा"
 
-#: yaffo/lib/automation/automation_config.py:181
+#: yaffo/lib/automation/automation_config.py:189
 msgid "Write a \"Favorite\" keyword into the file when the photo is marked a favorite."
 msgstr "जब फोटो पसंदीदा के रूप में चिह्नित हो तो फ़ाइल में \"पसंदीदा\" कीवर्ड लिखें।"
 
-#: yaffo/lib/automation/automation_config.py:189
+#: yaffo/lib/automation/automation_config.py:197
 msgid "Reuse a nearby photo's name"
 msgstr "पास की फ़ोटो के नाम का पुन: उपयोग करें"
 
-#: yaffo/lib/automation/automation_config.py:191
+#: yaffo/lib/automation/automation_config.py:199
 msgid ""
 "Copy the location name of the closest already-named photo within the radius below. Free, offline,"
 " and keeps your own naming."
@@ -189,11 +196,11 @@ msgstr ""
 "नीचे के दायरे में निकटतम पहले से नामित फोटो के स्थान का नाम कॉपी करें। निःशुल्क, ऑफ़लाइन, और अपना"
 " स्वयं का नामकरण रखता है।"
 
-#: yaffo/lib/automation/automation_config.py:199
+#: yaffo/lib/automation/automation_config.py:207
 msgid "Nearby radius"
 msgstr "निकटवर्ती त्रिज्या"
 
-#: yaffo/lib/automation/automation_config.py:201
+#: yaffo/lib/automation/automation_config.py:209
 msgid ""
 "How close an already-named photo must be to copy its name. Larger values reuse names more "
 "aggressively and make fewer online lookups."
@@ -201,11 +208,11 @@ msgstr ""
 "पहले से नामित फोटो का नाम कॉपी करने के लिए उसका कितना करीब होना चाहिए। बड़े मान नामों का अधिक "
 "आक्रामक ढंग से पुन: उपयोग करते हैं और कम ऑनलाइन लुकअप करते हैं।"
 
-#: yaffo/lib/automation/automation_config.py:211
+#: yaffo/lib/automation/automation_config.py:219
 msgid "Look up name online (OpenStreetMap)"
 msgstr "नाम ऑनलाइन देखें (OpenStreetMap)"
 
-#: yaffo/lib/automation/automation_config.py:213
+#: yaffo/lib/automation/automation_config.py:221
 msgid ""
 "When no nearby photo is named, reverse-geocode the coordinates via OpenStreetMap Nominatim "
 "(throttled to ~1 request/second)."
@@ -213,19 +220,19 @@ msgstr ""
 "जब आस-पास की किसी तस्वीर का नाम नहीं दिया जाता है, तो OpenStreetMap Nominatim के माध्यम से "
 "निर्देशांक को रिवर्स-जियोकोड करें (~1 अनुरोध/सेकंड तक सीमित)।"
 
-#: yaffo/lib/automation/automation_config.py:221
+#: yaffo/lib/automation/automation_config.py:229
 msgid "Overwrite existing location names"
 msgstr "मौजूदा स्थान नामों को अधिलेखित करें"
 
-#: yaffo/lib/automation/automation_config.py:222
+#: yaffo/lib/automation/automation_config.py:230
 msgid "When off, photos that already have a location name are left untouched."
 msgstr "बंद होने पर, जिन फ़ोटो में पहले से ही स्थान का नाम होता है उन्हें अछूता छोड़ दिया जाता है।"
 
-#: yaffo/lib/automation/automation_config.py:230
+#: yaffo/lib/automation/automation_config.py:238
 msgid "Time window (minutes)"
 msgstr "समय विंडो (मिनट)"
 
-#: yaffo/lib/automation/automation_config.py:232
+#: yaffo/lib/automation/automation_config.py:240
 msgid ""
 "A photo with no GPS borrows the coordinates of the closest-in-time GPS-tagged photo, but only if "
 "it was taken within this many minutes (so coordinates aren't copied across a long gap / a "
@@ -235,23 +242,23 @@ msgstr ""
 "केवल तभी जब इसे इतने मिनटों के भीतर लिया गया हो (ताकि निर्देशांक लंबे अंतराल/अलग जगह पर कॉपी न "
 "किए जाएं)।"
 
-#: yaffo/lib/automation/automation_config.py:246
+#: yaffo/lib/automation/automation_config.py:254
 msgid "Confidence threshold"
 msgstr "आत्मविश्वास की सीमा"
 
-#: yaffo/lib/automation/automation_config.py:248
+#: yaffo/lib/automation/automation_config.py:256
 msgid ""
-"A photo gets a label only when the CLIP image–text similarity is at or above this confidence (0 ="
-" least similar, 100 = most similar) Higher is stricter: fewer, more confident labels."
+"How well a label must match a photo before Yaffo adds it (0 = weakest match, 100 = strongest "
+"match). Higher is stricter: fewer, more confident labels."
 msgstr ""
-"किसी फ़ोटो को केवल तभी लेबल मिलता है जब CLIP छवि-पाठ समानता इस आत्मविश्वास पर या उससे ऊपर होती है"
-" (0 = कम से कम समान, 100 = सबसे अधिक समान) उच्चतर सख्त होता है: कम, अधिक विश्वसनीय लेबल।"
+"Yaffo किसी लेबल को जोड़े, इसके लिए वह फ़ोटो से कितना मेल खाना चाहिए (0 = सबसे कमज़ोर मिलान, 100 ="
+" सबसे मज़बूत मिलान)। अधिक मान ज़्यादा सख्त है: कम, लेकिन अधिक विश्वसनीय लेबल।"
 
-#: yaffo/lib/automation/automation_config.py:259
+#: yaffo/lib/automation/automation_config.py:269
 msgid "Max labels per photo"
 msgstr "प्रति फ़ोटो अधिकतम लेबल"
 
-#: yaffo/lib/automation/automation_config.py:260
+#: yaffo/lib/automation/automation_config.py:270
 msgid "At most this many labels are kept per photo (the highest-scoring ones)."
 msgstr "प्रति फ़ोटो (उच्चतम स्कोरिंग वाले) अधिक से अधिक इतने ही लेबल रखे जाते हैं।"
 
@@ -492,7 +499,7 @@ msgid "Couldn't open it on this computer."
 msgstr "इसे इस कंप्यूटर पर खोला नहीं जा सका।"
 
 #: yaffo/web/routes/assistant.py:92 yaffo/web/routes/pages.py:263 yaffo/web/routes/themes_page.py:242
-#: yaffo/web/routes/utilities/automations.py:625 yaffo/web/routes/utilities/sync_services.py:275
+#: yaffo/web/routes/utilities/automations.py:626 yaffo/web/routes/utilities/sync_services.py:275
 msgid "Message is required."
 msgstr "संदेश आवश्यक है."
 
@@ -502,7 +509,7 @@ msgid "Messages can be at most %(count)s characters."
 msgstr "संदेश अधिकतम %(count)s अक्षरों के हो सकते हैं।"
 
 #: yaffo/web/routes/assistant.py:101 yaffo/web/routes/pages.py:267 yaffo/web/routes/themes_page.py:246
-#: yaffo/web/routes/utilities/automations.py:629 yaffo/web/routes/utilities/sync_services.py:277
+#: yaffo/web/routes/utilities/automations.py:630 yaffo/web/routes/utilities/sync_services.py:277
 #, python-format
 msgid "No API key configured. Add your %(provider)s API key in Settings → AI Generation."
 msgstr ""
@@ -1016,7 +1023,7 @@ msgid "Untitled Page"
 msgstr "शीर्षकहीन पृष्ठ"
 
 #: yaffo/web/routes/pages.py:281 yaffo/web/routes/themes_page.py:238
-#: yaffo/web/routes/utilities/automations.py:622
+#: yaffo/web/routes/utilities/automations.py:623
 msgid "A generation is already running."
 msgstr "एक पीढ़ी पहले से ही चल रही है."
 
@@ -1076,7 +1083,7 @@ msgstr[1] "%(count)s चेहरे %(person)s में स्थानां�
 msgid "Media and thumbnail directories cannot be changed while importing or indexing is in progress."
 msgstr "आयात या अनुक्रमण जारी रहने के दौरान मीडिया और थंबनेल निर्देशिकाएं बदली नहीं जा सकतीं।"
 
-#: yaffo/web/routes/settings.py:184 yaffo/web/routes/utilities/automations.py:380
+#: yaffo/web/routes/settings.py:184 yaffo/web/routes/utilities/automations.py:381
 msgid "Unsupported distance unit"
 msgstr "असमर्थित दूरी इकाई"
 
@@ -1422,87 +1429,87 @@ msgstr "एल्बम बदल गया"
 msgid "Media deleted"
 msgstr "मीडिया हटा दिया गया"
 
-#: yaffo/web/routes/utilities/automations.py:255 yaffo/web/routes/utilities/automations.py:326
+#: yaffo/web/routes/utilities/automations.py:256 yaffo/web/routes/utilities/automations.py:327
 msgid "Automation name is required"
 msgstr "स्वचालन नाम आवश्यक है"
 
-#: yaffo/web/routes/utilities/automations.py:263
+#: yaffo/web/routes/utilities/automations.py:264
 msgid "Choose a service"
 msgstr "कोई सेवा चुनें"
 
-#: yaffo/web/routes/utilities/automations.py:323 yaffo/web/routes/utilities/automations.py:620
+#: yaffo/web/routes/utilities/automations.py:324 yaffo/web/routes/utilities/automations.py:621
 msgid "System automations cannot be edited."
 msgstr "सिस्टम ऑटोमेशन संपादित नहीं किया जा सकता."
 
-#: yaffo/web/routes/utilities/automations.py:345
+#: yaffo/web/routes/utilities/automations.py:346
 msgid "This automation has no configurable settings."
 msgstr "इस स्वचालन में कोई कॉन्फ़िगर करने योग्य सेटिंग नहीं है."
 
-#: yaffo/web/routes/utilities/automations.py:361 yaffo/web/routes/utilities/automations.py:391
+#: yaffo/web/routes/utilities/automations.py:362 yaffo/web/routes/utilities/automations.py:392
 #, python-format
 msgid "%(label)s must be a number."
 msgstr "%(label)s एक संख्या होनी चाहिए."
 
-#: yaffo/web/routes/utilities/automations.py:369 yaffo/web/routes/utilities/automations.py:399
+#: yaffo/web/routes/utilities/automations.py:370 yaffo/web/routes/utilities/automations.py:400
 #, python-format
 msgid "%(label)s must be between %(min)s and %(max)s."
 msgstr "%(label)s के बीच होना चाहिए %(min)s और %(max)s."
 
-#: yaffo/web/routes/utilities/automations.py:410
+#: yaffo/web/routes/utilities/automations.py:411
 #, python-format
 msgid "%(label)s is required."
 msgstr "%(label)s आवश्यक है।"
 
-#: yaffo/web/routes/utilities/automations.py:419
+#: yaffo/web/routes/utilities/automations.py:420
 #, python-format
 msgid "%(label)s has an unsupported value."
 msgstr "%(label)s का मान असमर्थित है।"
 
-#: yaffo/web/routes/utilities/automations.py:437
+#: yaffo/web/routes/utilities/automations.py:438
 msgid "System automations cannot be deleted"
 msgstr "सिस्टम ऑटोमेशन को हटाया नहीं जा सकता"
 
-#: yaffo/web/routes/utilities/automations.py:455
+#: yaffo/web/routes/utilities/automations.py:456
 msgid "Review the setup and turn the sync on from its page."
 msgstr "सेटअप की समीक्षा करें और उसके पेज से सिंक चालू करें।"
 
-#: yaffo/web/routes/utilities/automations.py:491
+#: yaffo/web/routes/utilities/automations.py:492
 msgid "A file sync is already running. Wait for it to finish, then run it again."
 msgstr "एक फ़ाइल सिंक पहले से चल रहा है। इसके पूरा होने की प्रतीक्षा करें, फिर इसे दोबारा चलाएँ।"
 
-#: yaffo/web/routes/utilities/automations.py:502
+#: yaffo/web/routes/utilities/automations.py:503
 msgid "No indexed photos found under that path."
 msgstr "उस पथ के अंतर्गत कोई अनुक्रमित फ़ोटो नहीं मिलीं."
 
-#: yaffo/web/routes/utilities/automations.py:510
+#: yaffo/web/routes/utilities/automations.py:511
 msgid "Nothing to run yet — publish the automation's code first."
 msgstr "अभी चलाने के लिए कुछ भी नहीं है - पहले स्वचालन का कोड प्रकाशित करें।"
 
-#: yaffo/web/routes/utilities/automations.py:584
+#: yaffo/web/routes/utilities/automations.py:585
 msgid "Enter a valid 5-field cron expression (e.g. */30 * * * *)."
 msgstr "एक मान्य 5-फ़ील्ड क्रॉन एक्सप्रेशन दर्ज करें (जैसे */30 * * * *)।"
 
-#: yaffo/web/routes/utilities/automations.py:586
+#: yaffo/web/routes/utilities/automations.py:587
 msgid "Choose at least one configured media directory or a folder inside one."
 msgstr "कम से कम एक कॉन्फ़िगर किया गया मीडिया डायरेक्टरी या उसके अंदर का कोई फ़ोल्डर चुनें।"
 
-#: yaffo/web/routes/utilities/automations.py:597
+#: yaffo/web/routes/utilities/automations.py:598
 msgid "Choose an event type."
 msgstr "ईवेंट प्रकार चुनें."
 
-#: yaffo/web/routes/utilities/automations.py:610
+#: yaffo/web/routes/utilities/automations.py:611
 msgid "Unknown trigger action."
 msgstr "अज्ञात ट्रिगर क्रिया."
 
-#: yaffo/web/routes/utilities/automations.py:665
+#: yaffo/web/routes/utilities/automations.py:666
 msgid "No code to test yet."
 msgstr "परीक्षण के लिए अभी तक कोई कोड नहीं है."
 
-#: yaffo/web/routes/utilities/automations.py:669
+#: yaffo/web/routes/utilities/automations.py:670
 msgid "No path selected."
 msgstr "कोई पथ चयनित नहीं."
 
-#: yaffo/web/routes/utilities/automations.py:680
+#: yaffo/web/routes/utilities/automations.py:681
 msgid "No draft to publish."
 msgstr "प्रकाशित करने के लिए कोई मसौदा नहीं."
 
