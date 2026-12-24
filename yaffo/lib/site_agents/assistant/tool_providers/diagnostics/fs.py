@@ -29,10 +29,11 @@ from dataclasses import dataclass
 from pathlib import Path, PurePath
 from typing import Any, Callable, Optional, TypeVar
 
-from yaffo.lib.common import ROOT_DIR, MEDIA_EXTENSIONS
+from yaffo.lib.common import ASSET_DIR, ROOT_DIR, MEDIA_EXTENSIONS
 from yaffo.lib.process_status import read_status
 from yaffo.lib.site_agents.assistant.tool_providers.diagnostics.file_details import filesystem_type, capture_date_source
 from yaffo.lib.indexing.file_sync import root_has_media
+from yaffo.lib.media.exiftool import ExifTool
 from yaffo.lib.safe_paths import PathOutsideAllowedRoots, resolve_path_in_roots
 
 T = TypeVar("T")
@@ -159,10 +160,12 @@ class AssistantFS:
         *,
         data_dir: Path = ROOT_DIR,
         timeout: float = DEFAULT_TIMEOUT_SECONDS,
+        exiftool: Optional[ExifTool] = None,
     ):
         self._media_dirs = dict(media_dirs)
         self._data_dir = Path(data_dir)
         self.timeout = timeout
+        self._exiftool = exiftool or ExifTool(ASSET_DIR)
 
     # ---- roots ----------------------------------------------------------
 
@@ -301,7 +304,7 @@ class AssistantFS:
         path = self._resolve(media_dir_id, relative_path)
         if path.suffix.lower() not in MEDIA_EXTENSIONS:
             raise FsError("capture-date metadata is only available for media files")
-        return run_with_timeout(lambda: capture_date_source(path), self.timeout)
+        return run_with_timeout(lambda: capture_date_source(path, self._exiftool), self.timeout)
 
     def ai_call_summaries(self, limit: int = 20) -> list[dict]:
         limit = max(1, min(limit, 50))

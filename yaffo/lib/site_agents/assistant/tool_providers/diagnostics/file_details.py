@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import ctypes
 from ctypes import wintypes
-import json
 import os
 import platform
 import plistlib
@@ -12,7 +11,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
-from yaffo.lib.media.exiftool_path import get_exiftool_path
+from yaffo.lib.media.exiftool import ExifTool
 from yaffo.lib.media.photo_dates import MAX_YEAR, MIN_YEAR, get_date_from_filename
 
 
@@ -47,25 +46,22 @@ def filesystem_type(path: Path) -> Optional[str]:
     return None
 
 
-def capture_date_source(path: Path) -> dict:
+def capture_date_source(path: Path, exiftool: ExifTool) -> dict:
     """Explain current metadata/filename candidates; not historical provenance.
 
     Only DateTimeOriginal is requested from exiftool, with a hard timeout. Image
     contents are never decoded or returned. A failed metadata read cannot prove
     that the filename supplied the stored date.
     """
-    tool = get_exiftool_path()
-    if tool is None:
+    if not exiftool.is_installed():
         return {"source": "unknown", "reason": "ExifTool is unavailable"}
     try:
-        result = subprocess.run([str(tool), "-json", "-DateTimeOriginal", str(path)],
-                                capture_output=True, text=True, timeout=3, check=True)
-        records = json.loads(result.stdout)
-        if not isinstance(records, list) or not records or not isinstance(records[0], dict):
+        tags = exiftool.read_tags(path, ["DateTimeOriginal"], timeout=3)
+        if not tags:
             return {"source": "unknown", "reason": "No metadata result"}
-        if records[0].get("Error"):
+        if tags.get("Error"):
             return {"source": "unknown", "reason": "Metadata could not be read"}
-        raw = records[0].get("DateTimeOriginal")
+        raw = tags.get("DateTimeOriginal")
         if raw:
             try:
                 date = datetime.strptime(raw, "%Y:%m:%d %H:%M:%S")

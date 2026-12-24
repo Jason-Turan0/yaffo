@@ -13,7 +13,7 @@ from yaffo.install.download_assets import (
     download_insightface,
 )
 from yaffo.install.shortcuts import install_shortcut, uninstall_shortcut
-from yaffo.lib.media.exiftool_path import EXIFTOOL_DIR_PREFIX
+from yaffo.lib.media.exiftool import EXIFTOOL_DIR_PREFIX
 from yaffo.scripts.db.migrate import run_migrations
 
 CONFIG_PATH = ROOT_DIR / "config.toml"

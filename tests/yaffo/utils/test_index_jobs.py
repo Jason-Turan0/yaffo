@@ -28,7 +28,7 @@ from yaffo.lib.db.models import (
 from yaffo.lib.indexing.index_jobs import IMPORT_BATCH_SIZE, INDEX_BATCH_SIZE, enqueue_index_jobs
 from yaffo.lib.task_queue import task_queue
 from yaffo.taskq import TaskContext
-from tests.yaffo.fakes import FakeFaceDetector
+from tests.yaffo.fakes import FakeExifTool, FakeFaceDetector, FakeFfmpeg
 from yaffo.tasks import job_completion
 
 pytestmark = pytest.mark.unit
@@ -63,7 +63,8 @@ def immediate_db(tmp_path, monkeypatch):
     db.metadata.create_all(engine)
     task_queue.immediate = True
     task_queue.immediate_session_factory = sessionmaker(engine)
-    monkeypatch.setattr(task_queue, "immediate_services", SimpleNamespace(faces=FakeFaceDetector()))
+    monkeypatch.setattr(task_queue, "immediate_services", SimpleNamespace(
+        faces=FakeFaceDetector(), exiftool=FakeExifTool(), ffmpeg=FakeFfmpeg()))
 
     monkeypatch.setattr(
         "yaffo.tasks.implementations.index_photo.index_photo",

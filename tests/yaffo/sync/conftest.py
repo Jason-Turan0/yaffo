@@ -9,11 +9,13 @@ from PIL import Image
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
+from yaffo.lib.common import ASSET_DIR
 from yaffo.lib.db import db
 from yaffo.lib.db.models import (
     Album, AlbumItem, ApplicationSettings, MediaItem, SyncAdapter,
     MEDIA_STATUS_INDEXED, SYNC_HANDLER_FOLDER_SOURCE, SYNC_HANDLER_FOLDER_TARGET,
 )
+from yaffo.lib.media.exiftool import ExifTool
 from yaffo.lib.sync import folder_target, source_run
 from yaffo.lib.sync.run_common import RunContext
 
@@ -123,6 +125,7 @@ def run_context(tmp_path):
     indexed: list[list[str]] = []
     reindexed: list[list[int]] = []
     context = RunContext(
+        exiftool=ExifTool(ASSET_DIR),
         job_id=None,
         index_files=lambda session, paths, automation_id: indexed.append(list(paths)),
         reindex_items=lambda session, ids: reindexed.append(list(ids)),

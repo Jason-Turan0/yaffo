@@ -15,8 +15,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from yaffo.lib.common import media_type_for_path, MEDIA_TYPE_VIDEO
-from yaffo.lib.media.exiftool_path import get_exiftool_path
+from yaffo.lib.common import ASSET_DIR, media_type_for_path, MEDIA_TYPE_VIDEO
+from yaffo.lib.media.exiftool import ExifTool
 
 # Tags written to both photos and videos (keywords = labels + custom tags + the
 # favorite marker), plus capture date and GPS.
@@ -37,7 +37,7 @@ def _default_tags(path: Path) -> list[str]:
 
 
 def print_photo_tags(photo_path: Path, show_all: bool) -> int:
-    exiftool = get_exiftool_path()
+    exiftool = ExifTool(ASSET_DIR).path
     if not exiftool:
         print("exiftool not available (no bundled or system binary found).", file=sys.stderr)
         return 1

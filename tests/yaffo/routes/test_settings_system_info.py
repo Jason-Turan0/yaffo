@@ -7,16 +7,19 @@ from yaffo.web.services import init_web_services
 pytestmark = pytest.mark.unit
 
 
-def test_settings_system_info_shows_exiftool_and_model_paths(app, client, monkeypatch, tmp_path):
+def _installed_at(app, *, exiftool=None, ffmpeg=None, labels=None, faces=None):
+    init_web_services(app, SimpleNamespace(
+        exiftool=SimpleNamespace(path=exiftool), ffmpeg=SimpleNamespace(path=ffmpeg),
+        labels=SimpleNamespace(path=labels), faces=SimpleNamespace(path=faces)))
+
+
+def test_settings_system_info_shows_exiftool_and_model_paths(app, client, tmp_path):
     exiftool = tmp_path / "bin" / "exiftool"
     ffmpeg = tmp_path / "bin" / "ffmpeg"
     classification_model = tmp_path / "cache" / "models" / "clip" / "ViT-B-32__openai"
     face_model = tmp_path / "home" / ".insightface" / "models" / "buffalo_l"
 
-    monkeypatch.setattr("yaffo.web.routes.settings.get_exiftool_path", lambda: exiftool)
-    monkeypatch.setattr("yaffo.web.routes.settings.get_ffmpeg_path", lambda: ffmpeg)
-    init_web_services(app, SimpleNamespace(
-        labels=SimpleNamespace(path=classification_model), faces=SimpleNamespace(path=face_model)))
+    _installed_at(app, exiftool=exiftool, ffmpeg=ffmpeg, labels=classification_model, faces=face_model)
 
     body = client.get("/settings").get_data(as_text=True)
 
@@ -33,9 +36,8 @@ def test_settings_system_info_shows_exiftool_and_model_paths(app, client, monkey
     assert "An application component failed to download." not in body
 
 
-def test_settings_system_info_shows_exiftool_missing(client, monkeypatch):
-    monkeypatch.setattr("yaffo.web.routes.settings.get_exiftool_path", lambda: None)
-    monkeypatch.setattr("yaffo.web.routes.settings.get_ffmpeg_path", lambda: None)
+def test_settings_system_info_shows_exiftool_missing(app, client):
+    _installed_at(app)
 
     body = client.get("/settings").get_data(as_text=True)
 
@@ -48,8 +50,7 @@ def test_settings_system_info_shows_exiftool_missing(client, monkeypatch):
 
 
 def test_settings_system_info_shows_pending_model_downloads(app, client):
-    init_web_services(app, SimpleNamespace(
-        labels=SimpleNamespace(path=None), faces=SimpleNamespace(path=None)))
+    _installed_at(app)
 
     body = client.get("/settings").get_data(as_text=True)
 

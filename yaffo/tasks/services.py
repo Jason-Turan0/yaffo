@@ -9,9 +9,13 @@ from dataclasses import dataclass
 
 from yaffo.lib.faces.face_analysis import FaceDetector
 from yaffo.lib.labeling.image_classifier import LabelModel
+from yaffo.lib.media.exiftool import ExifTool
+from yaffo.lib.media.ffmpeg import Ffmpeg
 
 
 @dataclass(frozen=True)
 class WorkerServices:
     faces: FaceDetector
     labels: LabelModel
+    exiftool: ExifTool
+    ffmpeg: Ffmpeg

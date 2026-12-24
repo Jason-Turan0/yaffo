@@ -31,7 +31,7 @@ from sqlalchemy.orm import Session
 from yaffo.version import get_build_info
 from yaffo.lib.faces.face_analysis import FaceDetector
 from yaffo.lib.labeling.image_classifier import LabelModel
-from yaffo.lib.common import MODEL_CACHE_DIR
+from yaffo.lib.common import ASSET_DIR, FFMPEG_DIR, MODEL_CACHE_DIR
 from yaffo.lib.db.repositories.media_integrity_repository import orphaned_person_link
 
 import yaffo
@@ -73,8 +73,8 @@ from yaffo.lib.site_agents.common.tool_providers.tool_provider_types import (
 from yaffo.lib.site_agents.common.tool_providers.utils import truncate_tool_result
 from yaffo.lib.task_queue import task_queue
 from yaffo.taskq.store import STATUS_READY, STATUS_RUNNING, Store
-from yaffo.lib.media.exiftool_path import is_exiftool_available
-from yaffo.lib.media.ffmpeg_path import is_ffmpeg_available
+from yaffo.lib.media.exiftool import ExifTool
+from yaffo.lib.media.ffmpeg import Ffmpeg
 from yaffo.lib.app_settings import get_thumbnail_dir
 from yaffo.lib.indexing.thumbnail_marker import THUMBNAIL_DIR_MARKER
 from yaffo.lib.job_codes import load_job_data
@@ -1063,8 +1063,8 @@ class DiagnosticsToolProvider(ToolProvider):
 
     def _tool_facts(self) -> dict[str, bool]:
         return {
-            "exiftool": is_exiftool_available(),
-            "ffmpeg": is_ffmpeg_available(),
+            "exiftool": ExifTool(ASSET_DIR).is_installed(),
+            "ffmpeg": Ffmpeg(FFMPEG_DIR).is_installed(),
             "face_model": FaceDetector(MODEL_CACHE_DIR).is_installed(),
             "clip_model": LabelModel(MODEL_CACHE_DIR).is_installed(),
         }

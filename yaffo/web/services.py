@@ -9,19 +9,29 @@ from flask import Flask, current_app
 
 from yaffo.lib.faces.face_analysis import FaceDetector
 from yaffo.lib.labeling.image_classifier import LabelModel
+from yaffo.lib.media.exiftool import ExifTool
+from yaffo.lib.media.ffmpeg import Ffmpeg
 
 _EXTENSION = "yaffo_services"
 
 
 @dataclass(frozen=True)
 class WebServices:
-    """The web process only asks if the models are installed. It never loads them."""
+    """The web process only asks if these are installed, and where. It never loads the
+    models or runs the tools."""
     faces: FaceDetector
     labels: LabelModel
+    exiftool: ExifTool
+    ffmpeg: Ffmpeg
 
 
-def build_web_services(models_dir: Path) -> WebServices:
-    return WebServices(faces=FaceDetector(models_dir), labels=LabelModel(models_dir))
+def build_web_services(models_dir: Path, asset_dir: Path, ffmpeg_dir: Path) -> WebServices:
+    return WebServices(
+        faces=FaceDetector(models_dir),
+        labels=LabelModel(models_dir),
+        exiftool=ExifTool(asset_dir),
+        ffmpeg=Ffmpeg(ffmpeg_dir),
+    )
 
 
 def init_web_services(app: Flask, services: WebServices) -> None:

@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from yaffo.lib.db.models import Face, Job, MediaItem, JOB_STATUS_PENDING, MEDIA_TYPE_VIDEO
 from yaffo.lib.logging_config import get_logger
 from yaffo.lib.indexing.index_jobs import THUMBNAIL_REPAIR_JOB
+from yaffo.lib.media.ffmpeg import Ffmpeg
 from yaffo.lib.media.image import upright_image_from_path
 from yaffo.lib.indexing.index_photos import write_face_crop
 from yaffo.lib.indexing.index_video import face_crop_frame_index, write_poster, write_sampled_frame
@@ -111,7 +112,7 @@ def missing_files_per_item(session: Session, media_item_ids: list[int]) -> dict[
     return counts
 
 
-def repair_item_thumbnails(session: Session, media_item: MediaItem) -> ItemRepair:
+def repair_item_thumbnails(session: Session, media_item: MediaItem, ffmpeg: Ffmpeg) -> ItemRepair:
     """Write the item's missing face crops and poster at their recorded paths. Files
     that already exist are left alone, so running it again is harmless."""
     source = Path(media_item.full_file_path)
@@ -136,7 +137,7 @@ def repair_item_thumbnails(session: Session, media_item: MediaItem) -> ItemRepai
                     continue
                 if index not in frames:
                     frame = Path(tmp) / f"frame_{index}.png"
-                    ok = write_sampled_frame(source, index, media_item.duration_seconds, frame)
+                    ok = write_sampled_frame(source, index, media_item.duration_seconds, frame, ffmpeg)
                     frames[index] = frame if ok else None
                 frame_file = frames[index]
                 if frame_file is None:
@@ -150,7 +151,7 @@ def repair_item_thumbnails(session: Session, media_item: MediaItem) -> ItemRepai
                 failures.append(f"{out_path.name}: {e}")
 
     if media_item.poster_path and not Path(media_item.poster_path).exists():
-        if write_poster(source, Path(media_item.poster_path), media_item.duration_seconds):
+        if write_poster(source, Path(media_item.poster_path), media_item.duration_seconds, ffmpeg):
             written += 1
         else:
             failures.append(f"{Path(media_item.poster_path).name}: could not read a frame of {source.name}")

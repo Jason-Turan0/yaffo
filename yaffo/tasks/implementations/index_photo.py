@@ -4,7 +4,7 @@ from yaffo.lib.common import MEDIA_TYPE_VIDEO, media_type_for_path
 from yaffo.lib.db.models import Job, MediaItem, Face, JOB_STATUS_CANCELLED, FACE_STATUS_UNASSIGNED, \
     JOB_STATUS_RUNNING, JOB_STATUS_PENDING, MEDIA_STATUS_FAILED, MEDIA_STATUS_IMPORTED, MEDIA_STATUS_INDEXED
 from yaffo.lib.indexing.index_photos import (
-    clear_faces_for_media_items, get_exif_data_batch, index_photo, unlink_face_thumbnails,
+    clear_faces_for_media_items, index_photo, unlink_face_thumbnails,
 )
 from yaffo.lib.indexing.index_errors import IndexFailure, file_signature
 from yaffo.lib.sync.files import file_sha1
@@ -40,8 +40,8 @@ def index_photo_task(job_id: str, file_path_batch: list[str], *, task: TaskConte
         return
     thumbnail_dir = get_current_thumbnail_dir(task.session_factory)
     detection = get_current_detection_settings(task.session_factory)
-    faces = task.services.faces
-    exif_by_path = get_exif_data_batch([Path(file_path) for file_path in file_path_batch])
+    faces, ffmpeg = task.services.faces, task.services.ffmpeg
+    exif_by_path = task.services.exiftool.read_batch([Path(file_path) for file_path in file_path_batch])
 
     for index, file_path in enumerate(file_path_batch):
         if index > 0 and index % check_cancel_frequency == 0:
@@ -54,7 +54,7 @@ def index_photo_task(job_id: str, file_path_batch: list[str], *, task: TaskConte
         logger.debug(f"Processing media {file_path}")
         path = Path(file_path)
         if media_type_for_path(path) == MEDIA_TYPE_VIDEO:
-            index_results = index_video(path, thumbnail_dir, faces, detection, exif_by_path[path])
+            index_results = index_video(path, thumbnail_dir, faces, detection, exif_by_path[path], ffmpeg)
         else:
             index_results = index_photo(path, thumbnail_dir, faces, detection, exif_by_path[path])
         if isinstance(index_results, IndexFailure):

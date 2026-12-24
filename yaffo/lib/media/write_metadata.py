@@ -1,6 +1,4 @@
-import json
 import os
-import platform
 import shutil
 import subprocess
 import uuid
@@ -8,50 +6,18 @@ from pathlib import Path
 from typing import Optional
 from PIL import Image, PngImagePlugin
 from yaffo.lib.common import VIDEO_EXTENSIONS
-from yaffo.lib.media.exiftool_path import get_exiftool_path
+from yaffo.lib.media.exiftool import ExifTool
 
 
-_IS_MAC = platform.system().lower() == "darwin"
-_EXIFTOOL_PATH: Optional[Path] = None
-_HAS_EXIFTOOL: Optional[bool] = None
-
-
-def _current_exiftool_path() -> Optional[Path]:
-    if _EXIFTOOL_PATH is not None:
-        return _EXIFTOOL_PATH
-    return get_exiftool_path()
-
-
-def _has_exiftool() -> bool:
-    if _HAS_EXIFTOOL is not None:
-        return _HAS_EXIFTOOL
-    return _current_exiftool_path() is not None
-
-
-def _get_existing_person_in_image(photo_path: Path) -> list[str]:
-    """Read existing PersonInImage values from the photo using exiftool."""
-    exiftool_path = _current_exiftool_path()
-    if not exiftool_path:
-        return []
-
+def _existing_values(exiftool: ExifTool, path: Path, tag: str) -> list[str]:
+    """The values a multi-value tag, such as "XMP:Subject", already has in the file."""
     try:
-        cmd = [str(exiftool_path), "-json", "-XMP:PersonInImage", str(photo_path)]
-        result = subprocess.run(cmd, capture_output=True, text=True)
-        if result.returncode != 0:
-            return []
-
-        data = json.loads(result.stdout)
-        if not data:
-            return []
-
-        person_in_image = data[0].get("PersonInImage", [])
-        if isinstance(person_in_image, str):
-            return [person_in_image]
-        elif isinstance(person_in_image, list):
-            return person_in_image
+        value = exiftool.read_tags(path, [tag]).get(tag.split(":")[-1])
+    except Exception:  # noqa: BLE001 - a tag that can't be read is treated as empty
         return []
-    except (json.JSONDecodeError, subprocess.SubprocessError, Exception):
-        return []
+    if isinstance(value, str):
+        return [value]
+    return value if isinstance(value, list) else []
 
 
 def _merge_unique(existing: list[str], new_values: list[str]) -> list[str]:
@@ -63,52 +29,20 @@ def _merge_unique(existing: list[str], new_values: list[str]) -> list[str]:
     return sorted(merged.values(), key=str.lower)
 
 
-def _get_existing_keywords(photo_path: Path) -> list[str]:
-    """Read existing XMP:Subject (keyword) values from the photo using exiftool."""
-    exiftool_path = _current_exiftool_path()
-    if not exiftool_path:
-        return []
-    try:
-        cmd = [str(exiftool_path), "-json", "-XMP:Subject", str(photo_path)]
-        result = subprocess.run(cmd, capture_output=True, text=True)
-        if result.returncode != 0:
-            return []
-        data = json.loads(result.stdout)
-        if not data:
-            return []
-        subject = data[0].get("Subject", [])
-        if isinstance(subject, str):
-            return [subject]
-        if isinstance(subject, list):
-            return subject
-        return []
-    except (json.JSONDecodeError, subprocess.SubprocessError, Exception):
-        return []
-
-
-def _append_keyword_args(args: list[str], photo_path: Path, keywords: Optional[list[str]]) -> None:
+def _append_keyword_args(args: list[str], exiftool: ExifTool, photo_path: Path, keywords: Optional[list[str]]) -> None:
     """Add the keyword (labels + custom tags) writes to an exiftool arg list, merged
     with any existing keywords so nothing is clobbered. Written to both XMP:Subject
     and IPTC:Keywords — the two standard multi-value keyword fields photo apps read."""
     if not keywords:
         return
-    for keyword in _merge_unique(_get_existing_keywords(photo_path), keywords):
+    for keyword in _merge_unique(_existing_values(exiftool, photo_path, "XMP:Subject"), keywords):
         args.append(f"-XMP:Subject={keyword}")
         args.append(f"-IPTC:Keywords={keyword}")
 
 
-def _run_exiftool(args: list[str]) -> subprocess.CompletedProcess:
-    """Run exiftool with the app-managed binary."""
-    exiftool_path = _current_exiftool_path()
-    if not exiftool_path:
-        raise FileNotFoundError("exiftool not available")
-
-    cmd = [str(exiftool_path)] + args
-    return subprocess.run(cmd, check=True, capture_output=True, text=True)
-
-
 def write_photo_metadata(
     photo_path: Path,
+    exiftool: ExifTool,
     date_taken: Optional[str] = None,
     location_name: Optional[str] = None,
     people_names: Optional[list[str]] = None,
@@ -127,13 +61,13 @@ def write_photo_metadata(
 
     try:
         if ext in (".heic", ".heif"):
-            return _write_heic_metadata(photo_path, date_str, location_name, people_names, keywords)
+            return _write_heic_metadata(photo_path, exiftool, date_str, location_name, people_names, keywords)
         elif ext in (".jpg", ".jpeg"):
-            return _write_jpeg_metadata(photo_path, date_str, location_name, people_names, keywords)
+            return _write_jpeg_metadata(photo_path, exiftool, date_str, location_name, people_names, keywords)
         elif ext == ".png":
             return _write_png_metadata(photo_path, date_str, location_name, people_names, keywords)
         elif ext in VIDEO_EXTENSIONS:
-            return _write_video_metadata(photo_path, date_str, location_name, keywords)
+            return _write_video_metadata(photo_path, exiftool, date_str, location_name, keywords)
         else:
             return False, f"Unsupported file format: {ext}"
     except subprocess.CalledProcessError as e:
@@ -149,24 +83,26 @@ def write_photo_metadata(
 
 def _write_heic_metadata(
     photo_path: Path,
+    exiftool: ExifTool,
     date_str: Optional[str],
     location_name: Optional[str],
     people_names: Optional[list[str]],
     keywords: Optional[list[str]] = None
 ) -> tuple[bool, Optional[str]]:
-    if _has_exiftool():
+    if exiftool.is_installed():
         args = ["-overwrite_original"]
         if date_str:
             args.append(f"-DateTimeOriginal={date_str}")
         if location_name:
             args.append(f"-XMP:Location={location_name}")
         if people_names:
-            merged_people = _merge_unique(_get_existing_person_in_image(photo_path), people_names)
+            merged_people = _merge_unique(
+                _existing_values(exiftool, photo_path, "XMP:PersonInImage"), people_names)
             for person in merged_people:
                 args.append(f"-XMP:PersonInImage={person}")
-        _append_keyword_args(args, photo_path, keywords)
+        _append_keyword_args(args, exiftool, photo_path, keywords)
         args.append(str(photo_path))
-        _run_exiftool(args)
+        exiftool.write(args)
         return True, None
 
     return False, "No tool available"
@@ -174,12 +110,13 @@ def _write_heic_metadata(
 
 def _write_jpeg_metadata(
     photo_path: Path,
+    exiftool: ExifTool,
     date_str: Optional[str],
     location_name: Optional[str],
     people_names: Optional[list[str]],
     keywords: Optional[list[str]] = None
 ) -> tuple[bool, Optional[str]]:
-    if _has_exiftool():
+    if exiftool.is_installed():
         args = ["-overwrite_original"]
         if date_str:
             args.append(f"-DateTimeOriginal={date_str}")
@@ -187,12 +124,13 @@ def _write_jpeg_metadata(
         if location_name:
             args.append(f"-XMP:Location={location_name}")
         if people_names:
-            merged_people = _merge_unique(_get_existing_person_in_image(photo_path), people_names)
+            merged_people = _merge_unique(
+                _existing_values(exiftool, photo_path, "XMP:PersonInImage"), people_names)
             for person in merged_people:
                 args.append(f"-XMP:PersonInImage={person}")
-        _append_keyword_args(args, photo_path, keywords)
+        _append_keyword_args(args, exiftool, photo_path, keywords)
         args.append(str(photo_path))
-        _run_exiftool(args)
+        exiftool.write(args)
         return True, None
 
     # Saving the image from here instead would re-compress the photo.
@@ -201,6 +139,7 @@ def _write_jpeg_metadata(
 
 def _write_video_metadata(
     video_path: Path,
+    exiftool: ExifTool,
     date_str: Optional[str],
     location_name: Optional[str],
     keywords: Optional[list[str]] = None,
@@ -213,7 +152,7 @@ def _write_video_metadata(
     XMP:Location. People (PersonInImage) are intentionally not written to video — see
     docs/development/video.md. Returns (True, None) with nothing to do when no applicable field
     is set, so an export that only requested people doesn't error per clip."""
-    if not _has_exiftool():
+    if not exiftool.is_installed():
         return False, "No tool available"
 
     args = ["-overwrite_original"]
@@ -222,14 +161,14 @@ def _write_video_metadata(
     if location_name:
         args.append(f"-XMP:Location={location_name}")
     if keywords:
-        for keyword in _merge_unique(_get_existing_keywords(video_path), keywords):
+        for keyword in _merge_unique(_existing_values(exiftool, video_path, "XMP:Subject"), keywords):
             args.append(f"-XMP:Subject={keyword}")
 
     if len(args) == 1:  # only -overwrite_original: nothing applicable to write
         return True, None
 
     args.append(str(video_path))
-    _run_exiftool(args)
+    exiftool.write(args)
     return True, None
 
 

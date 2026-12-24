@@ -14,11 +14,13 @@ from yaffo.lib.db.repositories.job_repository import (
     is_job_cancelled, open_run_job, refresh_estimated_completion,
 )
 from yaffo.lib.logging_config import get_logger
+from yaffo.lib.media.exiftool import ExifTool
 from yaffo.lib.sync.engine import run_sync
 from yaffo.lib.sync.run_common import RunContext
 from yaffo.lib.task_queue import task_queue
 from yaffo.lib.task_refs import SYNC_RUN
 from yaffo.taskq import TaskContext
+from yaffo.tasks.services import WorkerServices
 from yaffo.lib.indexing.index_jobs import enqueue_index_jobs, reindex_media_items
 from yaffo.lib.clock import utcnow
 from yaffo.lib import job_codes as codes
@@ -44,13 +46,15 @@ def _write_progress(session: Session, job_id: str, done: int, total: int) -> Non
     session.commit()
 
 
-def run_and_record_sync(session: Session, automation: Automation, job_id: str) -> Job | None:
+def run_and_record_sync(
+    session: Session, automation: Automation, job_id: str, exiftool: ExifTool,
+) -> Job | None:
     job = open_run_job(session, job_id, name=automation.slug, automation_id=automation.id,
                        message=automation.name)
     if job is None:
         logger.info(f"sync '{automation.slug}' run {job_id} already ended; not running it again")
         return None
-    run = RunContext(job_id=job.id, index_files=_index_files, reindex_items=_reindex_items,
+    run = RunContext(exiftool=exiftool, job_id=job.id, index_files=_index_files, reindex_items=_reindex_items,
                      should_cancel=lambda: is_job_cancelled(session, job.id),
                      on_progress=lambda done, total: _write_progress(session, job.id, done, total))
     try:
@@ -81,10 +85,10 @@ def run_and_record_sync(session: Session, automation: Automation, job_id: str) -
 
 
 @task_queue.implements(SYNC_RUN)
-def sync_run_task(automation_id: int, *, task: TaskContext) -> None:
+def sync_run_task(automation_id: int, *, task: TaskContext[WorkerServices]) -> None:
     with task.session_factory() as session:
         automation = session.get(Automation, automation_id)
         if automation is None or automation.sync is None:
             logger.warning(f"sync_run_task: sync automation {automation_id} not found")
             return
-        run_and_record_sync(session, automation, task.id)
+        run_and_record_sync(session, automation, task.id, task.services.exiftool)

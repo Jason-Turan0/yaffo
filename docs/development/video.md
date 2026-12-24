@@ -135,8 +135,8 @@ clip is still indexed for metadata.
 
 ### Poster and frame extraction
 
-Both go through the app-managed ffmpeg binary via
-`yaffo/lib/media/ffmpeg_path.py::get_ffmpeg_path()`, invoked as a subprocess with a
+Both go through `Ffmpeg.grab_frame` (`yaffo/lib/media/ffmpeg.py`), which the caller
+passes in. It runs the app-managed ffmpeg binary as a subprocess with a
 fast `-ss` seek, a single `-frames:v 1`, and a 60s timeout. ffmpeg applies the
 container's rotation, so the extracted frame is already oriented correctly.
 

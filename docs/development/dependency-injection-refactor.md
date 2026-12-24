@@ -498,7 +498,7 @@ In priority order. Each has a [proposed interface](#proposed-interfaces) below.
 | # | Dependency | Today | Becomes | Test patches |
 |---|---|---|---|---|
 | 1 | Face and label models | Module globals in `faces/face_analysis.py` and `labeling/image_classifier.py` | `FaceDetector`, `LabelModel` | 29 |
-| 2 | ExifTool and ffmpeg | Looked up on each call. `_EXIFTOOL_PATH` (twice) and `_HAS_EXIFTOOL` are set only by tests | `ExifTool`, `Ffmpeg` | 39 |
+| 2 | ExifTool and ffmpeg | Were looked up on each call, with three globals that only tests set | **Done:** `ExifTool`, `Ffmpeg` | 39 |
 | 3 | Secrets | `keyring` called directly in `llm_config`, `sync/secrets_store` and `p2p/identity`, each with its own error handling | `SecretStore`, with `ApiKeys` on top | 23 |
 | 4 | Connection to the P2P engine | `default_transport()` picks in-process or HTTP by checking for a Flask app | A required `Transport` | – |
 | 5 | Demo mode | `runtime_mode` asks Flask if there is an app context, and otherwise reads an environment variable. `taskq` imports it, so the queue library depends on `lib` | `RunMode` | 4 |
@@ -584,6 +584,7 @@ class ExifTool:
     def is_installed(self) -> bool: ...
     def read(self, path: Path) -> dict | None: ...
     def read_batch(self, paths: list[Path]) -> dict[Path, dict | None]: ...
+    def read_tags(self, path: Path, tags: list[str], timeout: float | None = None) -> dict: ...
     def write(self, args: list[str]) -> None: ...
 
 # yaffo/lib/media/ffmpeg.py
@@ -595,10 +596,13 @@ class Ffmpeg:
     def grab_frame(self, video: Path, offset_seconds: float, out_path: Path) -> bool: ...
 ```
 
-`read` and `read_batch` are today's `get_exif_data_with_exiftool` and
-`get_exif_data_batch`. `write_photo_metadata` takes an `ExifTool`, and the video functions
-in `index_video.py` take an `Ffmpeg`. These are two objects because most callers need only
-one.
+- `read` and `read_batch` return `None` for a file they can't read, because indexing goes on
+  without metadata. `read_tags` and `write` raise.
+- `write_photo_metadata` takes an `ExifTool`, and the video functions in `index_video.py`
+  take an `Ffmpeg`. A sync run gets its `ExifTool` in `RunContext`.
+- These are two objects because most callers need only one.
+- The assistant's diagnostics create their own from the default folders, as they do for the
+  models. They only ask what is installed and re-read one capture date.
 
 #### Secrets
 
@@ -857,7 +861,7 @@ stalled connection can't hold up the host forever.
 1. **Done.** `FaceDetector` and `LabelModel`, with `task.services` to carry them. Routes
    get theirs from `web_services()` in `yaffo/web/services.py`. Both objects also have a
    `path`, which the Settings page shows.
-2. `ExifTool` and `Ffmpeg`.
+2. **Done.** `ExifTool` and `Ffmpeg`, in `task.services` and `web_services()`.
 3. Waiting for the first download, which uses `is_installed()` from both.
 4. `SecretStore` and `ApiKeys`.
 5. The peer transport, then demo mode.

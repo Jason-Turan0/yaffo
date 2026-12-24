@@ -25,7 +25,7 @@ from yaffo.lib.db.models import (
     FACE_STATUS_ASSIGNED, FACE_STATUS_UNASSIGNED, JOB_STATUS_COMPLETED, JOB_STATUS_FAILED,
 )
 from yaffo.taskq import TaskContext
-from tests.yaffo.fakes import FakeLabelModel
+from tests.yaffo.fakes import FakeExifTool, FakeFfmpeg, FakeLabelModel
 from yaffo.lib.automation import automation_runs
 
 pytestmark = pytest.mark.unit
@@ -171,7 +171,7 @@ def test_classification_retains_committed_ids_and_emits_once_after_retries(
 
     context = _run_context(factory)
     context.services = SimpleNamespace(
-        labels=FakeLabelModel(texts=[[1.0, 0.0]], image=lambda image: [1.0, 0.0]))
+        labels=FakeLabelModel(texts=[[1.0, 0.0]], image=lambda image: [1.0, 0.0]), ffmpeg=FakeFfmpeg())
     labels.classify_labels_automation_task(1, [1, 2, 3], task=context)
 
     expected = [1] if exhaust else [1, 2, 3]
@@ -256,7 +256,9 @@ def test_tag_export_retries_without_rewriting_files_and_preserves_suppression(
 
         monkeypatch.setattr(ProgressReporter, "progress_update", progress)
 
-    export.export_photo_tag_task(1, [1, 2, 3], task=_run_context(factory))
+    context = _run_context(factory)
+    context.services = SimpleNamespace(exiftool=FakeExifTool())
+    export.export_photo_tag_task(1, [1, 2, 3], task=context)
 
     _job(factory, "written", 3)
     assert sleeps == [15]

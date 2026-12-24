@@ -8,7 +8,7 @@ from flask import Flask, request
 from werkzeug.middleware.proxy_fix import ProxyFix
 from yaffo.lib import themes
 from yaffo.lib.config import get_int as get_config_int
-from yaffo.lib.common import DB_PATH, MODEL_CACHE_DIR
+from yaffo.lib.common import ASSET_DIR, DB_PATH, FFMPEG_DIR, MODEL_CACHE_DIR
 from yaffo.lib.db import db, log_slow_queries
 from yaffo.web.demo import configure_demo, init_demo_boundary
 from yaffo.lib.distance_units import supported_distance_unit_options
@@ -38,7 +38,7 @@ def create_app(db_path: Path = DB_PATH, config: Optional[dict] = None,
     `services` is what routes get from `web_services()`; by default, the installed app's.
     """
     app = Flask(__name__)
-    init_web_services(app, services or build_web_services(MODEL_CACHE_DIR))
+    init_web_services(app, services or build_web_services(MODEL_CACHE_DIR, ASSET_DIR, FFMPEG_DIR))
 
     # Configure werkzeug logger to use our logging system
     werkzeug_logger = logging.getLogger('werkzeug')

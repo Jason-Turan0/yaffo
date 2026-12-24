@@ -9,15 +9,16 @@ import json
 from yaffo.lib.indexing.index_photos import (
     get_gps_coordinates,
     get_exif_tags,
-    get_exif_data_with_exiftool,
     index_photo
 )
 from yaffo.lib.media.write_metadata import write_photo_metadata
-from yaffo.lib.media.exiftool_path import get_exiftool_path
+from yaffo.lib.common import ASSET_DIR
+from yaffo.lib.media.exiftool import ExifTool
 from yaffo.lib.faces.face_analysis import detection_settings_from_config
 from tests.yaffo.fakes import FakeFaceDetector
 
 DETECTION = detection_settings_from_config(None)
+EXIFTOOL = ExifTool(ASSET_DIR)
 
 
 @pytest.fixture
@@ -49,7 +50,7 @@ class TestGPSExtraction:
         test_file = Path(__file__).parent / "test_data" / "jpg" / "gps" / "DSCN0010.jpg"
 
         result = index_photo(
-            test_file, temp_dir, FakeFaceDetector(), DETECTION, get_exif_data_with_exiftool(test_file))
+            test_file, temp_dir, FakeFaceDetector(), DETECTION, EXIFTOOL.read(test_file))
 
         assert result is not None
         assert result['latitude'] is not None
@@ -77,7 +78,7 @@ class TestInvalidImages:
         # Should not raise an exception, should return None or handle gracefully
         try:
             result = index_photo(
-            test_file, temp_dir, FakeFaceDetector(), DETECTION, get_exif_data_with_exiftool(test_file))
+            test_file, temp_dir, FakeFaceDetector(), DETECTION, EXIFTOOL.read(test_file))
             # Either returns None or returns result with minimal data
             # The important thing is it doesn't crash
             assert result is None or isinstance(result, dict)
@@ -114,7 +115,7 @@ class TestXMPMetadata:
         """Test extracting XMP metadata from BlueSquare.jpg using exiftool."""
         test_file = Path(__file__).parent / "test_data" / "jpg" / "xmp" / "BlueSquare.jpg"
 
-        exif_data = get_exif_data_with_exiftool(test_file)
+        exif_data = EXIFTOOL.read(test_file)
 
         assert exif_data is not None
 
@@ -160,7 +161,7 @@ class TestHEICFiles:
         if not test_file.exists():
             pytest.skip(f"{filename} not found")
 
-        exif_data = get_exif_data_with_exiftool(test_file)
+        exif_data = EXIFTOOL.read(test_file)
 
         # Should successfully read metadata from HEIC files
         assert exif_data is not None
@@ -181,7 +182,7 @@ class TestHEICFiles:
         # Force use of exiftool path instead of sips (sips has limitations on HEIC)
         # Write metadata
         success, error = write_photo_metadata(
-            test_copy,
+            test_copy, EXIFTOOL,
             date_taken="2024-01-15 10:30:00",
             location_name="Test HEIC Location",
             people_names=["Charlie", "Dana"]
@@ -192,7 +193,7 @@ class TestHEICFiles:
         if not success:
             # If sips failed, skip this test - it's a known limitation
             # The important thing is exiftool is available as fallback
-            exiftool_path = get_exiftool_path()
+            exiftool_path = EXIFTOOL.path
             assert exiftool_path is not None, "Neither sips nor exiftool can handle HEIC"
             pytest.skip(f"sips doesn't support HEIC metadata writing: {error}")
 
@@ -201,7 +202,7 @@ class TestHEICFiles:
         assert error is None
 
         # Verify metadata was written using exiftool
-        exiftool_path = get_exiftool_path()
+        exiftool_path = EXIFTOOL.path
         result = subprocess.run(
             [str(exiftool_path), "-json", "-DateTimeOriginal", "-XMP:Location", "-XMP:PersonInImage", str(test_copy)],
             capture_output=True,
@@ -238,7 +239,7 @@ class TestHEICFiles:
         if not test_file.exists():
             pytest.skip(f"{filename} not found")
 
-        exif_data = get_exif_data_with_exiftool(test_file)
+        exif_data = EXIFTOOL.read(test_file)
 
         # Should successfully read metadata
         assert exif_data is not None
@@ -279,7 +280,7 @@ class TestCanon40D:
             pytest.skip("Canon_40D.jpg not found")
 
         result = index_photo(
-            test_file, temp_dir, FakeFaceDetector(), DETECTION, get_exif_data_with_exiftool(test_file))
+            test_file, temp_dir, FakeFaceDetector(), DETECTION, EXIFTOOL.read(test_file))
 
         assert result is not None
         assert result['device'] == 'Canon EOS 40D'
@@ -290,7 +291,7 @@ class TestExifToolIntegration:
 
     def test_exiftool_available(self):
         """Verify exiftool is available for tests."""
-        exiftool_path = get_exiftool_path()
+        exiftool_path = EXIFTOOL.path
         assert exiftool_path is not None
         assert Path(exiftool_path).exists()
 
@@ -298,7 +299,7 @@ class TestExifToolIntegration:
         """Test exiftool JSON output parsing for GPS data."""
         test_file = Path(__file__).parent / "test_data" / "jpg" / "gps" / "DSCN0010.jpg"
 
-        exiftool_path = get_exiftool_path()
+        exiftool_path = EXIFTOOL.path
         result = subprocess.run(
             [str(exiftool_path), "-json", "-n", str(test_file)],
             capture_output=True,
@@ -319,7 +320,7 @@ class TestExifToolIntegration:
         """Test that exiftool handles invalid files gracefully."""
         test_file = Path(__file__).parent / "test_data" / "jpg" / "invalid" / "image01088.jpg"
 
-        exiftool_path = get_exiftool_path()
+        exiftool_path = EXIFTOOL.path
         result = subprocess.run(
             [str(exiftool_path), "-json", str(test_file)],
             capture_output=True,

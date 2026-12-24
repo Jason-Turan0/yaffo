@@ -1,4 +1,3 @@
-import subprocess
 import tempfile
 import shutil
 from pathlib import Path
@@ -9,13 +8,12 @@ import numpy as np
 from PIL import Image
 import piexif
 
+from yaffo.lib.common import ASSET_DIR
 from yaffo.lib.db.models import Face, MediaItem, MediaLabel, PersonFace, Tag
 from yaffo.lib.indexing.index_photos import (
     get_photo_files,
     save_face_thumbnail,
     convert_to_degrees,
-    get_exif_data_batch,
-    get_exif_data_with_exiftool,
     get_signed_gps_from_exiftool,
     get_gps_coordinates,
     get_exif_tags,
@@ -29,9 +27,11 @@ from yaffo.lib.faces.face_analysis import DetectedFace, detection_settings_from_
 from yaffo.lib.model_errors import ModelNotInstalled
 from tests.yaffo.fakes import FakeFaceDetector
 
+from yaffo.lib.media.exiftool import ExifTool
 from yaffo.lib.media.image import image_from_path, upright_image_from_path
 
 DETECTION = detection_settings_from_config(None)
+EXIFTOOL = ExifTool(ASSET_DIR)
 
 
 class TestDeviceFromExif:
@@ -423,7 +423,7 @@ class TestIndexPhoto:
     @patch('yaffo.lib.indexing.index_photos.save_face_thumbnail')
     def test_index_photo_no_faces(self, mock_save_thumb, test_image_with_exif, temp_dir):
         result = index_photo(
-            test_image_with_exif, temp_dir, FakeFaceDetector(), DETECTION, get_exif_data_with_exiftool(test_image_with_exif))
+            test_image_with_exif, temp_dir, FakeFaceDetector(), DETECTION, EXIFTOOL.read(test_image_with_exif))
 
         assert result is not None
         assert 'latitude' in result
@@ -442,7 +442,7 @@ class TestIndexPhoto:
         mock_save_thumb.return_value = temp_dir / "face_thumb.jpg"
 
         result = index_photo(
-            test_image_with_exif, temp_dir, faces, DETECTION, get_exif_data_with_exiftool(test_image_with_exif))
+            test_image_with_exif, temp_dir, faces, DETECTION, EXIFTOOL.read(test_image_with_exif))
 
         assert result is not None
         assert len(result['faces_data']) == 1
@@ -459,7 +459,7 @@ class TestIndexPhoto:
     def test_index_photo_extracts_gps(self, test_image_with_exif, temp_dir):
         result = index_photo(
             test_image_with_exif, temp_dir, FakeFaceDetector(), DETECTION,
-            get_exif_data_with_exiftool(test_image_with_exif))
+            EXIFTOOL.read(test_image_with_exif))
 
         assert result is not None
         assert result['latitude'] is not None
@@ -488,7 +488,7 @@ class TestRealFileHemispheres:
         self, gps_dir, temp_dir, filename, expected_lat, expected_lon
     ):
         result = index_photo(
-            gps_dir / filename, temp_dir, FakeFaceDetector(), DETECTION, get_exif_data_with_exiftool(gps_dir / filename))
+            gps_dir / filename, temp_dir, FakeFaceDetector(), DETECTION, EXIFTOOL.read(gps_dir / filename))
 
         assert result is not None
         assert abs(result['latitude'] - expected_lat) < 0.0001
@@ -588,45 +588,6 @@ class TestDeletePhotosUnderDir:
         assert result == 0
 
 
-class TestGetExifDataWithExiftool:
-    @patch('yaffo.lib.indexing.index_photos.subprocess.run')
-    @patch('yaffo.lib.indexing.index_photos._EXIFTOOL_PATH', '/usr/bin/exiftool')
-    def test_get_exif_data_success(self, mock_run):
-        test_path = Path("/test/photo.jpg")
-
-        mock_result = Mock()
-        mock_result.returncode = 0
-        mock_result.stdout = '[{"Make": "Canon", "Model": "EOS 5D"}]'
-        mock_run.return_value = mock_result
-
-        result = get_exif_data_with_exiftool(test_path)
-
-        assert result is not None
-        assert result['Make'] == 'Canon'
-        assert result['Model'] == 'EOS 5D'
-
-    @patch('yaffo.lib.indexing.index_photos._EXIFTOOL_PATH', None)
-    def test_get_exif_data_no_exiftool(self):
-        test_path = Path("/test/photo.jpg")
-
-        result = get_exif_data_with_exiftool(test_path)
-
-        assert result is None
-
-    @patch('yaffo.lib.indexing.index_photos.subprocess.run')
-    @patch('yaffo.lib.indexing.index_photos._EXIFTOOL_PATH', '/usr/bin/exiftool')
-    def test_get_exif_data_error(self, mock_run):
-        test_path = Path("/test/photo.jpg")
-
-        mock_result = Mock()
-        mock_result.returncode = 1
-        mock_run.return_value = mock_result
-
-        result = get_exif_data_with_exiftool(test_path)
-
-        assert result is None
-
-
 class TestDSCN0010RealFile:
     """Tests using the real test file DSCN0010.jpg with known EXIF data.
 
@@ -715,7 +676,7 @@ class TestDSCN0010RealFile:
     def test_index_photo_extracts_all_metadata(self, dscn0010_path: Path, temp_dir):
         """index_photo should extract date, GPS, and the capture device from DSCN0010.jpg."""
         result = index_photo(
-            dscn0010_path, temp_dir, FakeFaceDetector(), DETECTION, get_exif_data_with_exiftool(dscn0010_path))
+            dscn0010_path, temp_dir, FakeFaceDetector(), DETECTION, EXIFTOOL.read(dscn0010_path))
 
         assert result is not None
         assert result['latitude'] is not None
@@ -858,52 +819,6 @@ def test_reset_for_reindex_is_a_no_op_for_an_empty_list(tmp_path):
 
     assert reset.thumbnails == []
     assert reset.person_ids == []
-
-
-class TestExifBatch:
-    DATA = Path(__file__).parent / "test_data" / "jpg"
-
-    def test_matches_the_single_file_read_for_good_bad_and_missing_files(self, tmp_path):
-        """The bad files matter most: index_photo falls back to PIL when a file reads
-        as None, so the batch must say None exactly when the single read does."""
-        not_an_image = tmp_path / "text.jpg"
-        not_an_image.write_text("not an image")
-        empty = tmp_path / "empty.jpg"
-        empty.touch()
-        unicode_name = tmp_path / "Zoë's café 日本.jpg"
-        unicode_name.write_bytes((self.DATA / "Canon_40D.jpg").read_bytes())
-        paths = [
-            self.DATA / "gps" / "DSCN0010.jpg", not_an_image, tmp_path / "missing.jpg",
-            unicode_name, empty, *sorted((self.DATA / "invalid").glob("*.jpg"))[:4],
-        ]
-
-        batch = get_exif_data_batch(paths)
-
-        def comparable(data):
-            # Access time moves whenever a file is read, including by this test.
-            return data and {k: v for k, v in data.items() if k != "File:FileAccessDate"}
-
-        assert list(batch) == paths
-        assert batch[paths[0]] and batch[unicode_name]
-        assert batch[tmp_path / "missing.jpg"] is None
-        for path in paths:
-            assert comparable(batch[path]) == comparable(get_exif_data_with_exiftool(path)), path
-
-    def test_reads_good_files_with_a_single_process(self):
-        paths = sorted((self.DATA / "gps").glob("DSCN0010*.jpg"))
-        with patch("yaffo.lib.indexing.index_photos.subprocess.run", wraps=subprocess.run) as run:
-            batch = get_exif_data_batch(paths)
-        assert run.call_count == 1
-        assert len(paths) > 1 and all(batch.values())
-
-    def test_a_failed_batch_falls_back_to_reading_each_file(self):
-        paths = sorted((self.DATA / "gps").glob("DSCN0010*.jpg"))
-        with patch("yaffo.lib.indexing.index_photos.subprocess.run",
-                   side_effect=subprocess.TimeoutExpired("exiftool", 30)), \
-             patch("yaffo.lib.indexing.index_photos.get_exif_data_with_exiftool",
-                   side_effect=lambda path: {"SourceFile": str(path)}):
-            batch = get_exif_data_batch(paths)
-        assert batch == {path: {"SourceFile": str(path)} for path in paths}
 
 
 def test_index_photo_decodes_once_however_many_faces(tmp_path):

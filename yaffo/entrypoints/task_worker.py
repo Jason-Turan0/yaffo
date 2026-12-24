@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy.orm import Session, sessionmaker
 
 from yaffo.bootstrap import create_session_factory
-from yaffo.lib.common import DB_PATH, MODEL_CACHE_DIR
+from yaffo.lib.common import ASSET_DIR, DB_PATH, FFMPEG_DIR, MODEL_CACHE_DIR
 from yaffo.lib.logging_config import get_logger
 from yaffo.taskq.worker import worker_main
 
@@ -30,16 +30,23 @@ class TaskWorkerDeps:
     services: WorkerServices
 
 
-def build(db_path: Path, models_dir: Path) -> TaskWorkerDeps:
+def build(db_path: Path, models_dir: Path, asset_dir: Path, ffmpeg_dir: Path) -> TaskWorkerDeps:
     # Imported here on purpose: the host imports this module too, and has no use for the
-    # model code.
+    # models or the tools.
     from yaffo.lib.faces.face_analysis import FaceDetector  # noqa: PLC0415
     from yaffo.lib.labeling.image_classifier import LabelModel  # noqa: PLC0415
+    from yaffo.lib.media.exiftool import ExifTool  # noqa: PLC0415
+    from yaffo.lib.media.ffmpeg import Ffmpeg  # noqa: PLC0415
     from yaffo.tasks.services import WorkerServices  # noqa: PLC0415
 
     return TaskWorkerDeps(
         session_factory=create_session_factory(db_path, logger),
-        services=WorkerServices(faces=FaceDetector(models_dir), labels=LabelModel(models_dir)),
+        services=WorkerServices(
+            faces=FaceDetector(models_dir),
+            labels=LabelModel(models_dir),
+            exiftool=ExifTool(asset_dir),
+            ffmpeg=Ffmpeg(ffmpeg_dir),
+        ),
     )
 
 
@@ -51,7 +58,7 @@ def main(
     bootstrap: str,
     queue_ref: str,
 ) -> None:
-    deps = build(DB_PATH, MODEL_CACHE_DIR)
+    deps = build(DB_PATH, MODEL_CACHE_DIR, ASSET_DIR, FFMPEG_DIR)
     worker_main(
         inbox, outbox, worker_id, max_tasks, bootstrap, queue_ref,
         session_factory=deps.session_factory, services=deps.services,

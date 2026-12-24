@@ -1,7 +1,5 @@
 from dataclasses import dataclass
 import uuid
-import subprocess
-import json
 from pathlib import Path
 from typing import List, Optional, Tuple, Dict
 
@@ -26,13 +24,9 @@ from yaffo.lib.media.image import (
 )
 from yaffo.lib.faces.face_analysis import DetectionSettings, FaceDetector
 from yaffo.lib.indexing.index_errors import IndexFailure, classify_index_error
-from yaffo.lib.media.exiftool_path import get_exiftool_path
 from yaffo.lib.sync.deletes import announce_deleted, queue_target_removals
 
 logger = get_logger(__name__, 'background_tasks')
-
-_EXIFTOOL_PATH: Optional[Path] = None
-_EXIFTOOL_BATCH_TIMEOUT = 30  # seconds
 
 SYSTEM_FILES = {'.DS_Store', 'Thumbs.db', 'desktop.ini', '.Spotlight-V100', '.Trashes', '.fseventsd'}
 
@@ -102,56 +96,6 @@ def get_signed_gps_from_exiftool(exif_data: Dict) -> Tuple[Optional[float], Opti
     latitude = signed("EXIF:GPSLatitude", "EXIF:GPSLatitudeRef", "Composite:GPSLatitude", "S")
     longitude = signed("EXIF:GPSLongitude", "EXIF:GPSLongitudeRef", "Composite:GPSLongitude", "W")
     return latitude, longitude
-
-
-def get_exif_data_with_exiftool(photo_path: Path) -> Optional[Dict]:
-    exiftool_path = _EXIFTOOL_PATH or get_exiftool_path()
-    if not exiftool_path:
-        return None
-
-    try:
-        # Use -n flag to get numeric GPS coordinates instead of formatted strings
-        result = subprocess.run(
-            [str(exiftool_path), "-json", "-G", "-n", str(photo_path)],
-            capture_output=True,
-            text=True,
-            timeout=10
-        )
-        if result.returncode == 0:
-            data = json.loads(result.stdout)
-            return data[0] if data else None
-        return None
-    except (subprocess.TimeoutExpired, subprocess.CalledProcessError, json.JSONDecodeError, Exception) as e:
-        logger.warning(f"Failed to get EXIF data with exiftool from {photo_path}: {e}")
-        return None
-
-
-def get_exif_data_batch(paths: List[Path]) -> Dict[Path, Optional[Dict]]:
-    """`get_exif_data_with_exiftool` for many files with one exiftool process, whose
-    startup is most of the cost of reading a file. A file the batch reports an error
-    for, or leaves out, is read again on its own, so one bad file can't affect the
-    others and every file gets the answer the single-file read gives."""
-    exiftool_path = _EXIFTOOL_PATH or get_exiftool_path()
-    if not exiftool_path or not paths:
-        return {path: None for path in paths}
-
-    found: Dict[Path, Dict] = {}
-    try:
-        result = subprocess.run(
-            [str(exiftool_path), "-json", "-G", "-n", *[str(path) for path in paths]],
-            capture_output=True,
-            text=True,
-            timeout=_EXIFTOOL_BATCH_TIMEOUT,
-        )
-        for data in json.loads(result.stdout):
-            if "ExifTool:Error" not in data:
-                found[Path(data["SourceFile"])] = data
-    except Exception as e:  # noqa: BLE001 - whatever went wrong, the single reads below cover it
-        logger.warning(f"Batched exiftool read failed; reading {len(paths)} files one at a time: {e}")
-    return {
-        path: found[path] if path in found else get_exif_data_with_exiftool(path)
-        for path in paths
-    }
 
 
 def get_gps_coordinates(img: PIL_Image) -> Tuple[Optional[float], Optional[float], Optional[str]]:
@@ -351,7 +295,7 @@ def index_photo(
     exif_data: Optional[Dict],
 ) -> dict | IndexFailure:
     """Index one photo: metadata, dates, dimensions and faces. `exif_data` is what
-    exiftool read from it (get_exif_data_batch), or None if it couldn't. Returns the result
+    exiftool read from it (ExifTool.read_batch), or None if it couldn't. Returns the result
     dict, or an IndexFailure saying why it couldn't be indexed (indexing/index_errors.py)."""
     try:
         if exif_data:

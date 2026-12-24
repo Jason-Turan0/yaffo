@@ -27,6 +27,7 @@ from yaffo.lib.db.models import (
 from yaffo.lib.db.repositories import classification_repository, media_repository
 from yaffo.lib.db.repositories.classification_repository import MediaLabelAssignment
 from yaffo.lib.logging_config import get_logger
+from yaffo.lib.media.ffmpeg import Ffmpeg
 from yaffo.lib.media.image import image_from_path, image_to_numpy
 from yaffo.lib.labeling.image_classifier import LabelModel, get_clip_threshold
 from yaffo.lib.indexing.index_video import iter_video_frame_arrays
@@ -50,6 +51,7 @@ _FLUSH_SIZE = 200
 def classify_media_items(
         session: Session,
         model: LabelModel,
+        ffmpeg: Ffmpeg,
         media_item_ids: list[int],
         threshold: float,
         max_labels: int,
@@ -80,7 +82,7 @@ def classify_media_items(
         frames, so a concept appearing in any frame counts. None if no frame was
         extractable (e.g. ffmpeg unavailable)."""
         agg = None
-        for frame in iter_video_frame_arrays(Path(path), duration):
+        for frame in iter_video_frame_arrays(Path(path), duration, ffmpeg):
             sims = label_embeddings @ model.embed_image(frame)
             agg = sims if agg is None else np.maximum(agg, sims)
         return agg
@@ -136,6 +138,7 @@ def classify_media_items(
 def _classify_media_items(
         session: Session,
         model: LabelModel,
+        ffmpeg: Ffmpeg,
         progress_reporter: ProgressReporter,
         media_item_ids: list[int],
         threshold: float,
@@ -144,6 +147,7 @@ def _classify_media_items(
     return classify_media_items(
         session,
         model,
+        ffmpeg,
         media_item_ids,
         threshold,
         max_labels,
@@ -175,6 +179,7 @@ def classify_labels_automation_task(
             classify_media_items(
                 session,
                 task.services.labels,
+                task.services.ffmpeg,
                 media_item_ids,
                 threshold,
                 max_labels,

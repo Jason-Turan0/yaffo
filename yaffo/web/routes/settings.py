@@ -27,8 +27,6 @@ from yaffo.web.routes.assistant import assistant_settings_context
 from yaffo.lib.site_agents import llm_config, model_catalog
 from yaffo.lib.site_agents.model_clients import providers as model_providers
 from yaffo.lib.runtime_mode import demo_mode_enabled
-from yaffo.lib.media.exiftool_path import get_exiftool_path
-from yaffo.lib.media.ffmpeg_path import get_ffmpeg_path
 from yaffo.lib.indexing.thumbnail_marker import THUMBNAIL_DIR_MARKER, ensure_thumbnail_dir
 from yaffo.lib.task_queue import task_queue
 from yaffo.lib.task_refs import CLASSIFY_LABELS
@@ -141,8 +139,8 @@ def init_settings_routes(app: Flask):
             current_thumbnail_dir = None
         # Thumbnail stats (a slow recursive walk on large libraries) are filled in live
         # by the streaming endpoint below, so the page no longer blocks on counting them.
-        exiftool_path = get_exiftool_path()
-        ffmpeg_path = get_ffmpeg_path()
+        exiftool_path = web_services().exiftool.path
+        ffmpeg_path = web_services().ffmpeg.path
         classification_model_path = web_services().labels.path
         face_model_path = web_services().faces.path
         asset_download_failed = not all(

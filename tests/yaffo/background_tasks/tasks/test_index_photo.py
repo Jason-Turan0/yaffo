@@ -29,7 +29,7 @@ from yaffo.tasks.implementations.index_photo import index_photo_task
 from yaffo.lib.faces.face_analysis import DetectionSettings
 from yaffo.lib.indexing.index_errors import IndexFailure
 from yaffo.taskq import TaskContext
-from tests.yaffo.fakes import FakeFaceDetector
+from tests.yaffo.fakes import FakeExifTool, FakeFaceDetector, FakeFfmpeg
 
 pytestmark = pytest.mark.unit
 
@@ -68,7 +68,6 @@ def db_for_index(tmp_path, monkeypatch):
     thumbnail_dir = tmp_path / "thumbs"
     thumbnail_dir.mkdir()
     monkeypatch.setattr(index_photo_mod, "get_current_thumbnail_dir", lambda session_factory: thumbnail_dir)
-    monkeypatch.setattr(index_photo_mod, "get_exif_data_batch", lambda paths: dict.fromkeys(paths))
     monkeypatch.setattr(index_photo_mod, "index_photo", _fake_index_photo_factory(thumbnail_dir))
 
     yield engine, thumbnail_dir
@@ -77,7 +76,8 @@ def db_for_index(tmp_path, monkeypatch):
 
 def _run(engine, job_id: str, files: list[str]) -> None:
     index_photo_task(job_id, files, task=TaskContext(
-        "task-1", sessionmaker(engine), SimpleNamespace(faces=FakeFaceDetector())))
+        "task-1", sessionmaker(engine), SimpleNamespace(
+            faces=FakeFaceDetector(), exiftool=FakeExifTool(), ffmpeg=FakeFfmpeg())))
 
 
 def test_reindex_replaces_faces_not_duplicates(db_for_index, tmp_path):
@@ -232,7 +232,7 @@ def test_saved_detection_settings_reach_the_indexer(db_for_index, tmp_path, monk
         s.commit()
     seen = []
 
-    def record(path, thumbs, faces, detection, exif):
+    def record(path, thumbs, faces, detection, exif, *ffmpeg):
         seen.append(detection)
         return IndexFailure("unreadable", "stubbed", permanent=False)
 

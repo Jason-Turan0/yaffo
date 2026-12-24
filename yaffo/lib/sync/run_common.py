@@ -14,6 +14,7 @@ from yaffo.lib.automation.automation_runs import RunOutcome
 from yaffo.lib.db.models import Automation, AutomationTrigger, SyncItem, TRIGGER_TYPE_SCHEDULE
 from yaffo.lib.db.repositories import sync_repository
 from yaffo.lib.logging_config import get_logger
+from yaffo.lib.media.exiftool import ExifTool
 from yaffo.lib.sync.handlers import ERROR_CODES, ERROR_CHANGED
 from yaffo.lib.sync.schemas import RUNTIME_PAUSED, STATE_MAX_BYTES, SyncRuntime
 from yaffo.lib.clock import utcnow
@@ -38,6 +39,7 @@ class HookOutputError(Exception):
 class RunContext:
     """What a run needs besides the session: injected so tests can run the engine
     without the task queue, the indexer, or the clock."""
+    exiftool: ExifTool
     job_id: str | None = None
     time_budget_seconds: float = DEFAULT_TIME_BUDGET_SECONDS
     index_files: Callable[[Session, list[str], int], None] | None = None

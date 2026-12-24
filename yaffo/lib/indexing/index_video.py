@@ -1,5 +1,4 @@
 import hashlib
-import subprocess
 import tempfile
 from dataclasses import dataclass
 from datetime import datetime
@@ -12,7 +11,7 @@ import numpy as np
 from yaffo.lib.db.models import MEDIA_TYPE_VIDEO
 from yaffo.lib.logging_config import get_logger
 from yaffo.lib.faces.face_analysis import DetectedFace, DetectionSettings, FaceDetector
-from yaffo.lib.media.ffmpeg_path import get_ffmpeg_path
+from yaffo.lib.media.ffmpeg import Ffmpeg
 from yaffo.lib.media.image import image_from_path, image_to_numpy, upright_image_from_path
 from yaffo.lib.indexing.index_photos import (
     _exif_field,
@@ -29,7 +28,6 @@ logger = get_logger(__name__)
 # Offset used when a clip has no probe-able duration: grab an early frame rather
 # than risk seeking past the end.
 _POSTER_FALLBACK_OFFSET = 1.0
-_FRAME_TIMEOUT_SECONDS = 60
 
 # Face sampling (docs/development/video.md Phase 2). A clip is mostly near-duplicate frames, so
 # sample sparsely and bound the cost: one frame every _FACE_SAMPLE_INTERVAL seconds,
@@ -54,64 +52,39 @@ def _poster_path_for(video_path: Path, thumbnail_dir: Path) -> Path:
     return thumbnail_dir / f"poster_{digest}.jpg"
 
 
-def _grab_frame(ffmpeg: Path, video_path: Path, offset_seconds: float, out_path: Path) -> bool:
-    """Extract a single frame at offset_seconds to out_path (JPEG) via a fast seek.
-    ffmpeg auto-applies the container's rotation so the frame is oriented correctly.
-    Returns whether the frame was written."""
-    try:
-        result = subprocess.run(
-            [
-                str(ffmpeg), "-hide_banner", "-loglevel", "error",
-                "-ss", f"{offset_seconds:.3f}", "-i", str(video_path),
-                "-frames:v", "1", "-q:v", "3", "-y", str(out_path),
-            ],
-            capture_output=True,
-            timeout=_FRAME_TIMEOUT_SECONDS,
-        )
-    except (subprocess.TimeoutExpired, OSError) as e:
-        logger.warning("ffmpeg frame grab failed for %s @ %.2fs: %s", video_path, offset_seconds, e)
-        return False
-    if result.returncode == 0 and out_path.exists():
-        return True
-    logger.warning("ffmpeg frame grab failed for %s @ %.2fs: %s",
-                   video_path, offset_seconds, result.stderr.decode(errors="replace"))
-    return False
-
-
-def extract_poster(video_path: Path, thumbnail_dir: Path, duration_seconds: Optional[float]) -> Optional[Path]:
+def extract_poster(
+    video_path: Path, thumbnail_dir: Path, duration_seconds: Optional[float], ffmpeg: Ffmpeg,
+) -> Optional[Path]:
     """Grab a representative still (the middle frame) via ffmpeg and write it to
     thumbnail_dir. Returns the poster path, or None if ffmpeg is unavailable or
     fails — callers fall back to the static placeholder."""
-    ffmpeg = get_ffmpeg_path()
-    if ffmpeg is None:
+    if not ffmpeg.is_installed():
         logger.warning("ffmpeg not available; skipping poster for %s", video_path)
         return None
 
     poster_path = _poster_path_for(video_path, thumbnail_dir)
     ensure_thumbnail_dir(thumbnail_dir)
-    return poster_path if _grab_frame(ffmpeg, video_path, _poster_offset(duration_seconds), poster_path) else None
+    return poster_path if write_poster(video_path, poster_path, duration_seconds, ffmpeg) else None
 
 
 def _poster_offset(duration_seconds: Optional[float]) -> float:
     return duration_seconds / 2 if duration_seconds and duration_seconds > 0 else _POSTER_FALLBACK_OFFSET
 
 
-def write_poster(video_path: Path, poster_path: Path, duration_seconds: Optional[float]) -> bool:
+def write_poster(video_path: Path, poster_path: Path, duration_seconds: Optional[float], ffmpeg: Ffmpeg) -> bool:
     """Grab the poster frame (as extract_poster picks it) into an existing poster's
     recorded path. False if ffmpeg is unavailable or fails."""
-    ffmpeg = get_ffmpeg_path()
-    return ffmpeg is not None and _grab_frame(ffmpeg, video_path, _poster_offset(duration_seconds), poster_path)
+    return ffmpeg.grab_frame(video_path, _poster_offset(duration_seconds), poster_path)
 
 
 def write_sampled_frame(video_path: Path, frame_index: int, duration_seconds: Optional[float],
-                        out_path: Path) -> bool:
+                        out_path: Path, ffmpeg: Ffmpeg) -> bool:
     """Grab one of the frames face detection samples (see extract_sample_frames) into
     `out_path`. False if the index is out of range, or ffmpeg is unavailable or fails."""
-    ffmpeg = get_ffmpeg_path()
     offsets = _sample_offsets(duration_seconds)
-    if ffmpeg is None or not 0 <= frame_index < len(offsets):
+    if not 0 <= frame_index < len(offsets):
         return False
-    return _grab_frame(ffmpeg, video_path, offsets[frame_index], out_path)
+    return ffmpeg.grab_frame(video_path, offsets[frame_index], out_path)
 
 
 def face_crop_frame_index(crop_path: Path, video_path: Path) -> Optional[int]:
@@ -184,13 +157,14 @@ def _dedup_faces(detected: list[_SampledFace]) -> list[_SampledFace]:
     return reps
 
 
-def extract_sample_frames(video_path: Path, out_dir: Path, duration_seconds: Optional[float]) -> list[Path]:
+def extract_sample_frames(
+    video_path: Path, out_dir: Path, duration_seconds: Optional[float], ffmpeg: Ffmpeg,
+) -> list[Path]:
     """Extract the evenly-spaced sample frames (see _sample_offsets) into out_dir and
     return the written paths. Shared by the face detector and the CLIP labeler so they
     sample identically. Empty list if ffmpeg is unavailable. The caller owns out_dir's
     lifecycle (typically a TemporaryDirectory)."""
-    ffmpeg = get_ffmpeg_path()
-    if ffmpeg is None:
+    if not ffmpeg.is_installed():
         return []
     out_dir.mkdir(parents=True, exist_ok=True)
     frames = []
@@ -199,37 +173,37 @@ def extract_sample_frames(video_path: Path, out_dir: Path, duration_seconds: Opt
         # so re-compressing an already-compressed video frame would only add artifacts
         # for ArcFace to see. The poster (display-only) stays JPEG.
         frame_path = out_dir / f"{video_path.stem}_f{idx}.png"
-        if _grab_frame(ffmpeg, video_path, offset, frame_path):
+        if ffmpeg.grab_frame(video_path, offset, frame_path):
             frames.append(frame_path)
     return frames
 
 
-def iter_video_frame_arrays(video_path: Path, duration_seconds: Optional[float]):
+def iter_video_frame_arrays(video_path: Path, duration_seconds: Optional[float], ffmpeg: Ffmpeg):
     """Yield each sampled frame as an RGB numpy array. The frame files live in a temp
     dir cleaned up when iteration finishes, so consume it eagerly (don't hold the
     arrays past what you need). Yields nothing if ffmpeg is unavailable."""
-    if get_ffmpeg_path() is None:
+    if not ffmpeg.is_installed():
         return
     with tempfile.TemporaryDirectory(prefix="yaffo_frames_") as tmp:
-        for frame_path in extract_sample_frames(video_path, Path(tmp), duration_seconds):
+        for frame_path in extract_sample_frames(video_path, Path(tmp), duration_seconds, ffmpeg):
             yield image_to_numpy(image_from_path(frame_path))
 
 
 def detect_video_faces(
     video_path: Path, thumbnail_dir: Path, duration_seconds: Optional[float],
-    faces: FaceDetector, detection: DetectionSettings,
+    faces: FaceDetector, detection: DetectionSettings, ffmpeg: Ffmpeg,
 ) -> list[dict]:
     """Sample frames across the clip, run InsightFace on each, dedup the same person
     across frames, and return faces_data in the same shape index_photo produces (so
     the DB-write half of index_photo_task is shared). Empty list if ffmpeg is
     unavailable or no faces are found."""
-    if get_ffmpeg_path() is None:
+    if not ffmpeg.is_installed():
         return []
 
     thumbnail_dir.mkdir(parents=True, exist_ok=True)
     detected: list[_SampledFace] = []
     with tempfile.TemporaryDirectory(prefix="yaffo_frames_") as tmp:
-        for frame_path in extract_sample_frames(video_path, Path(tmp), duration_seconds):
+        for frame_path in extract_sample_frames(video_path, Path(tmp), duration_seconds, ffmpeg):
             image_numpy = image_to_numpy(image_from_path(frame_path))
             try:
                 detected_faces = faces.detect(image_numpy, detection)
@@ -336,7 +310,7 @@ def _to_float(value: Optional[str]) -> Optional[float]:
 
 def index_video(
     video_path: Path, thumbnail_dir: Path, faces: FaceDetector, detection: DetectionSettings,
-    exif_data: Optional[dict],
+    exif_data: Optional[dict], ffmpeg: Ffmpeg,
 ) -> dict | IndexFailure:
     """Index a video the same shape index_photo returns, so the DB-write half of
     index_photo_task is shared: exiftool metadata, an ffmpeg-extracted poster frame,
@@ -358,8 +332,8 @@ def index_video(
         width, height = _display_dimensions(exif_data)
         duration = _to_float(_exif_field(exif_data, "Duration"))
 
-        poster = extract_poster(video_path, thumbnail_dir, duration)
-        faces_data = detect_video_faces(video_path, thumbnail_dir, duration, faces, detection)
+        poster = extract_poster(video_path, thumbnail_dir, duration, ffmpeg)
+        faces_data = detect_video_faces(video_path, thumbnail_dir, duration, faces, detection, ffmpeg)
 
         return {
             "media_type": MEDIA_TYPE_VIDEO,

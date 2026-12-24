@@ -29,6 +29,7 @@ from yaffo.lib.site_agents.assistant.redact import Redactor
 from yaffo.lib import process_status
 from yaffo.lib.process_status import read_status, write_status
 from yaffo.taskq.store import Store
+from tests.yaffo.fakes import FakeExifTool, FakeFfmpeg
 
 pytestmark = pytest.mark.unit
 
@@ -67,8 +68,8 @@ def env(tmp_path, monkeypatch):
     session.commit()
     store = Store(str(tmp_path / "queue.db"))
     fs = AssistantFS({"m1": media}, data_dir=data, timeout=2.0)
-    monkeypatch.setattr(diag, "is_exiftool_available", lambda: True)
-    monkeypatch.setattr(diag, "is_ffmpeg_available", lambda: True)
+    monkeypatch.setattr(diag, "ExifTool", lambda asset_dir: FakeExifTool())
+    monkeypatch.setattr(diag, "Ffmpeg", lambda ffmpeg_dir: FakeFfmpeg())
     provider = DiagnosticsToolProvider(
         session, groups=ALL, redactor=Redactor(home=tmp_path / "home"), fs=fs, store=store,
         model_label="Anthropic · claude-haiku", db_path=tmp_path / "lib.db")

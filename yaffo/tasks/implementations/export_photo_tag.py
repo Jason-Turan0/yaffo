@@ -21,10 +21,12 @@ from yaffo.lib.automation.progress_reporter import ProgressReporter
 from yaffo.lib.automation.watcher_suppression import record_self_write
 from yaffo.lib.db.models import Automation, Face, MediaItem, MediaLabel, AUTOMATION_HANDLER_EXPORT_PHOTO_TAG
 from yaffo.lib.logging_config import get_logger
+from yaffo.lib.media.exiftool import ExifTool
 from yaffo.lib.media.write_metadata import write_photo_metadata
 from yaffo.lib.task_queue import task_queue
 from yaffo.lib.task_refs import EXPORT_PHOTO_TAG
 from yaffo.taskq import TaskContext
+from yaffo.tasks.services import WorkerServices
 from yaffo.lib import job_codes as codes
 
 logger = get_logger(__name__, 'background_tasks')
@@ -73,6 +75,7 @@ def _custom_tag_keywords(media_item: MediaItem) -> list[str]:
 
 def _export_tags(
     session: Session,
+    exiftool: ExifTool,
     progress_reporter: ProgressReporter,
     media_item_ids: list[int],
     export_location: bool,
@@ -129,6 +132,7 @@ def _export_tags(
             keywords.append(FAVORITE_KEYWORD)
         success, error = write_photo_metadata(
             photo_path=photo_path,
+            exiftool=exiftool,
             location_name=media_item.location_name if export_location else None,
             people_names=people or None,
             keywords=keywords or None,
@@ -147,7 +151,7 @@ def _export_tags(
 
 
 @task_queue.implements(EXPORT_PHOTO_TAG)
-def export_photo_tag_task(automation_id: int, media_item_ids: list[int], *, task: TaskContext):
+def export_photo_tag_task(automation_id: int, media_item_ids: list[int], *, task: TaskContext[WorkerServices]):
     """Write people/location tags to the given photos' files. Enqueued by the
     export_photo_tag handler on a photo_modified event; which tags to write is read
     live from the automation's config. The run is recorded as a Job."""
@@ -165,7 +169,7 @@ def export_photo_tag_task(automation_id: int, media_item_ids: list[int], *, task
 
         def work(progress_reporter: ProgressReporter) -> RunOutcome:
             _export_tags(
-                session, progress_reporter, media_item_ids, export_location, export_people,
+                session, task.services.exiftool, progress_reporter, media_item_ids, export_location, export_people,
                 export_labels, export_custom_tags, export_favorite,
                 written_paths=written_paths, suppressed_paths=suppressed_paths,
             )

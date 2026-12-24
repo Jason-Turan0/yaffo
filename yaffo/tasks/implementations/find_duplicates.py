@@ -13,11 +13,13 @@ from yaffo.lib.automation.events import emit_event
 from yaffo.tasks.task_reads import get_job_status, record_job_stopped
 from yaffo.lib.db.repositories.job_repository import earliest_started_at, finished_status, refresh_estimated_completion
 from yaffo.lib.clock import utcnow
+from yaffo.lib.media.ffmpeg import Ffmpeg
 from yaffo.lib.media.image import image_from_path
 from yaffo.lib.indexing.index_video import extract_poster
 from yaffo.lib.task_queue import task_queue
 from yaffo.lib.task_refs import FIND_DUPLICATES
 from yaffo.taskq import TaskContext
+from yaffo.tasks.services import WorkerServices
 
 logger = get_logger(__name__, 'background_tasks')
 
@@ -35,7 +37,7 @@ def _get_indexed_video_posters(session: Session, file_paths: list[str]) -> dict[
     }
 
 
-def _media_hash(file_path: str, indexed_video_posters: dict[str, str], temp_dir: Path) -> str:
+def _media_hash(file_path: str, indexed_video_posters: dict[str, str], temp_dir: Path, ffmpeg: Ffmpeg) -> str:
     path = Path(file_path)
     media_type = media_type_for_path(path)
     hash_source = path
@@ -44,7 +46,7 @@ def _media_hash(file_path: str, indexed_video_posters: dict[str, str], temp_dir:
         if indexed_poster and Path(indexed_poster).is_file():
             hash_source = Path(indexed_poster)
         else:
-            extracted_poster = extract_poster(path, temp_dir, duration_seconds=None)
+            extracted_poster = extract_poster(path, temp_dir, None, ffmpeg)
             if extracted_poster is None:
                 raise ValueError("Could not extract a frame from video")
             hash_source = extracted_poster
@@ -72,7 +74,7 @@ def _resolve_group_media_item_ids(session, duplicate_groups: list[dict]) -> list
 
 
 @task_queue.implements(FIND_DUPLICATES)
-def find_duplicates_task(job_id: str, file_paths: list[str], *, task: TaskContext) -> None:
+def find_duplicates_task(job_id: str, file_paths: list[str], *, task: TaskContext[WorkerServices]) -> None:
     """Background task to find duplicate photos and videos using perceptual hashing."""
     logger.debug(f"Starting find_duplicates_task for job {job_id} with {len(file_paths)} files")
 
@@ -110,7 +112,7 @@ def find_duplicates_task(job_id: str, file_paths: list[str], *, task: TaskContex
                     break
 
             try:
-                hash_value = _media_hash(file_path, indexed_video_posters, temp_dir)
+                hash_value = _media_hash(file_path, indexed_video_posters, temp_dir, task.services.ffmpeg)
                 hashes[hash_value].append(file_path)
                 processed_count += 1
             except Exception as e:

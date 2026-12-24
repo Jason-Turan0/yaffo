@@ -13,6 +13,7 @@ from yaffo.lib.clock import utcnow
 from yaffo.lib.task_queue import task_queue
 from yaffo.lib.task_refs import REGENERATE_THUMBNAILS
 from yaffo.taskq import TaskContext
+from yaffo.tasks.services import WorkerServices
 
 logger = get_logger(__name__, 'background_tasks')
 
@@ -24,7 +25,7 @@ MAX_RECORDED_FAILURES = 20
 
 
 @task_queue.implements(REGENERATE_THUMBNAILS)
-def regenerate_thumbnails_task(job_id: str, *, task: TaskContext) -> None:
+def regenerate_thumbnails_task(job_id: str, *, task: TaskContext[WorkerServices]) -> None:
     """Rebuild the missing face crops and posters of the Job's items, one item at a
     time in this one task. Progress counts files: each one written is completed,
     each one that couldn't be is an error. Replay-safe: files that exist are
@@ -70,7 +71,7 @@ def regenerate_thumbnails_task(job_id: str, *, task: TaskContext) -> None:
             if media_item is None:  # deleted since the recount; its faces went with it
                 continue
             try:
-                repair = repair_item_thumbnails(session, media_item)
+                repair = repair_item_thumbnails(session, media_item, task.services.ffmpeg)
                 item_failed = min(len(repair.failures), expected)
                 failures.extend(repair.failures)
             except Exception as e:  # noqa: BLE001 - one item mustn't stop the rest

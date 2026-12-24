@@ -2,6 +2,8 @@
 paths that queue removals and announce them."""
 import json
 
+from types import SimpleNamespace
+
 import pytest
 from sqlalchemy.orm import sessionmaker
 
@@ -15,6 +17,7 @@ from yaffo.lib.sync.run_common import RunResult
 from yaffo.lib.sync.schemas import Selection
 from yaffo.lib.indexing.index_photos import delete_orphaned_media_items
 from yaffo.taskq import TaskContext
+from tests.yaffo.fakes import FakeExifTool
 from yaffo.lib import job_codes as codes
 
 pytestmark = pytest.mark.unit
@@ -33,7 +36,7 @@ def target(session, add_photo, album, tmp_path):
 
 
 def test_a_run_is_recorded_as_a_completed_job_with_its_counts(session, target):
-    job = sync_run.run_and_record_sync(session, target, "run-1")
+    job = sync_run.run_and_record_sync(session, target, "run-1", FakeExifTool())
 
     assert job.status == JOB_STATUS_COMPLETED and job.automation_id == target.id
     data = json.loads(job.job_data)
@@ -47,7 +50,7 @@ def test_run_progress_ignores_text_summary_params(session, target, monkeypatch):
                        params={"imported": 3, "linked": 1, "unchanged": 2, "path": "lan"})
     monkeypatch.setattr(sync_run, "run_sync", lambda *args: result)
 
-    job = sync_run.run_and_record_sync(session, target, "run-1")
+    job = sync_run.run_and_record_sync(session, target, "run-1", FakeExifTool())
 
     assert job.status == JOB_STATUS_COMPLETED
     assert (job.task_count, job.completed_count) == (4, 4)
@@ -64,7 +67,7 @@ def test_a_running_job_shows_its_progress_between_batches(session, target, monke
         seen.append((job.completed_count, job.task_count))
     monkeypatch.setattr(sync_run, "_write_progress", spy)
 
-    sync_run.run_and_record_sync(session, target, "run-1")
+    sync_run.run_and_record_sync(session, target, "run-1", FakeExifTool())
 
     assert seen == [(0, 1), (1, 1)]
 
@@ -74,7 +77,7 @@ def test_a_setup_change_shows_as_needing_consent(session, target, tmp_path):
     other.mkdir()
     setup.set_options(session, target, {"folder": str(other)})
 
-    job = sync_run.run_and_record_sync(session, target, "run-1")
+    job = sync_run.run_and_record_sync(session, target, "run-1", FakeExifTool())
 
     data = json.loads(job.job_data)
     assert (data["outcome"], data["problem"]) == (codes.OUTCOME_SYNC_NOT_RUN, codes.PROBLEM_SYNC_NEEDS_CONSENT)
@@ -85,7 +88,7 @@ def test_an_engine_crash_fails_the_job_instead_of_the_worker(session, target, mo
         raise RuntimeError("disk on fire")
     monkeypatch.setattr(sync_run, "run_sync", boom)
 
-    job = sync_run.run_and_record_sync(session, target, "run-1")
+    job = sync_run.run_and_record_sync(session, target, "run-1", FakeExifTool())
 
     assert job.status == JOB_STATUS_FAILED and job.error == "disk on fire"
     assert json.loads(job.job_data)["problem"] == codes.PROBLEM_TASK_ERROR
@@ -96,7 +99,7 @@ def test_a_run_the_service_stopped_records_why(session, target, monkeypatch):
                         problem_params={"code": "retry_later"}, error="graph 503")
     monkeypatch.setattr(sync_run, "run_sync", lambda *args: stopped)
 
-    job = sync_run.run_and_record_sync(session, target, "run-1")
+    job = sync_run.run_and_record_sync(session, target, "run-1", FakeExifTool())
 
     data = json.loads(job.job_data)
     assert (data["problem"], data["problem_params"]) == (codes.PROBLEM_SYNC_STOPPED, {"code": "retry_later"})
@@ -104,13 +107,13 @@ def test_a_run_the_service_stopped_records_why(session, target, monkeypatch):
 
 
 def test_a_finished_run_is_not_repeated_on_a_queue_retry(session, target):
-    sync_run.run_and_record_sync(session, target, "run-1")
-    assert sync_run.run_and_record_sync(session, target, "run-1") is None
+    sync_run.run_and_record_sync(session, target, "run-1", FakeExifTool())
+    assert sync_run.run_and_record_sync(session, target, "run-1", FakeExifTool()) is None
     assert session.query(Job).count() == 1
 
 
 def test_the_task_runs_the_sync_and_keys_its_job_by_the_task_id(session, target):
-    sync_run.sync_run_task(target.id, task=TaskContext("task-1", sessionmaker(session.get_bind())))
+    sync_run.sync_run_task(target.id, task=TaskContext("task-1", sessionmaker(session.get_bind()), SimpleNamespace(exiftool=FakeExifTool())))
 
     job = session.get(Job, "task-1")
     assert job.status == JOB_STATUS_COMPLETED and job.automation_id == target.id
@@ -118,7 +121,7 @@ def test_the_task_runs_the_sync_and_keys_its_job_by_the_task_id(session, target)
 
 
 def test_the_task_ignores_an_automation_that_is_gone_or_not_a_sync(session, target):
-    context = TaskContext("task-1", sessionmaker(session.get_bind()))
+    context = TaskContext("task-1", sessionmaker(session.get_bind()), SimpleNamespace(exiftool=FakeExifTool()))
     target.sync = None
     session.commit()
 
@@ -132,7 +135,7 @@ def test_the_task_ignores_an_automation_that_is_gone_or_not_a_sync(session, targ
 def test_every_delete_path_queues_removals_and_announces_them(session, target, monkeypatch, delete):
     announced: list[tuple[str, dict]] = []
     monkeypatch.setattr(deletes, "emit_event", lambda event, payload: announced.append((event, payload)))
-    sync_run.run_and_record_sync(session, target, "run-1")
+    sync_run.run_and_record_sync(session, target, "run-1", FakeExifTool())
     photo_id = session.query(SyncItem).one().media_item_id
 
     if delete == "ui_or_automation":

@@ -14,6 +14,7 @@ from yaffo.lib.db.models import (
 from yaffo.lib.db.repositories import sync_repository
 from yaffo.lib.sync import connections, preset_seed, source_run
 from yaffo.lib.sync.engine import run_sync
+from tests.yaffo.fakes import FakeExifTool
 from yaffo.lib.sync.handlers import ERROR_RATE_LIMITED
 from yaffo.lib.sync.schemas import (
     CONNECTION_NEEDS_SIGN_IN, CURSOR_LIST, PAUSE_OPTION_MISSING, RUNTIME_NEEDS_SIGN_IN, RUNTIME_PAUSED,
@@ -265,7 +266,7 @@ def test_exit_10000_photo_backfill_across_runs_and_restarts(session, library, on
     restarts, and later runs import only new photos."""
     # Reading each file's capture date with exiftool dominates a test this size and
     # isn't what's under test; the year/month folders fall back to the record's date.
-    monkeypatch.setattr(source_run, "get_exif_data_with_exiftool", lambda path: None)
+    run_context.exiftool = FakeExifTool()
     fake_onedrive.state.page_size = 200
     fake_onedrive.state.add_photos(10_000)
     automation = onedrive_sync()

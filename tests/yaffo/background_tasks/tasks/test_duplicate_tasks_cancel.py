@@ -1,6 +1,8 @@
 """Cancellation endings for the duplicate tasks and the chord finalizer: a cancelled
 job stays CANCELLED (never overwritten to COMPLETED) and gets completed_at once its
 work has ended, which is what turns "Stopping" into "Cancelled"."""
+from types import SimpleNamespace
+
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
@@ -12,6 +14,7 @@ from yaffo.tasks.implementations import remove_duplicates as remove_mod
 from yaffo.lib.db import db
 from yaffo.lib.db.models import Job, JOB_STATUS_CANCELLED, JOB_STATUS_RUNNING
 from yaffo.taskq import TaskContext
+from tests.yaffo.fakes import FakeFfmpeg
 
 pytestmark = pytest.mark.unit
 
@@ -26,7 +29,7 @@ def engine(tmp_path):
 
 @pytest.fixture
 def context(engine) -> TaskContext:
-    return TaskContext("task-1", sessionmaker(engine))
+    return TaskContext("task-1", sessionmaker(engine), SimpleNamespace(ffmpeg=FakeFfmpeg()))
 
 
 def _job(engine, status, task_count=0):
@@ -114,7 +117,7 @@ def test_find_duplicates_records_start_and_estimate(engine, context, monkeypatch
     """Scenario 47 (find): the scan stamps started_at and ticks the estimate, which
     lands on its finish time once every file is hashed."""
     _job(engine, "PENDING", task_count=60)
-    monkeypatch.setattr(find_mod, "_media_hash", lambda path, posters, temp_dir: path[-1])
+    monkeypatch.setattr(find_mod, "_media_hash", lambda path, posters, temp_dir, ffmpeg: path[-1])
     monkeypatch.setattr(find_mod, "_get_indexed_video_posters", lambda session, paths: {})
 
     find_mod.find_duplicates_task("j", [f"/p/{i}.jpg" for i in range(60)], task=context)

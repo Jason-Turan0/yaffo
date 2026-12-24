@@ -67,7 +67,7 @@ from yaffo.lib.sync.schemas import (
     CURSOR_LIST, DEFAULT_IMPORT_LAYOUT, LAYOUT_FLAT, LAYOUT_SOURCE_FOLDERS, LAYOUT_YEAR, PASS_BACKFILL,
     PASS_INCREMENTAL, PAUSE_DESTINATION_MISSING, PAUSE_OPTION_MISSING, RUNTIME_NEEDS_SIGN_IN, SyncColumn, SyncCursor,
 )
-from yaffo.lib.indexing.index_photos import get_exif_data_with_exiftool
+from yaffo.lib.media.exiftool import ExifTool
 from yaffo.lib.media.photo_dates import get_photo_date_info
 from yaffo.lib import job_codes as codes
 
@@ -173,21 +173,21 @@ def _source_folder(record: dict) -> tuple[str, ...]:
     return tuple(parts)
 
 
-def destination_folder(layout: str, path: Path, record: dict) -> tuple[str, ...]:
+def destination_folder(layout: str, path: Path, record: dict, exiftool: ExifTool) -> tuple[str, ...]:
     """Where under the import root a new file goes, by the sync's layout."""
     if layout == LAYOUT_FLAT:
         return ()
     if layout == LAYOUT_SOURCE_FOLDERS:
         return _source_folder(record)
-    dated = _capture_folder(path, record)
+    dated = _capture_folder(path, record, exiftool)
     return dated[:1] if layout == LAYOUT_YEAR else dated
 
 
-def _capture_folder(path: Path, record: dict) -> tuple[str, ...]:
+def _capture_folder(path: Path, record: dict, exiftool: ExifTool) -> tuple[str, ...]:
     """YYYY/MM from the file's own capture date, then the record's hint, then the
     file's modification time."""
     try:
-        info = get_photo_date_info(str(path), get_exif_data_with_exiftool(path))
+        info = get_photo_date_info(str(path), exiftool.read(path))
         if info.year and info.month:
             return f"{info.year:04d}", f"{info.month:02d}"
         if info.year:
@@ -268,7 +268,7 @@ class SourceRun:
             if existing is not None:
                 temp.unlink()
                 return self.link(record, existing, sha1)
-        folder = self.root.joinpath(*destination_folder(self.layout, temp, record))
+        folder = self.root.joinpath(*destination_folder(self.layout, temp, record, self.run.exiftool))
         final = move_into_place(temp, folder, sanitize_name(record["filename"]))
         record_self_write(final)
         media = self.session.query(MediaItem).filter(MediaItem.full_file_path == str(final)).first()

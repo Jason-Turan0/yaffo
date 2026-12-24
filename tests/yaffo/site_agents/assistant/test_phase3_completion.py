@@ -19,6 +19,7 @@ from yaffo.lib.site_agents.assistant.tool_providers.diagnostics import file_deta
 from yaffo.lib.site_agents.assistant.tool_providers.diagnostics.fs import AssistantFS, FsError
 from yaffo.lib.site_agents.model_clients import call_log
 from yaffo.tasks import watcher
+from tests.yaffo.fakes import FakeExifTool
 
 
 def test_process_status_is_validated_and_reports_stale_data(tmp_path):
@@ -40,21 +41,22 @@ def test_metadata_is_opt_in(app):
     assert "metadata" not in settings.enabled_diagnostics()
 
 
-def test_metadata_date_is_bounded_and_does_not_decode_pixels(tmp_path, monkeypatch):
+def test_metadata_date_is_bounded_and_does_not_decode_pixels(tmp_path):
     photo = tmp_path / "IMG_20200102.jpg"
     calls = []
-    monkeypatch.setattr(file_details, "get_exiftool_path", lambda: tmp_path / "exiftool")
-    def run(args, **kwargs):
-        calls.append((args, kwargs))
-        return SimpleNamespace(stdout='[{"DateTimeOriginal":"2019:08:01 10:00:00"}]')
-    monkeypatch.setattr(file_details.subprocess, "run", run)
-    assert file_details.capture_date_source(photo) == {"source": "EXIF DateTimeOriginal", "date": "2019-08-01T10:00:00"}
-    assert calls[0][0][1:3] == ["-json", "-DateTimeOriginal"]
-    assert calls[0][1]["timeout"] == 3
-    monkeypatch.setattr(file_details.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout='[{}]'))
-    assert file_details.capture_date_source(photo)["source"] == "filename/path pattern"
-    monkeypatch.setattr(file_details, "get_exiftool_path", lambda: None)
-    assert file_details.capture_date_source(photo)["source"] == "unknown"
+
+    class Recording(FakeExifTool):
+        def read_tags(self, path, tags, timeout=None):
+            calls.append((path, tags, timeout))
+            return super().read_tags(path, tags, timeout)
+
+    dated = Recording(tags={"SourceFile": str(photo), "DateTimeOriginal": "2019:08:01 10:00:00"})
+    assert file_details.capture_date_source(photo, dated) == {
+        "source": "EXIF DateTimeOriginal", "date": "2019-08-01T10:00:00"}
+    assert calls == [(photo, ["DateTimeOriginal"], 3)]
+    undated = FakeExifTool(tags={"SourceFile": str(photo)})
+    assert file_details.capture_date_source(photo, undated)["source"] == "filename/path pattern"
+    assert file_details.capture_date_source(photo, FakeExifTool(installed=False))["source"] == "unknown"
 
 
 def test_metadata_refuses_root_escape_before_reading(tmp_path, monkeypatch):

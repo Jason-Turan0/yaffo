@@ -4,9 +4,12 @@ import pytest
 from PIL import Image
 
 from yaffo.tasks.implementations import find_duplicates as mod
-from yaffo.lib.media.ffmpeg_path import is_ffmpeg_available
+from yaffo.lib.common import FFMPEG_DIR
+from yaffo.lib.media.ffmpeg import Ffmpeg
+from tests.yaffo.fakes import FakeFfmpeg
 
 pytestmark = pytest.mark.unit
+FFMPEG = Ffmpeg(FFMPEG_DIR)
 MP4_TEST_DATA = Path(__file__).parents[1] / "utils" / "test_data" / "mp4"
 
 
@@ -28,8 +31,8 @@ def test_video_hash_uses_indexed_poster_and_is_separate_from_photo_hash(monkeypa
         lambda *args, **kwargs: pytest.fail("indexed video should use its existing poster"),
     )
 
-    video_hash = mod._media_hash(str(video), {str(video): str(poster)}, tmp_path)
-    photo_hash = mod._media_hash(str(photo), {}, tmp_path)
+    video_hash = mod._media_hash(str(video), {str(video): str(poster)}, tmp_path, FakeFfmpeg())
+    photo_hash = mod._media_hash(str(photo), {}, tmp_path, FakeFfmpeg())
 
     assert video_hash.startswith("video:")
     assert photo_hash.startswith("photo:")
@@ -44,13 +47,13 @@ def test_video_hash_extracts_poster_when_video_is_not_indexed(monkeypatch, tmp_p
     _write_image(extracted_poster, (100, 120, 140))
     calls = []
 
-    def fake_extract_poster(video_path, thumbnail_dir, duration_seconds):
+    def fake_extract_poster(video_path, thumbnail_dir, duration_seconds, ffmpeg):
         calls.append((video_path, thumbnail_dir, duration_seconds))
         return extracted_poster
 
     monkeypatch.setattr(mod, "extract_poster", fake_extract_poster)
 
-    media_hash = mod._media_hash(str(video), {}, tmp_path)
+    media_hash = mod._media_hash(str(video), {}, tmp_path, FakeFfmpeg())
 
     assert media_hash.startswith("video:")
     assert calls == [(video, tmp_path, None)]
@@ -71,18 +74,18 @@ def test_duplicate_videos_produce_the_same_hash(monkeypatch, tmp_path):
         str(video_b): str(poster_b),
     }
 
-    assert mod._media_hash(str(video_a), posters, tmp_path) == mod._media_hash(
-        str(video_b), posters, tmp_path
+    assert mod._media_hash(str(video_a), posters, tmp_path, FakeFfmpeg()) == mod._media_hash(
+        str(video_b), posters, tmp_path, FakeFfmpeg()
     )
 
 
-@pytest.mark.skipif(not is_ffmpeg_available(), reason="ffmpeg is required for real video hashing")
+@pytest.mark.skipif(not FFMPEG.is_installed(), reason="ffmpeg is required for real video hashing")
 def test_duplicate_mp4_fixtures_produce_the_same_hash(tmp_path):
     video = MP4_TEST_DATA / "1mb-example-video-file.mp4"
     duplicate = MP4_TEST_DATA / "1mb-example-video-file_dup.mp4"
 
-    video_hash = mod._media_hash(str(video), {}, tmp_path)
-    duplicate_hash = mod._media_hash(str(duplicate), {}, tmp_path)
+    video_hash = mod._media_hash(str(video), {}, tmp_path, FFMPEG)
+    duplicate_hash = mod._media_hash(str(duplicate), {}, tmp_path, FFMPEG)
 
     assert video_hash.startswith("video:")
     assert video_hash == duplicate_hash

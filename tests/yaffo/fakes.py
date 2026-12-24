@@ -1,5 +1,7 @@
 """Stand-ins for the services that tasks and indexing are given."""
 from collections.abc import Callable, Sequence
+from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -39,3 +41,52 @@ class FakeLabelModel:
 
     def embed_image(self, image_rgb) -> np.ndarray:
         return np.asarray(self.image(image_rgb), dtype=np.float32)
+
+
+class FakeExifTool:
+    """`data` is what every file's metadata reads as, `tags` what `read_tags` returns.
+    Keeps the arguments of each write."""
+
+    def __init__(self, data: dict[str, Any] | None = None, tags: dict[str, Any] | None = None,
+                 installed: bool = True) -> None:
+        self.data = data
+        self.tags = tags or {}
+        self.installed = installed
+        self.writes: list[list[str]] = []
+
+    def is_installed(self) -> bool:
+        return self.installed
+
+    def read(self, path: Path) -> dict[str, Any] | None:
+        return self.data if self.installed else None
+
+    def read_batch(self, paths: list[Path]) -> dict[Path, dict[str, Any] | None]:
+        return {path: self.read(path) for path in paths}
+
+    def read_tags(self, path: Path, tags: list[str], timeout: float | None = None) -> dict[str, Any]:
+        if not self.installed:
+            raise FileNotFoundError("exiftool not available")
+        return self.tags
+
+    def write(self, args: list[str]) -> None:
+        self.writes.append(args)
+
+
+class FakeFfmpeg:
+    """Writes `frame` as every frame, or fails when it is None. Keeps the video and offset
+    of each grab."""
+
+    def __init__(self, frame: bytes | None = b"frame", installed: bool = True) -> None:
+        self.frame = frame
+        self.installed = installed
+        self.grabs: list[tuple[Path, float]] = []
+
+    def is_installed(self) -> bool:
+        return self.installed
+
+    def grab_frame(self, video_path: Path, offset_seconds: float, out_path: Path) -> bool:
+        self.grabs.append((video_path, offset_seconds))
+        if not self.installed or self.frame is None:
+            return False
+        out_path.write_bytes(self.frame)
+        return True

@@ -38,6 +38,7 @@ from yaffo.lib.site_agents.assistant.tool_providers.links import LINK_TO_PAGE, L
 from yaffo.lib.site_agents.assistant.tool_providers.script_tool import RUN_SCRIPT, ScriptToolProvider
 from yaffo.lib.site_agents.assistant.tool_providers.knowledge.tools import READ_DOC, SEARCH_DOCS, KnowledgeToolProvider
 from yaffo.taskq.store import Store
+from tests.yaffo.fakes import FakeExifTool, FakeFfmpeg
 
 pytestmark = pytest.mark.unit
 
@@ -116,8 +117,8 @@ def test_every_tool_runs_offline(session, offline, monkeypatch):
     session, tmp_path = session
     session.add(Job(id="scan", name="find_duplicates", status=JOB_STATUS_COMPLETED))
     session.commit()
-    monkeypatch.setattr(diag, "is_exiftool_available", lambda: False)
-    monkeypatch.setattr(diag, "is_ffmpeg_available", lambda: False)
+    monkeypatch.setattr(diag, "ExifTool", lambda asset_dir: FakeExifTool(installed=False))
+    monkeypatch.setattr(diag, "Ffmpeg", lambda ffmpeg_dir: FakeFfmpeg(installed=False))
 
     knowledge = KnowledgeToolProvider(KnowledgeBase([DocSection(
         id="guide/a.md#", scope="guide", path="guide/a.md", page_title="A", heading="A", level=1,

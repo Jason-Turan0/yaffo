@@ -173,7 +173,7 @@ which must be a required keyword-only argument:
   `task_queue.immediate_session_factory` in immediate mode. Using it when none was
   provided raises an error that says so.
 - `task.services` holds what else the worker created for its tasks, such as the face
-  model: a `WorkerServices` (`yaffo/tasks/services.py`), or `task_queue.immediate_services`
+  model and ExifTool: a `WorkerServices` (`yaffo/tasks/services.py`), or `task_queue.immediate_services`
   in immediate mode. Annotate the parameter as `TaskContext[WorkerServices]`. Take what the
   task needs and pass that on, never `task.services` itself.
 

@@ -3,6 +3,7 @@ their recorded paths without touching the faces (so people and ignored status
 survive), through to the one background task that runs a repair."""
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from PIL import Image
@@ -36,6 +37,7 @@ from yaffo.lib.indexing.thumbnail_repair import (
 from yaffo.lib.indexing import thumbnail_repair
 from yaffo.lib.task_queue import task_queue
 from yaffo.taskq import TaskContext
+from tests.yaffo.fakes import FakeFfmpeg
 from yaffo.tasks import job_completion
 
 pytestmark = pytest.mark.unit
@@ -137,7 +139,7 @@ def test_rebuilds_a_photo_face_crop_at_its_recorded_path(session, tmp_path, thum
     existing.write_bytes(b"left alone")
     _add_face(session, item, existing)
 
-    repair = repair_item_thumbnails(session, item)
+    repair = repair_item_thumbnails(session, item, FakeFfmpeg())
 
     assert (repair.written, repair.failures) == (1, [])
     with Image.open(crop) as image:
@@ -155,7 +157,7 @@ def test_rebuilding_leaves_people_and_ignored_status_alone(session, tmp_path, th
     session.add(PersonFace(person_id=person.id, face_id=assigned.id, similarity=0.9))
     session.commit()
 
-    repair_item_thumbnails(session, item)
+    repair_item_thumbnails(session, item, FakeFfmpeg())
     session.commit()
 
     assert session.query(Face).count() == 2
@@ -174,14 +176,14 @@ def test_rebuilds_video_faces_from_the_frame_their_name_records(session, tmp_pat
     _add_face(session, item, second)
     grabbed = []
 
-    def fake_frame(video, index, duration, out_path):
+    def fake_frame(video, index, duration, out_path, ffmpeg):
         grabbed.append((video, index, duration))
         Image.new("RGB", (320, 180), "blue").save(out_path, "PNG")
         return True
 
     monkeypatch.setattr(thumbnail_repair, "write_sampled_frame", fake_frame)
 
-    repair = repair_item_thumbnails(session, item)
+    repair = repair_item_thumbnails(session, item, FakeFfmpeg())
 
     assert (repair.written, repair.failures) == (2, [])
     assert grabbed == [(video_file, 2, 30.0)]  # both faces came from frame 2: grabbed once
@@ -196,7 +198,7 @@ def test_a_video_face_that_cant_be_placed_is_reported_not_guessed(session, tmp_p
     _add_face(session, item, thumbs / "face_clip_f1_0_bbbb.jpg")
     monkeypatch.setattr(thumbnail_repair, "write_sampled_frame", lambda *a: False)
 
-    repair = repair_item_thumbnails(session, item)
+    repair = repair_item_thumbnails(session, item, FakeFfmpeg())
 
     assert repair.written == 0
     assert len(repair.failures) == 2
@@ -212,9 +214,9 @@ def test_rebuilds_a_missing_poster(session, tmp_path, thumbs, monkeypatch):
                      poster_path=str(poster))
     calls = []
     monkeypatch.setattr(thumbnail_repair, "write_poster",
-                        lambda video, path, duration: calls.append((video, path, duration)) or True)
+                        lambda video, path, duration, ffmpeg: calls.append((video, path, duration)) or True)
 
-    repair = repair_item_thumbnails(session, item)
+    repair = repair_item_thumbnails(session, item, FakeFfmpeg())
 
     assert repair.written == 1
     assert calls == [(video_file, poster, 8.0)]
@@ -238,6 +240,7 @@ def immediate_db(tmp_path, monkeypatch):
     db.metadata.create_all(engine)
     task_queue.immediate = True
     task_queue.immediate_session_factory = sessionmaker(engine)
+    monkeypatch.setattr(task_queue, "immediate_services", SimpleNamespace(ffmpeg=FakeFfmpeg()))
     monkeypatch.setattr(job_completion, "emit_job_completed_event", lambda session, job: None)
     try:
         yield engine
