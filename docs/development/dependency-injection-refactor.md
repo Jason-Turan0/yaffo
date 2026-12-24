@@ -259,7 +259,7 @@ uses `yaffo.app:create_app`.
 ### How to do the move
 
 Use one migration script, driven by a list of old and new names, with a dry run. If
-`master` changes in the meantime, rerun the script instead of resolving conflicts.
+the branch changes in the meantime, rerun the script instead of resolving conflicts.
 
 1. **[rope](https://github.com/python-rope/rope) moves the modules** and rewrites their
    imports. Run it with `uvx --with rope`; it doesn't need to be a project dependency.
@@ -273,8 +273,8 @@ Use one migration script, driven by a list of old and new names, with a dry run.
 5. **Print whatever is left** that still mentions an old name, to fix by hand.
 
 A trial on a scratch clone moved `routes/` and `template_filters.py`. Rope took about 2
-seconds, left no old imports and made no unrelated edits. After step 2, the only failures
-caused by the move were 6 tests with file paths written out, which step 3 covers. The
+seconds, left no old imports and made no unrelated edits. After the string replace, the only failures
+caused by the move were 6 tests with file paths written out, which the file path replace covers. The
 trial did not include `app.py`, `templates/` or `static/`.
 
 To check the result:
@@ -283,7 +283,7 @@ To check the result:
 - no old names remain, except the `yaffo/app.py` shim;
 - the test suites and the packaged app pass, as listed under [Order](#order).
 
-Moving `background_tasks` later (step 9) has two more strings to update:
+Moving `background_tasks` later (stage E) has two more strings to update:
 `DEFAULT_BOOTSTRAP` and `DEFAULT_QUEUE_REF` in `taskq/worker.py`, which workers import by
 name. Queued work is safe to move: the queue stores a task's function name, not its
 module.
@@ -346,27 +346,46 @@ both are shared code but import tasks to start them.
 
 ## Order
 
-Each step can ship on its own. Moves are separate from behavior changes, so each diff is
-easy to review.
+The work is done in five stages, one after another. Each stage is a single commit on
+`feature/coreml-face-recognition`. Pieces within a stage can be built in parallel, each in
+its own git worktree, and are combined before the commit.
 
-| Step | Change | Risk |
-|---|---|---|
-| 1 | Add the import rules test with today's exceptions | None |
-| 2 | Split `filter_config` into the new `filters` package, add `STATIC_DIR` | Low |
-| 3 | Move web code to `yaffo.web`, with no other changes | Medium: many files, and the packaged app needs a check |
-| 4 | Replace `utils` and `domain` with the named packages, with no other changes | Medium: touches imports across the app |
-| 5 | Add `bootstrap.py` and the four entry points as thin wrappers. Keep the `python -m` paths and `YAFFO_ROLE` values working | Low |
-| 6 | Convert the watcher | Low |
-| 7 | Pass a `TaskContext` with a `session_factory` to every task, then convert tasks a few at a time, starting with `index_photo_task` | Medium |
-| 8 | Add `task_refs`, and stop routes and shared code importing task modules | Medium |
-| 9 | Move the shared parts of `background_tasks` to `yaffo/automation/` | Medium |
-| 10 | Remove the global `SessionFactory` | Low once steps 6 and 7 are done |
+| Stage | Pieces | In parallel? | Risk |
+|---|---|---|---|
+| **A. Prepare** | 1. Import rules test, with today's exceptions<br>2. New `filters` package from `filter_config`, and `STATIC_DIR`<br>3. The migration script | Yes, all 3 | Low |
+| **B. Move files** | 1. Web code to `yaffo.web`<br>2. `utils` and `domain` to the named packages | No, in this order | Medium: many files, and the packaged app needs a check |
+| **C. Foundations** | 1. `bootstrap.py` and the four entry points, then the watcher<br>2. Queue support for `TaskRef` and for passing every task a `TaskContext` with a `session_factory` | Yes, both | Medium |
+| **D. Convert tasks** | The four task groups below | Yes, all 4 | Medium |
+| **E. Finish** | 1. Shared parts of `background_tasks` to `yaffo/automation/`<br>2. Remove the global `SessionFactory` | No, in this order | Medium |
 
-Steps 1–4 and 5–7 don't depend on each other, so either can go first. Do steps 3 and 4
-when no other large branch is open, because they will conflict with most other work.
+**Stage B** can't be split, because both moves rewrite import lines in many of the same
+files. It contains only moves and the path changes they need, with no behavior changes.
+Nothing else should be in progress while it runs.
 
-After steps 3 and 4, run the Python, Vitest and Playwright suites, build the macOS app,
-open it, and label a photo: a missed data path in `yaffo.spec` shows up only there.
+**Stage C** keeps the existing `python -m` paths and `YAFFO_ROLE` values working. The old
+way of declaring tasks also keeps working until stage D has converted them all.
+
+**Stage D** splits the 26 tasks into groups:
+
+1. Indexing, importing and thumbnails
+2. AI generation and the assistant
+3. Faces, labels and locations
+4. Duplicates, sync, automations and scheduled tasks
+
+Each group converts its tasks completely: it uses the `TaskContext`, adds the `TaskRef`
+declarations, and updates the routes and shared code that queue them. A few files, such as
+`task_refs.py` and `routes/utilities/automations.py`, are shared between groups and need
+small merges. The old way of declaring tasks is removed at the end of the stage.
+
+### Checks before each commit
+
+- The full Python suite passes, along with Ruff and the import rules test. The test's list
+  of exceptions only gets shorter.
+- After stages B and D, the Vitest and Playwright suites pass too.
+- After stages B and E, build the macOS app, open it, index a few photos and label one. A
+  missed data path in `yaffo.spec` shows up only there.
+- Development docs that name moved files are updated, and the assistant's bundle is
+  rebuilt.
 
 ## Decisions
 
