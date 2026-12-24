@@ -600,6 +600,9 @@ jobs:
           npm run docs:validate
           cd ..
           ./venv/bin/mkdocs build --strict
+          # The app ships a copy of the guide for the assistant, and a required check
+          # fails when it is out of date.
+          ./venv/bin/python -m scripts.build_assistant_knowledge
       - name: Push branch and open PR
         if: steps.patches.outputs.has_changes == 'true'
         env:
@@ -716,7 +719,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$BRANCH"
-          git add docs/guide yaffo_ui_tests/user_doc_automation
+          git add docs/guide yaffo_ui_tests/user_doc_automation yaffo/assistant_knowledge
           git commit -m "Auto-heal user documentation"
           git push --force-with-lease origin "$BRANCH"
           gh pr create \

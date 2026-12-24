@@ -39,10 +39,9 @@
   thumbnail page" matches the greyed Shuffle; "Clear selection" is the chip's
   label while the whole cluster is selected (it reads "Select all 29 faces" once
   one face is removed).
-- Open question: the new capture shows no cluster pager row under the count, but
-  templates/faces/index.html still renders .cluster-pager-footer unconditionally
-  and faces/index.js/CSS never hide it for a single page. Not covered by prose,
-  but worth checking if the pager vanishing is a real product change.
+- Resolved: that capture had no pager row because the 29-face card was taller than
+  the 900px viewport, which cuts the clip. The app still shows the pager. The
+  viewport is now 1600px; a missing bottom edge means it is too short again.
 
 ## faces-assign-02-controls.webp (clip .sidebar-container)
 - 2026 run: recapture 624x2992 -> 624x3006 device px = +7 CSS px of sidebar frame

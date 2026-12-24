@@ -72,7 +72,8 @@ export default defineWalkthrough({
             },
         },
         "faces-assign-04-refine.webp": {
-            viewport: {width: 1400, height: 900},
+            // Tall enough for the whole cluster: a clip is cut at the viewport's edge.
+            viewport: {width: 1400, height: 1600},
             goto: FACES_URL,
             clip: ".suggestion-group:visible",
             setup: async (page) => {
