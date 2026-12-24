@@ -28,7 +28,7 @@ from yaffo.lib.sync.source_run import run_source
 from yaffo.lib.sync.target_run import run_target
 from yaffo.lib import job_codes as codes
 
-logger = get_logger(__name__, 'background_tasks')
+logger = get_logger(__name__)
 
 
 def run_sync(session: Session, automation_id: int, run: RunContext) -> RunResult:

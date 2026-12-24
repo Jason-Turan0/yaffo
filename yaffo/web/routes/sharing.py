@@ -60,7 +60,7 @@ from yaffo.lib.sync.schemas import SyncSchemaError
 from yaffo.lib.app_settings import get_shared_download_dir, set_shared_download_dir
 
 
-logger = get_logger(__name__, "webapp")
+logger = get_logger(__name__)
 
 # Remote gallery paging (each render is a live signed p2p call to the peer,
 # so pages stay modest).

@@ -29,7 +29,7 @@ from yaffo.taskq import TaskContext
 from yaffo.tasks.services import WorkerServices
 from yaffo.lib import job_codes as codes
 
-logger = get_logger(__name__, 'background_tasks')
+logger = get_logger(__name__)
 
 # The handler's config fields (see automation_config.AUTOMATION_CONFIG), by key.
 _FIELDS = {f.key: f for f in AUTOMATION_CONFIG[AUTOMATION_HANDLER_EXPORT_PHOTO_TAG]}

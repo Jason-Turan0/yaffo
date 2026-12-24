@@ -32,6 +32,7 @@ def test_second_instance_opens_browser_and_starts_nothing(held_port, monkeypatch
     opened = []
     monkeypatch.delenv("YAFFO_DEMO_MODE", raising=False)
     monkeypatch.setattr(entry.webbrowser, "open", opened.append)
+    monkeypatch.setattr(entry, "configure_logging", lambda _file: None)
     monkeypatch.setattr(entry, "run_migrations", lambda: pytest.fail("second instance ran migrations"))
     monkeypatch.setattr(entry, "_start_background", lambda *args: pytest.fail("second instance started children"))
 

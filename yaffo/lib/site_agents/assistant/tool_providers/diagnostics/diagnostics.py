@@ -89,8 +89,9 @@ MAX_ERROR_GROUPS = 30
 MAX_THUMBNAIL_FILES = 20000
 QUICK_CHECK_SECONDS = 10.0
 _CONFIG_SECRET = re.compile(r"(?i)key|token|secret|password")
+# The process id is optional: lines from before December 2026 have none.
 _LOG_LINE = re.compile(
-    r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)(?:,\d+)? - (\S+) - (\S+) - (ERROR|WARNING|CRITICAL) - (.*)$"
+    r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)(?:,\d+)?(?: - \d+)? - (\S+) - (\S+) - (ERROR|WARNING|CRITICAL) - (.*)$"
 )
 _LOG_TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
 
@@ -194,7 +195,7 @@ TOOLS: tuple[DiagnosticTool, ...] = (
     ),
     DiagnosticTool(
         "recent_errors", DIAG_LOGS,
-        "ERROR and WARNING lines from both logs, grouped by message with counts and first/last seen. "
+        "ERROR and WARNING lines from every log, grouped by message with counts and first/last seen. "
         "Usually the best first look at the logs.",
         _schema({
             "since_hours": {"type": "integer", "minimum": 1, "maximum": 720,
@@ -204,8 +205,8 @@ TOOLS: tuple[DiagnosticTool, ...] = (
     ),
     DiagnosticTool(
         "read_log", DIAG_LOGS,
-        "The last lines of yaffo.log (the web app) or background_tasks.log (indexing, faces, "
-        "automations), optionally only lines containing some text.",
+        "The last lines of yaffo.log (the web app), background_tasks.log (indexing, faces, "
+        "automations) or watcher.log (the folder watcher), optionally only lines containing some text.",
         _schema({
             "name": {"type": "string", "enum": list(LOG_NAMES)},
             "tail": {"type": "integer", "minimum": 1, "maximum": 500, "description": "Lines to return (default 200)."},

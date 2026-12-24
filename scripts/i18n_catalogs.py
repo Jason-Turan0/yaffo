@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import re
 import time
 from dataclasses import asdict, dataclass
@@ -15,8 +16,8 @@ from tqdm import tqdm
 from scripts.i18n_llm_cli import CliOptions, CliUnavailableError, DEFAULT_TIMEOUT_SECONDS, translate_with_cli
 
 from yaffo.lib.common import BUNDLE_ROOT
-from yaffo.lib.logging_config import get_logger
-logger = get_logger(__name__)
+
+logger = logging.getLogger(__name__)
 
 ROOT = BUNDLE_ROOT
 POT_PATH = ROOT / "messages.pot"
@@ -565,4 +566,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     main()

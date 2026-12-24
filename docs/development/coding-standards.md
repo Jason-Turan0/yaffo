@@ -111,6 +111,26 @@ detection = get_current_detection_settings(task.session_factory)
 index_photo(path, thumbnail_dir, detection)
 ```
 
+## Logging
+
+Every module gets its logger the same way:
+
+```python
+logger = get_logger(__name__)      # yaffo/lib/logging_config.py
+```
+
+The module doesn't choose the file. The process does, once, by calling
+`configure_logging()` in its entry point:
+
+| Process | File |
+|---|---|
+| Web app, setup, migrations and downloads | `yaffo.log` |
+| Task host and its workers | `background_tasks.log` |
+| File watcher | `watcher.log` |
+
+Importing Yaffo opens no log file. A test or script that doesn't call
+`configure_logging()` writes none, and only its warnings and errors reach the console.
+
 ## DTOs and Wire Contracts
 
 Anything a route returns or streams that the client parses structurally is a wire

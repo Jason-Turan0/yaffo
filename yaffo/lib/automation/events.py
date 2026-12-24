@@ -13,7 +13,7 @@ from yaffo.lib.logging_config import get_logger
 from yaffo.lib.task_queue import task_queue
 from yaffo.lib.task_refs import DISPATCH_EVENT
 
-logger = get_logger(__name__, 'background_tasks')
+logger = get_logger(__name__)
 
 
 @dataclass(frozen=True)

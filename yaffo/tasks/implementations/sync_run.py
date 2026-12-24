@@ -26,7 +26,7 @@ from yaffo.lib.indexing.index_jobs import enqueue_index_jobs, reindex_media_item
 from yaffo.lib.clock import utcnow
 from yaffo.lib import job_codes as codes
 
-logger = get_logger(__name__, 'background_tasks')
+logger = get_logger(__name__)
 
 
 def _index_files(session: Session, paths: list[str], automation_id: int) -> None:

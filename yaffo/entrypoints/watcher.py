@@ -8,10 +8,10 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from yaffo.bootstrap import create_session_factory
 from yaffo.lib.common import DB_PATH
-from yaffo.lib.logging_config import get_logger
+from yaffo.lib.logging_config import WATCHER_LOG_FILE, configure_logging, get_logger
 from yaffo.tasks import watcher
 
-logger = get_logger(__name__, "watcher")
+logger = get_logger(__name__)
 
 
 @dataclass(frozen=True)
@@ -24,5 +24,6 @@ def build(db_path: Path) -> WatcherDeps:
 
 
 def main() -> None:
+    configure_logging(WATCHER_LOG_FILE)
     deps = build(DB_PATH)
     watcher.run(deps.session_factory)

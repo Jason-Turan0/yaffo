@@ -5,7 +5,7 @@ from yaffo.lib.logging_config import get_logger
 from yaffo.lib.task_queue import task_queue
 from yaffo.lib.task_refs import RUN_AUTOMATION_CODE, SYNC_RUN
 
-logger = get_logger(__name__, 'background_tasks')
+logger = get_logger(__name__)
 
 
 def sync_lock_name(automation_id: int) -> str:

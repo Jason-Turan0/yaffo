@@ -26,7 +26,7 @@ from yaffo.lib.faces.face_analysis import DetectionSettings, FaceDetector
 from yaffo.lib.indexing.index_errors import IndexFailure, classify_index_error
 from yaffo.lib.sync.deletes import announce_deleted, queue_target_removals
 
-logger = get_logger(__name__, 'background_tasks')
+logger = get_logger(__name__)
 
 SYSTEM_FILES = {'.DS_Store', 'Thumbs.db', 'desktop.ini', '.Spotlight-V100', '.Trashes', '.fseventsd'}
 

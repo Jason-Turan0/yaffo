@@ -33,7 +33,7 @@ from jinja2 import BaseLoader
 
 from yaffo.lib.logging_config import get_logger
 
-logger = get_logger(__name__, "webapp")
+logger = get_logger(__name__)
 
 ENV_FLAG = "YAFFO_DOC_OBSERVER"
 PAGE_HEADER = "X-Yaffo-Doc-Page"

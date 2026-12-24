@@ -777,8 +777,8 @@ diagnostics and in the uninstaller, and nothing keeps them the same. The uninsta
 already fallen behind: until December 2026 it left `assistant_model_logs`, which holds the
 assistant's conversations.
 
-`config.toml` and logging are read while modules are being imported, before an entry point
-can pass anything. They keep using the default `DataDir` from `common.py`. The other
+`config.toml` is read while modules are being imported, before an entry point can pass
+anything, and the log file names are constants in `logging_config`. They keep using the default `DataDir` from `common.py`. The other
 modules take the path they need, usually not the whole object.
 
 #### Lower priority

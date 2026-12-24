@@ -9,7 +9,7 @@ from pathlib import Path
 from yaffo.lib.logging_config import get_logger
 from yaffo.lib.media.platform_checks import IS_WINDOWS_32, IS_WINDOWS_64
 
-logger = get_logger(__name__, 'background_tasks')
+logger = get_logger(__name__)
 
 _FRAME_TIMEOUT_SECONDS = 60
 

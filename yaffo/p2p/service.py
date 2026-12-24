@@ -61,7 +61,7 @@ from yaffo.lib.process_status import register_web_extra
 if TYPE_CHECKING:
     from yaffo.p2p.pairing import PairingCode
 
-logger = get_logger(__name__, "webapp")
+logger = get_logger(__name__)
 
 # The one operated hub (Phase 1), baked in as the app default. Overridable via
 # env for dev/tests (deliberately not a user-facing setting yet — multi-hub /

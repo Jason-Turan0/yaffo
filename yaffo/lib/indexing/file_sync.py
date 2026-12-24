@@ -30,7 +30,7 @@ from yaffo.lib.indexing.thumbnail_marker import ensure_thumbnail_dir, in_marked_
 from yaffo.lib.indexing.thumbnail_repair import find_missing_thumbnails, start_thumbnail_repair
 from yaffo.lib.clock import utcnow
 
-logger = get_logger(__name__, 'background_tasks')
+logger = get_logger(__name__)
 
 
 # Why a DB row no longer has a live file under the media dirs. Drives the orphaned

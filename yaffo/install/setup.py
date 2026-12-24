@@ -13,12 +13,11 @@ from yaffo.install.download_assets import (
     download_insightface,
 )
 from yaffo.install.shortcuts import install_shortcut, uninstall_shortcut
+from yaffo.lib.logging_config import LOG_FILES
 from yaffo.lib.media.exiftool import EXIFTOOL_DIR_PREFIX
 from yaffo.scripts.db.migrate import run_migrations
 
 CONFIG_PATH = ROOT_DIR / "config.toml"
-BACKGROUND_TASKS_LOG_FILE = ROOT_DIR / "background_tasks.log"
-WEB_LOG_FILE = ROOT_DIR / "yaffo.log"
 
 InputFn = Callable[[str], str]
 PrintFn = Callable[[str], None]
@@ -104,7 +103,7 @@ def _asset_paths() -> list[Path]:
 
 def _log_paths() -> list[Path]:
     paths = [ROOT_DIR / "model_logs"]
-    for base in (WEB_LOG_FILE, BACKGROUND_TASKS_LOG_FILE):
+    for base in LOG_FILES:
         paths.append(base)
         paths.extend(base.parent.glob(f"{base.name}.*"))
     return paths

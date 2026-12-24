@@ -37,7 +37,7 @@ from yaffo.taskq import TaskContext
 from yaffo.tasks.services import WorkerServices
 from yaffo.lib import job_codes as codes
 
-logger = get_logger(__name__, "background_tasks")
+logger = get_logger(__name__)
 
 _FIELDS = {field.key: field for field in AUTOMATION_CONFIG[AUTOMATION_HANDLER_CLASSIFY_LABELS]}
 

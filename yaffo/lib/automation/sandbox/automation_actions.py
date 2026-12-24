@@ -30,7 +30,7 @@ from yaffo.lib.automation.sandbox.media_dirs import enrich_media_rows
 from yaffo.lib.db.repositories.data_query_repository import resolve_query, FIELDS_BY_SOURCE, validate_query
 from yaffo.lib.logging_config import get_logger
 
-logger = get_logger(__name__, "background_tasks")
+logger = get_logger(__name__)
 
 
 def _emit_media_modified(media_item_ids: list[int]) -> None:

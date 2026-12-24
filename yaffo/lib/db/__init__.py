@@ -55,8 +55,7 @@ def _set_sqlite_pragmas(dbapi_connection, connection_record):
 def log_slow_queries(engine: Engine, logger: logging.Logger) -> None:
     """Log every statement on `engine` slower than [database] slow_query_ms to
     `logger`, with its duration and parameters. Does nothing when the setting is 0
-    (the default). Each engine passes its own logger, so web queries land in
-    yaffo.log and worker queries in background_tasks.log."""
+    (the default). They land in the log file of the process that ran them."""
     if _SLOW_QUERY_MS <= 0:
         return
     threshold = _SLOW_QUERY_MS / 1000

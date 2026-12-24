@@ -55,7 +55,7 @@ from yaffo.lib.sync.folder_target import LAYOUT_PER_TARGET
 from yaffo.lib.sync.starlark_adapter import HookFailed
 from yaffo.lib import job_codes as codes
 
-logger = get_logger(__name__, 'background_tasks')
+logger = get_logger(__name__)
 
 RECONCILE_EVERY = timedelta(days=7)
 

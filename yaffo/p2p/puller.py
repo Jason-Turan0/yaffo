@@ -32,7 +32,7 @@ from yaffo.p2p.quic_transport import TransportError
 from yaffo.p2p.rate_limits import RATE_LIMITED_CODE
 from yaffo.p2p.signaling import CallError
 
-logger = get_logger(__name__, "webapp")
+logger = get_logger(__name__)
 
 # Chunk requests carry ~1 MiB of base64 payload; allow for slow relayed
 # paths without letting a dead peer stall a worker forever.

@@ -71,7 +71,7 @@ from yaffo.lib.media.exiftool import ExifTool
 from yaffo.lib.media.photo_dates import get_photo_date_info
 from yaffo.lib import job_codes as codes
 
-logger = get_logger(__name__, 'background_tasks')
+logger = get_logger(__name__)
 
 # Keep this much free on the library's disk beyond the file being copied.
 FREE_SPACE_MARGIN = 200 * 1024 * 1024

@@ -22,7 +22,7 @@ from yaffo.lib.indexing.thumbnail_marker import in_marked_thumbnail_dir
 
 from cachetools import cached, TTLCache
 
-logger = get_logger(__name__, 'watcher')
+logger = get_logger(__name__)
 
 SETTLE_SECONDS = 10.0   # a file must be quiet this long before we touch it
 POLL_INTERVAL = 5.0    # how often the flusher checks for settled files

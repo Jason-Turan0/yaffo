@@ -25,7 +25,7 @@ from yaffo.lib.indexing.thumbnail_marker import THUMBNAIL_DIR_MARKER
 from yaffo.lib.task_queue import task_queue
 from yaffo.lib.task_refs import REGENERATE_THUMBNAILS
 
-logger = get_logger(__name__, 'background_tasks')
+logger = get_logger(__name__)
 
 
 @dataclass(frozen=True)

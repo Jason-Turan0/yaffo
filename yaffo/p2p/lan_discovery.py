@@ -27,7 +27,7 @@ except ImportError:  # pragma: no cover - local dev/test venv may not have zeroc
     ServiceInfo = None
 
 
-logger = get_logger(__name__, "webapp")
+logger = get_logger(__name__)
 
 SERVICE_TYPE = "_yaffo-p2p._udp.local."
 LAN_CANDIDATE_TTL_SECONDS = 120.0

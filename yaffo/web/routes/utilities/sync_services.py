@@ -47,7 +47,7 @@ from yaffo.lib.task_queue import task_queue
 from yaffo.lib.task_refs import GENERATE_ADAPTER
 from yaffo.web.services import web_services
 
-logger = get_logger(__name__, 'webapp')
+logger = get_logger(__name__)
 
 # A pending OAuth sign-in for a service's test account names the service this way
 # (where a sync's sign-in names its automation); see sync_account.sync_oauth_return.

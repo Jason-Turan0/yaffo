@@ -30,6 +30,7 @@ def test_config_and_cli_can_go_above_the_default(monkeypatch, configured, argv, 
 
     monkeypatch.setattr(os, "cpu_count", lambda: 10)
     monkeypatch.setattr(task_host, "Host", FakeHost)
+    monkeypatch.setattr(task_host, "configure_logging", lambda _file: None)
     monkeypatch.setattr(task_host, "get_config_int", lambda section, key, default, **_: (
         configured if key == "workers" and configured is not None else default))
     monkeypatch.setattr("sys.argv", ["host", *argv])

@@ -38,7 +38,7 @@ from yaffo.lib.task_queue import task_queue
 from yaffo.lib.task_refs import ASSIGN_FACES_TO_PERSON
 from yaffo.web.helpers.open_in_os import open_in_os
 
-logger = get_logger(__name__, "webapp")
+logger = get_logger(__name__)
 
 api = Blueprint("api", __name__, url_prefix="/api")
 

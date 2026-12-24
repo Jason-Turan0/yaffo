@@ -17,13 +17,13 @@ from sqlalchemy.orm import Session, sessionmaker
 from yaffo.bootstrap import create_session_factory
 from yaffo.lib.common import ASSET_DIR, DB_PATH, FFMPEG_DIR, MODEL_CACHE_DIR, ROOT_DIR
 from yaffo.lib.config import get_int as get_config_int
-from yaffo.lib.logging_config import get_logger
+from yaffo.lib.logging_config import BACKGROUND_TASKS_LOG_FILE, configure_logging, get_logger
 from yaffo.taskq.worker import worker_main
 
 if TYPE_CHECKING:
     from yaffo.tasks.services import WorkerServices
 
-logger = get_logger(__name__, "background_tasks")
+logger = get_logger(__name__)
 
 
 @dataclass(frozen=True)
@@ -76,6 +76,7 @@ def main(
     bootstrap: str,
     queue_ref: str,
 ) -> None:
+    configure_logging(BACKGROUND_TASKS_LOG_FILE)
     deps = build(DB_PATH, MODEL_CACHE_DIR, ASSET_DIR, FFMPEG_DIR, ROOT_DIR / "model_logs")
     worker_main(
         inbox, outbox, worker_id, max_tasks, bootstrap, queue_ref,

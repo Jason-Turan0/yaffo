@@ -13,7 +13,7 @@ from yaffo.lib.task_queue import task_queue
 from yaffo.lib.task_refs import COMPLETE_JOB_CALLBACK, IMPORT_PHOTO, START_INDEX_STAGE
 from yaffo.taskq import chord
 
-logger = get_logger(__name__, 'background_tasks')
+logger = get_logger(__name__)
 
 IMPORT_BATCH_SIZE = 250
 INDEX_BATCH_SIZE = 10

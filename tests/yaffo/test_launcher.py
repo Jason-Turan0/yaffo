@@ -44,6 +44,7 @@ def test_launcher_installs_shortcut(monkeypatch, tmp_path, capsys):
 def test_launcher_runs_setup(monkeypatch):
     calls = []
     monkeypatch.setattr(launcher, "run_setup", lambda **kwargs: calls.append(kwargs))
+    monkeypatch.setattr(launcher, "configure_logging", lambda _file: None)
 
     launcher.main(["setup"])
 

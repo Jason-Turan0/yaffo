@@ -7,7 +7,7 @@ from yaffo.lib.task_queue import task_queue
 from yaffo.lib.task_refs import ASSIGN_FACES_TO_PERSON
 from yaffo.taskq import TaskContext
 
-logger = get_logger(__name__, 'background_tasks')
+logger = get_logger(__name__)
 
 
 @task_queue.implements(ASSIGN_FACES_TO_PERSON)

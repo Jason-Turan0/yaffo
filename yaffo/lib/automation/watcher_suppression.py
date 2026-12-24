@@ -22,7 +22,7 @@ from pathlib import Path
 from yaffo.lib.task_queue import task_queue
 from yaffo.lib.logging_config import get_logger
 
-logger = get_logger(__name__, 'background_tasks')
+logger = get_logger(__name__)
 
 # How long a recorded self-write stays eligible to suppress its OS event. Must comfortably
 # exceed the watcher's settle window (SETTLE_SECONDS) plus queue/worker latency; a stale

@@ -22,7 +22,7 @@ from yaffo.lib.db.errors import is_lock_error
 from yaffo.lib.logging_config import get_logger
 from yaffo.lib import job_codes as codes
 
-logger = get_logger(__name__, 'background_tasks')
+logger = get_logger(__name__)
 
 # Waits before re-running a system automation whose run hit "database is locked" --
 # each after the busy_timeout already spent waiting. Another job holding the write

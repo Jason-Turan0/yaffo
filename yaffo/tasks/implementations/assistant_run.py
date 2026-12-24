@@ -44,7 +44,7 @@ from yaffo.lib.task_refs import ASSISTANT_RUN
 from yaffo.taskq import TaskContext
 from yaffo.tasks.services import WorkerServices
 
-logger = get_logger(__name__, 'background_tasks')
+logger = get_logger(__name__)
 
 # Error codes the browser localizes (assistant:errors.<code>).
 ERROR_API_KEY_MISSING = "api_key_missing"

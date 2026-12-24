@@ -94,8 +94,7 @@ def test_run_uninstall_treats_assistant_conversations_as_user_data(monkeypatch, 
     conversation.write_text("{}")
     for name, value in {
         "ROOT_DIR": tmp_path, "DB_PATH": tmp_path / "yaffo.db", "QUEUE_DB_PATH": tmp_path / "queue.db",
-        "CONFIG_PATH": tmp_path / "config.toml", "WEB_LOG_FILE": tmp_path / "yaffo.log",
-        "BACKGROUND_TASKS_LOG_FILE": tmp_path / "background_tasks.log",
+        "CONFIG_PATH": tmp_path / "config.toml", "LOG_FILES": (tmp_path / "yaffo.log",),
         "MODEL_CACHE_DIR": tmp_path / "models", "FFMPEG_DIR": tmp_path / "ffmpeg",
     }.items():
         monkeypatch.setattr(setup, name, value)

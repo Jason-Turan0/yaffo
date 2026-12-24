@@ -21,7 +21,7 @@ from yaffo.lib.task_refs import FIND_DUPLICATES
 from yaffo.taskq import TaskContext
 from yaffo.tasks.services import WorkerServices
 
-logger = get_logger(__name__, 'background_tasks')
+logger = get_logger(__name__)
 
 
 def _get_indexed_video_posters(session: Session, file_paths: list[str]) -> dict[str, str]:

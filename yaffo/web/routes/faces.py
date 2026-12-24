@@ -74,7 +74,7 @@ class StageMatch(NamedTuple):
     similarity: float
 
 
-logger = get_logger(__name__, 'webapp')
+logger = get_logger(__name__)
 
 
 def _person_shortcut(person: Person) -> dict:

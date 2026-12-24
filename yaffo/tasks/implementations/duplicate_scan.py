@@ -17,7 +17,7 @@ from yaffo.lib.task_refs import DUPLICATE_SCAN, FIND_DUPLICATES
 from yaffo.taskq import TaskContext
 from yaffo.lib import job_codes as codes
 
-logger = get_logger(__name__, 'background_tasks')
+logger = get_logger(__name__)
 
 
 def _open_scan_job(session, automation_id: int | None, media_item_ids: list[int] | None = None,

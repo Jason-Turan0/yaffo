@@ -91,7 +91,6 @@ def test_dispatch_skips_automation_already_in_chain(engine, context, monkeypatch
     automation_id = _seed_automation(engine)
     calls: list = []
     monkeypatch.setattr(de, "invoke_automation", lambda a, c: calls.append(a.id) or True)
-    monkeypatch.setattr(de.logger, "propagate", True)  # let caplog see the warning
 
     with caplog.at_level(logging.WARNING):
         de.dispatch_event_task(
@@ -138,7 +137,6 @@ def test_self_emitting_automation_fires_once(engine, monkeypatch, caplog):
     automation_id = _seed_automation(engine, handler="loop_test")
     monkeypatch.setattr(task_queue, "immediate", True)
     monkeypatch.setattr(task_queue, "immediate_session_factory", sessionmaker(engine))
-    monkeypatch.setattr(de.logger, "propagate", True)
 
     runs: list = []
 

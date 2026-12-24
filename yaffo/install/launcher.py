@@ -12,6 +12,7 @@ import subprocess
 import sys
 
 from yaffo.lib.config import get_int as get_config_int
+from yaffo.lib.logging_config import WEB_LOG_FILE, configure_logging
 from yaffo.install.setup import run_setup, run_uninstall
 from yaffo.install.shortcuts import install_shortcut
 
@@ -40,6 +41,7 @@ def main(argv: list[str] | None = None) -> None:
     args = sys.argv[1:] if argv is None else argv
     if args:
         if args[0] == "setup":
+            configure_logging(WEB_LOG_FILE)
             run_setup(launch_fn=start_app_detached)
             return
         if args[0] == "uninstall":

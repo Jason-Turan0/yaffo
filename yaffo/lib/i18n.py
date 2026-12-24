@@ -25,7 +25,7 @@ SUPPORTED_LOCALES = {
 TRANSLATIONS_DIR = BUNDLE_ROOT / "yaffo" / "translations"
 
 babel = Babel()
-logger = get_logger(__name__, "webapp")
+logger = get_logger(__name__)
 
 
 @dataclass(frozen=True)

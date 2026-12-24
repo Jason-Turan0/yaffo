@@ -45,7 +45,7 @@ from yaffo.p2p.puller import (
 from yaffo.p2p.quic_transport import TransportError
 from yaffo.p2p.signaling import CallError
 
-logger = get_logger(__name__, "webapp")
+logger = get_logger(__name__)
 
 API_VERSION = 1
 IDLE_EXPIRY_SECONDS = 120.0

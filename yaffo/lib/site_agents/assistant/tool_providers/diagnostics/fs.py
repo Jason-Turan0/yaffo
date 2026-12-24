@@ -30,6 +30,7 @@ from pathlib import Path, PurePath
 from typing import Any, Callable, Optional, TypeVar
 
 from yaffo.lib.common import ASSET_DIR, ROOT_DIR, MEDIA_EXTENSIONS
+from yaffo.lib.logging_config import LOG_FILES
 from yaffo.lib.process_status import read_status
 from yaffo.lib.site_agents.assistant.tool_providers.diagnostics.file_details import filesystem_type, capture_date_source
 from yaffo.lib.indexing.file_sync import root_has_media
@@ -46,7 +47,7 @@ MAX_LIST_ENTRIES = 200
 MAX_TAIL_BYTES = 2 * 1024 * 1024
 
 # Names the model may ask for, mapped to the files they cover (newest first).
-LOG_NAMES = ("yaffo.log", "background_tasks.log")
+LOG_NAMES = tuple(path.name for path in LOG_FILES)
 _ROTATED_COPIES = 5
 
 DENIED_NAME_PATTERNS = (

@@ -27,7 +27,7 @@ from yaffo.install.download_assets import (
     download_ffmpeg,
     download_insightface,
 )
-from yaffo.lib.logging_config import get_logger
+from yaffo.lib.logging_config import WEB_LOG_FILE, configure_logging, get_logger
 from yaffo.lib.run_mode import RunMode, demo_requested
 from yaffo.p2p.service import start_p2p_service
 from yaffo.scripts.db.migrate import run_migrations
@@ -61,7 +61,7 @@ def _web_threads() -> int:
 PORT = _web_port()
 WEB_THREADS = _web_threads()
 
-logger = get_logger(__name__, "webapp")
+logger = get_logger(__name__)
 
 # The downloads that indexing needs, by their name in `_start_asset_downloads`.
 EXIFTOOL = "exiftool"
@@ -230,7 +230,15 @@ def build(db_path: Path, startup_error: Exception | None = None) -> WebDeps:
     return WebDeps(app=create_app(db_path, startup_error=startup_error, services=services), services=services)
 
 
+def flask_app() -> Flask:
+    """For `flask run` (FLASK_APP), which development and the UI tests use instead of
+    `main`."""
+    configure_logging(WEB_LOG_FILE)
+    return build(DB_PATH).app
+
+
 def main() -> None:
+    configure_logging(WEB_LOG_FILE)
     url = f"http://{HOST}:{PORT}"
     sock = _bind_listen_socket()
     if sock is None:

@@ -83,7 +83,8 @@ Host flags:
 The host defaults come from `config.toml` `[tasks] workers` and `recycle`, then
 fall back to the CPU count (up to 4) and `100`. CLI flags override config values.
 
-The host logs to the `background_tasks` logger and records startup details,
+The host and its workers log to `background_tasks.log`; the process ID on each line
+tells them apart. The host records startup details,
 worker count, recycle interval, periodic task names, task failures, worker
 crashes, and shutdown events.
 

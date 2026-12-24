@@ -12,7 +12,7 @@ from yaffo.lib.task_queue import task_queue
 from yaffo.lib.task_refs import DISPATCH_SCHEDULED_TASKS
 from yaffo.taskq import TaskContext
 
-logger = get_logger(__name__, 'background_tasks')
+logger = get_logger(__name__)
 
 
 def _dispatch_due_event_triggers(session, now) -> None:

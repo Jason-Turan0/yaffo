@@ -163,7 +163,7 @@ def test_logs_grouped_by_message(env):
     now = time.strftime("%Y-%m-%d %H:%M:%S")
     lines = [
         f"{now},123 - yaffo.x - index.py:10 - ERROR - Error processing photo /x/IMG_0001.jpg",
-        f"{now},124 - yaffo.x - index.py:10 - ERROR - Error processing photo /x/IMG_0002.jpg",
+        f"{now},124 - 4821 - yaffo.x - index.py:10 - ERROR - Error processing photo /x/IMG_0002.jpg",
         f"{now},125 - yaffo.x - index.py:12 - WARNING - Slow drive",
         f"{now},126 - yaffo.x - index.py:12 - INFO - fine",
         "2001-01-01 00:00:00,000 - yaffo.x - a.py:1 - ERROR - ancient",

@@ -30,7 +30,7 @@ from yaffo.taskq.store import Store
 from yaffo.lib.job_codes import PROBLEM_WORKER_STOPPED
 from yaffo.lib.clock import utcnow
 
-logger = get_logger(__name__, 'background_tasks')
+logger = get_logger(__name__)
 
 # A Job untouched for this long is a candidate. Covers the moments between a Job's
 # commit and its tasks' enqueue (enqueue_index_jobs commits the Jobs first).

@@ -27,10 +27,10 @@ import zipfile
 from pathlib import Path
 
 from yaffo.lib.common import ASSET_DIR, FFMPEG_DIR, MODEL_CACHE_DIR
-from yaffo.lib.logging_config import get_logger
+from yaffo.lib.logging_config import WEB_LOG_FILE, configure_logging, get_logger
 from yaffo.lib.media.exiftool import EXIFTOOL_DIR_PREFIX, ExifTool
 
-logger = get_logger(__name__, "webapp")
+logger = get_logger(__name__)
 
 
 SOURCEFORGE_EXIFTOOL_FILES_URL = "https://sourceforge.net/projects/exiftool/files/"
@@ -325,4 +325,5 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    configure_logging(WEB_LOG_FILE)
     sys.exit(main())

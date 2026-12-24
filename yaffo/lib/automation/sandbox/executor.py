@@ -8,7 +8,7 @@ from yaffo.lib.automation.progress_reporter import ProgressReporter
 from yaffo.lib.db.models import Automation
 from yaffo.lib.logging_config import get_logger
 
-logger = get_logger(__name__, 'background_tasks')
+logger = get_logger(__name__)
 
 
 def context_globals(context) -> dict:

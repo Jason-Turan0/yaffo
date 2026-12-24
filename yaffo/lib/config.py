@@ -25,7 +25,7 @@ _TEMPLATE = """\
 # Yaffo configuration. Edit a value and restart the app to apply it.
 
 [logging]
-# Verbosity of the log files (yaffo.log, background_tasks.log).
+# Verbosity of the log files (yaffo.log, background_tasks.log, watcher.log).
 # One of: DEBUG, INFO, WARNING, ERROR
 level = "INFO"
 # Max size (MB) of each rolling log file before it rotates, and how many old files
@@ -61,7 +61,7 @@ synchronous = "NORMAL"
 # "database is locked". Background jobs share one write lock.
 busy_timeout_ms = 30000
 # Log every SQL statement slower than this many milliseconds, with its duration and
-# parameters, to yaffo.log (web) or background_tasks.log (worker). 0 turns it off.
+# parameters, to the log file of the process that ran it. 0 turns it off.
 slow_query_ms = 0
 
 [tasks]

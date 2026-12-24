@@ -23,7 +23,7 @@ from yaffo.lib.db.models import AUTOMATION_HANDLER_FILE_SYNC, Automation
 from yaffo.lib.logging_config import get_logger
 from yaffo.lib.model_errors import ModelLoadFailed, ModelNotInstalled
 
-logger = get_logger(__name__, "background_tasks")
+logger = get_logger(__name__)
 
 MODEL_NAME = "buffalo_l"
 REQUIRED_MODEL_FILES = {"det_10g.onnx", "w600k_r50.onnx", "genderage.onnx"}

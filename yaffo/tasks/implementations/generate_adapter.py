@@ -32,7 +32,7 @@ from yaffo.lib.task_refs import GENERATE_ADAPTER
 from yaffo.taskq import TaskContext
 from yaffo.tasks.services import WorkerServices
 
-logger = get_logger(__name__, 'background_tasks')
+logger = get_logger(__name__)
 
 _TOOL_STATUS = {
     "write_adapter_code": "Writing the service…",

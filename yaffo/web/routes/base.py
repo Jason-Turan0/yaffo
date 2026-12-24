@@ -12,7 +12,7 @@ from yaffo.lib.db.repositories import media_dir_repository
 from yaffo.lib.logging_config import get_logger
 from yaffo.web.helpers.file_system import DirEntry, list_directory, listing_to_dict
 
-logger = get_logger(__name__, 'webapp')
+logger = get_logger(__name__)
 
 # Last resort, used only when even the error template can't be rendered (the theme and
 # locale it needs are read from the database). Self-contained on purpose: no template,

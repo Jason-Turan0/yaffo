@@ -22,7 +22,7 @@ from yaffo.lib.db.models import EVENT_DEVICE_ONLINE, TRUST_STATE_TRUSTED
 from yaffo.lib.db.repositories import p2p_repository
 from yaffo.lib.logging_config import get_logger
 
-logger = get_logger(__name__, "webapp")
+logger = get_logger(__name__)
 
 LAN_INTERVAL_SECONDS = 30.0
 HUB_EVERY_TICKS = 6  # every 3 minutes

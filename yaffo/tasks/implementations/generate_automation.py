@@ -43,7 +43,7 @@ from yaffo.lib.task_refs import GENERATE_AUTOMATION
 from yaffo.taskq import TaskContext
 from yaffo.tasks.services import WorkerServices
 
-logger = get_logger(__name__, 'background_tasks')
+logger = get_logger(__name__)
 
 # Friendly progress text per tool (keyed by the tool's *name*, e.g. run_data_query —
 # not the sandbox host fn data_query), shown as a status line in the conversation feed.

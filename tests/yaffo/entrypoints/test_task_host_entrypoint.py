@@ -58,6 +58,7 @@ def test_the_host_gets_the_worker_entry_and_a_failure_hook_on_its_database(tmp_p
             given["on_task_failed"]("task-1", "classify_labels_automation_task", "worker crashed (exitcode=139)")
 
     monkeypatch.setattr(task_host, "Host", FakeHost)
+    monkeypatch.setattr(task_host, "configure_logging", lambda _file: None)
     monkeypatch.setattr(task_host, "DB_PATH", db_path)
     monkeypatch.setattr(sys, "argv", ["host"])
 

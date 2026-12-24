@@ -37,7 +37,7 @@ from yaffo.lib.sync.schemas import PASS_INCREMENTAL, SyncConfig
 from yaffo.lib.sync.starlark_adapter import HookFailed, StarlarkSourceHandler, StarlarkTargetHandler
 from yaffo.web.services import web_services
 
-logger = get_logger(__name__, 'webapp')
+logger = get_logger(__name__)
 
 MAX_CHOICES = 500
 # A pending sign-in for a service builder's test account names the service with this

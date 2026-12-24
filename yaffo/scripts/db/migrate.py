@@ -23,7 +23,7 @@ from pathlib import Path
 
 from yaffo.lib.common import DB_PATH, ROOT_DIR
 from yaffo.lib.db.migration_files import discover_migrations, migration_number
-from yaffo.lib.logging_config import get_logger
+from yaffo.lib.logging_config import WEB_LOG_FILE, configure_logging, get_logger
 
 logger = get_logger(__name__)
 
@@ -94,4 +94,5 @@ def run_migrations() -> None:
 
 
 if __name__ == "__main__":
+    configure_logging(WEB_LOG_FILE)
     run_migrations()

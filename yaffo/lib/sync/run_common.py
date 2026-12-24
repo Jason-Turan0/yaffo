@@ -21,7 +21,7 @@ from yaffo.lib.sync.schemas import RUNTIME_PAUSED, STATE_MAX_BYTES, SyncRuntime
 from yaffo.lib.clock import utcnow
 from yaffo.lib import job_codes as codes
 
-logger = get_logger(__name__, 'background_tasks')
+logger = get_logger(__name__)
 
 # A run stops at a page/batch boundary after this long; the next run resumes.
 DEFAULT_TIME_BUDGET_SECONDS = 15 * 60

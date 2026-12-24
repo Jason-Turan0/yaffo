@@ -15,7 +15,7 @@ from yaffo.lib.task_refs import REGENERATE_THUMBNAILS
 from yaffo.taskq import TaskContext
 from yaffo.tasks.services import WorkerServices
 
-logger = get_logger(__name__, 'background_tasks')
+logger = get_logger(__name__)
 
 # Items between progress writes (and cancellation checks). Each item is a photo
 # decode or an ffmpeg frame grab, so a tick is a few seconds of work.

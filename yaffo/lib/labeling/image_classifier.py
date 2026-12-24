@@ -21,7 +21,7 @@ from yaffo.lib.logging_config import get_logger
 from yaffo.lib.labeling.clip_tokenizer import tokenize
 from yaffo.lib.model_errors import ModelLoadFailed, ModelNotInstalled
 
-logger = get_logger(__name__, "background_tasks")
+logger = get_logger(__name__)
 
 MODEL_NAME = "ViT-B-32__openai"
 EMBEDDING_DIM = 512

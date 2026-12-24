@@ -52,7 +52,7 @@ from yaffo.p2p.puller import (
     pace_relay_bytes,
 )
 
-logger = get_logger(__name__, "webapp")
+logger = get_logger(__name__)
 
 # Concurrent files per batch — as parallel streams on the ONE session
 # connection (which punches once and shares congestion control), never as

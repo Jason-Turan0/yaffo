@@ -49,7 +49,7 @@ def worker_main(
     module_name, attr = queue_ref.split(":")
     task_queue = getattr(importlib.import_module(module_name), attr)
 
-    logger = get_logger(__name__, "background_tasks")
+    logger = get_logger(__name__)
     logger.debug(f"worker {worker_id} started (max_tasks={max_tasks})")
 
     processed = 0

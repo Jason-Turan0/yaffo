@@ -15,7 +15,7 @@ from yaffo.p2p.identity import DeviceIdentity
 from yaffo.p2p.messages import PeerLookup, build_signed_message, verify_signed_message
 from yaffo.lib.media.image import preview_jpeg_bytes
 
-logger = get_logger(__name__, "webapp")
+logger = get_logger(__name__)
 
 MESSAGE_PULL_PREVIEW = "pull_preview"
 

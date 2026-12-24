@@ -12,7 +12,7 @@ from typing import Any
 from yaffo.lib.logging_config import get_logger
 from yaffo.lib.media.platform_checks import IS_WINDOWS_32, IS_WINDOWS_64
 
-logger = get_logger(__name__, 'background_tasks')
+logger = get_logger(__name__)
 
 EXIFTOOL_DIR_PREFIX = "Image-ExifTool-"
 

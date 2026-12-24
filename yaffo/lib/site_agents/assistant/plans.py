@@ -64,7 +64,7 @@ from yaffo.lib.site_agents.assistant import settings as assistant_settings
 from yaffo.lib.site_agents.assistant.app_pages import page_url
 from yaffo.lib.clock import utcnow
 
-logger = get_logger(__name__, "background_tasks")
+logger = get_logger(__name__)
 
 PROFILE = "assistant"
 # A pending card is re-validated at approval; after this it can't be approved.

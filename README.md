@@ -208,7 +208,7 @@ npm run test:isolated
 | Variable | Description | Default                          |
 |----------|-------------|----------------------------------|
 | `YAFFO_DATA_DIR` | Root for app state (DBs, thumbnails, logs, temp) | OS user-data dir (e.g. `~/Library/Application Support/yaffo`); `inv` sets `~/Pictures` for dev |
-| `FLASK_APP` | Flask application module | `yaffo.web.app:create_app`           |
+| `FLASK_APP` | Flask application module | `yaffo.entrypoints.web:flask_app`    |
 | `FLASK_ENV` | Flask environment | `development`                    |
 | `ANTHROPIC_API_KEY` | Anthropic API key for the AI Page Builder and AI-generated automations. Optional override — the key is normally stored in the OS keychain (set via Settings); the env var wins when present (headless/CI). | (unset; keychain used) |
 

@@ -19,10 +19,10 @@ from yaffo.bootstrap import create_session_factory
 from yaffo.lib.common import DB_PATH, QUEUE_DB_PATH
 from yaffo.lib.config import get_int as get_config_int
 from yaffo.entrypoints import task_worker
-from yaffo.lib.logging_config import get_logger
+from yaffo.lib.logging_config import BACKGROUND_TASKS_LOG_FILE, configure_logging, get_logger
 from yaffo.taskq.host import Host, default_workers
 
-logger = get_logger(__name__, "background_tasks")
+logger = get_logger(__name__)
 
 
 @dataclass(frozen=True)
@@ -55,6 +55,7 @@ def _parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
+    configure_logging(BACKGROUND_TASKS_LOG_FILE)
     args = _parse_args()
     deps = build(DB_PATH)
     Host(

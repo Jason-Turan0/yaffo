@@ -30,7 +30,7 @@ def _flask_command(host, port):
 
 def _flask_env(p2p_port, data_dir, debug):
     return {
-        "FLASK_APP": "yaffo.web.app:create_app",
+        "FLASK_APP": "yaffo.entrypoints.web:flask_app",
         "FLASK_ENV": "development" if debug else "production",
         "FLASK_DEBUG": "1" if debug else "0",
         # Start the p2p sharing engine inside the flask process (create_app

@@ -45,7 +45,7 @@ from yaffo.lib.task_refs import GENERATE_THEME
 from yaffo.taskq import TaskContext
 from yaffo.tasks.services import WorkerServices
 
-logger = get_logger(__name__, 'background_tasks')
+logger = get_logger(__name__)
 
 # Friendly progress text per tool, shown as a status line in the conversation feed;
 # anything not listed falls back to a generic "Working…".

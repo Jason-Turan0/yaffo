@@ -22,7 +22,7 @@ from yaffo.lib.db.repositories.job_repository import fail_run_job
 from yaffo.lib.job_codes import PROBLEM_TASK_ERROR, PROBLEM_WORKER_STOPPED
 from yaffo.lib.logging_config import get_logger
 
-logger = get_logger(__name__, "background_tasks")
+logger = get_logger(__name__)
 
 # Longest error text kept on the Job (a traceback's last line is what matters).
 MAX_ERROR_CHARS = 500

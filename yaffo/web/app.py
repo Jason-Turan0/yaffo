@@ -15,7 +15,7 @@ from yaffo.web.demo import configure_demo, init_demo_boundary
 from yaffo.lib.distance_units import supported_distance_unit_options
 from yaffo.web.doc_observer import init_doc_observer
 from yaffo.lib.i18n import init_i18n, select_locale, supported_locale_options, text_direction
-from yaffo.lib.logging_config import get_logger
+from yaffo.lib.logging_config import WEB_LOG_FILE, configure_logging, get_logger
 from yaffo.lib.process_status import start_web_status
 from yaffo.lib.run_mode import RunMode
 from yaffo.lib.task_queue import task_queue
@@ -26,7 +26,7 @@ from yaffo.web.template_filters import init_template_filters
 from yaffo.web.routes.base import render_critical_error
 from yaffo.web.routes.init_routes import init_routes
 
-logger = get_logger(__name__, 'webapp')
+logger = get_logger(__name__)
 
 def create_app(db_path: Path = DB_PATH, config: Optional[dict] = None,
                startup_error: Optional[BaseException] = None,
@@ -42,13 +42,9 @@ def create_app(db_path: Path = DB_PATH, config: Optional[dict] = None,
     """
     app = Flask(__name__)
 
-    # Configure werkzeug logger to use our logging system
+    # Hide werkzeug's line per request
     werkzeug_logger = logging.getLogger('werkzeug')
     werkzeug_logger.setLevel(logging.ERROR)
-
-    # Set Flask app logger to use our webapp logger
-    app.logger.handlers = logger.handlers
-    app.logger.setLevel(logger.level)
 
     logger.info("Starting YAFFO")
     app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{db_path}"
@@ -169,6 +165,7 @@ def create_app(db_path: Path = DB_PATH, config: Optional[dict] = None,
     return app
 
 if __name__ == "__main__":
+    configure_logging(WEB_LOG_FILE)
     app = create_app()
     # threaded so a long streaming response (e.g. the index-photos scan) doesn't block
     # the page's other requests on the single-user dev server. Default port 5001, not 5000 —
