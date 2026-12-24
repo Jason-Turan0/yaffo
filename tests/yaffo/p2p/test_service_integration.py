@@ -2,9 +2,11 @@
 separate databases and identities) plus a local hub on loopback — pair, call
 (relay + direct upgrade), presence, revocation, and re-pairing, end to end
 through the P2PService facade the Flask routes will use."""
+import asyncio
 import hashlib
 import re
 import socket
+import threading
 import time
 
 import pytest
@@ -679,3 +681,27 @@ def test_internal_api_drives_a_session_and_a_resumed_pull(two_devices, tmp_path,
     assert client.delete(f"{base}/sessions/{session_id}?owner=sync-27", headers=headers).status_code == 204
     expired = client.get(f"{base}/sessions/{session_id}", headers=headers)
     assert expired.get_json()["error"]["code"] == "session_expired"
+
+
+def test_slow_lan_discovery_does_not_hold_up_the_engine(tmp_path, loopback_hub):
+    """macOS can hold up local network calls until the user allows them; sharing through
+    the hub must start anyway, and stop while discovery is still starting."""
+    cancelled = threading.Event()
+
+    class StuckLanDiscovery(FakeLanDiscovery):
+        async def start(self):
+            try:
+                await asyncio.sleep(60)
+            except asyncio.CancelledError:
+                cancelled.set()
+                raise
+
+    app, service = _make_instance(tmp_path, "stuck", loopback_hub.url, StuckLanDiscovery())
+    try:
+        assert service.local_device_ids() == set()
+        assert service.connected_device_ids() is not None
+    finally:
+        service.stop()
+        with app.app_context():
+            db.session.remove()
+    assert cancelled.is_set()

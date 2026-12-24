@@ -22,8 +22,10 @@ hiddenimports = []
 
 # Native / data-heavy packages PyInstaller can't fully trace on its own (scipy
 # ships Cython helpers like scipy._cyutility that the default hook misses; rumps
-# pulls in pyobjc for the menu-bar item).
-for pkg in ("onnxruntime", "insightface", "cv2", "pillow_heif", "scipy", "rumps"):
+# pulls in pyobjc for the menu-bar item; zeroconf's compiled modules import each
+# other out of the analyzer's sight, and lan_discovery treats a failed import as
+# "not installed", so a missing one only shows as LAN discovery being off).
+for pkg in ("onnxruntime", "insightface", "cv2", "pillow_heif", "scipy", "rumps", "zeroconf"):
     d, b, h = collect_all(pkg)
     datas += d
     binaries += b
@@ -104,5 +106,8 @@ app = BUNDLE(
         "LSMinimumSystemVersion": "14.0",
         # Menu-bar agent: live in the menu bar, no Dock icon / Cmd-Tab entry.
         "LSUIElement": True,
+        # macOS shows this when it asks whether Yaffo may use the local network.
+        "NSLocalNetworkUsageDescription": "Yaffo finds your other paired devices on this network so it can share photos with them directly.",
+        "NSBonjourServices": ["_yaffo-p2p._udp"],
     },
 )

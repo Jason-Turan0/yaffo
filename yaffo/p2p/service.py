@@ -122,6 +122,7 @@ class P2PService:
         self._secret_store = secret_store
         self._lan_discovery_factory = lan_discovery_factory or create_lan_discovery
         self._lan_discovery = None
+        self._lan_discovery_task: Optional[asyncio.Task] = None
         self.identity: Optional[DeviceIdentity] = None
         self._loop: Optional[asyncio.AbstractEventLoop] = None
         self._thread: Optional[threading.Thread] = None
@@ -204,6 +205,11 @@ class P2PService:
             ),
         )
         self._hub_client.start()
+        # Not awaited: discovery can take far longer than start() waits (macOS holds up
+        # local network calls until the user allows them), and sharing works without it.
+        self._lan_discovery_task = asyncio.create_task(self._start_lan_discovery())
+
+    async def _start_lan_discovery(self) -> None:
         try:
             self._lan_discovery = self._lan_discovery_factory(self.identity, self._quic_port, self._bind_host)
             start_result = self._lan_discovery.start()
@@ -214,6 +220,9 @@ class P2PService:
             logger.exception("p2p LAN discovery failed to start")
 
     async def _shutdown(self) -> None:
+        if self._lan_discovery_task is not None and not self._lan_discovery_task.done():
+            self._lan_discovery_task.cancel()
+            await asyncio.gather(self._lan_discovery_task, return_exceptions=True)
         if self._lan_discovery is not None:
             stop_result = self._lan_discovery.stop()
             if inspect.isawaitable(stop_result):
