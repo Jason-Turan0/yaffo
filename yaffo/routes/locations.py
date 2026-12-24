@@ -15,7 +15,8 @@ from yaffo.db.models import (
     AUTOMATION_HANDLER_ASSIGN_LOCATION_NAME,
 )
 from yaffo.background_tasks.events import emit_event
-from yaffo.routes import filter_config
+from yaffo.db.repositories import settings_repository
+from yaffo.filters.layout import FILTER_LAYOUT, control_params, default_keys, merge_layout
 from yaffo.domain.media_filter_params import client_filter_config, parse_filter_params
 from yaffo.routes.filter_panel import build_filters_context
 from yaffo.utils.reverse_geocode import ReverseGeocodeRateLimited, reverse_geocode
@@ -111,10 +112,10 @@ def init_locations_routes(app: Flask):
             filters=build_filters_context(db.session, request.args),
             # The filter table the browser reads the form with (client_filter.js).
             client_filter_config=client_filter_config(),
-            filter_controls=filter_config.control_params(),
+            filter_controls=control_params(),
             item_ids=parse_filter_params(request.args)["media_item_ids"],
-            filter_layout=filter_config.load_layout(db.session),
-            filter_default_keys=filter_config.default_keys(),
+            filter_layout=merge_layout(settings_repository.get(db.session, FILTER_LAYOUT)),
+            filter_default_keys=default_keys(),
         )
 
     @app.route("/locations/bulk-update", methods=["POST"])

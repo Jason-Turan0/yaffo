@@ -26,7 +26,7 @@ from yaffo.background_tasks.automation_sandbox import location_suggestions
 from yaffo.background_tasks.automation_sandbox import maintenance_actions as maintenance
 from yaffo.background_tasks.automation_sandbox import preferences
 from yaffo.background_tasks.automation_sandbox import undo
-from yaffo.routes.filter_config import FILTERS
+from yaffo.filters.layout import FILTERS
 from yaffo.background_tasks.automation_sandbox.host_types import HostCall, reference, resolve_references
 
 

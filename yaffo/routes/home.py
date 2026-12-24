@@ -16,7 +16,8 @@ from yaffo.db.models import (
 )
 from yaffo.db.repositories.media_dir_repository import get_media_dirs
 from yaffo.db.repositories.media_filter_repository import apply_media_filters
-from yaffo.routes import filter_config
+from yaffo.db.repositories import settings_repository
+from yaffo.filters.layout import FILTER_LAYOUT, default_keys, merge_layout
 from yaffo.domain.media_filter_params import LIBRARY_VIEWS
 from yaffo.routes.filter_panel import build_filters_context, to_media_filters, to_query_params
 from yaffo.utils.context import context
@@ -360,6 +361,6 @@ def init_home_routes(app: Flask):
             next_fragment_url=next_fragment_url,
             media_count=media_count,
             pagination=pagination,
-            filter_layout=filter_config.load_layout(db.session),
-            filter_default_keys=filter_config.default_keys(),
+            filter_layout=merge_layout(settings_repository.get(db.session, FILTER_LAYOUT)),
+            filter_default_keys=default_keys(),
         )

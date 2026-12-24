@@ -90,3 +90,7 @@ else:
     _source_resources = BUNDLE_ROOT / "resources"
     _package_resources = Path(__file__).resolve().parent / "resources"
     RESOURCES_DIR = _source_resources if _source_resources.exists() else _package_resources
+
+# yaffo/static, which shared code also reads (theme tokens, the widget API source).
+# yaffo.spec bundles it at the same path under BUNDLE_ROOT.
+STATIC_DIR = BUNDLE_ROOT / "yaffo" / "static"

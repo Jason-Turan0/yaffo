@@ -99,7 +99,7 @@ pages:
       to do when results look wrong. A new filter is a gap.
     walkthrough: true
     also_depends_on:
-      - yaffo/routes/filter_config.py   # the canonical filter group list
+      - yaffo/filters/layout.py   # the canonical filter group list
 
   library-basics/photo-details:
     covers: >-
@@ -158,7 +158,7 @@ pages:
       and the empty state.
     walkthrough: true
     also_depends_on:
-      - yaffo/routes/filter_config.py  # the canonical filter group list
+      - yaffo/filters/layout.py  # the canonical filter group list
       - yaffo/background_tasks/automation_config.py  # nearby-name radius semantics
       - yaffo/utils/reverse_geocode.py  # external recommendation fallback
 

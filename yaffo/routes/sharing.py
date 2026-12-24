@@ -42,9 +42,11 @@ from yaffo.db.models import (
     SyncAdapter,
     TRUST_STATE_TRUSTED,
 )
-from yaffo.db.repositories import album_repository, media_dir_repository, p2p_repository, sync_repository
+from yaffo.db.repositories import (
+    album_repository, media_dir_repository, p2p_repository, settings_repository, sync_repository,
+)
 from yaffo.demo import DEMO_ROLE_RECEIVER, demo_unsafe_allowed
-from yaffo.routes import filter_config
+from yaffo.filters.layout import FILTER_LAYOUT, default_keys, merge_layout
 from yaffo.routes.filter_panel import filter_selections, remote_filters_context, to_query_params, to_wire_filters
 from yaffo.routes.selection import selection_from_args
 from yaffo.logging_config import get_logger
@@ -640,8 +642,8 @@ def init_sharing_routes(app: Flask):
             album_id=album_id,
             selection=selection,
             page_params=page_params,
-            filter_layout=filter_config.load_layout(db.session),
-            filter_default_keys=filter_config.default_keys(),
+            filter_layout=merge_layout(settings_repository.get(db.session, FILTER_LAYOUT)),
+            filter_default_keys=default_keys(),
             pagination={
                 "current_page": page,
                 "total_items": total,

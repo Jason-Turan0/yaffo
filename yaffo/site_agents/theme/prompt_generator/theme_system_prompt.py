@@ -12,17 +12,15 @@ contract does, which keeps caching valid.
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
+from yaffo.common import STATIC_DIR
 from yaffo.site_agents.common.prompt_generator.response_language import response_language_block
 from yaffo.site_agents.common.prompt_generator.xml_helpers import block
 
-# yaffo/site_agents/theme/prompt_generator/theme_system_prompt.py -> yaffo/static/...
-_STATIC_DIR = Path(__file__).resolve().parents[3] / "static"
-_TOKENS_FILE = _STATIC_DIR / "tokens.css"
+_TOKENS_FILE = STATIC_DIR / "tokens.css"
 # The classic theme ships one icon-<name>.svg per data-icon the app uses, so the set
 # of overridable icon names is derived from it (rather than hard-coded, which drifts).
-_CLASSIC_ICON_DIR = _STATIC_DIR / "themes" / "classic"
+_CLASSIC_ICON_DIR = STATIC_DIR / "themes" / "classic"
 
 _ROOT_BLOCK_RE = re.compile(r":root\s*\{(.*?)\n\}", re.DOTALL)
 _DECL_RE = re.compile(r"(--[\w-]+)\s*:\s*([^;]+);")

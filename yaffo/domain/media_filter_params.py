@@ -19,7 +19,7 @@ out of the configurator and the locations map's in-browser filtering.
 Driven from here: the filter panel's parsing and links (routes/filter_panel.py),
 the sharing request both ways (routes/sharing.py, p2p/handlers/sharing.py), the
 locations map's in-browser filtering (static/filters/client_filter.js, through
-client_filter_config), the configurator's controls (routes/filter_config.py
+client_filter_config), the configurator's controls (filters/layout.py
 names the parameters each control owns), and the assistant's link tool.
 """
 from __future__ import annotations

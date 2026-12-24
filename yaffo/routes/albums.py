@@ -23,9 +23,9 @@ from yaffo.db.models import (
     TRUST_STATE_TRUSTED, Album, MediaItem,
 )
 from yaffo.db.repositories import album_repository as repo
-from yaffo.db.repositories import p2p_repository
+from yaffo.db.repositories import p2p_repository, settings_repository
 from yaffo.db.repositories.media_filter_repository import apply_media_filters
-from yaffo.routes import filter_config
+from yaffo.filters.layout import FILTER_LAYOUT, default_keys, merge_layout
 from yaffo.routes.filter_panel import build_filters_context, to_media_filters, to_query_params
 from yaffo.routes.selection import SELECTION_ARGS, Selection, selection_from_args
 
@@ -214,8 +214,8 @@ def init_albums_routes(app: Flask):
             filter_params=to_query_params(filters),
             # Pagination must carry the selection, or paging would drop it.
             page_params={**to_query_params(filters), **selection.query_params},
-            filter_layout=filter_config.load_layout(db.session),
-            filter_default_keys=filter_config.default_keys(),
+            filter_layout=merge_layout(settings_repository.get(db.session, FILTER_LAYOUT)),
+            filter_default_keys=default_keys(),
             pagination={
                 "current_page": page,
                 "total_items": total,

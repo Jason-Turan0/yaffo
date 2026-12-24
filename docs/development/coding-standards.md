@@ -88,7 +88,7 @@ therefore works in one runtime and fails in the other.
 
 Rules:
 
-- Shared code (`utils/`, `domain/`, `db/repositories/`, and anything a task calls)
+- Shared code (`utils/`, `domain/`, `filters/`, `db/repositories/`, and anything a task calls)
   takes what it needs as parameters: a `Session`, a settings object, or a client.
   It does not look them up.
 - Composition roots, and the edges listed above, do the wiring. Routes pass

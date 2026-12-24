@@ -28,12 +28,12 @@ from yaffo.db.models import (
     SYNC_ROLE_SOURCE,
     SYNC_ROLE_TARGET, TRIGGER_TYPE_EVENT, TRIGGER_TYPE_SCHEDULE,
 )
-from yaffo.db.repositories import album_repository, media_dir_repository, p2p_repository, sync_repository
+from yaffo.db.repositories import album_repository, media_dir_repository, p2p_repository, sync_repository, settings_repository
 from yaffo.db.repositories import automation_repository as repo
 from yaffo.db.repositories.media_filter_repository import apply_media_filters
 from yaffo.distance_units import get_saved_distance_unit
 from yaffo.domain.media_filter_params import query_params_from_wire, selections_from_wire
-from yaffo.routes import filter_config
+from yaffo.filters.layout import FILTER_LAYOUT, default_keys, merge_layout
 from yaffo.p2p.errors import P2PServiceError
 from yaffo.p2p.peer_api import PeerApiError, parse_scope_key
 from yaffo.p2p.signaling import CallError
@@ -801,7 +801,7 @@ def init_sync_routes(app: Flask) -> None:
             scope=scope, scope_label=remote_value_label(scope_value),
             filters=remote_filters_context(selections, result.get("facets") or {}),
             files=result.get("files") or [], match_count=int(result.get("total") or 0), error=error,
-            filter_layout=filter_config.load_layout(db.session), filter_default_keys=filter_config.default_keys(),
+            filter_layout=merge_layout(settings_repository.get(db.session, FILTER_LAYOUT)), filter_default_keys=default_keys(),
             has_filters=bool(filters),
         )
 
@@ -817,7 +817,7 @@ def init_sync_routes(app: Flask) -> None:
         return render_template(
             "utilities/sync_filter.html", selected=automation, filters=filters, match_count=total,
             preview=preview, filter_params=to_query_params(filters),
-            filter_layout=filter_config.load_layout(db.session), filter_default_keys=filter_config.default_keys(),
+            filter_layout=merge_layout(settings_repository.get(db.session, FILTER_LAYOUT)), filter_default_keys=default_keys(),
             has_filters=bool(to_wire_filters(filters)),
         )
 

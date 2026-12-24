@@ -190,8 +190,10 @@ on both of them.
 |---|---|---|
 | `automation_sandbox/` (15 modules) | `site_agents`, `sync`, `routes` | Shared, as `yaffo/automation/` |
 | `events`, `schedule`, `automation_config`, `automation_dispatch`, `automation_runs` | `routes`, `sync`, `site_agents`, `p2p` | Shared, as `yaffo/automation/` |
+| `progress_reporter`, `schedule_scope`, `registry` | Only the automation code above, and tasks | Shared, as `yaffo/automation/` |
+| `config`, which creates the queue object | `routes`, `utils`, `site_agents` | Shared, as `yaffo/task_queue.py` |
 | `watcher_suppression` | `sync` | Shared |
-| `tasks/`, `watcher`, `utils`, `periodic`, `progress_reporter`, `registry`, `schedule_scope`, `event_filters`, `task_failures`, `config` | `routes` import task functions and the queue object to enqueue work | Tasks |
+| `tasks/`, `watcher`, `utils`, `periodic`, `event_filters`, `task_failures` | `routes` import task functions to enqueue work | Tasks |
 
 `automation_dispatch` starts tasks, so moving it needs care: it must not pull the task
 modules into everything that imports it.
@@ -221,7 +223,8 @@ Two places would otherwise make shared code depend on `yaffo.web`:
 
 1. **`routes/filter_config.py`** mixes the filter registry and saved layout with a route.
    `automation_sandbox/automation_host.py` and `preferences.py` import the first two. Move
-   `FILTERS`, `load_layout` and `save_layout` to `filters/`, and leave the route behind.
+   the filter list and the rules for merging a saved layout to `filters/`, store the layout
+   through the new `settings_repository`, and leave the route behind.
 2. **Files in `static/` are read by shared code:** `themes.py` (theme tokens),
    `site_agents/widget_api.py` (`static/pages/widget_api.js`) and
    `site_agents/theme/prompt_generator/theme_system_prompt.py`. Each builds the path from
@@ -258,7 +261,8 @@ uses `yaffo.app:create_app`.
 
 ### How to do the move
 
-Use one migration script, driven by a list of old and new names, with a dry run. If
+`scripts/refactor/move_packages.py` does the move. Its default is a dry run on a temporary
+copy, and `--apply` changes the checkout. If
 the branch changes in the meantime, rerun the script instead of resolving conflicts.
 
 1. **[rope](https://github.com/python-rope/rope) moves the modules** and rewrites their
@@ -272,10 +276,14 @@ the branch changes in the meantime, rerun the script instead of resolving confli
    should trigger a new capture.
 5. **Print whatever is left** that still mentions an old name, to fix by hand.
 
-A trial on a scratch clone moved `routes/` and `template_filters.py`. Rope took about 2
-seconds, left no old imports and made no unrelated edits. After the string replace, the only failures
-caused by the move were 6 tests with file paths written out, which the file path replace covers. The
-trial did not include `app.py`, `templates/` or `static/`.
+Trials on scratch clones moved everything in both plans. Rope left no old imports, but on
+`utils` and `domain` it made a few wrong edits, such as rewriting `import time`. The script
+corrects these, and stops if any file's imports change by more than the renames. The
+Python, Vitest and UI unit test results were the same as before the move. Rebuild the
+assistant's bundle afterwards, and update the package names in `test_import_rules.py`.
+
+All 25 lock files already contain stale hashes, so every guide page will be flagged for new
+screenshots whatever the move does.
 
 To check the result:
 
@@ -283,9 +291,9 @@ To check the result:
 - no old names remain, except the `yaffo/app.py` shim;
 - the test suites and the packaged app pass, as listed under [Order](#order).
 
-Moving `background_tasks` later (stage E) has two more strings to update:
-`DEFAULT_BOOTSTRAP` and `DEFAULT_QUEUE_REF` in `taskq/worker.py`, which workers import by
-name. Queued work is safe to move: the queue stores a task's function name, not its
+The worker also imports two modules by name, through `DEFAULT_BOOTSTRAP` and
+`DEFAULT_QUEUE_REF` in `taskq/worker.py`. Update those strings
+if their modules move. Queued work is safe: the queue stores a task's function name, not its
 module.
 
 ## Replacing `utils` and `domain`
@@ -352,11 +360,11 @@ its own git worktree, and are combined before the commit.
 
 | Stage | Pieces | In parallel? | Risk |
 |---|---|---|---|
-| **A. Prepare** | 1. Import rules test, with today's exceptions<br>2. New `filters` package from `filter_config`, and `STATIC_DIR`<br>3. The migration script | Yes, all 3 | Low |
+| **A. Prepare** | 1. Import rules test, with today's exceptions<br>2. New `filters` package from `filter_config`, `settings_repository`, and `STATIC_DIR`<br>3. The migration script | Yes, all 3 | Low |
 | **B. Move files** | 1. Web code to `yaffo.web`<br>2. `utils` and `domain` to the named packages | No, in this order | Medium: many files, and the packaged app needs a check |
-| **C. Foundations** | 1. `bootstrap.py` and the four entry points, then the watcher<br>2. Queue support for `TaskRef` and for passing every task a `TaskContext` with a `session_factory` | Yes, both | Medium |
+| **C. Foundations** | 1. `bootstrap.py` and the four entry points, then the watcher<br>2. Queue support for `TaskRef` and for passing every task a `TaskContext` with a `session_factory`, and the queue object in `yaffo/task_queue.py` | Yes, both | Medium |
 | **D. Convert tasks** | The four task groups below | Yes, all 4 | Medium |
-| **E. Finish** | 1. Shared parts of `background_tasks` to `yaffo/automation/`<br>2. Remove the global `SessionFactory` | No, in this order | Medium |
+| **E. Finish** | 1. Shared parts of `background_tasks` to `yaffo/automation/`<br>2. Move the startup code that shared code uses<br>3. Remove the global `SessionFactory` | No, in this order | Medium |
 
 **Stage B** can't be split, because both moves rewrite import lines in many of the same
 files. It contains only moves and the path changes they need, with no behavior changes.
@@ -364,6 +372,10 @@ Nothing else should be in progress while it runs.
 
 **Stage C** keeps the existing `python -m` paths and `YAFFO_ROLE` values working. The old
 way of declaring tasks also keeps working until stage D has converted them all.
+
+The queue object moves in this stage because routes and shared code read the queue's
+status through it, which `TaskRef` doesn't replace. `DEFAULT_QUEUE_REF` in
+`taskq/worker.py` names it, so it changes too.
 
 **Stage D** splits the 26 tasks into groups:
 
@@ -377,6 +389,10 @@ declarations, and updates the routes and shared code that queue them. A few file
 `task_refs.py` and `routes/utilities/automations.py`, are shared between groups and need
 small merges. The old way of declaring tasks is removed at the end of the stage.
 
+**Stage E** also fixes two shared modules that import startup code: `face_analysis` uses
+`download_assets`, and the assistant's diagnostics use `scripts.db.migrate`. The parts they
+need move into shared code.
+
 ### Checks before each commit
 
 - The full Python suite passes, along with Ruff and the import rules test. The test's list
@@ -386,6 +402,25 @@ small merges. The old way of declaring tasks is removed at the end of the stage.
   missed data path in `yaffo.spec` shows up only there.
 - Development docs that name moved files are updated, and the assistant's bundle is
   rebuilt.
+
+## Follow-up: one repository for settings
+
+Not part of the stages, because it changes how code works. Do it after stage E.
+
+`db/repositories/settings_repository.py` reads and writes any `ApplicationSettings` row.
+Each package declares its settings as a typed `Setting` (name, default, and how to convert
+the text), next to the rules for the value. Stage A adds it, with the filter layout as its
+first user.
+
+Convert the other settings to it one at a time: distance units, language, the current
+theme, `app_settings`, and the routes and modules that query `ApplicationSettings`
+directly. `session` is always required, which removes the optional `session` arguments that
+fall back to `db.session`.
+
+- Custom themes store one row each, so they also need a way to list rows by name prefix.
+  Convert them last.
+- API keys stay in the operating system's keychain.
+- `save` commits, as today's save functions do. Changing that is a separate decision.
 
 ## Decisions
 

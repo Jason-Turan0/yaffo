@@ -362,7 +362,7 @@ Dependencies are recorded per walkthrough run. The server-side observer is
 
 Logic-level coverage is not collected. Dependencies outside these observations,
 such as helpers that compute displayed values, belong in `also_depends_on` in
-`spec.yaml`. Examples include `filter_config.py`, `common.py`, `models.py`, and
+`spec.yaml`. Examples include `filters/layout.py`, `common.py`, `models.py`, and
 `themes.py` when the walkthrough does not otherwise observe them.
 
 `init_doc_observer` registers the server observer only when

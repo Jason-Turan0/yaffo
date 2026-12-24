@@ -21,18 +21,18 @@ import json
 import re
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Optional
 
 from flask_babel import lazy_gettext
 from sqlalchemy.orm import Session
 
+from yaffo.common import STATIC_DIR
 from yaffo.db import db
 from yaffo.db.models import ApplicationSettings, PAGE_VERSION_STATUS_ACCEPTED
 
 # Built-in themes ship their CSS as static files (tokens.css override block +
 # <slug>.css skin); custom themes carry theirs in the DB.
-_THEMES_STATIC_DIR = Path(__file__).resolve().parent / "static" / "themes"
+_THEMES_STATIC_DIR = STATIC_DIR / "themes"
 
 THEME_SETTING_NAME = "theme"
 DEFAULT_THEME = "classic"

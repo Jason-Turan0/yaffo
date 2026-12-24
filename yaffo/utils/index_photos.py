@@ -28,7 +28,6 @@ from yaffo.utils.image import (
 from yaffo.utils.face_analysis import DetectionSettings, detect_faces
 from yaffo.utils.index_errors import IndexFailure, classify_index_error
 from yaffo.utils.exiftool_path import get_exiftool_path
-from yaffo.utils.settings import get_thumbnail_dir
 from yaffo.sync.deletes import announce_deleted, queue_target_removals
 
 logger = get_logger(__name__, 'background_tasks')

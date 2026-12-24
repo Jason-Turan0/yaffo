@@ -6,16 +6,18 @@ changed again since (`expected`).
 These pick among existing choices. Editing a theme's code stays with the theme
 builder (ai-assistant.md → Never offered).
 """
+from collections.abc import Sequence
 from typing import Any, Optional
 
 from sqlalchemy.orm import Session
 
 from yaffo import themes
 from yaffo.background_tasks.automation_sandbox.host_types import HostCall
+from yaffo.db.repositories import settings_repository
 from yaffo.distance_units import get_saved_distance_unit, normalize_distance_unit, set_distance_unit as save_unit
+from yaffo.filters.layout import FILTER_LAYOUT, clean_layout, merge_layout
 from yaffo.i18n import SUPPORTED_LOCALES, clear_locale, get_saved_locale, normalize_locale
 from yaffo.i18n import set_locale as save_locale
-from yaffo.routes.filter_config import FILTERS, load_layout, save_layout
 
 
 def _skip(expected: Optional[dict], current: Any) -> bool:
@@ -93,7 +95,7 @@ def undo_set_distance_unit(args: list[Any], session: Session) -> list[HostCall]:
 # ---- filter layout ------------------------------------------------------------------
 
 def filter_layout(session: Session) -> list[dict]:
-    return [{"key": item.key, "visible": item.visible} for item in load_layout(session)]
+    return _resolved(settings_repository.get(session, FILTER_LAYOUT))
 
 
 def set_filter_layout(session: Session, items: list[dict], expected: Optional[dict] = None) -> None:
@@ -103,7 +105,7 @@ def set_filter_layout(session: Session, items: list[dict], expected: Optional[di
         raise ValueError("items must be a list of {key, visible}")
     if _skip(expected, filter_layout(session)):
         return
-    save_layout(session, items)
+    settings_repository.save(session, FILTER_LAYOUT, clean_layout(items))
 
 
 def summarize_set_filter_layout(args: list[Any], session: Session) -> str:
@@ -112,19 +114,10 @@ def summarize_set_filter_layout(args: list[Any], session: Session) -> str:
 
 def undo_set_filter_layout(args: list[Any], session: Session) -> list[HostCall]:
     previous = filter_layout(session)
-    new = _resolved(args[0])
+    new = _resolved(args[0] if isinstance(args[0], list) else [])
     return [] if previous == new else [HostCall("set_filter_layout", [previous, {"value": new}])]
 
 
-def _resolved(items: list[dict]) -> list[dict]:
-    """The layout `items` produces once saved, as load_layout reads it back: unknown
-    and repeated keys dropped, then the other filters appended, shown, in registry
-    order."""
-    keys = {f.key for f in FILTERS}
-    listed, seen = [], set()
-    for item in items if isinstance(items, list) else []:
-        key = item.get("key") if isinstance(item, dict) else None
-        if key in keys and key not in seen:
-            listed.append({"key": key, "visible": bool(item.get("visible", True))})
-            seen.add(key)
-    return listed + [{"key": f.key, "visible": True} for f in FILTERS if f.key not in seen]
+def _resolved(items: Sequence[dict]) -> list[dict]:
+    """The whole layout `items` produces, as [{key, visible}]."""
+    return [{"key": item.key, "visible": item.visible} for item in merge_layout(items)]

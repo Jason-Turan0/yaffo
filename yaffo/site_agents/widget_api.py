@@ -11,9 +11,10 @@ One reader for both. Cached, so it's read once and stays byte-stable across a ru
 from __future__ import annotations
 
 from functools import lru_cache
-from pathlib import Path
 
-_WIDGET_API_PATH = Path(__file__).resolve().parents[1] / "static" / "pages" / "widget_api.js"
+from yaffo.common import STATIC_DIR
+
+_WIDGET_API_PATH = STATIC_DIR / "pages" / "widget_api.js"
 
 
 @lru_cache(maxsize=1)
