@@ -114,6 +114,8 @@ jobs:
   python:
     name: Python (lint + unit tests)
     runs-on: ubuntu-latest
+    env:
+      YAFFO_ASSET_DIR: /tmp/yaffo-exiftool
     permissions:
       contents: read
       checks: write
@@ -138,11 +140,23 @@ jobs:
       - name: Lint Python
         run: ruff check yaffo
 
-      # The unit-marked subset (integration/slow tests are deselected).
-      - name: Unit tests
+      # Metadata tests read real files with the app's own ExifTool.
+      - name: Restore ExifTool
+        id: exiftool
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.YAFFO_ASSET_DIR }}
+          key: exiftool-${{ runner.os }}-${{ hashFiles('yaffo/download_assets.py') }}
+
+      - name: Install ExifTool
+        if: steps.exiftool.outputs.cache-hit != 'true'
+        run: inv download-exiftool
+
+      # Everything except tests marked integration or slow.
+      - name: Tests
         env:
           PYTHONPATH: .
-        run: pytest -m unit --junitxml=reports/pytest-junit.xml
+        run: inv test --ci
 
       - name: Publish Python test report
         uses: dorny/test-reporter@a43b3a5f7366b97d083190328d2c652e1a8b6aa2 # v3.0.0

@@ -15,7 +15,7 @@ For the conventions of the existing suites, see
 
 | Layer | Tool | Size | Runs in CI |
 |---|---|---|---|
-| Python unit and integration tests | pytest (`tests/`) | 3,352 tests in 218 files | Only tests marked `unit`: 2,687 (see [finding 1](#1-a-fifth-of-the-python-suite-never-runs-in-ci)) |
+| Python unit and integration tests | pytest (`tests/`) | About 3,390 tests | All except the 22 marked `integration` or `slow` (see [finding 1](#1-a-fifth-of-the-python-suite-never-runs-in-ci)) |
 | Python lint | ruff, rules `E4 E7 E9 F` | — | Yes (`checks.yml`) |
 | Python type checking | mypy | Listed in dev dependencies; no config | No |
 | Frontend unit tests | Vitest + jsdom (`tests_js/`) | 31 test files | Yes, with coverage |
@@ -43,8 +43,11 @@ shows the difference.
 
 #### 1. A fifth of the Python suite never runs in CI
 
-`checks.yml` runs `pytest -m unit`. **665 tests in 28 files** carry no `unit`
-marker, so CI never runs them. The marker seems to have been left off by
+**Fixed in December 2026.** CI now runs `inv test --ci`, which runs every test not
+marked `integration` or `slow`. The description is of CI as reviewed.
+
+`checks.yml` ran `pytest -m unit`. **665 tests in 28 files** carried no `unit`
+marker, so CI never ran them. The marker seems to have been left off by
 accident rather than on purpose: the suite has only 2 `integration` and 2 `slow`
 markers in total. The skipped files include:
 
@@ -134,10 +137,9 @@ the state needs manual repair.
 
 ### Level 1: close the gaps (days)
 
-1. **Run every test in CI.** Replace `pytest -m unit` with a plain `pytest` run.
-   If some tests need to stay out of the per-PR run, mark those explicitly
-   (`slow`, `integration`) and deselect them with `-m "not slow"`. A test should be
-   included unless it says otherwise. The full suite takes about 5½ minutes locally.
+1. **Run every test in CI (mostly done).** CI runs `inv test --ci`, so a test is
+   included unless it is marked `slow` or `integration`. Those 22 tests still need a
+   place to run in CI. The full suite takes about 5½ minutes locally.
 2. **Fix the folder-grant leak (done).** Compare path prefixes exactly instead of with
    `LIKE`. For example, a range check is index-friendly, case-sensitive and has
    no wildcards: `full_file_path >= prefix + "/"` and
@@ -488,8 +490,8 @@ evidence rather than intuition.
 ## Reproducing the numbers
 
 ```bash
-pytest --collect-only -q --no-cov -m "not unit"   # tests CI skips today
-pytest -m "not unit" -q --no-cov                   # do they pass?
+pytest --collect-only -q --no-cov -m "integration or slow"   # tests CI skips today
+pytest -m "integration or slow" -q --no-cov                  # do they pass?
 pytest -q -o addopts="" --cov=yaffo --cov-branch --cov-report=json:/tmp/cov.json   # full-suite coverage
 git blame -L 287,293 yaffo/p2p/handlers/sharing.py # where under_path() was last changed
 git log -G'full_file_path\.like\(' --format='%h %ad %s' --date=short -- yaffo/p2p   # where the pattern started

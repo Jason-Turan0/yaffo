@@ -234,6 +234,19 @@ def download_assets(c):
 
 
 @task
+def download_exiftool(c):
+    """
+    Install only ExifTool, which some tests need, into YAFFO_ASSET_DIR if it is set,
+    otherwise the dev data dir.
+
+    Example:
+        inv download-exiftool
+    """
+    env = {} if os.environ.get("YAFFO_ASSET_DIR") else _data_env()
+    c.run('python -c "from yaffo.download_assets import download_exiftool; download_exiftool()"', env=env)
+
+
+@task
 def docs(c, host="127.0.0.1", port=8000):
     """
     Serve the MkDocs documentation site locally with live reload.
@@ -255,7 +268,7 @@ def docs(c, host="127.0.0.1", port=8000):
 
 
 @task
-def test(c, verbose=False, coverage=False, path="tests", k=None, failed=False, markers=None):
+def test(c, verbose=False, coverage=False, path="tests", k=None, failed=False, markers=None, ci=False):
     """
     Run tests using pytest.
 
@@ -266,9 +279,12 @@ def test(c, verbose=False, coverage=False, path="tests", k=None, failed=False, m
         k: Run tests matching expression (e.g., -k test_name)
         failed: Run only previously failed tests (default: False)
         markers: Run tests with specific markers (e.g., unit, integration, slow)
+        ci: Run what CI runs: everything except integration and slow tests, with a
+            JUnit report in reports/ (default: False)
 
     Example:
         inv test
+        inv test --ci
         inv test --verbose
         inv test --coverage
         inv test --path=tests/yaffo/utils
@@ -276,9 +292,18 @@ def test(c, verbose=False, coverage=False, path="tests", k=None, failed=False, m
         inv test -k test_write_metadata
         inv test --failed
         inv test --markers=unit
+        inv test --markers="not slow"
         inv test --verbose --coverage
     """
+    if ci and markers:
+        raise Exit("--ci chooses the markers itself, so it can't be combined with --markers.")
+
     cmd_parts = ["python", "-m", "pytest"]
+
+    if ci:
+        # New tests run in CI unless they are marked to stay out.
+        markers = "not integration and not slow"
+        cmd_parts.append("--junitxml=reports/pytest-junit.xml")
 
     if verbose:
         cmd_parts.append("-v")
@@ -287,19 +312,19 @@ def test(c, verbose=False, coverage=False, path="tests", k=None, failed=False, m
         cmd_parts.extend(["--cov=yaffo", "--cov-report=html", "--cov-report=term-missing"])
 
     if k:
-        cmd_parts.append(f"-k {k}")
+        cmd_parts.extend(["-k", shlex.quote(k)])
 
     if failed:
         cmd_parts.append("--lf")
 
     if markers:
-        cmd_parts.append(f"-m {markers}")
+        cmd_parts.extend(["-m", shlex.quote(markers)])
 
     cmd_parts.append(path)
 
     cmd = " ".join(cmd_parts)
-    print(f"Running: {cmd}")
-    c.run(cmd, pty=True)
+    print(f"Running: {cmd}", flush=True)
+    c.run(cmd, pty=not ci)
 
 
 @task
