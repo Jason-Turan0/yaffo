@@ -268,19 +268,22 @@ def docs(c, host="127.0.0.1", port=8000):
 
 
 @task
-def test(c, verbose=False, coverage=False, path="tests", k=None, failed=False, markers=None, ci=False):
+def test(c, verbose=False, coverage=False, path="tests", k=None, failed=False, markers=None, ci=False,
+         workers=None):
     """
     Run tests using pytest.
 
     Args:
         verbose: Verbose output (default: False)
-        coverage: Generate coverage report (default: False)
+        coverage: Generate coverage reports, which about doubles the time (default: False)
         path: Path to tests directory or specific test file (default: tests)
         k: Run tests matching expression (e.g., -k test_name)
         failed: Run only previously failed tests (default: False)
         markers: Run tests with specific markers (e.g., unit, integration, slow)
         ci: Run what CI runs: everything except integration and slow tests, with a
-            JUnit report in reports/ (default: False)
+            JUnit report in reports/ and coverage (default: False)
+        workers: How many tests run at once. 0 runs them in one process, which a
+            debugger needs (default: one per CPU core, or 0 for a single file)
 
     Example:
         inv test
@@ -291,6 +294,7 @@ def test(c, verbose=False, coverage=False, path="tests", k=None, failed=False, m
         inv test --path=tests/yaffo/utils/test_index_photos.py
         inv test -k test_write_metadata
         inv test --failed
+        inv test --workers=0
         inv test --markers=unit
         inv test --markers="not slow"
         inv test --verbose --coverage
@@ -304,12 +308,20 @@ def test(c, verbose=False, coverage=False, path="tests", k=None, failed=False, m
         # New tests run in CI unless they are marked to stay out.
         markers = "not integration and not slow"
         cmd_parts.append("--junitxml=reports/pytest-junit.xml")
+        coverage = True
+
+    if workers is None:
+        workers = "0" if path.endswith(".py") else "auto"
+    cmd_parts.append(f"--numprocesses={workers}")
 
     if verbose:
         cmd_parts.append("-v")
 
     if coverage:
-        cmd_parts.extend(["--cov=yaffo", "--cov-report=html", "--cov-report=term-missing"])
+        cmd_parts.extend([
+            "--cov=yaffo", "--cov-report=html", "--cov-report=term-missing", "--cov-report=xml",
+            "--cov-report=json:reports/python-coverage.json",
+        ])
 
     if k:
         cmd_parts.extend(["-k", shlex.quote(k)])

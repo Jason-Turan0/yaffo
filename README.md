@@ -137,8 +137,8 @@ yaffo/
 ### Running Tests
 
 ```bash
-# Python unit tests
-pytest
+# Python tests, in parallel (add --coverage for coverage reports)
+inv test
 
 # UI tests (requires app running)
 cd yaffo_ui_tests

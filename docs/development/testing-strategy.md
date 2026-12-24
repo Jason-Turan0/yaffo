@@ -139,7 +139,8 @@ the state needs manual repair.
 
 1. **Run every test in CI (mostly done).** CI runs `inv test --ci`, so a test is
    included unless it is marked `slow` or `integration`. Those 22 tests still need a
-   place to run in CI. The full suite takes about 5½ minutes locally.
+   place to run in CI. The full suite takes about a minute locally with
+   `inv test`, which runs it in parallel and without coverage.
 2. **Fix the folder-grant leak (done).** Compare path prefixes exactly instead of with
    `LIKE`. For example, a range check is index-friendly, case-sensitive and has
    no wildcards: `full_file_path >= prefix + "/"` and
