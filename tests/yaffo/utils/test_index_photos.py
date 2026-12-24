@@ -1,3 +1,4 @@
+import subprocess
 import tempfile
 import shutil
 from pathlib import Path
@@ -13,6 +14,7 @@ from yaffo.utils.index_photos import (
     get_photo_files,
     save_face_thumbnail,
     convert_to_degrees,
+    get_exif_data_batch,
     get_exif_data_with_exiftool,
     get_signed_gps_from_exiftool,
     get_gps_coordinates,
@@ -24,6 +26,8 @@ from yaffo.utils.index_photos import (
     delete_media_items_under_dir,
 )
 from yaffo.utils.face_analysis import DetectedFace, detection_settings_from_config
+
+from yaffo.utils.image import image_from_path, upright_image_from_path
 
 DETECTION = detection_settings_from_config(None)
 
@@ -55,7 +59,6 @@ def test_index_photo_continues_when_face_detection_fails(monkeypatch, tmp_path):
     photo_path = tmp_path / "photo.jpg"
     photo_path.write_bytes(b"fake")
 
-    monkeypatch.setattr("yaffo.utils.index_photos.get_exif_data_with_exiftool", lambda path: None)
     # A real PIL image, not a stand-in: index_photo reads its EXIF orientation and
     # transposes it before detection.
     monkeypatch.setattr("yaffo.utils.index_photos.image_from_path",
@@ -71,7 +74,7 @@ def test_index_photo_continues_when_face_detection_fails(monkeypatch, tmp_path):
         lambda image, detection: (_ for _ in ()).throw(RuntimeError("model missing")),
     )
 
-    result = index_photo(photo_path, tmp_path / "thumbs", DETECTION)
+    result = index_photo(photo_path, tmp_path / "thumbs", DETECTION, None)
 
     assert result is not None
     assert result["faces_data"] == []
@@ -90,7 +93,6 @@ def test_index_photo_detects_on_the_upright_image_and_records_the_orientation(mo
     exif[274] = 6  # rotate 90 CW: 40x20 landscape on disk, 20x40 upright on screen
     Image.new("RGB", (40, 20), "white").save(photo_path, exif=exif)
 
-    monkeypatch.setattr("yaffo.utils.index_photos.get_exif_data_with_exiftool", lambda path: None)
     monkeypatch.setattr(
         "yaffo.utils.index_photos.get_photo_date_info",
         lambda path, exif_data: SimpleNamespace(date=None, year=2024, month=6),
@@ -103,7 +105,7 @@ def test_index_photo_detects_on_the_upright_image_and_records_the_orientation(mo
 
     monkeypatch.setattr("yaffo.utils.index_photos.detect_faces", record_shape)
 
-    result = index_photo(photo_path, tmp_path / "thumbs", DETECTION)
+    result = index_photo(photo_path, tmp_path / "thumbs", DETECTION, None)
 
     assert result["orientation"] == 6
     # (height, width, channels) — upright, so the raw 40x20 arrives as 20 wide x 40 tall.
@@ -229,7 +231,8 @@ class TestSaveFaceThumbnail:
         # Mock face location (top, right, bottom, left)
         face_location = (50, 150, 150, 50)
 
-        thumb_path = save_face_thumbnail(test_image_path, 0, temp_dir, face_location)
+        thumb_path = save_face_thumbnail(
+            upright_image_from_path(test_image_path), test_image_path.stem, 0, temp_dir, face_location)
 
         assert thumb_path.exists()
         assert thumb_path.suffix == '.jpg'
@@ -241,7 +244,8 @@ class TestSaveFaceThumbnail:
             pytest.skip("test.jpg not provided yet")
 
         face_location = (50, 150, 150, 50)
-        thumb_path = save_face_thumbnail(test_image_path, 0, temp_dir, face_location)
+        thumb_path = save_face_thumbnail(
+            upright_image_from_path(test_image_path), test_image_path.stem, 0, temp_dir, face_location)
 
         # Check thumbnail dimensions (should be max 150x150)
         img = Image.open(thumb_path)
@@ -254,8 +258,10 @@ class TestSaveFaceThumbnail:
 
         face_location = (50, 150, 150, 50)
 
-        thumb1 = save_face_thumbnail(test_image_path, 0, temp_dir, face_location)
-        thumb2 = save_face_thumbnail(test_image_path, 1, temp_dir, face_location)
+        thumb1 = save_face_thumbnail(
+            upright_image_from_path(test_image_path), test_image_path.stem, 0, temp_dir, face_location)
+        thumb2 = save_face_thumbnail(
+            upright_image_from_path(test_image_path), test_image_path.stem, 1, temp_dir, face_location)
 
         # Should create unique filenames
         assert thumb1 != thumb2
@@ -427,7 +433,8 @@ class TestIndexPhoto:
         # No faces detected
         mock_detect.return_value = []
 
-        result = index_photo(test_image_with_exif, temp_dir, DETECTION)
+        result = index_photo(
+            test_image_with_exif, temp_dir, DETECTION, get_exif_data_with_exiftool(test_image_with_exif))
 
         assert result is not None
         assert 'latitude' in result
@@ -446,7 +453,8 @@ class TestIndexPhoto:
         )]
         mock_save_thumb.return_value = temp_dir / "face_thumb.jpg"
 
-        result = index_photo(test_image_with_exif, temp_dir, DETECTION)
+        result = index_photo(
+            test_image_with_exif, temp_dir, DETECTION, get_exif_data_with_exiftool(test_image_with_exif))
 
         assert result is not None
         assert len(result['faces_data']) == 1
@@ -464,7 +472,8 @@ class TestIndexPhoto:
         with patch('yaffo.utils.index_photos.detect_faces') as mock_detect:
             mock_detect.return_value = []
 
-            result = index_photo(test_image_with_exif, temp_dir, DETECTION)
+            result = index_photo(
+            test_image_with_exif, temp_dir, DETECTION, get_exif_data_with_exiftool(test_image_with_exif))
 
             assert result is not None
             assert result['latitude'] is not None
@@ -495,7 +504,8 @@ class TestRealFileHemispheres:
     ):
         mock_detect.return_value = []
 
-        result = index_photo(gps_dir / filename, temp_dir, DETECTION)
+        result = index_photo(
+            gps_dir / filename, temp_dir, DETECTION, get_exif_data_with_exiftool(gps_dir / filename))
 
         assert result is not None
         assert abs(result['latitude'] - expected_lat) < 0.0001
@@ -724,7 +734,8 @@ class TestDSCN0010RealFile:
         """index_photo should extract date, GPS, and the capture device from DSCN0010.jpg."""
         mock_detect.return_value = []
 
-        result = index_photo(dscn0010_path, temp_dir, DETECTION)
+        result = index_photo(
+            dscn0010_path, temp_dir, DETECTION, get_exif_data_with_exiftool(dscn0010_path))
 
         assert result is not None
         assert result['latitude'] is not None
@@ -867,3 +878,70 @@ def test_reset_for_reindex_is_a_no_op_for_an_empty_list(tmp_path):
 
     assert reset.thumbnails == []
     assert reset.person_ids == []
+
+
+class TestExifBatch:
+    DATA = Path(__file__).parent / "test_data" / "jpg"
+
+    def test_matches_the_single_file_read_for_good_bad_and_missing_files(self, tmp_path):
+        """The bad files matter most: index_photo falls back to PIL when a file reads
+        as None, so the batch must say None exactly when the single read does."""
+        not_an_image = tmp_path / "text.jpg"
+        not_an_image.write_text("not an image")
+        empty = tmp_path / "empty.jpg"
+        empty.touch()
+        unicode_name = tmp_path / "Zoë's café 日本.jpg"
+        unicode_name.write_bytes((self.DATA / "Canon_40D.jpg").read_bytes())
+        paths = [
+            self.DATA / "gps" / "DSCN0010.jpg", not_an_image, tmp_path / "missing.jpg",
+            unicode_name, empty, *sorted((self.DATA / "invalid").glob("*.jpg"))[:4],
+        ]
+
+        batch = get_exif_data_batch(paths)
+
+        def comparable(data):
+            # Access time moves whenever a file is read, including by this test.
+            return data and {k: v for k, v in data.items() if k != "File:FileAccessDate"}
+
+        assert list(batch) == paths
+        assert batch[paths[0]] and batch[unicode_name]
+        assert batch[tmp_path / "missing.jpg"] is None
+        for path in paths:
+            assert comparable(batch[path]) == comparable(get_exif_data_with_exiftool(path)), path
+
+    def test_reads_good_files_with_a_single_process(self):
+        paths = sorted((self.DATA / "gps").glob("DSCN0010*.jpg"))
+        with patch("yaffo.utils.index_photos.subprocess.run", wraps=subprocess.run) as run:
+            batch = get_exif_data_batch(paths)
+        assert run.call_count == 1
+        assert len(paths) > 1 and all(batch.values())
+
+    def test_a_failed_batch_falls_back_to_reading_each_file(self):
+        paths = sorted((self.DATA / "gps").glob("DSCN0010*.jpg"))
+        with patch("yaffo.utils.index_photos.subprocess.run",
+                   side_effect=subprocess.TimeoutExpired("exiftool", 30)), \
+             patch("yaffo.utils.index_photos.get_exif_data_with_exiftool",
+                   side_effect=lambda path: {"SourceFile": str(path)}):
+            batch = get_exif_data_batch(paths)
+        assert batch == {path: {"SourceFile": str(path)} for path in paths}
+
+
+def test_index_photo_decodes_once_however_many_faces(tmp_path, monkeypatch):
+    photo_path = tmp_path / "group.jpg"
+    exif = Image.Exif()
+    exif[274] = 6
+    source = Image.new("RGB", (400, 200), "white")
+    source.paste("red", (0, 0, 100, 100))
+    source.save(photo_path, exif=exif)
+    # Raw top-left turns 90 degrees clockwise to the upright image's top-right.
+    boxes = [(10, 190, 90, 110), (210, 90, 290, 10)]
+    monkeypatch.setattr("yaffo.utils.index_photos.detect_faces", lambda image, detection: [
+        DetectedFace(*box, embedding=np.zeros(512, dtype=np.float32)) for box in boxes])
+
+    with patch("yaffo.utils.index_photos.image_from_path", wraps=image_from_path) as load:
+        result = index_photo(photo_path, tmp_path, DETECTION, {"SourceFile": str(photo_path)})
+
+    assert load.call_count == 1
+    red, white = [Image.open(f["full_file_path"]).getpixel((40, 40)) for f in result["faces_data"]]
+    assert red[0] > 200 and red[1] < 60
+    assert min(white) > 200

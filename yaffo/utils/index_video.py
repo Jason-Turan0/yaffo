@@ -13,11 +13,10 @@ from yaffo.db.models import MEDIA_TYPE_VIDEO
 from yaffo.logging_config import get_logger
 from yaffo.utils.face_analysis import DetectedFace, DetectionSettings, detect_faces
 from yaffo.utils.ffmpeg_path import get_ffmpeg_path
-from yaffo.utils.image import image_from_path, image_to_numpy
+from yaffo.utils.image import image_from_path, image_to_numpy, upright_image_from_path
 from yaffo.utils.index_photos import (
     _exif_field,
     device_from_exif,
-    get_exif_data_with_exiftool,
     get_signed_gps_from_exiftool,
     save_face_thumbnail,
 )
@@ -244,13 +243,15 @@ def detect_video_faces(
                 detected.append(_SampledFace(face=face, frame=frame_path, quality=quality))
 
         # Thumbnails must be cropped from the frame files before the temp dir is
-        # cleaned up (save_face_thumbnail re-reads the source); they're written to the
+        # cleaned up; each is read again here rather than holding every decoded frame in
+        # memory. They're written to the
         # persistent thumbnail_dir.
         faces_data = []
         for i, sampled in enumerate(_dedup_faces(detected)):
             face, frame_path = sampled.face, sampled.frame
             loc = (face.location_top, face.location_right, face.location_bottom, face.location_left)
-            thumb_path = save_face_thumbnail(frame_path, i, thumbnail_dir, loc)
+            thumb_path = save_face_thumbnail(
+                upright_image_from_path(frame_path), frame_path.stem, i, thumbnail_dir, loc)
             faces_data.append({
                 "embedding": face.embedding,
                 "full_file_path": str(thumb_path),
@@ -335,13 +336,14 @@ def _to_float(value: Optional[str]) -> Optional[float]:
 
 def index_video(
     video_path: Path, thumbnail_dir: Path, detection: DetectionSettings,
+    exif_data: Optional[dict],
 ) -> dict | IndexFailure:
     """Index a video the same shape index_photo returns, so the DB-write half of
     index_photo_task is shared: exiftool metadata, an ffmpeg-extracted poster frame,
     and faces detected on sampled frames (deduped per clip). Returns an IndexFailure
     on a hard failure; poster/faces degrade to None/[] when ffmpeg is unavailable."""
     try:
-        exif_data = get_exif_data_with_exiftool(video_path) or {}
+        exif_data = exif_data or {}
 
         latitude, longitude = get_signed_gps_from_exiftool(exif_data)
         date = _parse_video_date(exif_data)

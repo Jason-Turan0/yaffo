@@ -36,7 +36,7 @@ def _fake_index_photo_factory(thumbnail_dir: Path):
     """Stand in for the real (dlib-backed) index_photo: write a real crop file under
     a fresh uuid name each call -- exactly the non-deterministic path that defeats
     the unique constraint -- and return one face pointing at it."""
-    def fake_index_photo(path: Path, thumb_dir: Path, detection) -> dict:
+    def fake_index_photo(path: Path, thumb_dir: Path, detection, exif) -> dict:
         thumb = thumbnail_dir / f"face_{path.stem}_{uuid.uuid4().hex[:8]}.jpg"
         thumb.write_bytes(b"\xff\xd8\xff")
         return {
@@ -68,6 +68,7 @@ def db_for_index(tmp_path, monkeypatch):
     thumbnail_dir = tmp_path / "thumbs"
     thumbnail_dir.mkdir()
     monkeypatch.setattr(index_photo_mod, "get_current_thumbnail_dir", lambda: thumbnail_dir)
+    monkeypatch.setattr(index_photo_mod, "get_exif_data_batch", lambda paths: dict.fromkeys(paths))
     monkeypatch.setattr(index_photo_mod, "index_photo", _fake_index_photo_factory(thumbnail_dir))
 
     try:
@@ -169,7 +170,7 @@ def test_a_permanent_failure_marks_the_item_failed_and_a_success_clears_it(db_fo
     engine, thumbnail_dir = db_for_index
     files = _batch(engine, tmp_path, 1)
     real_index_photo = index_photo_mod.index_photo
-    monkeypatch.setattr(index_photo_mod, "index_photo", lambda path, thumbs, detection: IndexFailure(
+    monkeypatch.setattr(index_photo_mod, "index_photo", lambda path, thumbs, detection, exif: IndexFailure(
         "decode_error", "OSError: image file is truncated", permanent=True))
 
     index_photo_task("job-1", files)
@@ -195,7 +196,7 @@ def test_a_file_that_couldnt_be_reached_stays_imported_for_the_next_sync(db_for_
     from yaffo.utils.index_errors import IndexFailure
     engine, _ = db_for_index
     files = _batch(engine, tmp_path, 1)
-    monkeypatch.setattr(index_photo_mod, "index_photo", lambda path, thumbs, detection: IndexFailure(
+    monkeypatch.setattr(index_photo_mod, "index_photo", lambda path, thumbs, detection, exif: IndexFailure(
         "unreadable", "OSError: [Errno 5] Input/output error", permanent=False))
 
     index_photo_task("job-1", files)
@@ -231,7 +232,7 @@ def test_saved_detection_settings_reach_the_indexer(db_for_index, tmp_path, monk
         s.commit()
     seen = []
 
-    def record(path, thumbs, detection):
+    def record(path, thumbs, detection, exif):
         seen.append(detection)
         return IndexFailure("unreadable", "stubbed", permanent=False)
 

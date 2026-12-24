@@ -3,7 +3,9 @@ from pathlib import Path
 from yaffo.common import MEDIA_TYPE_VIDEO, media_type_for_path
 from yaffo.db.models import Job, MediaItem, Face, JOB_STATUS_CANCELLED, FACE_STATUS_UNASSIGNED, \
     JOB_STATUS_RUNNING, JOB_STATUS_PENDING, MEDIA_STATUS_FAILED, MEDIA_STATUS_IMPORTED, MEDIA_STATUS_INDEXED
-from yaffo.utils.index_photos import index_photo, clear_faces_for_media_items, unlink_face_thumbnails
+from yaffo.utils.index_photos import (
+    clear_faces_for_media_items, get_exif_data_batch, index_photo, unlink_face_thumbnails,
+)
 from yaffo.utils.index_errors import IndexFailure, file_signature
 from yaffo.sync.files import file_sha1
 from yaffo.utils.index_video import index_video
@@ -35,6 +37,7 @@ def index_photo_task(job_id: str, file_path_batch: list[str]):
         return
     thumbnail_dir = get_current_thumbnail_dir()
     detection = get_current_detection_settings()
+    exif_by_path = get_exif_data_batch([Path(file_path) for file_path in file_path_batch])
 
     for index, file_path in enumerate(file_path_batch):
         if index > 0 and index % check_cancel_frequency == 0:
@@ -47,9 +50,9 @@ def index_photo_task(job_id: str, file_path_batch: list[str]):
         logger.debug(f"Processing media {file_path}")
         path = Path(file_path)
         if media_type_for_path(path) == MEDIA_TYPE_VIDEO:
-            index_results = index_video(path, thumbnail_dir, detection)
+            index_results = index_video(path, thumbnail_dir, detection, exif_by_path[path])
         else:
-            index_results = index_photo(path, thumbnail_dir, detection)
+            index_results = index_photo(path, thumbnail_dir, detection, exif_by_path[path])
         if isinstance(index_results, IndexFailure):
             logger.warning(f"Could not index {file_path} ({index_results.code}, "
                            f"{'permanent' if index_results.permanent else 'will retry'})")

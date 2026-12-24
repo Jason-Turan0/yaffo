@@ -20,10 +20,9 @@ pytestmark = pytest.mark.unit
 def _run(exif: dict | None) -> dict | None:
     # Poster + face extraction shell out to ffmpeg/InsightFace; stub them so these
     # stay metadata-only.
-    with patch("yaffo.utils.index_video.get_exif_data_with_exiftool", return_value=exif), \
-         patch("yaffo.utils.index_video.extract_poster", return_value=None), \
+    with patch("yaffo.utils.index_video.extract_poster", return_value=None), \
          patch("yaffo.utils.index_video.detect_video_faces", return_value=[]):
-        return index_video(Path("/library/clip.mov"), Path("/thumbs"), DETECTION)
+        return index_video(Path("/library/clip.mov"), Path("/thumbs"), DETECTION, exif)
 
 
 def test_maps_metadata_onto_result_shape():
@@ -57,10 +56,9 @@ def test_prefers_datetimeoriginal_over_createdate():
 
 
 def test_falls_back_to_filename_date_when_no_metadata_date():
-    with patch("yaffo.utils.index_video.get_exif_data_with_exiftool", return_value={}), \
-         patch("yaffo.utils.index_video.extract_poster", return_value=None), \
+    with patch("yaffo.utils.index_video.extract_poster", return_value=None), \
          patch("yaffo.utils.index_video.detect_video_faces", return_value=[]):
-        result = index_video(Path("/library/2019-05-04 trip.mov"), Path("/thumbs"), DETECTION)
+        result = index_video(Path("/library/2019-05-04 trip.mov"), Path("/thumbs"), DETECTION, {})
     assert result["year"] == 2019 and result["month"] == 5
     assert result["duration_seconds"] is None
 
@@ -73,16 +71,16 @@ def test_unknown_codec_passes_through_raw():
 def test_a_video_that_cant_be_processed_is_a_permanent_video_error(tmp_path):
     clip = tmp_path / "clip.mov"
     clip.write_bytes(b"not really a video")
-    with patch("yaffo.utils.index_video.get_exif_data_with_exiftool", side_effect=RuntimeError("boom")):
-        failure = index_video(clip, tmp_path, DETECTION)
+    with patch("yaffo.utils.index_video._codec", side_effect=RuntimeError("boom")):
+        failure = index_video(clip, tmp_path, DETECTION, {})
     assert isinstance(failure, IndexFailure)
     assert (failure.code, failure.permanent) == ("video_error", True)
     assert failure.detail == "RuntimeError: boom"
 
 
 def test_a_video_that_is_gone_is_retried_not_failed():
-    with patch("yaffo.utils.index_video.get_exif_data_with_exiftool", side_effect=RuntimeError("boom")):
-        failure = index_video(Path("/library/clip.mov"), Path("/thumbs"), DETECTION)
+    with patch("yaffo.utils.index_video._codec", side_effect=RuntimeError("boom")):
+        failure = index_video(Path("/library/clip.mov"), Path("/thumbs"), DETECTION, {})
     assert (failure.code, failure.permanent) == ("unreadable", False)
 
 
@@ -196,8 +194,9 @@ class TestDetectVideoFaces:
              patch("yaffo.utils.index_video.image_from_path", return_value=object()), \
              patch("yaffo.utils.index_video.image_to_numpy", return_value=np.zeros((4, 4, 3), dtype=np.uint8)), \
              patch("yaffo.utils.index_video.detect_faces", return_value=[face]), \
+             patch("yaffo.utils.index_video.upright_image_from_path", return_value=object()), \
              patch("yaffo.utils.index_video.save_face_thumbnail",
-                   side_effect=lambda f, i, d, loc: tmp_path / f"thumb_{i}.jpg"):
+                   side_effect=lambda image, stem, i, d, loc: tmp_path / f"thumb_{i}.jpg"):
             # duration 6 -> 2 sampled frames; same person each -> dedups to one face.
             faces = iv.detect_video_faces(Path("/clip.mov"), tmp_path, 6.0, DETECTION)
 

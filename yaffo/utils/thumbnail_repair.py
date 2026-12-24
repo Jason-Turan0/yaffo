@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from yaffo.db.models import Face, Job, MediaItem, JOB_STATUS_PENDING, MEDIA_TYPE_VIDEO
 from yaffo.logging_config import get_logger
 from yaffo.utils.index_jobs import THUMBNAIL_REPAIR_JOB
+from yaffo.utils.image import upright_image_from_path
 from yaffo.utils.index_photos import write_face_crop
 from yaffo.utils.index_video import face_crop_frame_index, write_poster, write_sampled_frame
 from yaffo.utils.thumbnail_marker import THUMBNAIL_DIR_MARKER
@@ -141,7 +142,7 @@ def repair_item_thumbnails(session: Session, media_item: MediaItem) -> ItemRepai
                     continue
                 crop_source = frame_file
             try:
-                write_face_crop(crop_source, location, out_path)
+                write_face_crop(upright_image_from_path(crop_source), location, out_path)
                 written += 1
             except Exception as e:  # noqa: BLE001 - one bad file mustn't stop the item
                 failures.append(f"{out_path.name}: {e}")

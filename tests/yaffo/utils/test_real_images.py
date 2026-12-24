@@ -51,7 +51,8 @@ class TestGPSExtraction:
         with patch("yaffo.utils.index_photos.detect_faces") as mock_detect:
             mock_detect.return_value = []
 
-            result = index_photo(test_file, temp_dir, DETECTION)
+            result = index_photo(
+                test_file, temp_dir, DETECTION, get_exif_data_with_exiftool(test_file))
 
             assert result is not None
             assert result['latitude'] is not None
@@ -81,7 +82,8 @@ class TestInvalidImages:
             with patch("yaffo.utils.index_photos.detect_faces") as mock_detect:
                 mock_detect.return_value = []
 
-                result = index_photo(test_file, temp_dir, DETECTION)
+                result = index_photo(
+                test_file, temp_dir, DETECTION, get_exif_data_with_exiftool(test_file))
                 # Either returns None or returns result with minimal data
                 # The important thing is it doesn't crash
                 assert result is None or isinstance(result, dict)
@@ -285,7 +287,8 @@ class TestCanon40D:
         with patch("yaffo.utils.index_photos.detect_faces") as mock_detect:
             mock_detect.return_value = []
 
-            result = index_photo(test_file, temp_dir, DETECTION)
+            result = index_photo(
+                test_file, temp_dir, DETECTION, get_exif_data_with_exiftool(test_file))
 
             assert result is not None
             assert result['device'] == 'Canon EOS 40D'

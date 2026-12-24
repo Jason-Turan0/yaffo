@@ -24,7 +24,6 @@ from yaffo.utils.image import (
     exif_orientation,
     image_from_path,
     image_to_numpy,
-    upright_image_from_path,
 )
 from yaffo.utils.face_analysis import DetectionSettings, detect_faces
 from yaffo.utils.index_errors import IndexFailure, classify_index_error
@@ -35,6 +34,7 @@ from yaffo.sync.deletes import announce_deleted, queue_target_removals
 logger = get_logger(__name__, 'background_tasks')
 
 _EXIFTOOL_PATH: Optional[Path] = None
+_EXIFTOOL_BATCH_TIMEOUT = 30  # seconds
 
 SYSTEM_FILES = {'.DS_Store', 'Thumbs.db', 'desktop.ini', '.Spotlight-V100', '.Trashes', '.fseventsd'}
 
@@ -51,12 +51,11 @@ def get_photo_files(root: Path) -> List[Path]:
     ]
 
 
-def write_face_crop(image_path: Path, face_location: Tuple[int, int, int, int], out_path: Path) -> None:
-    """Crop `face_location` (top, right, bottom, left) out of `image_path` and save it
-    as the face thumbnail at `out_path`."""
-    # Upright, like detection: the box is in as-displayed coordinates, so cropping
-    # the raw buffer would cut the wrong region out of an EXIF-rotated photo.
-    image = upright_image_from_path(image_path)
+def write_face_crop(image: PIL_Image, face_location: Tuple[int, int, int, int], out_path: Path) -> None:
+    """Crop `face_location` (top, right, bottom, left) out of `image` and save it as the
+    face thumbnail at `out_path`. `image` must be upright, like the one detection saw:
+    the box is in as-displayed coordinates, so cropping the raw buffer would cut the
+    wrong region out of an EXIF-rotated photo."""
     top, right, bottom, left = face_location
     face_image = image.crop((left, top, right, bottom))
     face_image.thumbnail((150, 150))
@@ -64,14 +63,16 @@ def write_face_crop(image_path: Path, face_location: Tuple[int, int, int, int], 
 
 
 def save_face_thumbnail(
-        image_path: Path,
+        image: PIL_Image,
+        source_stem: str,
         face_index: int,
         thumbnail_dir: Path,
         face_location) -> Path:
-    stem = image_path.stem
+    """Write a face's crop of the upright `image` under a unique name built from
+    `source_stem`, the stem of the photo or video frame it came from."""
     face_id = str(uuid.uuid4())[:8]
-    thumb_path = thumbnail_dir / f"face_{stem}_{face_index}_{face_id}.jpg"
-    write_face_crop(image_path, face_location, thumb_path)
+    thumb_path = thumbnail_dir / f"face_{source_stem}_{face_index}_{face_id}.jpg"
+    write_face_crop(image, face_location, thumb_path)
     return thumb_path
 
 
@@ -125,6 +126,35 @@ def get_exif_data_with_exiftool(photo_path: Path) -> Optional[Dict]:
     except (subprocess.TimeoutExpired, subprocess.CalledProcessError, json.JSONDecodeError, Exception) as e:
         logger.warning(f"Failed to get EXIF data with exiftool from {photo_path}: {e}")
         return None
+
+
+def get_exif_data_batch(paths: List[Path]) -> Dict[Path, Optional[Dict]]:
+    """`get_exif_data_with_exiftool` for many files with one exiftool process, whose
+    startup is most of the cost of reading a file. A file the batch reports an error
+    for, or leaves out, is read again on its own, so one bad file can't affect the
+    others and every file gets the answer the single-file read gives."""
+    exiftool_path = _EXIFTOOL_PATH or get_exiftool_path()
+    if not exiftool_path or not paths:
+        return {path: None for path in paths}
+
+    found: Dict[Path, Dict] = {}
+    try:
+        result = subprocess.run(
+            [str(exiftool_path), "-json", "-G", "-n", *[str(path) for path in paths]],
+            capture_output=True,
+            text=True,
+            timeout=_EXIFTOOL_BATCH_TIMEOUT,
+        )
+        for data in json.loads(result.stdout):
+            if "ExifTool:Error" not in data:
+                found[Path(data["SourceFile"])] = data
+    except Exception as e:  # noqa: BLE001 - whatever went wrong, the single reads below cover it
+        logger.warning(f"Batched exiftool read failed; reading {len(paths)} files one at a time: {e}")
+    return {
+        path: found[path] if path in found else get_exif_data_with_exiftool(path)
+        for path in paths
+    }
+
 
 def get_gps_coordinates(img: PIL_Image) -> Tuple[Optional[float], Optional[float], Optional[str]]:
     try:
@@ -320,13 +350,12 @@ def get_exif_tags(img: PIL_Image) -> List[Dict[str, str]]:
 
 def index_photo(
     photo_path: Path, thumbnail_dir: Path, detection: DetectionSettings,
+    exif_data: Optional[Dict],
 ) -> dict | IndexFailure:
-    """Index one photo: metadata, dates, dimensions and faces. Returns the result
+    """Index one photo: metadata, dates, dimensions and faces. `exif_data` is what
+    exiftool read from it (get_exif_data_batch), or None if it couldn't. Returns the result
     dict, or an IndexFailure saying why it couldn't be indexed (utils/index_errors.py)."""
     try:
-        # Try exiftool first for comprehensive metadata (includes XMP)
-        exif_data = get_exif_data_with_exiftool(photo_path)
-
         if exif_data:
             # Promote the capture device to a first-class photo property; the rest
             # of the EXIF payload is intentionally not persisted as tags.
@@ -370,7 +399,7 @@ def index_photo(
         faces_data = []
         for i, face in enumerate(detected_faces):
             loc = (face.location_top, face.location_right, face.location_bottom, face.location_left)
-            thumb_path = save_face_thumbnail(photo_path, i, thumbnail_dir, loc)
+            thumb_path = save_face_thumbnail(upright, photo_path.stem, i, thumbnail_dir, loc)
             faces_data.append({
                 'embedding': face.embedding,
                 'full_file_path': str(thumb_path),
