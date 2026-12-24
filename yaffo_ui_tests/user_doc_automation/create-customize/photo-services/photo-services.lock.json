@@ -257,7 +257,7 @@
         "create-customize/assets/photo-services/service-builder.webp": {
             "width": 1122,
             "height": 967,
-            "sha256": "7ce3a7ca18fe7d17abddee78bfa274c81f4ab8659f67eee1d0daccd94f1c7513",
+            "sha256": "dced8c0eb98e33d70ffe9e92f26122070eceed9dc5844c9d5918d8ca5c58a3df",
             "layout": [
                 "heading \"Flickr exports\" 157×27",
                 "text \"A service Yaffo can import from or send to. Describe it in the chat; the builder writes and tests it, and you publish it.\" 710×16",

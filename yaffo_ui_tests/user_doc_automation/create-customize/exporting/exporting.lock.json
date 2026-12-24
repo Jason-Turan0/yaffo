@@ -361,7 +361,7 @@
         "create-customize/assets/exporting/export-preview.webp": {
             "width": 1122,
             "height": 539,
-            "sha256": "86f8f628018fe3e5e6e61d7b8c463ec0dd2b71a42c880c7f4aa75d3227d9c37b",
+            "sha256": "c513d249af76f06793f8370cce562c21823ef7f06fec522b60dd30400a39bc7d",
             "layout": [
                 "heading \"What a run would do now\" 218×20",
                 "button \"Close\" 57×27",
@@ -387,7 +387,7 @@
         "create-customize/assets/exporting/export-ready-to-run.webp": {
             "width": 1122,
             "height": 149,
-            "sha256": "4b86c9260e8bf6c09282d173bd6d63f40695487f4f306238877dbda33cddac21",
+            "sha256": "d5df0b680ff23b93771801d1fce05d83cea57a5c7bd31380b503aedd6d52d277",
             "layout": [
                 "heading \"Documentation Export Walkthrough\" 410×27",
                 "text \"The album Maya's Big Game → /tmp/yaffo-docs/Duplicate Scan Samples\" 454×16",

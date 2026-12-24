@@ -217,14 +217,14 @@ See [External Drive Not Showing](../reference-maintenance/troubleshooting.md#ext
 ### Watch Background Jobs
 
 The **Library Health** page shows the import, index, or thumbnail run in
-progress as a job card, with its progress, any error count, and **Cancel** when cancellation is
-available. After you cancel, the run shows **Stopping** until it finishes the
-item it's working on, then **Cancelled**. Finished runs move to the page's
-**Run history**, each with a status chip: **Completed**, **Completed with
-errors** when some files failed, **Cancelled**, or **Failed**. A thumbnail
-run's row also says how many thumbnails it regenerated. A run that is
-still in progress has **Cancel** in the run history too, and a run's technical
-error, when it has one, is under **Details**.
+progress as a job card, with its progress, any error count, and **Cancel** when
+cancellation is available. After you cancel, the run shows **Stopping** until
+it finishes the item it's working on, then **Cancelled**. Finished runs move
+to the page's **Run history**, each with a status chip: **Completed**,
+**Completed with errors** when some files failed, **Cancelled**, **Failed**,
+or **Skipped** when a File sync run couldn't run. A thumbnail run's row also
+says how many thumbnails it regenerated. A run's technical error, when it has
+one, is under **Details**.
 
 A failed run, or one with errors, has an **Ask Yaffo** button that opens the
 [assistant](../start-here/ask-yaffo.md) with that run attached, so it can look up
