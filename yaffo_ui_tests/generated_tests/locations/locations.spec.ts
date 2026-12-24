@@ -272,6 +272,27 @@ async function expectSamePageInstance(page: Page): Promise<void> {
   ).toBe('kept');
 }
 
+/**
+ * The filter dialog's click handlers are attached by `yaffo:app-init-complete`,
+ * after `domcontentloaded`. Saving reloads the page, so wait for the new document
+ * to finish initialising; the marker proves it is not still the old one.
+ */
+async function waitForAppReadyAfterReload(page: Page): Promise<void> {
+  await page.waitForFunction(() =>
+    (window as any).__locationsInstance !== 'kept'
+    && document.documentElement.dataset.appReady === 'true');
+}
+
+/**
+ * The map is resized on every frame while the selection panel slides open or
+ * shut, so a pixel read during the slide is stale by the time it is clicked.
+ */
+async function waitForPanelToSettle(page: Page): Promise<void> {
+  await page.waitForFunction(() =>
+    document.querySelector('.map-layout')!.getAnimations({ subtree: true }).length === 0);
+  await expectMapSizedToContainer(page);
+}
+
 async function panelGeometry(page: Page) {
   return page.evaluate(() => {
     const panel = document.getElementById('selection-panel')!;
@@ -499,21 +520,24 @@ test.describe('Locations Map', () => {
     if (!originallyChecked) await toggle.check();
     await toggle.uncheck();
 
+    await markPageInstance(page);
     await Promise.all([
       page.waitForResponse(response => response.url().includes('/settings/filters') && response.status() === 204),
       modal.locator('button[type="submit"]').click(),
     ]);
-    await page.waitForLoadState('domcontentloaded');
+    await waitForAppReadyAfterReload(page);
     await expect(page.locator('#year-select')).toHaveCount(0);
     await expect(page.locator('#device-select')).toBeAttached();
 
     await page.locator('#configure-filters-btn').click();
+    await expect(modal).toHaveClass(/active/);
     await page.locator('#filter-config-reset').click();
+    await markPageInstance(page);
     await Promise.all([
       page.waitForResponse(response => response.url().includes('/settings/filters') && response.status() === 204),
       page.locator('#configureFiltersModal button[type="submit"]').click(),
     ]);
-    await page.waitForLoadState('domcontentloaded');
+    await waitForAppReadyAfterReload(page);
     await expect(page.locator('#year-select')).toBeAttached();
   });
 
@@ -941,8 +965,11 @@ test.describe('Locations Map', () => {
     // so the assertions below are about the resize and not that race.
     await expect(page.locator('#selection-panel .btn-recommended')).toHaveCount(1);
 
+    // Real key presses, straight away: the panel is still sliding open and being
+    // rebuilt under the typing, which must not cost a single character.
     const pending = 'Half typed harbour';
-    await page.locator('#mass-location-input').fill(pending);
+    await page.locator('#mass-location-input').pressSequentially(pending);
+    await expect(page.locator('#mass-location-input')).toHaveValue(pending);
     const selectedBefore = await selectedIds(page);
     const viewBefore = await viewState(page);
     await markPageInstance(page);
@@ -960,14 +987,19 @@ test.describe('Locations Map', () => {
     await page.evaluate(() => (window as any).PHOTO_ORGANIZER.locations.map.updateSelectionPanel());
     await expect(page.locator('#mass-location-input')).toHaveValue(pending);
 
+    // Typing carries on across the resize: the rebuilt field keeps the focus and
+    // the caret. page.keyboard types wherever the focus is, as a person would.
     await page.setViewportSize(VIEWPORTS.desktop);
     await expectMapSizedToContainer(page);
     await expectSamePageInstance(page);
     await expect(page.locator('#mass-location-input')).toHaveValue(pending);
+    await page.keyboard.type(' bay');
+    await expect(page.locator('#mass-location-input')).toHaveValue(`${pending} bay`);
 
     // Dropping the selection is an explicit discard, so the draft goes with it.
     await page.locator('.btn-clear-selection').click();
     await expect(page.locator('#selection-panel')).not.toHaveClass(/active/);
+    await waitForPanelToSettle(page);
     await selectFeatureByImageName(page, DISTANT_IMAGE);
     await expect(page.locator('#mass-location-input')).toHaveValue('');
   });
