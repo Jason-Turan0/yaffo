@@ -17,10 +17,12 @@ from yaffo.lib.db.models import (
     MediaItem,
     Person,
     PersonFace,
+    RejectedMatch,
     SuggestedPerson,
     SuggestedPersonFace,
 )
 from yaffo.lib.db.repositories.media_repository import delete_media_items
+from yaffo.lib.db.repositories.person_repository import delete_person, merge_people
 from yaffo.lib.db.repositories.suggested_person_repository import replace_open_suggestions
 from yaffo.lib.faces.similarity import serialize_embedding
 from yaffo.lib.faces.suggested_people import SuggestedGroup
@@ -200,3 +202,61 @@ def test_the_name_form_says_which_faces_it_shows(client, suggestion):
     form = BeautifulSoup(_page(client), "html.parser").select_one(".people-suggestion-name")
     shown = [field["value"] for field in form.select('input[name="faces"]')]
     assert len(shown) == 4 and set(shown) <= {str(i) for i in range(1, 8)}
+
+
+def _rejected() -> set[tuple[int, int]]:
+    return {(row.face_id, row.person_id) for row in db.session.query(RejectedMatch)}
+
+
+def test_every_face_is_shown_least_alike_first(client, suggestion):
+    odd = np.zeros(512, dtype=np.float32)
+    odd[0] = 1
+    db.session.query(Face).filter_by(id=4).update({"embedding": serialize_embedding(odd)})
+    db.session.commit()
+    page = BeautifulSoup(client.get("/people/suggestions/5/faces").get_data(as_text=True), "html.parser")
+    shown = [int(face["data-face-id"]) for face in page.select(".suggestion-face")]
+    assert shown[0] == 4
+    assert sorted(shown) == list(range(1, 8))
+    assert len(page.select('.suggestion-face.selected > [aria-pressed="true"]')) == 7
+    assert client.get("/people/suggestions/99/faces").status_code == 404
+
+
+def test_left_out_faces_stay_unassigned_and_are_never_matched_to_that_person(client, suggestion):
+    # Face 7 joined the suggestion after the dialog was opened, so it was never shown.
+    client.post("/people/suggestions/5/name", data={"name": "Maya", "chosen": ["1", "2", "3", "4", "8"], "left_out": ["5", "6"]})
+    db.session.expire_all()
+    [person] = db.session.query(Person).all()
+    assert {row.face_id for row in db.session.query(PersonFace)} == {1, 2, 3, 4}
+    assert {db.session.get(Face, i).status for i in (5, 6, 7)} == {FACE_STATUS_UNASSIGNED}
+    assert _rejected() == {(5, person.id), (6, person.id)}
+
+
+def test_naming_needs_at_least_one_face(client, suggestion):
+    client.post("/people/suggestions/5/name", data={"name": "Maya", "left_out": [str(i) for i in range(1, 8)]})
+    assert db.session.query(Person).count() == db.session.query(PersonFace).count() == 0
+    assert db.session.query(SuggestedPerson).count() == 1
+
+
+@pytest.mark.parametrize("undo", ["assign", "delete person", "merge", "delete photo"])
+def test_a_left_out_face_is_forgotten_when_it_no_longer_applies(client, suggestion, undo):
+    db.session.add_all([Person(id=3, name="Maya"), Person(id=4, name="Ada")])
+    db.session.flush()
+    db.session.add(RejectedMatch(face_id=1, person_id=3))
+    db.session.commit()
+    if undo == "assign":
+        client.post("/people/suggestions/5/name", data={"name": "Maya"})
+    elif undo == "delete person":
+        delete_person(db.session, 3)
+    elif undo == "merge":
+        merge_people(db.session, 3, 4)
+    else:
+        delete_media_items(db.session, [1])
+    assert _rejected() == set()
+
+
+def test_a_name_can_be_picked_from_the_people_already_named(client, suggestion):
+    db.session.add(Person(id=3, name="Ada"))
+    db.session.commit()
+    page = BeautifulSoup(_page(client), "html.parser")
+    for form in (page.select_one(".people-suggestion-name"), page.select_one("#suggestionModal form")):
+        assert [option["value"] for option in form.select('select[name="name"][data-allow-new] option')] == ["", "Ada"]

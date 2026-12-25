@@ -48,14 +48,20 @@ describe('people list delete', () => {
   });
 });
 
+const pick = (select, value) => {
+  select.value = value;
+  select.dispatchEvent(new window.Event('change', { bubbles: true }));
+};
+
 describe('people suggestions', () => {
-  const load = async (count) => {
+  const load = async (count, extra = '') => {
     document.body.innerHTML = `
       <section class="people-suggestions">
         <div class="page-navigation" hidden>
           <button class="suggestions-prev"></button><span class="page-info"></span><button class="suggestions-next"></button>
         </div>
         ${Array.from({ length: count }, (_, i) => `<form class="people-suggestion" id="s${i + 1}"></form>`).join('')}
+        ${extra}
       </section>`;
     window.PHOTO_ORGANIZER.COMPONENTS.modal = { init: vi.fn(fakeModal) };
     (await loadModule('people/list.js')).people.initList(window.testI18n, config());
@@ -83,6 +89,15 @@ describe('people suggestions', () => {
     }));
     await load(7);
     expect(shown()).toHaveLength(size);
+  });
+
+  it('can save a card only once it has a name', async () => {
+    const card = '<form class="people-suggestion-name"><select name="name"><option value=""></option><option>Ada</option></select><button type="submit"></button></form>';
+    await load(1, card);
+    const save = document.querySelector('.people-suggestion-name [type="submit"]');
+    expect(save.disabled).toBe(true);
+    pick(document.querySelector('.people-suggestion-name select'), 'Ada');
+    expect(save.disabled).toBe(false);
   });
 
   it('has no controls when they all fit', async () => {
@@ -129,5 +144,98 @@ describe('people search', () => {
     expect(empty.hidden).toBe(false);
     expect(search('')).toHaveLength(2);
     expect(empty.hidden).toBe(true);
+  });
+});
+
+describe('checking the faces of a suggestion', () => {
+  const face = (id) => `<div class="face suggestion-face selected" data-face-id="${id}">
+    <button type="button" class="suggestion-face-toggle" aria-pressed="true"></button>
+    <button type="button" class="face-preview-button"></button></div>`;
+  const respond = (body, status = 200) => ({ ok: status === 200, status, text: () => Promise.resolve(body) });
+  const element = (selector) => document.querySelector(`#suggestionModal ${selector}`);
+  const values = (name) => [...document.querySelectorAll(`.suggestion-choices [name="${name}"]`)].map((el) => el.value);
+  const toggle = (id) => element(`[data-face-id="${id}"] .suggestion-face-toggle`).click();
+
+  const load = async () => {
+    document.body.innerHTML = `
+      <section class="people-suggestions">
+        <div class="page-navigation"><button class="suggestions-prev"></button><span class="page-info"></span><button class="suggestions-next"></button></div>
+        <button class="js-check-faces" data-suggestion-id="5"></button>
+        <button class="js-check-faces" data-suggestion-id="6"></button>
+        <div id="suggestionModal"><form>
+          <div class="suggestion-choices"></div><div class="suggestion-faces"></div><p class="suggestion-count"></p>
+          <button type="submit" class="js-dismiss"></button><select name="name"><option value=""></option><option>Ada</option></select><button type="submit" class="js-save"></button>
+        </form></div>
+      </section>`;
+    const open = vi.fn();
+    window.PHOTO_ORGANIZER.COMPONENTS.modal = {
+      init: vi.fn((id) => ({ ...fakeModal(), element: document.getElementById(id) ?? document.createElement('div'), open })),
+    };
+    const urls = { ...config(), buildUrl: (endpoint, params) => `/${endpoint}/${params.suggestion_id}` };
+    (await loadModule('people/list.js')).people.initList(window.testI18n, urls);
+    return open;
+  };
+  const check = async (id = 5) => {
+    document.querySelector(`[data-suggestion-id="${id}"]`).click();
+    await new Promise((resolve) => { setTimeout(resolve); });
+  };
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('sends the faces kept and the ones left out', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(respond([1, 2, 3].map(face).join('')))));
+    const open = await load();
+    await check();
+    expect(open).toHaveBeenCalled();
+    expect(fetch).toHaveBeenCalledWith('/people_suggestion_faces/5');
+    expect(element('form').getAttribute('action')).toBe('/people_suggestion_name/5');
+
+    toggle(1);
+    toggle(2);
+    toggle(2);
+    element('[data-face-id="3"] .face-preview-button').click();
+    element('form').dispatchEvent(new window.Event('submit'));
+
+    expect(values('chosen')).toEqual(['2', '3']);
+    expect(values('left_out')).toEqual(['1']);
+    expect([...document.querySelectorAll('.suggestion-face.selected')].map((el) => el.dataset.faceId)).toEqual(['2', '3']);
+  });
+
+  it('needs a name and at least one face to save, and starts without a name each time', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(respond(face(1)))));
+    await load();
+    await check();
+    expect(element('.js-save').disabled).toBe(true);
+    pick(element('select'), 'Ada');
+    expect(element('.js-save').disabled).toBe(false);
+    toggle(1);
+    expect(element('.js-save').disabled).toBe(true);
+    await check();
+    expect(element('select').value).toBe('');
+    expect(element('.js-save').disabled).toBe(true);
+  });
+
+  it('says when the suggestion is gone or cannot be loaded', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(respond('No longer available', 404))));
+    await load();
+    await check();
+    expect(element('.suggestion-faces').textContent).toBe('No longer available');
+    expect(element('.js-save').disabled).toBe(true);
+    fetch.mockRejectedValueOnce(new Error('offline'));
+    await check();
+    expect(element('.suggestion-faces').textContent).toBe('people:suggestion.loadFailed');
+  });
+
+  it('ignores a slow answer for a suggestion that is no longer open', async () => {
+    let answerFirst;
+    vi.stubGlobal('fetch', vi.fn()
+      .mockReturnValueOnce(new Promise((resolve) => { answerFirst = resolve; }))
+      .mockResolvedValueOnce(respond(face(2))));
+    await load();
+    await check(5);
+    await check(6);
+    answerFirst(respond(face(1)));
+    await new Promise((resolve) => { setTimeout(resolve); });
+    expect(element('.suggestion-face').dataset.faceId).toBe('2');
   });
 });

@@ -239,6 +239,13 @@ SUGGESTION_OPEN = "OPEN"
 SUGGESTION_DISMISSED = "DISMISSED"
 
 
+class RejectedMatch(db.Model):
+    """The user said this face isn't this person, so auto-assign must not decide it is."""
+    __tablename__ = "rejected_matches"
+    face_id = db.Column(db.Integer, db.ForeignKey("faces.id", ondelete="CASCADE"), primary_key=True)
+    person_id = db.Column(db.Integer, db.ForeignKey("people.id", ondelete="CASCADE"), primary_key=True)
+
+
 class SuggestedPerson(db.Model):
     """Someone unknown who keeps turning up, for the user to name (faces/suggested_people).
 

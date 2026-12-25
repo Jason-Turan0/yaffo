@@ -18,6 +18,7 @@ from yaffo.lib.db.models import (
     Person,
     PersonEmbedding,
     PersonFace,
+    RejectedMatch,
     UNDECIDED_FACE_STATUSES,
 )
 from yaffo.lib.faces.similarity import (
@@ -205,6 +206,8 @@ def delete_person(session: Session, person_id: int) -> list[int]:
         session.query(Face).filter(Face.id.in_(face_ids[start:start + _LINK_CHUNK])).update(
             {Face.status: FACE_STATUS_UNASSIGNED}, synchronize_session=False)
     session.query(PersonFace).filter(PersonFace.person_id == person_id).delete(synchronize_session=False)
+    # Not left to the foreign key: SQLite gives a deleted person's id to the next new one.
+    session.query(RejectedMatch).filter_by(person_id=person_id).delete(synchronize_session=False)
     session.delete(person)  # cascades the stage embeddings
     session.commit()
     return media_item_ids
@@ -221,6 +224,7 @@ def merge_people(session: Session, source_person_id: int, target_person_id: int)
     media_item_ids = get_media_item_ids_for_person(session, source_person_id)
     session.query(PersonFace).filter(PersonFace.person_id == source_person_id).update(
         {PersonFace.person_id: target_person_id, PersonFace.similarity: None}, synchronize_session=False)
+    session.query(RejectedMatch).filter_by(person_id=source_person_id).delete(synchronize_session=False)
     session.delete(session.get(Person, source_person_id))
     session.commit()
     update_person_embedding(target_person_id, session)
@@ -275,6 +279,22 @@ def link_face_to_person(session: Session, person_id: int, face_id: int) -> bool:
 
 # Face ids per IN-clause — stay under SQLite's ~999 bound-param cap.
 _LINK_CHUNK = 500
+
+
+def reject_matches(session: Session, person_id: int, face_ids: list[int]) -> None:
+    """Remember that these faces aren't this person. Commits."""
+    if face_ids:
+        session.execute(insert(RejectedMatch).prefix_with("OR IGNORE"), [
+            {"face_id": face_id, "person_id": person_id} for face_id in face_ids])
+        session.commit()
+
+
+def get_rejected_matches(session: Session) -> dict[int, set[int]]:
+    """The people each face was said not to be, by face id."""
+    rejected: dict[int, set[int]] = {}
+    for face_id, person_id in session.query(RejectedMatch.face_id, RejectedMatch.person_id):
+        rejected.setdefault(face_id, set()).add(person_id)
+    return rejected
 
 
 def auto_ignore_faces(session: Session, face_ids: list[int]) -> int:

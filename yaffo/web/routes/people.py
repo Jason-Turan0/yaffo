@@ -23,6 +23,7 @@ from yaffo.lib.db.repositories.person_repository import (
     get_media_item_ids_for_person,
     get_person_with_all_faces,
     likely_misassigned_faces,
+    reject_matches,
     unmatched_faces,
     update_person_embedding,
 )
@@ -116,9 +117,19 @@ def init_people_routes(app: Flask):
         return render_template(
             "people/list.html", people=people_list, suggestions=suggestions, suggestion_count=suggestion_count)
 
+    @app.route("/people/suggestions/<int:suggestion_id>/faces", methods=["GET"])
+    def people_suggestion_faces(suggestion_id: int):
+        """Every face of a suggestion, for the dialog that checks them before naming."""
+        faces = suggested_person_repository.get_open_faces(db.session, suggestion_id)
+        if not faces:
+            return gettext("That suggestion is no longer available"), 404
+        return render_template("people/_suggestion_faces.html", faces=faces)
+
     @app.route("/people/suggestions/<int:suggestion_id>/name", methods=["POST"])
     def people_suggestion_name(suggestion_id: int):
-        """Give a suggestion's faces to the person with this name, adding them if new."""
+        """Give a suggestion's faces to the person with this name, adding them if new. The
+        dialog sends the faces to use as `chosen`, so none are assigned that it didn't
+        show, and those that aren't this person as `left_out`."""
         name = request.form.get("name", "").strip()
         if not name:
             flash(gettext("Name is required"), "error")
@@ -133,6 +144,14 @@ def init_people_routes(app: Flask):
             else:
                 flash(gettext("That suggestion is no longer available"), "error")
             return redirect(url_for("people_list"))
+        left_out: list[int] = []
+        if "chosen" in request.form or "left_out" in request.form:
+            chosen = set(request.form.getlist("chosen", type=int))
+            left_out = sorted(set(face_ids) & set(request.form.getlist("left_out", type=int)) - chosen)
+            face_ids = [face_id for face_id in face_ids if face_id in chosen]
+            if not face_ids:
+                flash(gettext("No faces selected"), "error")
+                return redirect(url_for("people_list"))
 
         person = (Person.query.filter(Person.name == name).first()
                   or Person.query.filter(func.lower(Person.name) == name.lower()).first())
@@ -141,6 +160,7 @@ def init_people_routes(app: Flask):
             db.session.add(person)
             db.session.commit()
         assign_faces_to_person_now(db.session, person.id, face_ids)
+        reject_matches(db.session, person.id, left_out)
         suggested_person_repository.delete_suggestion(db.session, suggestion_id)
         _look_for_more_faces()
         flash(ngettext(

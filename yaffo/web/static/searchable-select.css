@@ -79,7 +79,22 @@ select.searchable-select[data-searchable-initialized] {
     display: flex;
 }
 
+/* Above the control when there's no room below (searchable-select.js). The search box
+   stays next to the control, so it doesn't move as typing shortens the list. */
+.searchable-select-wrapper.opens-up .searchable-select-dropdown {
+    top: auto;
+    bottom: 100%;
+    flex-direction: column-reverse;
+    margin: 0 0 4px;
+}
+
+.searchable-select-wrapper.opens-up .searchable-select-search {
+    border-top: var(--border-width) solid var(--color-border-strong);
+    border-bottom: none;
+}
+
 .searchable-select-search {
+    flex-shrink: 0;
     width: 100%;
     padding: 8px;
     border: none;

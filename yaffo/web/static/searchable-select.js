@@ -12,6 +12,8 @@
  * Options (attributes on the <select>):
  * - data-search-disabled: omit the search box (for short option lists);
  *   keyboard navigation still works.
+ * - data-allow-new: typing something that isn't listed offers to add it. The select
+ *   then holds an extra option whose value and text are what was typed.
  */
 
 /**
@@ -28,6 +30,7 @@ class SearchableSelect {
     constructor(selectElement) {
         this.select = selectElement;
         this.searchEnabled = !selectElement.hasAttribute('data-search-disabled');
+        this.allowNew = selectElement.hasAttribute('data-allow-new');
         /** @type {HTMLDivElement | null} */
         this.wrapper = null;
         /** @type {HTMLInputElement | null} */
@@ -97,7 +100,8 @@ class SearchableSelect {
         this.searchInput = document.createElement('input');
         this.searchInput.type = 'text';
         this.searchInput.className = 'searchable-select-search';
-        this.searchInput.placeholder = SearchableSelect.i18n.t('components:select.typeToSearch');
+        this.searchInput.placeholder = SearchableSelect.i18n.t(
+            this.allowNew ? 'components:select.searchOrAdd' : 'components:select.typeToSearch');
 
         // Create options list
         this.optionsList = document.createElement('div');
@@ -134,9 +138,21 @@ class SearchableSelect {
         /** @type {HTMLDivElement} */ (this.optionsList).innerHTML = '';
         this.highlightedIndex = -1;
 
+        const typed = this.allowNew ? filter.trim() : '';
         const filteredOptions = this.options.filter(opt =>
-            opt.text.toLowerCase().includes(filter.toLowerCase())
+            opt.text.toLowerCase().includes((typed || filter).toLowerCase())
+            && !(typed && opt.value === '')
         );
+        // What was typed is what Enter picks: that option, or adding it.
+        let typedIndex = -1;
+        if (typed) {
+            typedIndex = filteredOptions.findIndex(opt => opt.text.trim().toLowerCase() === typed.toLowerCase());
+            if (typedIndex < 0) {
+                typedIndex = filteredOptions.push({
+                    value: typed, text: SearchableSelect.i18n.t('components:select.addNew', { name: typed }), selected: false,
+                }) - 1;
+            }
+        }
 
         if (filteredOptions.length === 0) {
             const noResults = document.createElement('div');
@@ -161,6 +177,10 @@ class SearchableSelect {
 
             /** @type {HTMLDivElement} */ (this.optionsList).appendChild(optionDiv);
         });
+        if (typedIndex >= 0) {
+            this.highlightedIndex = typedIndex;
+            this.updateHighlight();
+        }
     }
 
     /** @returns {void} */
@@ -212,7 +232,9 @@ class SearchableSelect {
 
                 case 'Escape':
                     e.preventDefault();
+                    e.stopPropagation();  // a dialog around it stays open
                     this.close();
+                    /** @type {HTMLButtonElement} */ (this.displayButton).focus();
                     break;
             }
         });
@@ -223,6 +245,8 @@ class SearchableSelect {
         });
 
         this.select.addEventListener('change', () => {
+            // An added option lasts only while it's the choice.
+            this.select.querySelectorAll('option[data-new]:not(:checked)').forEach((option) => option.remove());
             this.updateOptions();
             this.updateDisplayText();
             this.renderOptions(/** @type {HTMLInputElement} */ (this.searchInput).value);
@@ -269,9 +293,42 @@ class SearchableSelect {
         /** @type {HTMLDivElement} */ (this.wrapper).classList.add('open');
         /** @type {HTMLInputElement} */ (this.searchInput).value = '';
         this.renderOptions('');
+        this.place();  // before focusing, which would scroll the page to the search box
         if (this.searchEnabled) {
             /** @type {HTMLInputElement} */ (this.searchInput).focus();
         }
+    }
+
+    /**
+     * Open above the control when the list doesn't fit below it and there's more room
+     * above, counting only what can be seen: the window, less whatever a dialog or
+     * scrolling panel around it cuts off.
+     * @returns {void}
+     */
+    place() {
+        const wrapper = /** @type {HTMLDivElement} */ (this.wrapper);
+        const dropdown = /** @type {HTMLDivElement} */ (this.dropdown);
+        wrapper.classList.remove('opens-up');
+        dropdown.style.maxHeight = '';
+
+        let top = 0;
+        let bottom = window.innerHeight;
+        for (let parent = wrapper.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+            if (/auto|scroll|hidden|clip/.test(getComputedStyle(parent).overflowY)) {
+                const edges = parent.getBoundingClientRect();
+                top = Math.max(top, edges.top);
+                bottom = Math.min(bottom, edges.bottom);
+            }
+        }
+        const gap = 8;
+        const control = (dropdown.offsetParent ?? wrapper).getBoundingClientRect();
+        const above = control.top - top - gap;
+        const below = bottom - control.bottom - gap;
+        const height = dropdown.offsetHeight;
+        const opensUp = height > below && above > below;
+        wrapper.classList.toggle('opens-up', opensUp);
+        const room = opensUp ? above : below;
+        if (height > room) dropdown.style.maxHeight = `${Math.max(room, 120)}px`;
     }
 
     /** @returns {void} */
@@ -302,6 +359,12 @@ class SearchableSelect {
      * @returns {void}
      */
     selectOption(value) {
+        if (this.allowNew && !Array.from(this.select.options).some((option) => option.value === value)) {
+            const added = new Option(value, value);
+            added.dataset.new = '';
+            this.select.add(added);
+        }
+
         // Update the underlying select
         this.select.value = value;
 

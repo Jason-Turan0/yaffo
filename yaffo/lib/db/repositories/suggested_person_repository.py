@@ -155,6 +155,18 @@ def _sample_faces(session: Session, suggestion_ids: list[int]) -> dict[int, list
     return samples
 
 
+def get_open_faces(session: Session, suggestion_id: int) -> list[Face]:
+    """All of a suggestion's faces with their photos, those least like its typical face
+    first, so that any that don't belong are easy to spot. Empty if it's gone."""
+    typical = session.scalar(select(SuggestedPerson.embedding).where(SuggestedPerson.id == suggestion_id))
+    faces = list(session.scalars(
+        _open_faces(Face).where(SuggestedPerson.id == suggestion_id).options(joinedload(Face.media_item))))
+    if typical is None or not faces:
+        return []
+    likeness = np.einsum("fd,d->f", np.vstack([load_embedding(face.embedding) for face in faces]), load_embedding(typical))
+    return [faces[row] for row in np.argsort(likeness, kind="stable")]
+
+
 def get_open_face_ids(session: Session, suggestion_id: int) -> list[int]:
     """The faces naming or dismissing this suggestion applies to; empty if it's gone."""
     return list(session.scalars(_open_faces(Face.id).where(SuggestedPerson.id == suggestion_id)))

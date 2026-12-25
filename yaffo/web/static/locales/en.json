@@ -85,7 +85,9 @@
       "selected": "{{count}} selected"
     },
     "select": {
+      "addNew": "Add “{{name}}”",
       "noResults": "No results found",
+      "searchOrAdd": "Search or add a name…",
       "select": "Select…",
       "typeToSearch": "Type to search…"
     }
@@ -226,6 +228,11 @@
       "removeMessage_other": "Remove the {{count}} selected faces from this person?",
       "removeTitle": "Remove Faces",
       "selectRequired": "Please select at least one face to remove"
+    },
+    "suggestion": {
+      "loadFailed": "Could not load these faces. Please try again.",
+      "loading": "Loading…",
+      "selected": "{{selected}} of {{total}} faces selected"
     }
   },
   "pages": {

@@ -57,6 +57,7 @@ DEMO_PUBLIC_READ_ENDPOINTS = frozenset(
         "pages_design",
         "pages_widget_frame",
         "people_list",
+        "people_suggestion_faces",
         "person_faces",
         "placeholder",
         "sharing_device",
