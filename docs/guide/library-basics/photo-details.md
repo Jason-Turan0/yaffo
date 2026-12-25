@@ -53,8 +53,8 @@ highlight it in the photo, or click the thumbnail to reassign it.
 
 ### Labels and Tags
 
-Labels are automatic search hints managed through the vocabulary in Settings.
-Tags are your editable name/value pairs; use **Edit Tags** to change them.
+Each label chip is one of your saved searches that this photo fits. Tags are
+your editable name/value pairs; use **Edit Tags** to change them.
 
 [Read about labels](#review-labels) and [editing tags](#edit-tags).
 
