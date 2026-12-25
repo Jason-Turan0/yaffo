@@ -185,6 +185,12 @@ class Person(db.Model):
     # birthdate estimated from the person's faces' predicted ages.
     birthdate = db.Column(db.Date)
     estimated_birthdate = db.Column(db.Date)
+    # The face on the person's card (person_cover_repository): the user's choice, or the
+    # one the pick_covers task found best. cover_signature is the faces it chose from, so
+    # it looks again when they change.
+    cover_face_id = db.Column(db.Integer)
+    cover_is_chosen = db.Column(db.Boolean, nullable=False, default=False, server_default="0")
+    cover_signature = db.Column(db.String)
     # Relationship to faces through bridge table
     faces = db.relationship(
         "Face",

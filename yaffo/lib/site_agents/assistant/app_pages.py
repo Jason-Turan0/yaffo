@@ -63,7 +63,7 @@ NOT_PAGES: frozenset[str] = frozenset({
     "settings_llm_models", "labels_matches",
     "assistant_conversations", "assistant_conversation", "fs_list", "api.locations_list",
     "settings_thumbnail_stats", "api.tag_values_list", "settings_thumbnail_stats_stream",
-    "face_thumbnail", "favicon", "placeholder", "media", "media_poster", "media_preview", "media_by_path",
+    "face_thumbnail", "face_cover", "favicon", "placeholder", "media", "media_poster", "media_preview", "media_by_path",
     "job_fragment", "job_status", "jobs_section",
     "pages_version_status", "pages_widget_frame",
     "sharing_sidebar", "sharing_sidebar_shared_with_me", "sharing_settings_section",

@@ -214,6 +214,7 @@
       "title": "Delete Person"
     },
     "faces": {
+      "coverSelectOne": "Please select one face to use as the cover",
       "moveConfirm": "Move",
       "moveMessage_one": "Move the selected face to {{person}}?",
       "moveMessage_other": "Move the {{count}} selected faces to {{person}}?",

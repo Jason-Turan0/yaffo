@@ -43,6 +43,7 @@ DEMO_PUBLIC_READ_ENDPOINTS = frozenset(
         "sync_service",
         "sync_service_status",
         "sync_items",
+        "face_cover",
         "face_thumbnail",
         "faces_index",
         "favicon",
@@ -97,7 +98,7 @@ _STATIC_ENDPOINTS = frozenset(
 )
 _OSM_TILE_ORIGIN = "https://tile.openstreetmap.org"
 _BYTE_LIMITED_ENDPOINTS = frozenset(
-    {"face_thumbnail", "media", "media_poster", "media_preview", "sharing_device_preview"}
+    {"face_cover", "face_thumbnail", "media", "media_poster", "media_preview", "sharing_device_preview"}
 )
 
 

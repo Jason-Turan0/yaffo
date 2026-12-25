@@ -20,18 +20,23 @@ from yaffo.lib.db.repositories import automation_repository, suggested_person_re
 from yaffo.lib.db.repositories.person_repository import (
     clear_faces,
     delete_person,
-    get_cover_face_ids,
     get_media_item_ids_for_person,
     likely_misassigned_faces,
     unmatched_faces,
     update_person_embedding,
+)
+from yaffo.lib.db.repositories.person_cover_repository import (
+    choose_cover, forget_cover, get_cover_face_ids, get_people_to_pick_for,
 )
 from yaffo.lib.db.repositories.media_repository import get_distinct_months, get_distinct_years
 from yaffo.lib.faces.assignment import assign_faces_to_person_now
 from yaffo.lib.faces.similarity import ui_threshold_to_similarity, similarity_to_ui_fraction
 from yaffo.lib.automation.automation_dispatch import invoke_automation
 from yaffo.lib.automation.events import EventContext, MANUAL_RUN_EVENT_TYPE, emit_event
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import PICK_COVERS
 from yaffo.web.helpers.context import context
+from yaffo.web.services import web_services
 
 DEFAULT_THRESHOLD = 0.95  # configurable similarity threshold
 FACE_LOAD_LIMIT = 250
@@ -68,6 +73,13 @@ def _look_for_more_faces() -> None:
         invoke_automation(suggest_people, None)
 
 
+def _pick_covers_if_faces_changed() -> None:
+    services = web_services()
+    if (not services.run_mode.demo and services.faces.is_installed() and services.search.is_installed()
+            and get_people_to_pick_for(db.session)):
+        task_queue.enqueue(PICK_COVERS)
+
+
 @context("yaffo-face_assignment")
 def init_people_routes(app: Flask):
     @app.route("/people", methods=["GET"])
@@ -88,6 +100,7 @@ def init_people_routes(app: Flask):
 
         # Convert to list of objects with counts
         cover_face_ids = get_cover_face_ids(db.session)
+        _pick_covers_if_faces_changed()
         people_list = []
         for person, num_photos in people:
             person.cover_face_id = cover_face_ids.get(person.id)
@@ -382,6 +395,24 @@ def init_people_routes(app: Flask):
             emit_event(EVENT_MEDIA_MODIFIED, {"media_item_ids": cleared.media_item_ids})
         flash(gettext("Person updated"), "success")
         return redirect(request.referrer or url_for("faces_index"))
+
+    @app.route("/people/<int:person_id>/cover", methods=["POST"])
+    def person_cover(person_id: int):
+        """Use the chosen face on the person's card, or go back to Yaffo's pick when no
+        face is sent."""
+        person = db.session.get(Person, person_id)
+        if not person:
+            flash(gettext("Person not found"), "error")
+            return redirect(url_for("people_list"))
+        name = person.name
+        if "faces" not in request.form:
+            forget_cover(db.session, person_id)
+            flash(gettext("Yaffo will pick the cover for %(person)s", person=name), "success")
+        elif choose_cover(db.session, person_id, request.form.get("faces", type=int) or 0):
+            flash(gettext("Changed the cover for %(person)s", person=name), "success")
+        else:
+            flash(gettext("That face is no longer assigned to %(person)s", person=name), "error")
+        return redirect(request.referrer or url_for("person_faces", person_id=person_id))
 
     @app.route("/people/<int:person_id>/faces/move", methods=["POST"])
     def person_faces_move(person_id):

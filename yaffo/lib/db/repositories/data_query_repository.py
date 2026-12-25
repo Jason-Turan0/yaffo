@@ -55,9 +55,11 @@ _EXPOSED_MODELS = [
 
 # Primitive columns to hide per model. Filesystem paths leak the local disk
 # layout, and images load via the /media/<id> route, so the path isn't needed.
+# A person's cover columns are bookkeeping, and may name a face that's no longer theirs.
 _DENY: dict[type, set[str]] = {
     MediaItem: {"full_file_path"},
     Face: {"full_file_path"},
+    Person: {"cover_face_id", "cover_is_chosen", "cover_signature"},
 }
 
 # Calculated columns per model: not real DB columns — the host derives them from

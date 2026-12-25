@@ -96,7 +96,8 @@ class DetectedFace:
     convention so it drops into the existing Face rows / thumbnail crop unchanged.
     `embedding` is a 512-d L2-normalized float32 ArcFace vector. `age` is the
     genderage model's predicted age in years; `gender` is 0=female/1=male;
-    `det_score` is the detector's confidence (0-1). (None if unavailable.)"""
+    `det_score` is the detector's confidence (0-1). `landmarks` is the 5x2 pixel
+    positions of the eyes, nose and mouth corners. (None if unavailable.)"""
     location_top: int
     location_right: int
     location_bottom: int
@@ -105,6 +106,7 @@ class DetectedFace:
     age: Optional[float] = None
     gender: Optional[int] = None
     det_score: Optional[float] = None
+    landmarks: Optional[np.ndarray] = None
 
 
 class FaceDetector:
@@ -158,6 +160,7 @@ class FaceDetector:
                 age=float(age) if age is not None else None,
                 gender=int(gender) if gender is not None else None,
                 det_score=float(det_score) if det_score is not None else None,
+                landmarks=getattr(f, "kps", None),
             ))
         return out
 

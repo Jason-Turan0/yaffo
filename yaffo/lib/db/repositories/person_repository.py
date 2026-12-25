@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import date
 
 import numpy as np
-from sqlalchemy import func, insert, select, text
+from sqlalchemy import insert, select, text
 from sqlalchemy.orm import Session, joinedload
 import pydash as _
 from yaffo.lib.db.models import (
@@ -237,21 +237,6 @@ def get_people_with_embeddings(session: Session, limit: int | None = None) -> li
     calculations have something to compare against (and don't max() over empty)."""
     query = session.query(Person).filter(Person.stage_embeddings.any())
     return (query.limit(limit) if limit is not None else query).all()
-
-
-# A face this many pixels tall is big enough for a person's card; beyond it, clearer wins.
-_COVER_FACE_HEIGHT = 200
-
-
-def get_cover_face_ids(session: Session) -> dict[int, int]:
-    """The face that best shows each person: clear, and not a tiny crop. By person id."""
-    height = func.coalesce(Face.location_bottom - Face.location_top, 0)
-    score = func.coalesce(Face.det_score, 0) * func.min(height, _COVER_FACE_HEIGHT)
-    best = func.row_number().over(partition_by=PersonFace.person_id, order_by=(score.desc(), Face.id))
-    ranked = select(PersonFace.person_id, Face.id.label("face_id"), best.label("rank")).join(
-        Face, Face.id == PersonFace.face_id).subquery()
-    rows = session.execute(select(ranked.c.person_id, ranked.c.face_id).where(ranked.c.rank == 1))
-    return {person_id: face_id for person_id, face_id in rows}
 
 
 _EMBEDDING_BATCH = 5000

@@ -8,10 +8,11 @@ from sqlalchemy.orm import selectinload
 from yaffo.web.services import web_services
 from yaffo.lib import themes
 from yaffo.lib.automation.events import emit_event
-from yaffo.lib.common import is_browser_playable_video
+from yaffo.lib.common import MEDIA_TYPE_PHOTO, is_browser_playable_video
 from yaffo.lib.db.models import EVENT_MEDIA_MODIFIED, Face, MediaItem, Person, Tag, db
 from yaffo.lib.db.repositories.media_dir_repository import get_media_dirs
 from yaffo.lib.themes import get_theme
+from yaffo.lib.faces.face_cover import cover_etag, cover_jpeg
 from yaffo.lib.logging_config import get_logger
 from yaffo.lib.media.image import upright_image_from_path
 from yaffo.lib.media.preview_cache import photo_preview
@@ -128,6 +129,32 @@ def init_media_routes(app: Flask):
             return gettext("File not found"), 404
 
         return send_file(file_path)
+
+    @app.route("/faces/<int:face_id>/cover")
+    def face_cover(face_id: int):
+        """A person's card picture: the face with some room around it, cut from the photo
+        on request. The face's thumbnail when there's no photo to cut it from."""
+        face = db.session.get(Face, face_id)
+        if not face:
+            return gettext("Face not found"), 404
+        media_item, region = face.media_item, face.region
+        if media_item is None or region is None or media_item.media_type != MEDIA_TYPE_PHOTO:
+            return face_thumbnail(face_id)
+        file_path, _root = _demo_contained_media_path(media_item.full_file_path)
+        upright_region = media_item.orientation is not None
+        try:
+            etag = cover_etag(file_path, region, upright_region)
+            if request.if_none_match.contains(etag):
+                response = Response(status=304)
+            else:
+                db.session.rollback()  # decoding is slow; don't hold a read transaction
+                response = Response(cover_jpeg(file_path, region, upright_region), mimetype="image/jpeg")
+        except Exception as error:  # noqa: BLE001 - disconnected drive or unreadable photo
+            logger.warning("No cover for face %s from %s: %s", face_id, file_path, error)
+            return face_thumbnail(face_id)
+        response.set_etag(etag)
+        response.headers["Cache-Control"] = "private, no-cache"  # keep it, but check it's current
+        return response
 
     @app.route("/media/view/<int:media_item_id>")
     def media_view(media_item_id: int):

@@ -124,7 +124,10 @@ def migrate(conn: sqlite3.Connection) -> None:
                gender INTEGER,
                avg_embedding BLOB,
                birthdate DATE,
-               estimated_birthdate DATE
+               estimated_birthdate DATE,
+               cover_face_id INTEGER,
+               cover_is_chosen BOOLEAN NOT NULL DEFAULT 0,
+               cover_signature TEXT
            )
        """)
 

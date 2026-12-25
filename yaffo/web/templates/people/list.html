@@ -30,7 +30,7 @@
             <li class="people-card">
                 <div class="people-card-face">
                     {% if person.cover_face_id %}
-                    <img src="{{ url_for('face_thumbnail', face_id=person.cover_face_id) }}" alt="" loading="lazy">
+                    <img src="{{ url_for('face_cover', face_id=person.cover_face_id) }}" alt="" loading="lazy">
                     {% endif %}
                 </div>
                 <div class="people-card-details">

@@ -82,7 +82,7 @@ def test_a_persons_card_shows_their_clearest_large_face(client, app):
         db.session.add(PersonFace(face_id=i, person_id=3))
     db.session.commit()
     card = BeautifulSoup(_page(client), "html.parser").select_one(".people-card")
-    assert card.select_one("img")["src"] == "/faces/2"
+    assert card.select_one("img")["src"] == "/faces/2/cover"
     assert "1 photo" in card.get_text()
 
 
