@@ -4,8 +4,8 @@ window.PHOTO_ORGANIZER = window.PHOTO_ORGANIZER || {};
 window.PHOTO_ORGANIZER.people = window.PHOTO_ORGANIZER.people || {};
 
 /**
- * Show the suggested people a page at a time: one row of them (the columns in list.css),
- * or two on a phone, where they stack.
+ * Show the suggested people a page at a time: one row of them, however many columns
+ * list.css gives the window, or two people on a phone, where they stack.
  * @param {HTMLElement} panel
  * @param {I18nService} i18n
  */
@@ -17,7 +17,8 @@ const initSuggestionPages = (panel, i18n) => {
     const next = /** @type {HTMLButtonElement} */ (nav.querySelector('.suggestions-next'));
     const label = /** @type {HTMLElement} */ (nav.querySelector('.page-info'));
     const phone = window.matchMedia?.('(max-width: 640px)') ?? { matches: false };
-    const tablet = window.matchMedia?.('(max-width: 1200px)') ?? { matches: false };
+    const list = /** @type {HTMLElement} */ (panel.querySelector('.people-suggestion-list'));
+    const columns = () => getComputedStyle(list).gridTemplateColumns.split(' ').length;
 
     // Saving a name or dismissing someone reloads the page: come back to the same place.
     let first = Number(sessionStorage.getItem(placeKey)) || 0;
@@ -26,7 +27,7 @@ const initSuggestionPages = (panel, i18n) => {
 
     /** @param {number} change - how many pages to move */
     const show = (change) => {
-        const size = phone.matches ? 2 : tablet.matches ? 3 : 5;
+        const size = phone.matches ? 2 : columns();
         const pages = Math.ceil(cards.length / size);
         const page = Math.min(Math.max(Math.floor(first / size) + change, 0), pages - 1);
         first = page * size;
@@ -40,7 +41,7 @@ const initSuggestionPages = (panel, i18n) => {
     };
     previous.addEventListener('click', () => show(-1));
     next.addEventListener('click', () => show(1));
-    [phone, tablet].forEach((width) => width.addEventListener?.('change', () => show(0)));
+    window.addEventListener('resize', () => show(0));
     show(0);
 };
 

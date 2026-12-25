@@ -41,9 +41,10 @@
     gap: 16px;
 }
 
-/* One row: list.js shows as many people at a time as there are columns. */
+/* One row: list.js shows as many people at a time as there are columns. Five on a
+   laptop, up to eight on a wide screen (which have seven 16px gaps). */
 .people-suggestion-list {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(max(208px, (100% - 7 * 16px) / 8 - 0.1px), 1fr));
 }
 
 .people-suggestion {

@@ -51,7 +51,7 @@ textarea {
 }
 
 .navbar-container {
-    max-width: 1400px;
+    max-width: 2400px;
     margin: 0 auto;
     display: flex;
     align-items: center;
@@ -268,8 +268,10 @@ textarea {
     }
 }
 
+/* The same width on every page, so the left panel and navbar stay put between them.
+   A page of forms or text limits its own content column instead. */
 .main-container {
-    max-width: 1400px;
+    max-width: 2400px;
     margin: 0 auto;
     padding: 20px;
 }

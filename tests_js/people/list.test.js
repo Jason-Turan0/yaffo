@@ -54,13 +54,16 @@ const pick = (select, value) => {
 };
 
 describe('people suggestions', () => {
-  const load = async (count, extra = '') => {
+  const columns = (count) => Array(count).fill('208px').join(' ');
+  const load = async (count, extra = '', across = 5) => {
     document.body.innerHTML = `
       <section class="people-suggestions">
         <div class="page-navigation" hidden>
           <button class="suggestions-prev"></button><span class="page-info"></span><button class="suggestions-next"></button>
         </div>
-        ${Array.from({ length: count }, (_, i) => `<form class="people-suggestion" id="s${i + 1}"></form>`).join('')}
+        <div class="people-suggestion-list" style="grid-template-columns: ${columns(across)}">
+          ${Array.from({ length: count }, (_, i) => `<form class="people-suggestion" id="s${i + 1}"></form>`).join('')}
+        </div>
         ${extra}
       </section>`;
     window.PHOTO_ORGANIZER.COMPONENTS.modal = { init: vi.fn(fakeModal) };
@@ -83,12 +86,18 @@ describe('people suggestions', () => {
     expect(shown()).toHaveLength(5);
   });
 
-  it.each([[1000, 3], [390, 2]])('at %i pixels wide shows %i at a time', async (width, size) => {
-    vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
-      matches: width <= Number(query.match(/max-width: (\d+)px/)[1]), addEventListener: vi.fn(),
-    }));
-    await load(7);
-    expect(shown()).toHaveLength(size);
+  it('shows as many as there are columns, and keeps up when the window changes', async () => {
+    await load(12, '', 8);
+    expect(shown()).toHaveLength(8);
+    document.querySelector('.people-suggestion-list').style.gridTemplateColumns = columns(3);
+    window.dispatchEvent(new window.Event('resize'));
+    expect(shown()).toEqual(['s1', 's2', 's3']);
+  });
+
+  it('shows two at a time on a phone', async () => {
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({ matches: query === '(max-width: 640px)' }));
+    await load(7, '', 1);
+    expect(shown()).toHaveLength(2);
   });
 
   it('can save a card only once it has a name', async () => {
@@ -160,6 +169,7 @@ describe('checking the faces of a suggestion', () => {
     document.body.innerHTML = `
       <section class="people-suggestions">
         <div class="page-navigation"><button class="suggestions-prev"></button><span class="page-info"></span><button class="suggestions-next"></button></div>
+        <div class="people-suggestion-list"></div>
         <button class="js-check-faces" data-suggestion-id="5"></button>
         <button class="js-check-faces" data-suggestion-id="6"></button>
         <div id="suggestionModal"><form>

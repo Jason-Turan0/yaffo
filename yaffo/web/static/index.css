@@ -335,6 +335,13 @@
     display: none;
 }
 
+/* The page reaches the window's edge, so leave the rail its own column. */
+@media (width > 1200px) {
+    .main-container:has(.timeline-scrubber) {
+        padding-right: 56px;
+    }
+}
+
 @media (max-width: 900px), (hover: none), (pointer: coarse) {
     .timeline-scrubber {
         display: none;
