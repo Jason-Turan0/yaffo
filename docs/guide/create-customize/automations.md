@@ -12,7 +12,7 @@ Open **Library** → **Automations**.
 
 ![The Automations page with the system, custom, and service entries in the sidebar, and a selected automation's details and run history](assets/automations/automations-list.webp)
 
-<div class="screenshot-annotation" data-x="18.6" data-y="26" data-region="2.8 23.5 17.4 69.6" markdown="1">
+<div class="screenshot-annotation" data-x="18.6" data-y="25.6" data-region="2.8 23.1 17.4 69.4" markdown="1">
 
 ### Automation List
 
@@ -24,7 +24,7 @@ setup and run history. [Read about photo services](#add-a-photo-service).
 
 </div>
 
-<div class="screenshot-annotation" data-x="94.3" data-y="10.1" data-region="63.4 8.5 32.4 3.2" markdown="1">
+<div class="screenshot-annotation" data-x="94.3" data-y="9.9" data-region="63.4 8.4 32.4 3.1" markdown="1">
 
 ### Switch and Actions
 
@@ -34,7 +34,7 @@ also has **Edit**, **Edit details**, and **Delete**.
 
 </div>
 
-<div class="screenshot-annotation" data-x="95.7" data-y="20.7" data-region="21.5 18.2 75.7 5.4" markdown="1">
+<div class="screenshot-annotation" data-x="95.7" data-y="20.3" data-region="21.5 17.8 75.7 5.3" markdown="1">
 
 ### When
 
@@ -43,7 +43,7 @@ Expand **When** to see and edit the automation's schedules and events.
 
 </div>
 
-<div class="screenshot-annotation" data-x="95.7" data-y="28.1" data-region="21.5 25.6 75.7 7.8" markdown="1">
+<div class="screenshot-annotation" data-x="95.7" data-y="27.7" data-region="21.5 25.2 75.7 7.7" markdown="1">
 
 ### Run History
 

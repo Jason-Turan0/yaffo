@@ -23,6 +23,17 @@
   the service from this walkthrough: the photo-services shots read it.
   The page's alt text and Automation List annotation were updated to mention it.
 
+- 2026-10 recapture #2 (promoted): System list now shows **Prepare photo search**
+  (two-line label, ON) where the stale shot still had "Classify labels". Still 8
+  system automations; the guide prose already listed Prepare photo search and never
+  mentioned Classify labels, so the screenshot is catching up to the rename. Matches
+  the assistant.py hint change (new label is now given to every fitting photo in the
+  background instead of requiring reclassification). Everything below shifts down 22px.
+  That two-line label ate the entire 11 CSS px bottom margin (the shot is 1440x1140,
+  sidebar card was flush with the frame edge), so the automations-list viewport was
+  raised to 1440x1160 to keep headroom below the card. If another system-automation
+  name wraps, bump the height again rather than cropping the sidebar.
+
 ## UI names checked against the templates (2026-09)
 - Detail header for a custom automation: Enable/Disable, Run…, Edit,
   Edit triggers, Configure (only when config fields exist), Edit details, Delete.
