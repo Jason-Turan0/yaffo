@@ -8,9 +8,15 @@ node_modules
 site
 venv
 yaffo_ui_tests
+benchmarks
+.claude
+.mypy_cache
 deploy/demo/runtime
 deploy/demo/secrets
 deploy/demo/fixtures
+deploy/demo/golden
+deploy/demo/models
+deploy/demo/yaffo-demo-admin-key*
 deploy/hub
 deploy/yaffo_peer
 **/__pycache__

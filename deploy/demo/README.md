@@ -57,6 +57,14 @@ custom theme, and cross-device pairing/grants — with:
 deploy/demo/seed-local.sh
 ```
 
+Later runs keep the content of a device that already has photos. To rebuild both from
+the current test photos, add `--fresh`. The golden state stays as it was until you
+save it again, so `reset-local.sh` still brings the old content back.
+
+Labeling uses the 1.5 GB photo search model. The first run downloads it to
+`deploy/demo/models/` (or the folder in `YAFFO_DEMO_MODELS`). The running demo doesn't
+have the model, so it shows labels but no search box.
+
 This uses the Bennett/Obama fixtures from `yaffo_ui_tests/test_data` (Bennett
 is synthetic; Obama is real, public-domain National Archives photography, see
 `yaffo_ui_tests/test_data/obama/ATTRIBUTION.md`) as a placeholder for the
@@ -85,7 +93,7 @@ completes (never reverts) any swap a previous run didn't finish.
 ## Runtime image
 
 The multi-stage root [`Dockerfile`](../../Dockerfile) builds Python wheels, installs
-only runtime libraries, and downloads ExifTool, ffmpeg, InsightFace, and CLIP into
+only runtime libraries, and downloads ExifTool, ffmpeg, and InsightFace into
 `/opt/yaffo-assets` at image-build time. Demo startup does not run task workers,
 the file watcher, the periodic dispatcher, or asset downloads.
 
@@ -199,6 +207,10 @@ the same IAP SSH tunnel `deploy.sh` uses, against `/var/lib/yaffo-demo`:
 ./save-golden-prod.sh   # freeze /var/lib/yaffo-demo/{a,b} as the golden state
 ./reset-prod.sh         # restore from golden on demand, without waiting for a reboot
 ```
+
+After a release that changes the data, deploy it, then run `./seed-prod.sh --fresh`,
+look at the result, and run `./save-golden-prod.sh`. Until that last step,
+`./reset-prod.sh` brings the old content back.
 
 Run these after `deploy.sh` has deployed the containers at least once.
 `seed-prod.sh` only uploads fixture media if it isn't already on the VM, and

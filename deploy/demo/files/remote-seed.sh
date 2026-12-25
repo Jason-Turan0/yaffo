@@ -8,6 +8,8 @@ set -eu
 DATA_ROOT=/var/lib/yaffo-demo
 SEED_DIR="$DATA_ROOT/deploy/seed"
 COMPOSE_BIN="$DATA_ROOT/bin/docker-compose"
+# Keeps the 1.5 GB photo search model between runs.
+MODELS_DIR="$DATA_ROOT/seed-models"
 
 compose() {
     "$COMPOSE_BIN" --env-file "$DATA_ROOT/deploy/.env" -f "$DATA_ROOT/deploy/compose.prod.yml" "$@"
@@ -18,6 +20,9 @@ seed_mounts="-v $SEED_DIR/seed_demo.py:/mnt/seed_demo.py:ro \
     -v $SEED_DIR/bennett_face_assignments.json:/mnt/bennett_face_assignments.json:ro \
     -v $SEED_DIR/scripts/__init__.py:/mnt/scripts/__init__.py:ro \
     -v $SEED_DIR/scripts/seed_automations.py:/mnt/scripts/seed_automations.py:ro"
+
+# These runs index photos while the demo is down, so they may use more CPU than it does.
+export YAFFO_CPUS=1.8
 
 run_seed() {
     service="$1"
@@ -31,13 +36,30 @@ run_seed() {
 run_label() {
     service="$1"
     echo "Labeling photos on $service..."
-    # Separate process from `seed`: InsightFace (indexing) + SigLIP 2
-    # (classification) loaded together in one process exceeds the container's
-    # mem_limit and gets OOM-killed.
+    # Loads the photo search model, which needs about 2 GB: more than a demo container
+    # normally gets. The image leaves the model out and its asset folder is read-only,
+    # so the model is kept in a folder on the host.
     # shellcheck disable=SC2086
-    compose run --rm -T -e YAFFO_DEMO_MODE=0 $seed_mounts "$service" \
+    YAFFO_MEM_LIMIT=2500m compose run --rm -T -e YAFFO_DEMO_MODE=0 $seed_mounts \
+        -v "$MODELS_DIR:/opt/yaffo-assets/models/siglip2" "$service" \
         python /mnt/seed_demo.py label
 }
+
+# The VM has 4 GB: make room for the search model.
+compose stop demo-a demo-b
+mkdir -p "$MODELS_DIR"
+chown 10001:10001 "$MODELS_DIR"
+
+if [ "${1:-}" = "--fresh" ]; then
+    for device in a b; do
+        if [ ! -d "$DATA_ROOT/golden/$device" ]; then
+            echo "No golden/$device to fall back on; save a golden state before --fresh" >&2
+            exit 1
+        fi
+    done
+    echo "Clearing both devices' data..."
+    find "$DATA_ROOT/a" "$DATA_ROOT/b" -mindepth 1 -delete
+fi
 
 run_seed demo-a source
 run_seed demo-b receiver
@@ -68,6 +90,9 @@ echo "Pairing demo-b -> demo-a ($a_name)..."
 compose run --rm -T -e YAFFO_DEMO_MODE=0 $seed_mounts demo-b \
     python /mnt/seed_demo.py pair --role receiver \
     --peer-device-id "$a_device_id" --peer-pubkey "$a_pubkey" --peer-display-name "$a_name"
+
+unset YAFFO_CPUS
+compose up -d demo-a demo-b
 
 echo
 echo "Seeding complete. Next: deploy/demo/save-golden-prod.sh"

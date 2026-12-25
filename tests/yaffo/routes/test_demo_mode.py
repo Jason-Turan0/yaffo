@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Iterator
 
 import pytest
+from PIL import Image
 from flask import Flask
 
 from yaffo.web.app import create_app
@@ -451,6 +453,33 @@ def test_demo_media_delivery_has_session_ip_global_and_daily_byte_budgets(
 
     assert blocked.status_code == 429
     assert blocked.get_json()["code"] == "demo_rate_limit_exceeded"
+
+
+def _library_with_a_photo(demo_app, tmp_path) -> None:
+    media_root = tmp_path / "media"
+    media_root.mkdir()
+    photo = media_root / "inside.jpg"
+    Image.new("RGB", (40, 30), "teal").save(photo)
+    with demo_app.app_context():
+        media_dir_repository.add_media_dir(db.session, str(media_root))
+        db.session.add(MediaItem(full_file_path=str(photo), width=40, height=30))
+        db.session.commit()
+
+
+@pytest.mark.parametrize("density", ["comfortable", "compact"])
+def test_every_picture_on_the_demo_gallery_loads(demo_app, tmp_path, density):
+    _library_with_a_photo(demo_app, tmp_path)
+    client = demo_app.test_client()
+    page = client.get(f"/?density={density}").get_data(as_text=True)
+    pictures = re.findall(r'<img[^>]*?\ssrc="(/media/[^"]+)"', page)
+    assert pictures
+    assert {client.get(src).status_code for src in pictures} == {200}
+
+
+def test_photo_previews_count_towards_the_byte_budget(demo_app, tmp_path):
+    _library_with_a_photo(demo_app, tmp_path)
+    demo_app.config["DEMO_MEDIA_BYTES_PER_SESSION_MINUTE"] = 1
+    assert demo_app.test_client().get("/media/1/preview").status_code == 429
 
 
 def test_demo_media_byte_budget_counts_ranges_but_not_head_requests(demo_app, tmp_path):

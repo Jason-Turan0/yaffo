@@ -102,6 +102,19 @@ def _seed_chicago_weekend_album(session, media_root: Path) -> None:
 SEED_PROFILES = {"source": "bennett", "receiver": "obama"}
 
 
+def _make_previews(session, thumbnail_dir: Path) -> None:
+    """Make the gallery's previews now. The app makes them on first view, which takes a
+    while with a demo container's CPU, and the daily reset would repeat that every day."""
+    from yaffo.lib.db.models import MEDIA_TYPE_VIDEO, MediaItem
+    from yaffo.lib.media.preview_cache import photo_preview
+
+    photos = session.query(MediaItem.id, MediaItem.full_file_path).filter(
+        MediaItem.media_type != MEDIA_TYPE_VIDEO).all()
+    for media_item_id, path in photos:
+        photo_preview(thumbnail_dir, media_item_id, Path(path))
+    print(f"  Made previews of {len(photos)} photos")
+
+
 def cmd_seed(role: str) -> None:
     from seed_database import (
         BENNETT_PEOPLE,
@@ -169,6 +182,8 @@ def cmd_seed(role: str) -> None:
             seed_custom_themes(db)
             seed_custom_pages(db, SEED_PROFILES[role])
 
+        _make_previews(db.session, thumbnail_dir)
+
         if role == "receiver":
             themes.set_theme("neobrutalist", db.session)
             print("  Theme set: neobrutalist")
@@ -192,8 +207,8 @@ def cmd_seed(role: str) -> None:
 def cmd_label() -> None:
     """Label photos in their own process. Kept separate from `seed`: loading InsightFace
     (indexing) and SigLIP 2 (labels) in the same process pushed memory past the
-    container's mem_limit and got OOM-killed. The demo image leaves the model out, so this
-    downloads it to a temporary folder. Real demo containers never label anything."""
+    container's mem_limit and got OOM-killed. The demo image leaves the model out, so the
+    seed scripts mount a writable folder for it. Real demo containers never label anything."""
     from seed_database import seed_media_labels
 
     from yaffo.entrypoints.web import build

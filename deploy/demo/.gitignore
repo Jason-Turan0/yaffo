@@ -2,6 +2,7 @@
 fixtures/
 runtime/
 golden/
+models/
 secrets/
 !secrets/.gitkeep
 
