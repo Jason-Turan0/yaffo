@@ -407,12 +407,6 @@
     width: 7em;
 }
 
-.assistant-confirm-threshold .form-control:focus {
-    outline: none;
-    border-color: var(--color-accent);
-    box-shadow: var(--focus-ring);
-}
-
 .assistant-conversations {
     clear: both;
     display: flex;

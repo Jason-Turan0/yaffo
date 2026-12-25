@@ -322,6 +322,16 @@
     font-weight: 600;
 }
 
+[data-theme="neobrutalist"] input[type="text"]:focus,
+[data-theme="neobrutalist"] input[type="number"]:focus,
+[data-theme="neobrutalist"] input[type="search"]:focus,
+[data-theme="neobrutalist"] input[type="password"]:focus,
+[data-theme="neobrutalist"] input[type="date"]:focus,
+[data-theme="neobrutalist"] textarea:focus,
+[data-theme="neobrutalist"] .form-control:focus {
+    box-shadow: var(--focus-ring), 3px 3px 0 var(--color-border);
+}
+
 /* …except search boxes embedded inside an already-framed dropdown float */
 [data-theme="neobrutalist"] .searchable-select-dropdown input[type="text"] {
     box-shadow: none;
