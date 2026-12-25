@@ -4,7 +4,7 @@ from pathlib import Path
 
 from sqlalchemy import insert, or_, update
 from sqlalchemy.orm import Session, joinedload
-from yaffo.lib.db.models import Face, PersonFace, MediaItem, MediaLabel, SuggestedPersonFace, Tag, MEDIA_STATUS_INDEXED
+from yaffo.lib.db.models import Face, PersonFace, MediaItem, MediaLabel, RejectedMatch, SuggestedPersonFace, Tag, MEDIA_STATUS_INDEXED
 from yaffo.lib.db.repositories.media_embedding_repository import delete_for_items as delete_embeddings
 from yaffo.lib.sync.deletes import announce_deleted, queue_target_removals
 
@@ -149,6 +149,7 @@ def delete_media_items(session: Session, media_item_ids: list[int]) -> list[str]
             session.query(PersonFace).filter(PersonFace.face_id.in_(f_chunk)).delete(synchronize_session=False)
             session.query(SuggestedPersonFace).filter(SuggestedPersonFace.face_id.in_(f_chunk)).delete(
                 synchronize_session=False)
+            session.query(RejectedMatch).filter(RejectedMatch.face_id.in_(f_chunk)).delete(synchronize_session=False)
         session.query(Face).filter(Face.media_item_id.in_(chunk)).delete(synchronize_session=False)
         session.query(MediaLabel).filter(MediaLabel.media_item_id.in_(chunk)).delete(synchronize_session=False)
         session.query(Tag).filter(Tag.media_item_id.in_(chunk)).delete(synchronize_session=False)

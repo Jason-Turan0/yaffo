@@ -87,7 +87,9 @@
     "select": {
       "noResults": "No se encontraron resultados",
       "select": "Seleccionar…",
-      "typeToSearch": "Escribe para buscar…"
+      "typeToSearch": "Escribe para buscar…",
+      "addNew": "Añadir «{{name}}»",
+      "searchOrAdd": "Busca o añade un nombre…"
     }
   },
   "faces": {
@@ -107,9 +109,9 @@
   },
   "media": {
     "labels": {
-        "deleteTitle": "¿Eliminar esta etiqueta?",
-        "deleteMessage": "Todas las fotos perderán esta etiqueta. Las fotos permanecen en tu biblioteca.",
-        "delete": "Eliminar"
+      "deleteTitle": "¿Eliminar esta etiqueta?",
+      "deleteMessage": "Todas las fotos perderán esta etiqueta. Las fotos permanecen en tu biblioteca.",
+      "delete": "Eliminar"
     },
     "actions": {
       "openFileFailed": "No se pudo abrir el archivo",
@@ -224,7 +226,13 @@
       "moveMessage_other": "¿Mover los {{count}} rostros seleccionados a {{person}}?",
       "movePersonRequired": "Elige a quién mover los rostros",
       "moveSelectRequired": "Selecciona al menos un rostro para mover",
-      "moveTitle": "Mover rostros"
+      "moveTitle": "Mover rostros",
+      "coverSelectOne": "Selecciona una cara para usarla como portada"
+    },
+    "suggestion": {
+      "loadFailed": "No se pudieron cargar estas caras. Inténtalo de nuevo.",
+      "loading": "Cargando…",
+      "selected": "{{selected}} de {{total}} caras seleccionadas"
     }
   },
   "pages": {

@@ -156,4 +156,85 @@ describe('SearchableSelect', () => {
 
     expect(document.querySelectorAll('.searchable-select-wrapper')).toHaveLength(2);
   });
+
+  describe('with data-allow-new', () => {
+    const load = async () => {
+      const select = fixture();
+      select.setAttribute('data-allow-new', '');
+      await loadSearchableSelect();
+      return select;
+    };
+    const type = (text, key = 'Enter') => {
+      document.querySelector('.searchable-select-display').click();
+      const search = document.querySelector('.searchable-select-search');
+      search.value = text;
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+      const shown = optionTexts();
+      if (key) search.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      return shown;
+    };
+
+    it('adds what was typed, even when someone listed starts the same', async () => {
+      const select = await load();
+      expect(type(' Ada ')).toEqual(['Ada Lovelace', 'components:select.addNew']);
+      expect(select.value).toBe('Ada');
+      expect(document.querySelector('.searchable-select-text').textContent).toBe('Ada');
+    });
+
+    it('picks the person listed when the whole name is typed in any case', async () => {
+      const select = await load();
+      expect(type('ada lovelace')).toEqual(['Ada Lovelace']);
+      expect(select.value).toBe('ada');
+    });
+
+    it('drops an added name once another is chosen', async () => {
+      const select = await load();
+      type('Maya');
+      type('Noor');
+      expect(select.value).toBe('Noor');
+      expect(select.options).toHaveLength(5);
+      type('Grace Hopper');
+      expect(select.options).toHaveLength(4);
+    });
+
+    it('closes on Escape without closing the dialog around it', async () => {
+      await load();
+      const onEscape = vi.fn();
+      document.addEventListener('keydown', onEscape);
+      type('Maya', 'Escape');
+      document.removeEventListener('keydown', onEscape);
+      expect(document.querySelector('.searchable-select-wrapper').classList.contains('open')).toBe(false);
+      expect(onEscape).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('which way it opens', () => {
+    const openWith = async ({ top, height = 300, dialog = null }) => {
+      fixture();
+      await loadSearchableSelect();
+      const wrapper = document.querySelector('.searchable-select-wrapper');
+      const dropdown = document.querySelector('.searchable-select-dropdown');
+      wrapper.getBoundingClientRect = () => ({ top, bottom: top + 40 });
+      Object.defineProperty(dropdown, 'offsetHeight', { value: height });
+      if (dialog) {
+        document.querySelector('label').style.overflowY = 'hidden';
+        document.querySelector('label').getBoundingClientRect = () => dialog;
+      }
+      document.querySelector('.searchable-select-display').click();
+      return { up: wrapper.classList.contains('opens-up'), maxHeight: dropdown.style.maxHeight };
+    };
+
+    beforeEach(() => vi.stubGlobal('innerHeight', 800));
+    afterEach(() => vi.unstubAllGlobals());
+
+    it.each([
+      ['down when it fits', { top: 100 }, { up: false, maxHeight: '' }],
+      ['up at the bottom of the window', { top: 700 }, { up: true, maxHeight: '' }],
+      ['up when the dialog around it would cut it off', { top: 400, dialog: { top: 50, bottom: 460 } }, { up: true, maxHeight: '' }],
+      ['shorter when neither side has room', { top: 400, height: 600 }, { up: true, maxHeight: '392px' }],
+      ['down when there is even less room above', { top: 200, height: 600 }, { up: false, maxHeight: '552px' }],
+    ])('opens %s', async (_, where, expected) => {
+      expect(await openWith(where)).toEqual(expected);
+    });
+  });
 });

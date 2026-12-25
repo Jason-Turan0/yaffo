@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import date
 
 import numpy as np
-from sqlalchemy import func, insert, select, text
+from sqlalchemy import insert, select, text
 from sqlalchemy.orm import Session, joinedload
 import pydash as _
 from yaffo.lib.db.models import (
@@ -18,6 +18,7 @@ from yaffo.lib.db.models import (
     Person,
     PersonEmbedding,
     PersonFace,
+    RejectedMatch,
     UNDECIDED_FACE_STATUSES,
 )
 from yaffo.lib.faces.similarity import (
@@ -119,6 +120,13 @@ def get_person_by_id(session: Session, person_id: int) -> Person | None:
     return session.get(Person, person_id)
 
 
+def get_person_with_all_faces(session: Session, face_ids: list[int]) -> Person | None:
+    """The person all of these faces are assigned to, if it is one person."""
+    owners = dict(session.query(PersonFace.face_id, PersonFace.person_id).filter(PersonFace.face_id.in_(face_ids)).all())
+    people = set(owners.values())
+    return session.get(Person, people.pop()) if len(people) == 1 and len(owners) == len(set(face_ids)) else None
+
+
 def existing_person_ids(session: Session, person_ids: list[int]) -> set[int]:
     """Which of `person_ids` are real people — one query, so a batch assign can drop
     unknown ids before linking."""
@@ -198,6 +206,8 @@ def delete_person(session: Session, person_id: int) -> list[int]:
         session.query(Face).filter(Face.id.in_(face_ids[start:start + _LINK_CHUNK])).update(
             {Face.status: FACE_STATUS_UNASSIGNED}, synchronize_session=False)
     session.query(PersonFace).filter(PersonFace.person_id == person_id).delete(synchronize_session=False)
+    # Not left to the foreign key: SQLite gives a deleted person's id to the next new one.
+    session.query(RejectedMatch).filter_by(person_id=person_id).delete(synchronize_session=False)
     session.delete(person)  # cascades the stage embeddings
     session.commit()
     return media_item_ids
@@ -214,6 +224,7 @@ def merge_people(session: Session, source_person_id: int, target_person_id: int)
     media_item_ids = get_media_item_ids_for_person(session, source_person_id)
     session.query(PersonFace).filter(PersonFace.person_id == source_person_id).update(
         {PersonFace.person_id: target_person_id, PersonFace.similarity: None}, synchronize_session=False)
+    session.query(RejectedMatch).filter_by(person_id=source_person_id).delete(synchronize_session=False)
     session.delete(session.get(Person, source_person_id))
     session.commit()
     update_person_embedding(target_person_id, session)
@@ -237,21 +248,6 @@ def get_people_with_embeddings(session: Session, limit: int | None = None) -> li
     calculations have something to compare against (and don't max() over empty)."""
     query = session.query(Person).filter(Person.stage_embeddings.any())
     return (query.limit(limit) if limit is not None else query).all()
-
-
-# A face this many pixels tall is big enough for a person's card; beyond it, clearer wins.
-_COVER_FACE_HEIGHT = 200
-
-
-def get_cover_face_ids(session: Session) -> dict[int, int]:
-    """The face that best shows each person: clear, and not a tiny crop. By person id."""
-    height = func.coalesce(Face.location_bottom - Face.location_top, 0)
-    score = func.coalesce(Face.det_score, 0) * func.min(height, _COVER_FACE_HEIGHT)
-    best = func.row_number().over(partition_by=PersonFace.person_id, order_by=(score.desc(), Face.id))
-    ranked = select(PersonFace.person_id, Face.id.label("face_id"), best.label("rank")).join(
-        Face, Face.id == PersonFace.face_id).subquery()
-    rows = session.execute(select(ranked.c.person_id, ranked.c.face_id).where(ranked.c.rank == 1))
-    return {person_id: face_id for person_id, face_id in rows}
 
 
 _EMBEDDING_BATCH = 5000
@@ -283,6 +279,22 @@ def link_face_to_person(session: Session, person_id: int, face_id: int) -> bool:
 
 # Face ids per IN-clause — stay under SQLite's ~999 bound-param cap.
 _LINK_CHUNK = 500
+
+
+def reject_matches(session: Session, person_id: int, face_ids: list[int]) -> None:
+    """Remember that these faces aren't this person. Commits."""
+    if face_ids:
+        session.execute(insert(RejectedMatch).prefix_with("OR IGNORE"), [
+            {"face_id": face_id, "person_id": person_id} for face_id in face_ids])
+        session.commit()
+
+
+def get_rejected_matches(session: Session) -> dict[int, set[int]]:
+    """The people each face was said not to be, by face id."""
+    rejected: dict[int, set[int]] = {}
+    for face_id, person_id in session.query(RejectedMatch.face_id, RejectedMatch.person_id):
+        rejected.setdefault(face_id, set()).add(person_id)
+    return rejected
 
 
 def auto_ignore_faces(session: Session, face_ids: list[int]) -> int:

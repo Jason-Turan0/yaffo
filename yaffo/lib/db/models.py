@@ -185,6 +185,12 @@ class Person(db.Model):
     # birthdate estimated from the person's faces' predicted ages.
     birthdate = db.Column(db.Date)
     estimated_birthdate = db.Column(db.Date)
+    # The face on the person's card (person_cover_repository): the user's choice, or the
+    # one the pick_covers task found best. cover_signature is the faces it chose from, so
+    # it looks again when they change.
+    cover_face_id = db.Column(db.Integer)
+    cover_is_chosen = db.Column(db.Boolean, nullable=False, default=False, server_default="0")
+    cover_signature = db.Column(db.String)
     # Relationship to faces through bridge table
     faces = db.relationship(
         "Face",
@@ -233,12 +239,20 @@ SUGGESTION_OPEN = "OPEN"
 SUGGESTION_DISMISSED = "DISMISSED"
 
 
+class RejectedMatch(db.Model):
+    """The user said this face isn't this person, so auto-assign must not decide it is."""
+    __tablename__ = "rejected_matches"
+    face_id = db.Column(db.Integer, db.ForeignKey("faces.id", ondelete="CASCADE"), primary_key=True)
+    person_id = db.Column(db.Integer, db.ForeignKey("people.id", ondelete="CASCADE"), primary_key=True)
+
+
 class SuggestedPerson(db.Model):
     """Someone unknown who keeps turning up, for the user to name (faces/suggested_people).
 
     Every run replaces the OPEN ones. A DISMISSED one stays, without its faces: its
     embedding is how later faces of that person are recognized and not suggested again.
-    Ids are never reused, so a page showing an old suggestion can't act on a new one."""
+    An id only ever means one person, so a page showing an old suggestion can't act on
+    someone else: a run keeps it for the same person, and never reuses it."""
     __tablename__ = "suggested_people"
     __table_args__ = {"sqlite_autoincrement": True}
     id = db.Column(db.Integer, primary_key=True)

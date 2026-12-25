@@ -144,6 +144,10 @@
 
 /* "Move Selected to" sits under "Remove Selected" in the actions panel, laid out
    like the Faces page's "Assign to Person" picker. */
+.cover-form {
+    margin-top: 8px;
+}
+
 .move-faces-form {
     display: flex;
     flex-direction: column;

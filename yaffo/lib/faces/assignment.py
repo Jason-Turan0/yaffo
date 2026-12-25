@@ -4,7 +4,7 @@ from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.orm import Session, joinedload
 
 from yaffo.lib.automation.events import emit_event
-from yaffo.lib.db.models import EVENT_MEDIA_MODIFIED, FACE_STATUS_ASSIGNED, Face, Person, PersonFace
+from yaffo.lib.db.models import EVENT_MEDIA_MODIFIED, FACE_STATUS_ASSIGNED, Face, Person, PersonFace, RejectedMatch
 from yaffo.lib.db.repositories.person_repository import update_person_embedding
 from yaffo.lib.task_refs import ASSIGN_FACES_TO_PERSON, AUTO_ASSIGN_FACES
 
@@ -44,6 +44,10 @@ def assign_faces_to_person_now(
     session.query(Face).filter(Face.id.in_(resolved_face_ids)).update(
         {Face.status: FACE_STATUS_ASSIGNED}, synchronize_session=False
     )
+    # Choosing them for this person takes back an earlier "not them".
+    session.query(RejectedMatch).filter(
+        RejectedMatch.person_id == person_id, RejectedMatch.face_id.in_(resolved_face_ids)
+    ).delete(synchronize_session=False)
     media_item_ids = sorted({face.media_item_id for face in faces})
     session.commit()
     update_person_embedding(person_id, session)

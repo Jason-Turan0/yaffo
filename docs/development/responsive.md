@@ -45,6 +45,12 @@ The corresponding `min-width: 641px` and `width > 1200px` queries are shared
 boundaries too. Above 1200px, the desktop sidebar column sticks and scrolls as
 one unit; at 1200px and below, its panels move into the navbar.
 
+The page frame and the navbar stop growing at 2400px on every page, so the left
+panel stays in the same place between them. Grids of photos and faces add columns
+rather than stretching their items. Forms and text don't read well that wide, so
+those pages limit their own content column (`.utilities-content`, for example),
+never the frame.
+
 Capability queries carry as much weight as width:
 
 - `@media (hover: none), (pointer: coarse)` — touch sizing and touch-only
@@ -62,6 +68,7 @@ Exercise these viewport classes during development:
 | 768 × 1024 | Tablet portrait, intermediate wrapping |
 | 1024 × 768 | Tablet landscape, desktop transition |
 | 1440 × 900 | Desktop regression baseline |
+| 2560 × 1440 | Wide desktop: added columns, limited forms and text |
 
 ## Non-negotiables
 

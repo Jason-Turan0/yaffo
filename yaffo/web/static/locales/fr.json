@@ -87,7 +87,9 @@
     "select": {
       "noResults": "Aucun résultat trouvé",
       "select": "Sélectionner…",
-      "typeToSearch": "Tapez pour rechercher…"
+      "typeToSearch": "Tapez pour rechercher…",
+      "addNew": "Ajouter « {{name}} »",
+      "searchOrAdd": "Rechercher ou ajouter un nom…"
     }
   },
   "faces": {
@@ -107,9 +109,9 @@
   },
   "media": {
     "labels": {
-        "deleteTitle": "Supprimer ce libellé ?",
-        "deleteMessage": "Toutes les photos perdront ce libellé. Les photos restent dans votre bibliothèque.",
-        "delete": "Supprimer"
+      "deleteTitle": "Supprimer ce libellé ?",
+      "deleteMessage": "Toutes les photos perdront ce libellé. Les photos restent dans votre bibliothèque.",
+      "delete": "Supprimer"
     },
     "actions": {
       "openFileFailed": "Échec de l'ouverture du fichier",
@@ -224,7 +226,13 @@
       "moveMessage_other": "Déplacer les {{count}} visages sélectionnés vers {{person}} ?",
       "movePersonRequired": "Choisissez vers qui déplacer les visages",
       "moveSelectRequired": "Veuillez sélectionner au moins un visage à déplacer",
-      "moveTitle": "Déplacer les visages"
+      "moveTitle": "Déplacer les visages",
+      "coverSelectOne": "Veuillez sélectionner un visage à utiliser comme couverture"
+    },
+    "suggestion": {
+      "loadFailed": "Impossible de charger ces visages. Veuillez réessayer.",
+      "loading": "Chargement…",
+      "selected": "{{selected}} visages sélectionnés sur {{total}}"
     }
   },
   "pages": {

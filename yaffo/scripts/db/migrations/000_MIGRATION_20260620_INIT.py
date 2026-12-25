@@ -124,7 +124,10 @@ def migrate(conn: sqlite3.Connection) -> None:
                gender INTEGER,
                avg_embedding BLOB,
                birthdate DATE,
-               estimated_birthdate DATE
+               estimated_birthdate DATE,
+               cover_face_id INTEGER,
+               cover_is_chosen BOOLEAN NOT NULL DEFAULT 0,
+               cover_signature TEXT
            )
        """)
 
@@ -155,6 +158,13 @@ def migrate(conn: sqlite3.Connection) -> None:
     """)
 
     # People to suggest naming. See 022, which also seeds the automation.
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS rejected_matches (
+            face_id INTEGER NOT NULL REFERENCES faces(id) ON DELETE CASCADE,
+            person_id INTEGER NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+            PRIMARY KEY (face_id, person_id)
+        )
+    """)
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS suggested_people (
             id INTEGER PRIMARY KEY AUTOINCREMENT,

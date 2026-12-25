@@ -14,7 +14,7 @@ from yaffo.taskq import TaskContext
 pytestmark = pytest.mark.unit
 
 
-def _patch(monkeypatch, *, faces_by_photo, scores_by_face, people=("p",)):
+def _patch(monkeypatch, *, faces_by_photo, scores_by_face, people=("p",), rejected=None):
     """Stub the repos + similarity so _assign_faces runs against fixture data, and
     record every (person_id, face_id) the code flushes via bulk_link_faces_to_people."""
     linked: list[tuple[int, int]] = []
@@ -25,6 +25,7 @@ def _patch(monkeypatch, *, faces_by_photo, scores_by_face, people=("p",)):
         lambda session, media_item_id: faces_by_photo.get(media_item_id, []),
     )
     monkeypatch.setattr(mod, "calculate_face_similarity", lambda face, people: scores_by_face[face.id])
+    monkeypatch.setattr(mod.person_repository, "get_rejected_matches", lambda session: rejected or {})
 
     def _bulk_link(session, links):
         linked.extend(links)
@@ -191,3 +192,11 @@ def test_low_threshold_match_is_assigned_or_left_rather_than_ignored(monkeypatch
     monkeypatch.setattr(mod.person_repository, "auto_ignore_faces", lambda session, ids: pytest.fail("ignored"))
     assert mod._assign_faces(None, progress_reporter, [1], 0.12, ignore_unknown=True) == 1
     assert linked == [(7, 10)]
+
+
+@pytest.mark.parametrize("scores, linked_to", [({7: 0.97}, []), ({7: 0.97, 8: 0.7}, [(8, 10)])])
+def test_a_person_the_user_said_it_is_not_is_never_the_match(monkeypatch, progress_reporter, scores, linked_to):
+    linked = _patch(monkeypatch, faces_by_photo={1: [SimpleNamespace(id=10)]}, scores_by_face={10: scores},
+                    rejected={10: {7}})
+    mod._assign_faces(None, progress_reporter, media_item_ids=[1], threshold=0.6)
+    assert linked == linked_to

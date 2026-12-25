@@ -1,5 +1,5 @@
 """Stored suggestions of people to name (models.SuggestedPerson)."""
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 
 import numpy as np
@@ -39,7 +39,7 @@ class OpenSuggestion:
 
 def get_unknown_faces(session: Session) -> list[UnknownFace]:
     rows = session.execute(
-        select(Face.id, _DAY, Face.embedding, MediaItem.id, MediaItem.media_type)
+        select(Face.id, _DAY, Face.embedding, MediaItem.id, MediaItem.media_type, func.coalesce(Face.det_score, 1.0))
         .join(MediaItem, MediaItem.id == Face.media_item_id)
         .where(Face.status.in_(UNDECIDED_FACE_STATUSES), Face.embedding.is_not(None))
         .order_by(Face.det_score.desc(), Face.id)
@@ -47,8 +47,8 @@ def get_unknown_faces(session: Session) -> list[UnknownFace]:
     )
     return [
         UnknownFace(face_id, day or None, media_item_id if media_type == MEDIA_TYPE_PHOTO else None,
-                    load_embedding(embedding))
-        for face_id, day, embedding, media_item_id, media_type in rows
+                    load_embedding(embedding), confidence)
+        for face_id, day, embedding, media_item_id, media_type, confidence in rows
     ]
 
 
@@ -67,16 +67,44 @@ def get_dismissed_embeddings(session: Session) -> list[np.ndarray]:
         select(SuggestedPerson.embedding).where(SuggestedPerson.status == SUGGESTION_DISMISSED))]
 
 
+def _same_suggestions(session: Session, groups: list[SuggestedGroup]) -> dict[int, int]:
+    """Open suggestions that are the same person as one of the new `groups`, by the group's
+    position. They share over half of the faces of each, so no two can claim one."""
+    old_of: dict[int, int] = {}
+    sizes: Counter[int] = Counter()
+    for suggestion_id, face_id in session.execute(_open_faces(SuggestedPerson.id, Face.id)):
+        old_of[face_id] = suggestion_id
+        sizes[suggestion_id] += 1
+    same = {}
+    for index, group in enumerate(groups):
+        shared = Counter(old_of[face_id] for face_id in group.face_ids if face_id in old_of)
+        for suggestion_id, count in shared.most_common(1):
+            if 2 * count > max(len(group.face_ids), sizes[suggestion_id]):
+                same[index] = suggestion_id
+    return same
+
+
 def replace_open_suggestions(session: Session, groups: list[SuggestedGroup]) -> None:
-    """Swap every open suggestion for `groups` in one transaction. Commits."""
+    """Swap every open suggestion for `groups` in one transaction. Commits. Someone suggested
+    again keeps their id, so naming them works on a page opened before this."""
+    same = _same_suggestions(session, groups)
     session.query(SuggestedPersonFace).delete(synchronize_session=False)
-    session.query(SuggestedPerson).filter(SuggestedPerson.status == SUGGESTION_OPEN).delete(synchronize_session=False)
-    for group in groups:
-        suggestion = SuggestedPerson(embedding=serialize_embedding(group.embedding))
-        session.add(suggestion)
-        session.flush()
+    session.query(SuggestedPerson).filter(
+        SuggestedPerson.status == SUGGESTION_OPEN, SuggestedPerson.id.not_in(same.values())
+    ).delete(synchronize_session=False)
+    for index, group in enumerate(groups):
+        embedding = serialize_embedding(group.embedding)
+        suggestion_id = same.get(index)
+        if suggestion_id is None:
+            suggestion = SuggestedPerson(embedding=embedding)
+            session.add(suggestion)
+            session.flush()
+            suggestion_id = suggestion.id
+        else:
+            session.query(SuggestedPerson).filter_by(id=suggestion_id).update(
+                {SuggestedPerson.embedding: embedding}, synchronize_session=False)
         session.execute(insert(SuggestedPersonFace), [
-            {"face_id": face_id, "suggestion_id": suggestion.id} for face_id in group.face_ids])
+            {"face_id": face_id, "suggestion_id": suggestion_id} for face_id in group.face_ids])
     session.commit()
 
 
@@ -125,6 +153,18 @@ def _sample_faces(session: Session, suggestion_ids: list[int]) -> dict[int, list
     ):
         samples[suggestion_id].append(face)
     return samples
+
+
+def get_open_faces(session: Session, suggestion_id: int) -> list[Face]:
+    """All of a suggestion's faces with their photos, those least like its typical face
+    first, so that any that don't belong are easy to spot. Empty if it's gone."""
+    typical = session.scalar(select(SuggestedPerson.embedding).where(SuggestedPerson.id == suggestion_id))
+    faces = list(session.scalars(
+        _open_faces(Face).where(SuggestedPerson.id == suggestion_id).options(joinedload(Face.media_item))))
+    if typical is None or not faces:
+        return []
+    likeness = np.einsum("fd,d->f", np.vstack([load_embedding(face.embedding) for face in faces]), load_embedding(typical))
+    return [faces[row] for row in np.argsort(likeness, kind="stable")]
 
 
 def get_open_face_ids(session: Session, suggestion_id: int) -> list[int]:

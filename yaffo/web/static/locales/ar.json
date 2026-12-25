@@ -87,7 +87,9 @@
     "select": {
       "noResults": "لم يتم العثور على نتائج",
       "select": "يختار…",
-      "typeToSearch": "اكتب للبحث..."
+      "typeToSearch": "اكتب للبحث...",
+      "addNew": "إضافة \"{{name}}\"",
+      "searchOrAdd": "ابحث عن اسم أو أضفه…"
     }
   },
   "faces": {
@@ -107,9 +109,9 @@
   },
   "media": {
     "labels": {
-        "deleteTitle": "حذف هذه التسمية؟",
-        "deleteMessage": "ستفقد كل الصور هذه التسمية. تبقى الصور في مكتبتك.",
-        "delete": "حذف"
+      "deleteTitle": "حذف هذه التسمية؟",
+      "deleteMessage": "ستفقد كل الصور هذه التسمية. تبقى الصور في مكتبتك.",
+      "delete": "حذف"
     },
     "actions": {
       "openFileFailed": "فشل في فتح الملف",
@@ -224,7 +226,13 @@
       "moveMessage_other": "هل تريد نقل الوجوه المحددة وعددها {{count}} إلى {{person}}؟",
       "movePersonRequired": "اختر الشخص الذي تريد نقل الوجوه إليه",
       "moveSelectRequired": "يرجى تحديد وجه واحد على الأقل لنقله",
-      "moveTitle": "نقل الوجوه"
+      "moveTitle": "نقل الوجوه",
+      "coverSelectOne": "يرجى تحديد وجه واحد لاستخدامه كصورة غلاف"
+    },
+    "suggestion": {
+      "loadFailed": "تعذّر تحميل هذه الوجوه. يرجى المحاولة مرة أخرى.",
+      "loading": "جارٍ التحميل…",
+      "selected": "تم تحديد {{selected}} من {{total}} من الوجوه"
     }
   },
   "pages": {

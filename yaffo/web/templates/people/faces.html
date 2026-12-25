@@ -53,6 +53,21 @@
                     {{ _("Remove Selected") }}
                 </button>
             </form>
+            <form method="POST" action="{{ url_for('person_cover', person_id=person.id) }}" id="cover-form"
+                  class="cover-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <div id="cover-face-container"></div>
+                <button type="button" class="btn btn-secondary btn-block" id="use-as-cover"
+                        data-tooltip="{{ _("Show the selected face on this person's card.") }}">
+                    {{ _("Use as Cover") }}
+                </button>
+            </form>
+            {% if person.cover_is_chosen %}
+            <form method="POST" action="{{ url_for('person_cover', person_id=person.id) }}" class="cover-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="btn btn-secondary btn-block">{{ _("Let Yaffo Pick the Cover") }}</button>
+            </form>
+            {% endif %}
             <form method="POST" action="{{ url_for('person_faces_move', person_id=person.id) }}" id="move-form"
                   class="move-faces-form">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

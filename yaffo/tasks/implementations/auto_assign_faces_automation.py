@@ -61,6 +61,7 @@ def _assign_faces(
     people = person_repository.get_people_with_embeddings(session)
     if not people:
         return 0
+    rejected = person_repository.get_rejected_matches(session)
 
     assigned = 0
     pending: list[tuple[int, int]] = []
@@ -86,6 +87,10 @@ def _assign_faces(
         nonlocal photos_in_buffer
         for face in media_repository.get_faces_for_media_item(session, media_item_id):
             scores = calculate_face_similarity(face, people)
+            for person_id in rejected.get(face.id, ()):
+                scores.pop(person_id, None)
+            if not scores:
+                continue
             ranked = sorted(scores, key=scores.__getitem__, reverse=True)
             best = scores[ranked[0]]
             runner_up = scores[ranked[1]] if len(ranked) > 1 else float("-inf")

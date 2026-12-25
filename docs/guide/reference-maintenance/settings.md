@@ -156,8 +156,10 @@ the model and key from **AI Generation**.
 
 ## System Information
 
-Read-only build details and configured paths, including the build version and whether
-the models for faces and photo search are installed. Useful when reporting a problem.
+Read-only build details and configured paths: the build version and timestamp,
+and whether the models for faces and photo search are installed. A build made
+from source shows **development build** where a timestamp would be. Useful when
+reporting a problem.
 
 ## Automations
 

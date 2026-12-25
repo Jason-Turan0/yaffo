@@ -22,7 +22,7 @@ def _faces(person: int, days: list[str | None], first_id: int = 1) -> list[Unkno
     faces = []
     for offset, day in enumerate(days):
         face = _someone(person) + rng.normal(scale=0.015, size=512)
-        faces.append(UnknownFace(first_id + offset, day, first_id + offset, (face / np.linalg.norm(face)).astype(np.float32)))
+        faces.append(UnknownFace(first_id + offset, day, first_id + offset, (face / np.linalg.norm(face)).astype(np.float32), 0.9))
     return faces
 
 
@@ -65,7 +65,7 @@ def test_different_people_chained_together_are_not_one_suggestion():
         for here, there in zip(people, people[1:], strict=False)
         for step in np.linspace(0, 1, 5, endpoint=False)
     ]
-    faces = [UnknownFace(i, f"2024-06-{i + 1:02}", i, (face / np.linalg.norm(face)).astype(np.float32))
+    faces = [UnknownFace(i, f"2024-06-{i + 1:02}", i, (face / np.linalg.norm(face)).astype(np.float32), 0.9)
              for i, face in enumerate(chain)]
     assert len(cluster_faces([face.id for face in faces], [face.embedding for face in faces], 0.5)) == 1
     assert all(len(suggestion.face_ids) < len(faces) / 2 for suggestion in suggest_people(faces, 3))
@@ -79,7 +79,7 @@ def test_look_alikes_in_the_same_photos_are_told_apart():
         for sibling, own in enumerate((one, other)):
             face = np.sqrt(0.55) * shared + np.sqrt(0.45) * own
             face += np.random.default_rng(photo * 2 + sibling).normal(scale=0.01, size=512)
-            faces.append(UnknownFace(photo * 2 + sibling, day, photo, (face / np.linalg.norm(face)).astype(np.float32)))
+            faces.append(UnknownFace(photo * 2 + sibling, day, photo, (face / np.linalg.norm(face)).astype(np.float32), 0.9))
     assert len(cluster_faces([face.id for face in faces], [face.embedding for face in faces], 0.5)) == 1
     suggestions = suggest_people(faces, 5)
     assert sorted(sorted(suggestion.face_ids) for suggestion in suggestions) == [
@@ -89,6 +89,13 @@ def test_look_alikes_in_the_same_photos_are_told_apart():
 def test_the_same_face_many_times_in_one_video_is_one_person():
     faces = [replace(face, photo_id=None) for face in _faces(1, ["2024-05-01"] * 6 + _days(5))]
     assert len(suggest_people(faces, 5)[0].face_ids) == 11
+
+
+@pytest.mark.parametrize("confidences, suggested", [([0.6] * 5 + [0.9], False), ([0.6, 0.6] + [0.8] * 4, True)])
+def test_a_group_of_mostly_unclear_faces_is_not_a_person(confidences, suggested):
+    faces = [replace(face, confidence=confidence)
+             for face, confidence in zip(_faces(1, _days(6)), confidences, strict=True)]
+    assert bool(suggest_people(faces, 5)) == suggested
 
 
 def test_nothing_to_suggest():

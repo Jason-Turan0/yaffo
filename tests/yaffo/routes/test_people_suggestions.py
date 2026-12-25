@@ -17,11 +17,15 @@ from yaffo.lib.db.models import (
     MediaItem,
     Person,
     PersonFace,
+    RejectedMatch,
     SuggestedPerson,
     SuggestedPersonFace,
 )
 from yaffo.lib.db.repositories.media_repository import delete_media_items
+from yaffo.lib.db.repositories.person_repository import delete_person, merge_people
+from yaffo.lib.db.repositories.suggested_person_repository import replace_open_suggestions
 from yaffo.lib.faces.similarity import serialize_embedding
+from yaffo.lib.faces.suggested_people import SuggestedGroup
 
 pytestmark = pytest.mark.unit
 
@@ -82,7 +86,7 @@ def test_a_persons_card_shows_their_clearest_large_face(client, app):
         db.session.add(PersonFace(face_id=i, person_id=3))
     db.session.commit()
     card = BeautifulSoup(_page(client), "html.parser").select_one(".people-card")
-    assert card.select_one("img")["src"] == "/faces/2"
+    assert card.select_one("img")["src"] == "/faces/2/cover"
     assert "1 photo" in card.get_text()
 
 
@@ -155,3 +159,104 @@ def test_a_suggestion_that_is_gone_changes_nothing(client, suggestion, queued, a
 def test_deleting_photos_removes_their_faces_from_suggestions(client, suggestion):
     delete_media_items(db.session, [1, 2])
     assert db.session.query(SuggestedPersonFace).count() == 5
+
+
+def _rebuild(*groups: list[int]) -> None:
+    """What a suggest_people run does, on a page someone still has open."""
+    replace_open_suggestions(db.session, [
+        SuggestedGroup(face_ids=ids, embedding=np.zeros(512, dtype=np.float32), day_count=len(ids)) for ids in groups])
+
+
+def test_a_page_from_before_the_suggestions_were_rebuilt_still_works(client, suggestion):
+    db.session.add(Person(id=3, name="Maya"))
+    db.session.commit()
+    _rebuild([1, 2, 3, 4, 5, 6, 8])
+    client.post("/people/suggestions/5/name", data={"name": "Maya"})
+    assert {face_id for (face_id,) in db.session.query(PersonFace.face_id)} == {1, 2, 3, 4, 5, 6, 8}
+
+
+@pytest.mark.parametrize("groups", [[[1, 2, 3], [4, 5, 6]], [[8, 9, 10, 11, 12, 13, 14, 1, 2, 3, 4]]])
+def test_a_rebuilt_suggestion_that_is_mostly_different_is_not_named_by_an_old_page(client, suggestion, groups):
+    db.session.add_all([Face(id=i, media_item_id=1, status=FACE_STATUS_UNASSIGNED) for i in range(9, 15)])
+    db.session.commit()
+    _rebuild(*groups)
+    response = client.post("/people/suggestions/5/name", data={"name": "Maya"}, follow_redirects=True)
+    assert "no longer available" in response.get_data(as_text=True)
+    assert db.session.query(Person).count() == db.session.query(PersonFace).count() == 0
+
+
+def test_faces_yaffo_assigned_meanwhile_are_reported_as_such(client, suggestion):
+    db.session.add(Person(id=3, name="Maya"))
+    db.session.flush()
+    db.session.add_all([PersonFace(face_id=i, person_id=3) for i in range(1, 8)])
+    db.session.query(Face).filter(Face.id < 8).update({Face.status: FACE_STATUS_ASSIGNED})
+    db.session.commit()
+    _rebuild()
+    response = client.post("/people/suggestions/5/name", data={"name": "Maya", "faces": ["1", "2"]}, follow_redirects=True)
+    body = response.get_data(as_text=True)
+    assert "Yaffo already assigned these faces to Maya" in body
+    assert "no longer available" not in body
+
+
+def test_the_name_form_says_which_faces_it_shows(client, suggestion):
+    form = BeautifulSoup(_page(client), "html.parser").select_one(".people-suggestion-name")
+    shown = [field["value"] for field in form.select('input[name="faces"]')]
+    assert len(shown) == 4 and set(shown) <= {str(i) for i in range(1, 8)}
+
+
+def _rejected() -> set[tuple[int, int]]:
+    return {(row.face_id, row.person_id) for row in db.session.query(RejectedMatch)}
+
+
+def test_every_face_is_shown_least_alike_first(client, suggestion):
+    odd = np.zeros(512, dtype=np.float32)
+    odd[0] = 1
+    db.session.query(Face).filter_by(id=4).update({"embedding": serialize_embedding(odd)})
+    db.session.commit()
+    page = BeautifulSoup(client.get("/people/suggestions/5/faces").get_data(as_text=True), "html.parser")
+    shown = [int(face["data-face-id"]) for face in page.select(".suggestion-face")]
+    assert shown[0] == 4
+    assert sorted(shown) == list(range(1, 8))
+    assert len(page.select('.suggestion-face.selected > [aria-pressed="true"]')) == 7
+    assert client.get("/people/suggestions/99/faces").status_code == 404
+
+
+def test_left_out_faces_stay_unassigned_and_are_never_matched_to_that_person(client, suggestion):
+    # Face 7 joined the suggestion after the dialog was opened, so it was never shown.
+    client.post("/people/suggestions/5/name", data={"name": "Maya", "chosen": ["1", "2", "3", "4", "8"], "left_out": ["5", "6"]})
+    db.session.expire_all()
+    [person] = db.session.query(Person).all()
+    assert {row.face_id for row in db.session.query(PersonFace)} == {1, 2, 3, 4}
+    assert {db.session.get(Face, i).status for i in (5, 6, 7)} == {FACE_STATUS_UNASSIGNED}
+    assert _rejected() == {(5, person.id), (6, person.id)}
+
+
+def test_naming_needs_at_least_one_face(client, suggestion):
+    client.post("/people/suggestions/5/name", data={"name": "Maya", "left_out": [str(i) for i in range(1, 8)]})
+    assert db.session.query(Person).count() == db.session.query(PersonFace).count() == 0
+    assert db.session.query(SuggestedPerson).count() == 1
+
+
+@pytest.mark.parametrize("undo", ["assign", "delete person", "merge", "delete photo"])
+def test_a_left_out_face_is_forgotten_when_it_no_longer_applies(client, suggestion, undo):
+    db.session.add_all([Person(id=3, name="Maya"), Person(id=4, name="Ada")])
+    db.session.flush()
+    db.session.add(RejectedMatch(face_id=1, person_id=3))
+    db.session.commit()
+    if undo == "assign":
+        client.post("/people/suggestions/5/name", data={"name": "Maya"})
+    elif undo == "delete person":
+        delete_person(db.session, 3)
+    elif undo == "merge":
+        merge_people(db.session, 3, 4)
+    else:
+        delete_media_items(db.session, [1])
+    assert _rejected() == set()
+
+
+def test_a_name_can_be_picked_from_the_people_already_named(client, suggestion):
+    db.session.add(Person(id=3, name="Ada"))
+    db.session.commit()
+    page = BeautifulSoup(_page(client), "html.parser")
+    for form in (page.select_one(".people-suggestion-name"), page.select_one("#suggestionModal form")):
+        assert [option["value"] for option in form.select('select[name="name"][data-allow-new] option')] == ["", "Ada"]

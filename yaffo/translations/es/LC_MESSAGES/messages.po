@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-24 21:09-0600\n"
+"POT-Creation-Date: 2026-12-25 09:58-0600\n"
 "PO-Revision-Date: 2026-06-26 20:19-0500\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -275,19 +275,19 @@ msgstr ""
 "valor más bajo encuentra a las personas antes, pero sugiere a más desconocidos. Una biblioteca "
 "que abarca menos de 30 días usa 2."
 
-#: yaffo/lib/db/models.py:428 yaffo/web/routes/utilities/run_history.py:104
+#: yaffo/lib/db/models.py:442 yaffo/web/routes/utilities/run_history.py:104
 msgid "File sync"
 msgstr "Sincronización de archivos"
 
-#: yaffo/lib/db/models.py:429
+#: yaffo/lib/db/models.py:443
 msgid "Reconcile the photo index with the files on disk."
 msgstr "Concilie el índice de fotografías con los archivos del disco."
 
-#: yaffo/lib/db/models.py:432
+#: yaffo/lib/db/models.py:446
 msgid "Auto-assign faces"
 msgstr "Asignar caras automáticamente"
 
-#: yaffo/lib/db/models.py:434
+#: yaffo/lib/db/models.py:448
 msgid ""
 "When a photo is indexed, assign each detected face to the one person it matches above the "
 "threshold."
@@ -295,21 +295,21 @@ msgstr ""
 "Cuando se indexa una foto, asigna cada rostro detectado a la persona con la que coincide por "
 "encima del umbral."
 
-#: yaffo/lib/db/models.py:439
+#: yaffo/lib/db/models.py:453
 msgid "Export photo tag"
 msgstr "Exportar etiqueta de foto"
 
-#: yaffo/lib/db/models.py:441
+#: yaffo/lib/db/models.py:455
 msgid "When a photo is modified, write its people and/or location tags back into the photo file."
 msgstr ""
 "Cuando se modifica una foto, escriba sus etiquetas de personas y/o ubicación nuevamente en el "
 "archivo de la foto."
 
-#: yaffo/lib/db/models.py:446
+#: yaffo/lib/db/models.py:460
 msgid "Assign location name"
 msgstr "Asignar nombre de ubicación"
 
-#: yaffo/lib/db/models.py:448
+#: yaffo/lib/db/models.py:462
 msgid ""
 "When a photo is indexed, name its location from GPS — reuse a nearby named photo's name, then "
 "fall back to an OpenStreetMap lookup."
@@ -317,11 +317,11 @@ msgstr ""
 "Cuando se indexa una foto, nombre su ubicación desde el GPS: reutilice el nombre de una foto "
 "cercana y luego recurra a una búsqueda en OpenStreetMap."
 
-#: yaffo/lib/db/models.py:453
+#: yaffo/lib/db/models.py:467
 msgid "Geotag from neighbors"
 msgstr "Geoetiqueta de vecinos"
 
-#: yaffo/lib/db/models.py:455
+#: yaffo/lib/db/models.py:469
 msgid ""
 "When a photo is indexed, give a GPS-less photo the coordinates of the closest-in-time photo that "
 "has GPS (e.g. a camera shot taken alongside phone shots)."
@@ -329,11 +329,11 @@ msgstr ""
 "Cuando se indexa una foto, proporcione a una foto sin GPS las coordenadas de la foto más cercana "
 "en el tiempo que tenga GPS (por ejemplo, una toma de cámara tomada junto con tomas de teléfono)."
 
-#: yaffo/lib/db/models.py:461
+#: yaffo/lib/db/models.py:475
 msgid "Duplicate scan"
 msgstr "Escaneo duplicado"
 
-#: yaffo/lib/db/models.py:463
+#: yaffo/lib/db/models.py:477
 msgid ""
 "Scan your indexed photos for duplicates on a schedule — results appear in the Remove Duplicates "
 "tool."
@@ -341,11 +341,11 @@ msgstr ""
 "Escanee sus fotos indexadas en busca de duplicados según un cronograma; los resultados aparecen "
 "en la herramienta Eliminar duplicados."
 
-#: yaffo/lib/db/models.py:468
+#: yaffo/lib/db/models.py:482
 msgid "Suggest people"
 msgstr "Sugerir personas"
 
-#: yaffo/lib/db/models.py:470
+#: yaffo/lib/db/models.py:484
 msgid ""
 "After photos are indexed, find unknown faces that keep turning up and suggest them on the People "
 "page for you to name."
@@ -353,11 +353,11 @@ msgstr ""
 "Después de indexar las fotos, busca caras desconocidas que aparecen una y otra vez y las sugiere "
 "en la página Gente para que les pongas nombre."
 
-#: yaffo/lib/db/models.py:475
+#: yaffo/lib/db/models.py:489
 msgid "Prepare photo search"
 msgstr "Preparar la búsqueda de fotos"
 
-#: yaffo/lib/db/models.py:477
+#: yaffo/lib/db/models.py:491
 msgid ""
 "Look at each photo and video once, so you can find it by describing what it shows, and give it "
 "the labels that fit."
@@ -447,15 +447,15 @@ msgstr "No se pudo consultar el dispositivo. Inténtalo de nuevo."
 msgid "Nothing to choose here."
 msgstr "No hay nada que elegir aquí."
 
-#: yaffo/web/demo.py:331 yaffo/web/demo.py:392
+#: yaffo/web/demo.py:334 yaffo/web/demo.py:395
 msgid "The public demo is busy. Please wait a moment and try again."
 msgstr "La manifestación pública está ocupada. Espere un momento e inténtelo de nuevo."
 
-#: yaffo/web/demo.py:402 yaffo/web/demo.py:410 yaffo/web/demo.py:418
+#: yaffo/web/demo.py:405 yaffo/web/demo.py:413 yaffo/web/demo.py:421
 msgid "This action is disabled in the public demo."
 msgstr "Esta acción está deshabilitada en la demostración pública."
 
-#: yaffo/web/demo.py:423 yaffo/web/security.py:83 yaffo/web/security.py:98
+#: yaffo/web/demo.py:426 yaffo/web/security.py:83 yaffo/web/security.py:98
 msgid "This request could not be verified. Refresh the page and try again."
 msgstr "Esta solicitud no se pudo verificar. Actualiza la página y vuelve a intentarlo."
 
@@ -482,36 +482,36 @@ msgstr "Archivo: %(text)s"
 msgid "No location name"
 msgstr "Sin nombre de ubicación"
 
-#: yaffo/web/helpers/filter_chips.py:64
+#: yaffo/web/helpers/filter_chips.py:67
 #, python-format
 msgid "Within %(distance)s %(unit)s of %(place)s"
 msgstr "A menos de %(distance)s %(unit)s de %(place)s"
 
-#: yaffo/web/helpers/filter_chips.py:69 yaffo/web/templates/filters/_favorite.html:5
+#: yaffo/web/helpers/filter_chips.py:72 yaffo/web/templates/filters/_favorite.html:5
 msgid "Favorites Only"
 msgstr "Sólo favoritos"
 
-#: yaffo/web/helpers/filter_chips.py:71 yaffo/web/templates/filters/_media_type.html:6
+#: yaffo/web/helpers/filter_chips.py:74 yaffo/web/templates/filters/_media_type.html:6
 msgid "Videos Only"
 msgstr "Sólo vídeos"
 
-#: yaffo/web/helpers/filter_chips.py:71 yaffo/web/templates/filters/_media_type.html:5
+#: yaffo/web/helpers/filter_chips.py:74 yaffo/web/templates/filters/_media_type.html:5
 msgid "Photos Only"
 msgstr "Sólo fotos"
 
-#: yaffo/web/helpers/filter_chips.py:73 yaffo/web/templates/filters/_shape.html:8
+#: yaffo/web/helpers/filter_chips.py:76 yaffo/web/templates/filters/_shape.html:8
 msgid "Portrait"
 msgstr "Retrato"
 
-#: yaffo/web/helpers/filter_chips.py:73 yaffo/web/templates/filters/_shape.html:9
+#: yaffo/web/helpers/filter_chips.py:76 yaffo/web/templates/filters/_shape.html:9
 msgid "Landscape"
 msgstr "Paisaje"
 
-#: yaffo/web/helpers/filter_chips.py:74 yaffo/web/templates/filters/_shape.html:10
+#: yaffo/web/helpers/filter_chips.py:77 yaffo/web/templates/filters/_shape.html:10
 msgid "Square"
 msgstr "Cuadrado"
 
-#: yaffo/web/helpers/filter_chips.py:77
+#: yaffo/web/helpers/filter_chips.py:80
 #, python-format
 msgid "%(num)d chosen item"
 msgid_plural "%(num)d chosen items"
@@ -522,8 +522,8 @@ msgstr[1] "%(num)d elementos elegidos"
 msgid "Send the request body as JSON."
 msgstr "Envía el cuerpo de la solicitud como JSON."
 
-#: yaffo/web/routes/api.py:73 yaffo/web/routes/media.py:56 yaffo/web/routes/media.py:73
-#: yaffo/web/routes/media.py:226 yaffo/web/routes/media.py:246
+#: yaffo/web/routes/api.py:73 yaffo/web/routes/media.py:57 yaffo/web/routes/media.py:74
+#: yaffo/web/routes/media.py:253 yaffo/web/routes/media.py:273
 msgid "Photo not found"
 msgstr "Foto no encontrada"
 
@@ -532,8 +532,8 @@ msgid "Favorite must be true or false"
 msgstr "Favorite debe ser true o false"
 
 #: yaffo/web/routes/api.py:118 yaffo/web/routes/api.py:121 yaffo/web/routes/faces.py:464
-#: yaffo/web/routes/people.py:179 yaffo/web/routes/people.py:238 yaffo/web/routes/people.py:265
-#: yaffo/web/routes/people.py:373 yaffo/web/routes/people.py:394
+#: yaffo/web/routes/people.py:219 yaffo/web/routes/people.py:278 yaffo/web/routes/people.py:305
+#: yaffo/web/routes/people.py:413 yaffo/web/routes/people.py:432 yaffo/web/routes/people.py:452
 msgid "Person not found"
 msgstr "Persona no encontrada"
 
@@ -1030,27 +1030,27 @@ msgstr " O "
 msgid "Items must be a list"
 msgstr "Los elementos deben ser una lista."
 
-#: yaffo/web/routes/faces.py:481 yaffo/web/routes/people.py:110 yaffo/web/routes/people.py:152
-#: yaffo/web/routes/people.py:184
+#: yaffo/web/routes/faces.py:481 yaffo/web/routes/people.py:135 yaffo/web/routes/people.py:192
+#: yaffo/web/routes/people.py:224
 msgid "Name is required"
 msgstr "El nombre es obligatorio"
 
-#: yaffo/web/routes/faces.py:488 yaffo/web/routes/people.py:158 yaffo/web/routes/people.py:193
+#: yaffo/web/routes/faces.py:488 yaffo/web/routes/people.py:198 yaffo/web/routes/people.py:233
 #, python-format
 msgid "Person '%(name)s' already exists"
 msgstr "La persona '%(name)s' ya existe"
 
-#: yaffo/web/routes/filter_panel.py:33 yaffo/web/templates/people/list.html:140
+#: yaffo/web/routes/filter_panel.py:33 yaffo/web/templates/people/list.html:177
 msgid "Male"
 msgstr "Masculino"
 
-#: yaffo/web/routes/filter_panel.py:34 yaffo/web/templates/people/list.html:141
+#: yaffo/web/routes/filter_panel.py:34 yaffo/web/templates/people/list.html:178
 msgid "Female"
 msgstr "Femenino"
 
 #: yaffo/web/routes/home.py:93 yaffo/web/templates/albums/add.html:74
 #: yaffo/web/templates/components/photo_card.html:46 yaffo/web/templates/components/photo_card.html:70
-#: yaffo/web/templates/people/faces.html:111 yaffo/web/templates/sharing/files.html:118
+#: yaffo/web/templates/people/faces.html:126 yaffo/web/templates/sharing/files.html:118
 #: yaffo/web/templates/sharing/files.html:133 yaffo/web/templates/utilities/sync_filter.html:64
 #: yaffo/web/templates/utilities/sync_peer_filter.html:67
 msgid "Unknown date"
@@ -1132,28 +1132,28 @@ msgstr "Se requieren latitud y longitud."
 msgid "Could not determine a location name"
 msgstr "No se pudo determinar el nombre de una ubicación"
 
-#: yaffo/web/routes/media.py:60 yaffo/web/routes/media.py:76 yaffo/web/routes/media.py:114
-#: yaffo/web/routes/media.py:128 yaffo/web/routes/media.py:232
+#: yaffo/web/routes/media.py:61 yaffo/web/routes/media.py:77 yaffo/web/routes/media.py:115
+#: yaffo/web/routes/media.py:129 yaffo/web/routes/media.py:259
 msgid "File not found"
 msgstr "Archivo no encontrado"
 
-#: yaffo/web/routes/media.py:92 yaffo/web/routes/media.py:95
+#: yaffo/web/routes/media.py:93 yaffo/web/routes/media.py:96
 msgid "Poster not found"
 msgstr "Póster no encontrado"
 
-#: yaffo/web/routes/media.py:124
+#: yaffo/web/routes/media.py:125 yaffo/web/routes/media.py:139
 msgid "Face not found"
 msgstr "Cara no encontrada"
 
-#: yaffo/web/routes/media.py:254
+#: yaffo/web/routes/media.py:281
 msgid "Tags must be a list"
 msgstr "Las etiquetas deben ser una lista"
 
-#: yaffo/web/routes/media.py:262
+#: yaffo/web/routes/media.py:289
 msgid "Each tag must be an object"
 msgstr "Cada etiqueta debe ser un objeto."
 
-#: yaffo/web/routes/media.py:269
+#: yaffo/web/routes/media.py:296
 msgid "Tag name is required"
 msgstr "El nombre de la etiqueta es obligatorio"
 
@@ -1170,65 +1170,85 @@ msgstr "Ya corre una generación."
 msgid "Version is not ready to publish."
 msgstr "La versión no está lista para publicarse."
 
-#: yaffo/web/routes/people.py:52
+#: yaffo/web/routes/people.py:59
 msgid "Gender must be male, female, or not specified"
 msgstr "El género debe ser masculino, femenino o no especificado."
 
-#: yaffo/web/routes/people.py:114 yaffo/web/routes/people.py:144
+#: yaffo/web/routes/people.py:125 yaffo/web/routes/people.py:145 yaffo/web/routes/people.py:184
 msgid "That suggestion is no longer available"
 msgstr "Esa sugerencia ya no está disponible"
 
-#: yaffo/web/routes/people.py:127
+#: yaffo/web/routes/people.py:143
+#, python-format
+msgid "Yaffo already assigned these faces to %(person)s"
+msgstr "Yaffo ya asignó estas caras a %(person)s"
+
+#: yaffo/web/routes/people.py:153 yaffo/web/routes/people.py:417 yaffo/web/routes/people.py:468
+msgid "No faces selected"
+msgstr "No hay caras seleccionadas"
+
+#: yaffo/web/routes/people.py:167
 #, python-format
 msgid "Assigned %(count)s face to %(person)s"
 msgid_plural "Assigned %(count)s faces to %(person)s"
 msgstr[0] "Se asignó %(count)s cara a %(person)s"
 msgstr[1] "Se asignaron %(count)s caras a %(person)s"
 
-#: yaffo/web/routes/people.py:139
+#: yaffo/web/routes/people.py:179
 #, python-format
 msgid "Ignored %(count)s face. Yaffo won't suggest this person again."
 msgid_plural "Ignored %(count)s faces. Yaffo won't suggest this person again."
 msgstr[0] "Se ignoró %(count)s cara. Yaffo no volverá a sugerir a esta persona."
 msgstr[1] "Se ignoraron %(count)s caras. Yaffo no volverá a sugerir a esta persona."
 
-#: yaffo/web/routes/people.py:171
+#: yaffo/web/routes/people.py:211
 #, python-format
 msgid "Added %(name)s"
 msgstr "Añadido %(name)s"
 
-#: yaffo/web/routes/people.py:213
+#: yaffo/web/routes/people.py:253
 msgid "Birthdate must be YYYY-MM-DD"
 msgstr "La fecha de nacimiento debe ser AAAA-MM-DD"
 
-#: yaffo/web/routes/people.py:226
+#: yaffo/web/routes/people.py:266
 #, python-format
 msgid "Updated '%(name)s'"
 msgstr "Actualizado '%(name)s'"
 
-#: yaffo/web/routes/people.py:228
+#: yaffo/web/routes/people.py:268
 #, python-format
 msgid "Renamed '%(old_name)s' to '%(name)s'"
 msgstr "Renombrado '%(old_name)s' a '%(name)s'"
 
-#: yaffo/web/routes/people.py:245
+#: yaffo/web/routes/people.py:285
 #, python-format
 msgid "Deleted %(name)s"
 msgstr "Eliminado %(name)s"
 
-#: yaffo/web/routes/people.py:377 yaffo/web/routes/people.py:410
-msgid "No faces selected"
-msgstr "No hay caras seleccionadas"
-
-#: yaffo/web/routes/people.py:383
+#: yaffo/web/routes/people.py:423
 msgid "Person updated"
 msgstr "Persona actualizada"
 
-#: yaffo/web/routes/people.py:398
+#: yaffo/web/routes/people.py:437
+#, python-format
+msgid "Yaffo will pick the cover for %(person)s"
+msgstr "Yaffo elegirá la portada de %(person)s"
+
+#: yaffo/web/routes/people.py:439
+#, python-format
+msgid "Changed the cover for %(person)s"
+msgstr "Se cambió la portada de %(person)s"
+
+#: yaffo/web/routes/people.py:441
+#, python-format
+msgid "That face is no longer assigned to %(person)s"
+msgstr "Esa cara ya no está asignada a %(person)s"
+
+#: yaffo/web/routes/people.py:456
 msgid "Choose another person to move the faces to"
 msgstr "Elige otra persona a la que mover los rostros"
 
-#: yaffo/web/routes/people.py:416
+#: yaffo/web/routes/people.py:474
 #, python-format
 msgid "Moved %(count)s face to %(person)s"
 msgid_plural "Moved %(count)s faces to %(person)s"
@@ -3168,7 +3188,7 @@ msgid "Type to search…"
 msgstr "Escribe para buscar…"
 
 #: yaffo/web/templates/base.html:4 yaffo/web/templates/faces/index.html:328
-#: yaffo/web/templates/pages/widget_frame.html:4 yaffo/web/templates/people/list.html:61
+#: yaffo/web/templates/pages/widget_frame.html:4 yaffo/web/templates/people/list.html:68
 msgid "No results found"
 msgstr "No se encontraron resultados"
 
@@ -3206,7 +3226,7 @@ msgid "Faces"
 msgstr "caras"
 
 #: yaffo/web/templates/base.html:142 yaffo/web/templates/faces/index.html:135
-#: yaffo/web/templates/filters/_people.html:6 yaffo/web/templates/people/list.html:19
+#: yaffo/web/templates/filters/_people.html:6 yaffo/web/templates/people/list.html:26
 msgid "People"
 msgstr "Gente"
 
@@ -3247,7 +3267,8 @@ msgstr "Nueva pagina"
 
 #: yaffo/web/templates/assistant/_panel.html:31 yaffo/web/templates/base.html:209
 #: yaffo/web/templates/components/info_modal.html:6 yaffo/web/templates/components/info_modal.html:12
-#: yaffo/web/templates/components/modal.html:9 yaffo/web/templates/utilities/sync_detail.html:427
+#: yaffo/web/templates/components/modal.html:9 yaffo/web/templates/people/list.html:146
+#: yaffo/web/templates/utilities/sync_detail.html:427
 msgid "Close"
 msgstr "Cerca"
 
@@ -3406,7 +3427,7 @@ msgstr "Intente ajustar sus filtros o vuelva a consultar más tarde."
 
 #: yaffo/web/templates/albums/_base.html:13 yaffo/web/templates/albums/album.html:33
 #: yaffo/web/templates/components/photo_card.html:36 yaffo/web/templates/macros/automation_forms.html:4
-#: yaffo/web/templates/people/list.html:133 yaffo/web/templates/sharing/files.html:124
+#: yaffo/web/templates/people/list.html:170 yaffo/web/templates/sharing/files.html:124
 #: yaffo/web/templates/themes_page/index.html:124 yaffo/web/templates/themes_page/index.html:136
 #: yaffo/web/templates/utilities/_base.html:53 yaffo/web/templates/utilities/sync_service.html:121
 msgid "Name"
@@ -3515,7 +3536,7 @@ msgstr ""
 "Todas las fotos que coinciden con estos filtros ya están en este álbum. Ajusta los filtros para "
 "encontrar más."
 
-#: yaffo/web/templates/albums/add.html:98 yaffo/web/templates/people/faces.html:158
+#: yaffo/web/templates/albums/add.html:98 yaffo/web/templates/people/faces.html:173
 #: yaffo/web/templates/utilities/sync_filter.html:72
 #: yaffo/web/templates/utilities/sync_peer_filter.html:75
 msgid "Try adjusting your filters."
@@ -3547,7 +3568,7 @@ msgstr "¿Para qué es este álbum?"
 msgid "Delete %(album)s? The album and its contents list go away — the photos themselves are not deleted."
 msgstr "Borrar %(album)s? El álbum y su lista de contenidos desaparecen; las fotos en sí no se eliminan."
 
-#: yaffo/web/templates/albums/album.html:50 yaffo/web/templates/people/list.html:52
+#: yaffo/web/templates/albums/album.html:50 yaffo/web/templates/people/list.html:59
 #: yaffo/web/templates/utilities/automations.html:104
 #: yaffo/web/templates/utilities/automations_edit.html:15
 #: yaffo/web/templates/utilities/automations_triggers.html:46
@@ -3569,7 +3590,7 @@ msgid "Delete album?"
 msgstr "¿Eliminar álbum?"
 
 #: yaffo/web/templates/albums/album.html:61 yaffo/web/templates/albums/album.html:62
-#: yaffo/web/templates/labels/edit.html:62 yaffo/web/templates/people/list.html:55
+#: yaffo/web/templates/labels/edit.html:62 yaffo/web/templates/people/list.html:62
 #: yaffo/web/templates/sharing/_device_content.html:35
 #: yaffo/web/templates/sharing/_device_content.html:37 yaffo/web/templates/themes_page/index.html:75
 #: yaffo/web/templates/utilities/automations.html:110
@@ -3638,9 +3659,9 @@ msgstr "Editar álbum"
 
 #: yaffo/web/templates/albums/album.html:145 yaffo/web/templates/components/modal.html:18
 #: yaffo/web/templates/filters/_config_modal.html:22 yaffo/web/templates/labels/edit.html:58
-#: yaffo/web/templates/pages/design.html:38 yaffo/web/templates/people/list.html:109
-#: yaffo/web/templates/settings/_llm_api_key.html:19 yaffo/web/templates/settings/index.html:112
-#: yaffo/web/templates/settings/index.html:131
+#: yaffo/web/templates/pages/design.html:38 yaffo/web/templates/people/list.html:130
+#: yaffo/web/templates/people/list.html:158 yaffo/web/templates/settings/_llm_api_key.html:19
+#: yaffo/web/templates/settings/index.html:112 yaffo/web/templates/settings/index.html:131
 #: yaffo/web/templates/sharing/_download_directory_panel.html:18
 #: yaffo/web/templates/themes_page/index.html:143 yaffo/web/templates/utilities/automations.html:131
 #: yaffo/web/templates/utilities/automations.html:145
@@ -3813,7 +3834,7 @@ msgstr "Primero"
 #: yaffo/web/templates/components/htmx_pagination.html:55
 #: yaffo/web/templates/components/htmx_pagination.html:63
 #: yaffo/web/templates/components/pagination.html:59 yaffo/web/templates/components/pagination.html:61
-#: yaffo/web/templates/faces/index.html:307 yaffo/web/templates/people/list.html:80
+#: yaffo/web/templates/faces/index.html:307 yaffo/web/templates/people/list.html:87
 msgid "Previous"
 msgstr "Anterior"
 
@@ -3826,7 +3847,7 @@ msgstr "Página %(page)s de %(total)s"
 #: yaffo/web/templates/components/htmx_pagination.html:72
 #: yaffo/web/templates/components/htmx_pagination.html:80
 #: yaffo/web/templates/components/pagination.html:72 yaffo/web/templates/components/pagination.html:74
-#: yaffo/web/templates/faces/index.html:310 yaffo/web/templates/people/list.html:83
+#: yaffo/web/templates/faces/index.html:310 yaffo/web/templates/people/list.html:90
 msgid "Next"
 msgstr "Próximo"
 
@@ -3889,7 +3910,7 @@ msgstr "%(count)s seleccionado"
 
 #: yaffo/web/templates/components/selection_bar.html:29
 #: yaffo/web/templates/components/selection_bar.html:30 yaffo/web/templates/faces/index.html:279
-#: yaffo/web/templates/people/faces.html:98
+#: yaffo/web/templates/people/faces.html:113
 msgid "Clear selection"
 msgstr "Borrar selección"
 
@@ -4087,7 +4108,7 @@ msgstr "Caras para analizar"
 msgid "Assign to Person"
 msgstr "Asignar a persona"
 
-#: yaffo/web/templates/faces/index.html:178 yaffo/web/templates/people/faces.html:62
+#: yaffo/web/templates/faces/index.html:178 yaffo/web/templates/people/faces.html:77
 msgid "Select person"
 msgstr "Seleccionar persona"
 
@@ -4222,7 +4243,7 @@ msgstr "Favoritos"
 msgid "All Photos"
 msgstr "Todas las fotos"
 
-#: yaffo/web/templates/filters/_gender.html:2 yaffo/web/templates/people/list.html:137
+#: yaffo/web/templates/filters/_gender.html:2 yaffo/web/templates/people/list.html:174
 msgid "Gender"
 msgstr "Género"
 
@@ -4323,7 +4344,7 @@ msgstr "Todos"
 msgid "{count} people selected"
 msgstr "{count} personas seleccionadas"
 
-#: yaffo/web/templates/filters/_people.html:17 yaffo/web/templates/people/list.html:26
+#: yaffo/web/templates/filters/_people.html:17 yaffo/web/templates/people/list.html:33
 msgid "Search people…"
 msgstr "Buscar personas…"
 
@@ -4545,7 +4566,7 @@ msgid_plural "Faces (%(count)s)"
 msgstr[0] "Cara (%(count)s)"
 msgstr[1] "Caras (%(count)s)"
 
-#: yaffo/web/templates/media/view.html:147 yaffo/web/templates/people/faces.html:109
+#: yaffo/web/templates/media/view.html:147 yaffo/web/templates/people/faces.html:124
 msgid "Face"
 msgstr "Rostro"
 
@@ -4692,6 +4713,14 @@ msgstr ""
 msgid "This widget couldn't render"
 msgstr "Este widget no pudo renderizarse"
 
+#: yaffo/web/templates/people/_suggestion_faces.html:7
+msgid "Include this face"
+msgstr "Incluir esta cara"
+
+#: yaffo/web/templates/people/_suggestion_faces.html:10 yaffo/web/templates/people/list.html:98
+msgid "Show the photo"
+msgstr "Mostrar la foto"
+
 #: yaffo/web/templates/people/faces.html:3
 #, python-format
 msgid "%(person)s's Faces - Yaffo"
@@ -4744,66 +4773,78 @@ msgstr "Mostrar"
 msgid "Remove Selected"
 msgstr "Eliminar seleccionado"
 
-#: yaffo/web/templates/people/faces.html:60
+#: yaffo/web/templates/people/faces.html:61
+msgid "Show the selected face on this person's card."
+msgstr "Mostrar la cara seleccionada en la tarjeta de esta persona."
+
+#: yaffo/web/templates/people/faces.html:62
+msgid "Use as Cover"
+msgstr "Usar como portada"
+
+#: yaffo/web/templates/people/faces.html:68
+msgid "Let Yaffo Pick the Cover"
+msgstr "Dejar que Yaffo elija la portada"
+
+#: yaffo/web/templates/people/faces.html:75
 msgid "Move Selected to"
 msgstr "Mover seleccionados a"
 
-#: yaffo/web/templates/people/faces.html:68
+#: yaffo/web/templates/people/faces.html:83
 msgid "Move Selected"
 msgstr "Mover seleccionados"
 
-#: yaffo/web/templates/people/faces.html:77
+#: yaffo/web/templates/people/faces.html:92
 msgid "Back to People"
 msgstr "Volver a la gente"
 
-#: yaffo/web/templates/people/faces.html:79
+#: yaffo/web/templates/people/faces.html:94
 #, python-format
 msgid "%(person)s's Faces"
 msgstr "Caras de %(person)s"
 
-#: yaffo/web/templates/people/faces.html:81
+#: yaffo/web/templates/people/faces.html:96
 #, python-format
 msgid "Showing %(total)s face"
 msgid_plural "Showing %(total)s faces"
 msgstr[0] "Mostrando la cara de %(total)s"
 msgstr[1] "Mostrando caras de %(total)s"
 
-#: yaffo/web/templates/people/faces.html:87
+#: yaffo/web/templates/people/faces.html:102
 msgid "(filtered)"
 msgstr "(filtrado)"
 
-#: yaffo/web/templates/people/faces.html:90 yaffo/web/templates/people/faces.html:152
+#: yaffo/web/templates/people/faces.html:105 yaffo/web/templates/people/faces.html:167
 msgid "No faces found"
 msgstr "No se encontraron caras"
 
-#: yaffo/web/templates/people/faces.html:96
+#: yaffo/web/templates/people/faces.html:111
 msgid "Select all"
 msgstr "Seleccionar todo"
 
-#: yaffo/web/templates/people/faces.html:114
+#: yaffo/web/templates/people/faces.html:129
 msgid "Similarity:"
 msgstr "Semejanza:"
 
-#: yaffo/web/templates/people/faces.html:121
+#: yaffo/web/templates/people/faces.html:136
 msgid "N/A"
 msgstr "N / A"
 
-#: yaffo/web/templates/people/faces.html:126
+#: yaffo/web/templates/people/faces.html:141
 #, python-format
 msgid "Closer to %(person)s:"
 msgstr "Más parecidos a %(person)s:"
 
-#: yaffo/web/templates/people/faces.html:154
+#: yaffo/web/templates/people/faces.html:169
 #, python-format
 msgid "None of %(person)s's faces look more like someone else."
 msgstr "Ninguno de los rostros de %(person)s se parece más a otra persona."
 
-#: yaffo/web/templates/people/faces.html:156
+#: yaffo/web/templates/people/faces.html:171
 #, python-format
 msgid "All of %(person)s's faces clearly match someone."
 msgstr "Todos los rostros de %(person)s coinciden claramente con alguien."
 
-#: yaffo/web/templates/people/faces.html:160
+#: yaffo/web/templates/people/faces.html:175
 #, python-format
 msgid "No faces have been assigned to %(person)s yet."
 msgstr "Aún no se han asignado caras a %(person)s."
@@ -4812,99 +4853,107 @@ msgstr "Aún no se han asignado caras a %(person)s."
 msgid "People - Yaffo"
 msgstr "Gente - Yaffo"
 
-#: yaffo/web/templates/people/list.html:17 yaffo/web/templates/people/list.html:67
-#: yaffo/web/templates/people/list.html:154
+#: yaffo/web/templates/people/list.html:15 yaffo/web/templates/people/list.html:16
+msgid "Add a name"
+msgstr "Añade un nombre"
+
+#: yaffo/web/templates/people/list.html:24 yaffo/web/templates/people/list.html:74
+#: yaffo/web/templates/people/list.html:191
 msgid "Add Person"
 msgstr "Agregar persona"
 
-#: yaffo/web/templates/people/list.html:24
+#: yaffo/web/templates/people/list.html:31
 msgid "People you've named"
 msgstr "Personas a las que has puesto nombre"
 
-#: yaffo/web/templates/people/list.html:37 yaffo/web/templates/people/list.html:46
+#: yaffo/web/templates/people/list.html:44 yaffo/web/templates/people/list.html:53
 msgid "Unnamed"
 msgstr "Sin nombre"
 
-#: yaffo/web/templates/people/list.html:39 yaffo/web/templates/people/list.html:100
+#: yaffo/web/templates/people/list.html:46 yaffo/web/templates/people/list.html:108
 #, python-format
 msgid "%(count)s photo"
 msgid_plural "%(count)s photos"
 msgstr[0] "%(count)s foto"
 msgstr[1] "%(count)s fotos"
 
-#: yaffo/web/templates/people/list.html:42
+#: yaffo/web/templates/people/list.html:49
 #, python-format
 msgid "Born %(date)s"
 msgstr "Nacimiento: %(date)s"
 
-#: yaffo/web/templates/people/list.html:46
+#: yaffo/web/templates/people/list.html:53
 #, python-format
 msgid "Actions for %(name)s"
 msgstr "Acciones para %(name)s"
 
-#: yaffo/web/templates/people/list.html:65
+#: yaffo/web/templates/people/list.html:72
 msgid "No people yet"
 msgstr "Aún no hay gente"
 
-#: yaffo/web/templates/people/list.html:66
+#: yaffo/web/templates/people/list.html:73
 msgid "Add your first person to start organizing photos."
 msgstr "Agrega a tu primera persona para comenzar a organizar las fotos."
 
-#: yaffo/web/templates/people/list.html:75
+#: yaffo/web/templates/people/list.html:82
 msgid "People you may know"
 msgstr "Personas que quizá conozcas"
 
-#: yaffo/web/templates/people/list.html:76
+#: yaffo/web/templates/people/list.html:83
 msgid "They keep turning up in your photos. Add a name and Yaffo sorts the rest."
 msgstr "Aparecen una y otra vez en tus fotos. Añade un nombre y Yaffo se encarga del resto."
 
-#: yaffo/web/templates/people/list.html:91
-msgid "Show the photo"
-msgstr "Mostrar la foto"
-
-#: yaffo/web/templates/people/list.html:102
+#: yaffo/web/templates/people/list.html:110
 #, python-format
 msgid "%(count)s day"
 msgid_plural "%(count)s days"
 msgstr[0] "%(count)s día"
 msgstr[1] "%(count)s días"
 
-#: yaffo/web/templates/people/list.html:108
-msgid "Add a name"
-msgstr "Añade un nombre"
+#: yaffo/web/templates/people/list.html:113
+msgid "More actions"
+msgstr "Más acciones"
 
-#: yaffo/web/templates/people/list.html:114
+#: yaffo/web/templates/people/list.html:118 yaffo/web/templates/people/list.html:156
 msgid "Ignore these faces and don't suggest this person again."
 msgstr "Ignorar estas caras y no volver a sugerir a esta persona."
 
-#: yaffo/web/templates/people/list.html:114
+#: yaffo/web/templates/people/list.html:118 yaffo/web/templates/people/list.html:156
 msgid "Don't suggest again"
 msgstr "No volver a sugerir"
 
-#: yaffo/web/templates/people/list.html:124
+#: yaffo/web/templates/people/list.html:122
+msgid "See all faces"
+msgstr "Ver todas las caras"
+
+#: yaffo/web/templates/people/list.html:137
 #, python-format
 msgid "%(count)s more person after these."
 msgid_plural "%(count)s more people after these."
 msgstr[0] "%(count)s persona más después de estas."
 msgstr[1] "%(count)s personas más después de estas."
 
-#: yaffo/web/templates/people/list.html:139
+#: yaffo/web/templates/people/list.html:143
+msgid "Is this one person?"
+msgstr "¿Es una sola persona?"
+
+#: yaffo/web/templates/people/list.html:176
 msgid "Not specified"
 msgstr "No especificado"
 
-#: yaffo/web/templates/people/list.html:143
+#: yaffo/web/templates/people/list.html:180
 msgid "Choose “Not specified” to clear the saved gender."
 msgstr "Elija \"No especificado\" para borrar el sexo guardado."
 
-#: yaffo/web/templates/people/list.html:146
+#: yaffo/web/templates/people/list.html:183
 msgid "Birthdate"
 msgstr "Fecha de nacimiento"
 
-#: yaffo/web/templates/people/list.html:148
+#: yaffo/web/templates/people/list.html:185
 msgid "Used to improve facial recognition accuracy."
 msgstr "Se utiliza para mejorar la precisión del reconocimiento facial."
 
-#: yaffo/web/templates/people/list.html:155
+#: yaffo/web/templates/people/list.html:192
 msgid "Edit Person"
 msgstr "Editar persona"
 

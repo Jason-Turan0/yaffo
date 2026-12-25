@@ -1,0 +1,12 @@
+{# Every face of a suggestion, fetched by people/list.js into the dialog that checks them. #}
+{% for face in faces %}
+<div class="face suggestion-face selected"
+     data-face-id="{{ face.id }}" data-media-type="{{ face.media_item.media_type }}"
+     data-source="{{ '' if face.media_item.media_type == 'video' else url_for('media', media_item_id=face.media_item_id) }}"
+     data-region="{{ (face.region | tojson | forceescape) if face.region else '' }}">
+    <button type="button" class="suggestion-face-toggle" aria-pressed="true" aria-label="{{ _('Include this face') }}">
+        <img src="{{ url_for('face_thumbnail', face_id=face.id) }}" alt="" loading="lazy">
+    </button>
+    <button type="button" class="face-preview-button" aria-label="{{ _('Show the photo') }}">ⓘ</button>
+</div>
+{% endfor %}

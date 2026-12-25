@@ -24,6 +24,7 @@ from yaffo.tasks.implementations import (  # noqa: F401 - registers the tasks
     index_photo,
     index_stage,
     orphaned_jobs,
+    pick_covers,
     prepare_search,
     regenerate_thumbnails,
     remove_duplicates,

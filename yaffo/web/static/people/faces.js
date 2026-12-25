@@ -138,6 +138,15 @@ window.PHOTO_ORGANIZER.people.initFaces = (i18n, _config) => {
         submitSelection(selected, 'selected-faces-container', 'remove-form');
     });
 
+    document.getElementById('use-as-cover')?.addEventListener('click', () => {
+        const selected = selectedCheckboxes();
+        if (selected.length !== 1) {
+            window.notification.warning(i18n.t('people:faces.coverSelectOne'));
+            return;
+        }
+        submitSelection(selected, 'cover-face-container', 'cover-form');
+    });
+
     document.getElementById('move-selected-faces')?.addEventListener('click', async () => {
         const selected = selectedCheckboxes();
         if (selected.length === 0) {

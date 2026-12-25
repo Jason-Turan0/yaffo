@@ -85,7 +85,7 @@ def test_stores_unassigned_people_and_records_the_run(engine, store, queued):
     assert queued.calls == []
 
 
-def test_running_again_replaces_open_suggestions(engine, store, queued):
+def test_running_again_keeps_the_same_person_under_their_id(engine, store, queued):
     with Session(engine) as session:
         _add_person(session, 1, 40, first_id=1)
     _run(engine)
@@ -94,7 +94,7 @@ def test_running_again_replaces_open_suggestions(engine, store, queued):
     _run(engine, "run-2")
     with Session(engine) as session:
         [again] = session.query(SuggestedPerson).all()
-        assert again.id > first
+        assert again.id == first
         assert session.query(SuggestedPersonFace).count() == 40
 
 

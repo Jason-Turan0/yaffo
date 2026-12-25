@@ -24,6 +24,10 @@ _MIN_COHESION = 0.6
 # Someone is in a photo once, give or take a mirror or a collage. More repeats than this
 # share means look-alikes, such as siblings, were grouped together.
 _MAX_REPEATED_SHARE = 0.1
+# How sure the detector was of a group's typical face. The backs of heads, blurs and
+# things that aren't faces look alike to the face model, however many days they span.
+# In a library of 73,000 faces, a group of 1,773 of those had 0.60; real people had 0.70 up.
+_MIN_TYPICAL_CONFIDENCE = 0.67
 # As alike as faces must be to be grouped, so a group like a dismissed one is that person.
 _DISMISSED_SIMILARITY = _SIMILARITIES[0]
 
@@ -34,6 +38,7 @@ class UnknownFace:
     day: str | None  # YYYY-MM-DD
     photo_id: int | None  # None for a video, where one person has many faces
     embedding: np.ndarray
+    confidence: float  # the detector's, 0-1
 
 
 @dataclass(frozen=True)
@@ -55,7 +60,9 @@ def _cohesion(embeddings: np.ndarray) -> float:
 def _is_one_person(group: np.ndarray, embeddings: np.ndarray, faces: list[UnknownFace]) -> bool:
     photos = [faces[row].photo_id for row in group if faces[row].photo_id is not None]
     repeated = len(photos) - len(set(photos))
-    return repeated <= _MAX_REPEATED_SHARE * len(photos) and _cohesion(embeddings[group]) >= _MIN_COHESION
+    return (repeated <= _MAX_REPEATED_SHARE * len(photos)
+            and _cohesion(embeddings[group]) >= _MIN_COHESION
+            and float(np.median([faces[row].confidence for row in group])) >= _MIN_TYPICAL_CONFIDENCE)
 
 
 def _one_person_groups(

@@ -307,6 +307,7 @@ li.assistant-tool-error {
 }
 
 .assistant-panel-page {
+    max-width: 1090px;
     position: static;
     width: auto;
     min-width: 0;

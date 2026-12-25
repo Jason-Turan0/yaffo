@@ -20,18 +20,25 @@ from yaffo.lib.db.repositories import automation_repository, suggested_person_re
 from yaffo.lib.db.repositories.person_repository import (
     clear_faces,
     delete_person,
-    get_cover_face_ids,
     get_media_item_ids_for_person,
+    get_person_with_all_faces,
     likely_misassigned_faces,
+    reject_matches,
     unmatched_faces,
     update_person_embedding,
+)
+from yaffo.lib.db.repositories.person_cover_repository import (
+    choose_cover, forget_cover, get_cover_face_ids, get_people_to_pick_for,
 )
 from yaffo.lib.db.repositories.media_repository import get_distinct_months, get_distinct_years
 from yaffo.lib.faces.assignment import assign_faces_to_person_now
 from yaffo.lib.faces.similarity import ui_threshold_to_similarity, similarity_to_ui_fraction
 from yaffo.lib.automation.automation_dispatch import invoke_automation
 from yaffo.lib.automation.events import EventContext, MANUAL_RUN_EVENT_TYPE, emit_event
+from yaffo.lib.task_queue import task_queue
+from yaffo.lib.task_refs import PICK_COVERS
 from yaffo.web.helpers.context import context
+from yaffo.web.services import web_services
 
 DEFAULT_THRESHOLD = 0.95  # configurable similarity threshold
 FACE_LOAD_LIMIT = 250
@@ -68,6 +75,13 @@ def _look_for_more_faces() -> None:
         invoke_automation(suggest_people, None)
 
 
+def _pick_covers_if_faces_changed() -> None:
+    services = web_services()
+    if (not services.run_mode.demo and services.faces.is_installed() and services.search.is_installed()
+            and get_people_to_pick_for(db.session)):
+        task_queue.enqueue(PICK_COVERS)
+
+
 @context("yaffo-face_assignment")
 def init_people_routes(app: Flask):
     @app.route("/people", methods=["GET"])
@@ -88,6 +102,7 @@ def init_people_routes(app: Flask):
 
         # Convert to list of objects with counts
         cover_face_ids = get_cover_face_ids(db.session)
+        _pick_covers_if_faces_changed()
         people_list = []
         for person, num_photos in people:
             person.cover_face_id = cover_face_ids.get(person.id)
@@ -102,17 +117,41 @@ def init_people_routes(app: Flask):
         return render_template(
             "people/list.html", people=people_list, suggestions=suggestions, suggestion_count=suggestion_count)
 
+    @app.route("/people/suggestions/<int:suggestion_id>/faces", methods=["GET"])
+    def people_suggestion_faces(suggestion_id: int):
+        """Every face of a suggestion, for the dialog that checks them before naming."""
+        faces = suggested_person_repository.get_open_faces(db.session, suggestion_id)
+        if not faces:
+            return gettext("That suggestion is no longer available"), 404
+        return render_template("people/_suggestion_faces.html", faces=faces)
+
     @app.route("/people/suggestions/<int:suggestion_id>/name", methods=["POST"])
     def people_suggestion_name(suggestion_id: int):
-        """Give a suggestion's faces to the person with this name, adding them if new."""
+        """Give a suggestion's faces to the person with this name, adding them if new. The
+        dialog sends the faces to use as `chosen`, so none are assigned that it didn't
+        show, and those that aren't this person as `left_out`."""
         name = request.form.get("name", "").strip()
         if not name:
             flash(gettext("Name is required"), "error")
             return redirect(url_for("people_list"))
         face_ids = suggested_person_repository.get_open_face_ids(db.session, suggestion_id)
         if not face_ids:
-            flash(gettext("That suggestion is no longer available"), "error")
+            # Naming someone else has the remaining faces matched again, which may have
+            # assigned these since the page was opened.
+            owner = get_person_with_all_faces(db.session, request.form.getlist("faces", type=int))
+            if owner is not None:
+                flash(gettext("Yaffo already assigned these faces to %(person)s", person=owner.name), "success")
+            else:
+                flash(gettext("That suggestion is no longer available"), "error")
             return redirect(url_for("people_list"))
+        left_out: list[int] = []
+        if "chosen" in request.form or "left_out" in request.form:
+            chosen = set(request.form.getlist("chosen", type=int))
+            left_out = sorted(set(face_ids) & set(request.form.getlist("left_out", type=int)) - chosen)
+            face_ids = [face_id for face_id in face_ids if face_id in chosen]
+            if not face_ids:
+                flash(gettext("No faces selected"), "error")
+                return redirect(url_for("people_list"))
 
         person = (Person.query.filter(Person.name == name).first()
                   or Person.query.filter(func.lower(Person.name) == name.lower()).first())
@@ -121,6 +160,7 @@ def init_people_routes(app: Flask):
             db.session.add(person)
             db.session.commit()
         assign_faces_to_person_now(db.session, person.id, face_ids)
+        reject_matches(db.session, person.id, left_out)
         suggested_person_repository.delete_suggestion(db.session, suggestion_id)
         _look_for_more_faces()
         flash(ngettext(
@@ -382,6 +422,24 @@ def init_people_routes(app: Flask):
             emit_event(EVENT_MEDIA_MODIFIED, {"media_item_ids": cleared.media_item_ids})
         flash(gettext("Person updated"), "success")
         return redirect(request.referrer or url_for("faces_index"))
+
+    @app.route("/people/<int:person_id>/cover", methods=["POST"])
+    def person_cover(person_id: int):
+        """Use the chosen face on the person's card, or go back to Yaffo's pick when no
+        face is sent."""
+        person = db.session.get(Person, person_id)
+        if not person:
+            flash(gettext("Person not found"), "error")
+            return redirect(url_for("people_list"))
+        name = person.name
+        if "faces" not in request.form:
+            forget_cover(db.session, person_id)
+            flash(gettext("Yaffo will pick the cover for %(person)s", person=name), "success")
+        elif choose_cover(db.session, person_id, request.form.get("faces", type=int) or 0):
+            flash(gettext("Changed the cover for %(person)s", person=name), "success")
+        else:
+            flash(gettext("That face is no longer assigned to %(person)s", person=name), "error")
+        return redirect(request.referrer or url_for("person_faces", person_id=person_id))
 
     @app.route("/people/<int:person_id>/faces/move", methods=["POST"])
     def person_faces_move(person_id):

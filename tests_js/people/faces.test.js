@@ -10,6 +10,10 @@ const page = ({ targets = [{ id: 2, name: 'Nathan' }], selectedTarget = '' } = {
       <div id="selected-faces-container"></div>
       <button type="button" id="remove-selected-faces"></button>
     </form>
+    <form id="cover-form" method="POST" action="/people/1/cover">
+      <div id="cover-face-container"></div>
+      <button type="button" id="use-as-cover"></button>
+    </form>
     <form id="move-form" method="POST" action="/people/1/faces/move">
       <div id="move-faces-container"></div>
       <select name="target_person" id="move-target-person">
@@ -110,5 +114,32 @@ describe('people faces — move selected', () => {
     const form = submit.mock.contexts[0];
     expect(form.id).toBe('remove-form');
     expect([...form.querySelectorAll('#selected-faces-container input')].map((i) => i.value)).toEqual(['12']);
+  });
+});
+
+describe('people faces — use as cover', () => {
+  it('submits the one selected face', async () => {
+    page();
+    const submit = vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(() => {});
+    await init();
+
+    click('.face-card[data-face-id="12"]');
+    click('#use-as-cover');
+
+    const form = submit.mock.contexts[0];
+    expect(form.id).toBe('cover-form');
+    expect([...form.querySelectorAll('input[name="faces"]')].map((i) => i.value)).toEqual(['12']);
+  });
+
+  it.each([[[]], [['11', '12']]])('warns when %j are selected', async (ids) => {
+    page();
+    const submit = vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(() => {});
+    await init();
+
+    ids.forEach((id) => click(`.face-card[data-face-id="${id}"]`));
+    click('#use-as-cover');
+
+    expect(window.notification.warning).toHaveBeenCalledWith('people:faces.coverSelectOne');
+    expect(submit).not.toHaveBeenCalled();
   });
 });
