@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-24 21:09-0600\n"
+"POT-Creation-Date: 2026-12-25 09:58-0600\n"
 "PO-Revision-Date: 2026-06-26 20:19-0500\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh\n"
@@ -242,77 +242,77 @@ msgid ""
 "uses 2."
 msgstr "某人需要在你的照片中出现在多少个不同的日期，Yaffo 才会建议此人。数值越低，越早找到人，但也会建议更多陌生人。如果照片库涵盖的日期不足 30 天，则使用 2。"
 
-#: yaffo/lib/db/models.py:428 yaffo/web/routes/utilities/run_history.py:104
+#: yaffo/lib/db/models.py:442 yaffo/web/routes/utilities/run_history.py:104
 msgid "File sync"
 msgstr "文件同步"
 
-#: yaffo/lib/db/models.py:429
+#: yaffo/lib/db/models.py:443
 msgid "Reconcile the photo index with the files on disk."
 msgstr "使照片索引与磁盘上的文件保持一致。"
 
-#: yaffo/lib/db/models.py:432
+#: yaffo/lib/db/models.py:446
 msgid "Auto-assign faces"
 msgstr "自动分配面孔"
 
-#: yaffo/lib/db/models.py:434
+#: yaffo/lib/db/models.py:448
 msgid ""
 "When a photo is indexed, assign each detected face to the one person it matches above the "
 "threshold."
 msgstr "为照片建立索引时，将每张检测到的人脸分配给超过阈值的匹配人物。"
 
-#: yaffo/lib/db/models.py:439
+#: yaffo/lib/db/models.py:453
 msgid "Export photo tag"
 msgstr "导出照片标签"
 
-#: yaffo/lib/db/models.py:441
+#: yaffo/lib/db/models.py:455
 msgid "When a photo is modified, write its people and/or location tags back into the photo file."
 msgstr "修改照片后，将其人物和/或位置标签写回到照片文件中。"
 
-#: yaffo/lib/db/models.py:446
+#: yaffo/lib/db/models.py:460
 msgid "Assign location name"
 msgstr "分配位置名称"
 
-#: yaffo/lib/db/models.py:448
+#: yaffo/lib/db/models.py:462
 msgid ""
 "When a photo is indexed, name its location from GPS — reuse a nearby named photo's name, then "
 "fall back to an OpenStreetMap lookup."
 msgstr "当照片被索引时，通过 GPS 命名其位置 - 重复使用附近的命名照片的名称，然后回退到 OpenStreetMap 查找。"
 
-#: yaffo/lib/db/models.py:453
+#: yaffo/lib/db/models.py:467
 msgid "Geotag from neighbors"
 msgstr "来自邻居的地理标记"
 
-#: yaffo/lib/db/models.py:455
+#: yaffo/lib/db/models.py:469
 msgid ""
 "When a photo is indexed, give a GPS-less photo the coordinates of the closest-in-time photo that "
 "has GPS (e.g. a camera shot taken alongside phone shots)."
 msgstr "当照片被索引时，为无 GPS 的照片提供最近的有 GPS 的照片的坐标（例如，相机拍摄的照片与手机拍摄的照片）。"
 
-#: yaffo/lib/db/models.py:461
+#: yaffo/lib/db/models.py:475
 msgid "Duplicate scan"
 msgstr "重复扫描"
 
-#: yaffo/lib/db/models.py:463
+#: yaffo/lib/db/models.py:477
 msgid ""
 "Scan your indexed photos for duplicates on a schedule — results appear in the Remove Duplicates "
 "tool."
 msgstr "按计划扫描索引照片中的重复项 - 结果显示在“删除重复项”工具中。"
 
-#: yaffo/lib/db/models.py:468
+#: yaffo/lib/db/models.py:482
 msgid "Suggest people"
 msgstr "建议人物"
 
-#: yaffo/lib/db/models.py:470
+#: yaffo/lib/db/models.py:484
 msgid ""
 "After photos are indexed, find unknown faces that keep turning up and suggest them on the People "
 "page for you to name."
 msgstr "照片编入索引后，查找反复出现的未知面孔，并在“人们”页面上建议你为其命名。"
 
-#: yaffo/lib/db/models.py:475
+#: yaffo/lib/db/models.py:489
 msgid "Prepare photo search"
 msgstr "准备照片搜索"
 
-#: yaffo/lib/db/models.py:477
+#: yaffo/lib/db/models.py:491
 msgid ""
 "Look at each photo and video once, so you can find it by describing what it shows, and give it "
 "the labels that fit."
@@ -397,15 +397,15 @@ msgstr "无法向该设备发送请求。请重试。"
 msgid "Nothing to choose here."
 msgstr "这里没有可选项。"
 
-#: yaffo/web/demo.py:331 yaffo/web/demo.py:392
+#: yaffo/web/demo.py:334 yaffo/web/demo.py:395
 msgid "The public demo is busy. Please wait a moment and try again."
 msgstr "公共演示很忙。请稍等片刻，然后重试。"
 
-#: yaffo/web/demo.py:402 yaffo/web/demo.py:410 yaffo/web/demo.py:418
+#: yaffo/web/demo.py:405 yaffo/web/demo.py:413 yaffo/web/demo.py:421
 msgid "This action is disabled in the public demo."
 msgstr "此操作在公共演示中被禁用。"
 
-#: yaffo/web/demo.py:423 yaffo/web/security.py:83 yaffo/web/security.py:98
+#: yaffo/web/demo.py:426 yaffo/web/security.py:83 yaffo/web/security.py:98
 msgid "This request could not be verified. Refresh the page and try again."
 msgstr "该请求无法得到验证。刷新页面并重试。"
 
@@ -432,36 +432,36 @@ msgstr "文件：%(text)s"
 msgid "No location name"
 msgstr "无位置名称"
 
-#: yaffo/web/helpers/filter_chips.py:64
+#: yaffo/web/helpers/filter_chips.py:67
 #, python-format
 msgid "Within %(distance)s %(unit)s of %(place)s"
 msgstr "距%(place)s %(distance)s %(unit)s以内"
 
-#: yaffo/web/helpers/filter_chips.py:69 yaffo/web/templates/filters/_favorite.html:5
+#: yaffo/web/helpers/filter_chips.py:72 yaffo/web/templates/filters/_favorite.html:5
 msgid "Favorites Only"
 msgstr "仅限收藏夹"
 
-#: yaffo/web/helpers/filter_chips.py:71 yaffo/web/templates/filters/_media_type.html:6
+#: yaffo/web/helpers/filter_chips.py:74 yaffo/web/templates/filters/_media_type.html:6
 msgid "Videos Only"
 msgstr "仅视频"
 
-#: yaffo/web/helpers/filter_chips.py:71 yaffo/web/templates/filters/_media_type.html:5
+#: yaffo/web/helpers/filter_chips.py:74 yaffo/web/templates/filters/_media_type.html:5
 msgid "Photos Only"
 msgstr "仅照片"
 
-#: yaffo/web/helpers/filter_chips.py:73 yaffo/web/templates/filters/_shape.html:8
+#: yaffo/web/helpers/filter_chips.py:76 yaffo/web/templates/filters/_shape.html:8
 msgid "Portrait"
 msgstr "肖像"
 
-#: yaffo/web/helpers/filter_chips.py:73 yaffo/web/templates/filters/_shape.html:9
+#: yaffo/web/helpers/filter_chips.py:76 yaffo/web/templates/filters/_shape.html:9
 msgid "Landscape"
 msgstr "景观"
 
-#: yaffo/web/helpers/filter_chips.py:74 yaffo/web/templates/filters/_shape.html:10
+#: yaffo/web/helpers/filter_chips.py:77 yaffo/web/templates/filters/_shape.html:10
 msgid "Square"
 msgstr "正方形"
 
-#: yaffo/web/helpers/filter_chips.py:77
+#: yaffo/web/helpers/filter_chips.py:80
 #, python-format
 msgid "%(num)d chosen item"
 msgid_plural "%(num)d chosen items"
@@ -471,8 +471,8 @@ msgstr[0] "已选 %(num)d 项"
 msgid "Send the request body as JSON."
 msgstr "以 JSON 格式发送请求正文。"
 
-#: yaffo/web/routes/api.py:73 yaffo/web/routes/media.py:56 yaffo/web/routes/media.py:73
-#: yaffo/web/routes/media.py:226 yaffo/web/routes/media.py:246
+#: yaffo/web/routes/api.py:73 yaffo/web/routes/media.py:57 yaffo/web/routes/media.py:74
+#: yaffo/web/routes/media.py:253 yaffo/web/routes/media.py:273
 msgid "Photo not found"
 msgstr "未找到照片"
 
@@ -481,8 +481,8 @@ msgid "Favorite must be true or false"
 msgstr "Favorite 必须为 true 或 false"
 
 #: yaffo/web/routes/api.py:118 yaffo/web/routes/api.py:121 yaffo/web/routes/faces.py:464
-#: yaffo/web/routes/people.py:179 yaffo/web/routes/people.py:238 yaffo/web/routes/people.py:265
-#: yaffo/web/routes/people.py:373 yaffo/web/routes/people.py:394
+#: yaffo/web/routes/people.py:219 yaffo/web/routes/people.py:278 yaffo/web/routes/people.py:305
+#: yaffo/web/routes/people.py:413 yaffo/web/routes/people.py:432 yaffo/web/routes/people.py:452
 msgid "Person not found"
 msgstr "找不到人"
 
@@ -948,27 +948,27 @@ msgstr " 或者 "
 msgid "Items must be a list"
 msgstr "项目必须是列表"
 
-#: yaffo/web/routes/faces.py:481 yaffo/web/routes/people.py:110 yaffo/web/routes/people.py:152
-#: yaffo/web/routes/people.py:184
+#: yaffo/web/routes/faces.py:481 yaffo/web/routes/people.py:135 yaffo/web/routes/people.py:192
+#: yaffo/web/routes/people.py:224
 msgid "Name is required"
 msgstr "姓名为必填项"
 
-#: yaffo/web/routes/faces.py:488 yaffo/web/routes/people.py:158 yaffo/web/routes/people.py:193
+#: yaffo/web/routes/faces.py:488 yaffo/web/routes/people.py:198 yaffo/web/routes/people.py:233
 #, python-format
 msgid "Person '%(name)s' already exists"
 msgstr "人 '%(name)s'已经存在"
 
-#: yaffo/web/routes/filter_panel.py:33 yaffo/web/templates/people/list.html:140
+#: yaffo/web/routes/filter_panel.py:33 yaffo/web/templates/people/list.html:177
 msgid "Male"
 msgstr "男性"
 
-#: yaffo/web/routes/filter_panel.py:34 yaffo/web/templates/people/list.html:141
+#: yaffo/web/routes/filter_panel.py:34 yaffo/web/templates/people/list.html:178
 msgid "Female"
 msgstr "女性"
 
 #: yaffo/web/routes/home.py:93 yaffo/web/templates/albums/add.html:74
 #: yaffo/web/templates/components/photo_card.html:46 yaffo/web/templates/components/photo_card.html:70
-#: yaffo/web/templates/people/faces.html:111 yaffo/web/templates/sharing/files.html:118
+#: yaffo/web/templates/people/faces.html:126 yaffo/web/templates/sharing/files.html:118
 #: yaffo/web/templates/sharing/files.html:133 yaffo/web/templates/utilities/sync_filter.html:64
 #: yaffo/web/templates/utilities/sync_peer_filter.html:67
 msgid "Unknown date"
@@ -1045,28 +1045,28 @@ msgstr "纬度和经度为必填项"
 msgid "Could not determine a location name"
 msgstr "无法确定位置名称"
 
-#: yaffo/web/routes/media.py:60 yaffo/web/routes/media.py:76 yaffo/web/routes/media.py:114
-#: yaffo/web/routes/media.py:128 yaffo/web/routes/media.py:232
+#: yaffo/web/routes/media.py:61 yaffo/web/routes/media.py:77 yaffo/web/routes/media.py:115
+#: yaffo/web/routes/media.py:129 yaffo/web/routes/media.py:259
 msgid "File not found"
 msgstr "找不到文件"
 
-#: yaffo/web/routes/media.py:92 yaffo/web/routes/media.py:95
+#: yaffo/web/routes/media.py:93 yaffo/web/routes/media.py:96
 msgid "Poster not found"
 msgstr "找不到海报"
 
-#: yaffo/web/routes/media.py:124
+#: yaffo/web/routes/media.py:125 yaffo/web/routes/media.py:139
 msgid "Face not found"
 msgstr "找不到人脸"
 
-#: yaffo/web/routes/media.py:254
+#: yaffo/web/routes/media.py:281
 msgid "Tags must be a list"
 msgstr "标签必须是列表"
 
-#: yaffo/web/routes/media.py:262
+#: yaffo/web/routes/media.py:289
 msgid "Each tag must be an object"
 msgstr "每个标签必须是一个对象"
 
-#: yaffo/web/routes/media.py:269
+#: yaffo/web/routes/media.py:296
 msgid "Tag name is required"
 msgstr "标签名称为必填项"
 
@@ -1083,63 +1083,83 @@ msgstr "一代人已经在奔跑。"
 msgid "Version is not ready to publish."
 msgstr "版本尚未准备好发布。"
 
-#: yaffo/web/routes/people.py:52
+#: yaffo/web/routes/people.py:59
 msgid "Gender must be male, female, or not specified"
 msgstr "性别必须为男、女或不指定"
 
-#: yaffo/web/routes/people.py:114 yaffo/web/routes/people.py:144
+#: yaffo/web/routes/people.py:125 yaffo/web/routes/people.py:145 yaffo/web/routes/people.py:184
 msgid "That suggestion is no longer available"
 msgstr "该建议已不可用"
 
-#: yaffo/web/routes/people.py:127
+#: yaffo/web/routes/people.py:143
+#, python-format
+msgid "Yaffo already assigned these faces to %(person)s"
+msgstr "Yaffo 已将这些面孔分配给 %(person)s"
+
+#: yaffo/web/routes/people.py:153 yaffo/web/routes/people.py:417 yaffo/web/routes/people.py:468
+msgid "No faces selected"
+msgstr "未选择面"
+
+#: yaffo/web/routes/people.py:167
 #, python-format
 msgid "Assigned %(count)s face to %(person)s"
 msgid_plural "Assigned %(count)s faces to %(person)s"
 msgstr[0] "已将 %(count)s 张面孔分配给 %(person)s"
 
-#: yaffo/web/routes/people.py:139
+#: yaffo/web/routes/people.py:179
 #, python-format
 msgid "Ignored %(count)s face. Yaffo won't suggest this person again."
 msgid_plural "Ignored %(count)s faces. Yaffo won't suggest this person again."
 msgstr[0] "已忽略 %(count)s 张面孔。Yaffo 不会再建议此人。"
 
-#: yaffo/web/routes/people.py:171
+#: yaffo/web/routes/people.py:211
 #, python-format
 msgid "Added %(name)s"
 msgstr "额外 %(name)s"
 
-#: yaffo/web/routes/people.py:213
+#: yaffo/web/routes/people.py:253
 msgid "Birthdate must be YYYY-MM-DD"
 msgstr "出生日期必须为 YYYY-MM-DD"
 
-#: yaffo/web/routes/people.py:226
+#: yaffo/web/routes/people.py:266
 #, python-format
 msgid "Updated '%(name)s'"
 msgstr "已更新'%(name)s'"
 
-#: yaffo/web/routes/people.py:228
+#: yaffo/web/routes/people.py:268
 #, python-format
 msgid "Renamed '%(old_name)s' to '%(name)s'"
 msgstr "更名'%(old_name)s' 到 '%(name)s'"
 
-#: yaffo/web/routes/people.py:245
+#: yaffo/web/routes/people.py:285
 #, python-format
 msgid "Deleted %(name)s"
 msgstr "已删除 %(name)s"
 
-#: yaffo/web/routes/people.py:377 yaffo/web/routes/people.py:410
-msgid "No faces selected"
-msgstr "未选择面"
-
-#: yaffo/web/routes/people.py:383
+#: yaffo/web/routes/people.py:423
 msgid "Person updated"
 msgstr "人员已更新"
 
-#: yaffo/web/routes/people.py:398
+#: yaffo/web/routes/people.py:437
+#, python-format
+msgid "Yaffo will pick the cover for %(person)s"
+msgstr "Yaffo 将为 %(person)s 选择封面"
+
+#: yaffo/web/routes/people.py:439
+#, python-format
+msgid "Changed the cover for %(person)s"
+msgstr "已更改 %(person)s 的封面"
+
+#: yaffo/web/routes/people.py:441
+#, python-format
+msgid "That face is no longer assigned to %(person)s"
+msgstr "该面孔已不再分配给 %(person)s"
+
+#: yaffo/web/routes/people.py:456
 msgid "Choose another person to move the faces to"
 msgstr "选择要将人脸移至的另一位人物"
 
-#: yaffo/web/routes/people.py:416
+#: yaffo/web/routes/people.py:474
 #, python-format
 msgid "Moved %(count)s face to %(person)s"
 msgid_plural "Moved %(count)s faces to %(person)s"
@@ -2996,7 +3016,7 @@ msgid "Type to search…"
 msgstr "输入搜索..."
 
 #: yaffo/web/templates/base.html:4 yaffo/web/templates/faces/index.html:328
-#: yaffo/web/templates/pages/widget_frame.html:4 yaffo/web/templates/people/list.html:61
+#: yaffo/web/templates/pages/widget_frame.html:4 yaffo/web/templates/people/list.html:68
 msgid "No results found"
 msgstr "没有找到结果"
 
@@ -3034,7 +3054,7 @@ msgid "Faces"
 msgstr "面孔"
 
 #: yaffo/web/templates/base.html:142 yaffo/web/templates/faces/index.html:135
-#: yaffo/web/templates/filters/_people.html:6 yaffo/web/templates/people/list.html:19
+#: yaffo/web/templates/filters/_people.html:6 yaffo/web/templates/people/list.html:26
 msgid "People"
 msgstr "人们"
 
@@ -3075,7 +3095,8 @@ msgstr "新页面"
 
 #: yaffo/web/templates/assistant/_panel.html:31 yaffo/web/templates/base.html:209
 #: yaffo/web/templates/components/info_modal.html:6 yaffo/web/templates/components/info_modal.html:12
-#: yaffo/web/templates/components/modal.html:9 yaffo/web/templates/utilities/sync_detail.html:427
+#: yaffo/web/templates/components/modal.html:9 yaffo/web/templates/people/list.html:146
+#: yaffo/web/templates/utilities/sync_detail.html:427
 msgid "Close"
 msgstr "关闭"
 
@@ -3229,7 +3250,7 @@ msgstr "尝试调整您的过滤器或稍后再回来查看。"
 
 #: yaffo/web/templates/albums/_base.html:13 yaffo/web/templates/albums/album.html:33
 #: yaffo/web/templates/components/photo_card.html:36 yaffo/web/templates/macros/automation_forms.html:4
-#: yaffo/web/templates/people/list.html:133 yaffo/web/templates/sharing/files.html:124
+#: yaffo/web/templates/people/list.html:170 yaffo/web/templates/sharing/files.html:124
 #: yaffo/web/templates/themes_page/index.html:124 yaffo/web/templates/themes_page/index.html:136
 #: yaffo/web/templates/utilities/_base.html:53 yaffo/web/templates/utilities/sync_service.html:121
 msgid "Name"
@@ -3333,7 +3354,7 @@ msgstr "没有什么可以添加的"
 msgid "Every photo matching these filters is already in this album. Adjust the filters to find more."
 msgstr "与这些滤镜匹配的每张照片都已在此相册中。调整过滤器以找到更多。"
 
-#: yaffo/web/templates/albums/add.html:98 yaffo/web/templates/people/faces.html:158
+#: yaffo/web/templates/albums/add.html:98 yaffo/web/templates/people/faces.html:173
 #: yaffo/web/templates/utilities/sync_filter.html:72
 #: yaffo/web/templates/utilities/sync_peer_filter.html:75
 msgid "Try adjusting your filters."
@@ -3363,7 +3384,7 @@ msgstr "这张专辑有什么用？"
 msgid "Delete %(album)s? The album and its contents list go away — the photos themselves are not deleted."
 msgstr "删除 %(album)s？相册及其内容列表会消失 - 照片本身不会被删除。"
 
-#: yaffo/web/templates/albums/album.html:50 yaffo/web/templates/people/list.html:52
+#: yaffo/web/templates/albums/album.html:50 yaffo/web/templates/people/list.html:59
 #: yaffo/web/templates/utilities/automations.html:104
 #: yaffo/web/templates/utilities/automations_edit.html:15
 #: yaffo/web/templates/utilities/automations_triggers.html:46
@@ -3385,7 +3406,7 @@ msgid "Delete album?"
 msgstr "删除相册？"
 
 #: yaffo/web/templates/albums/album.html:61 yaffo/web/templates/albums/album.html:62
-#: yaffo/web/templates/labels/edit.html:62 yaffo/web/templates/people/list.html:55
+#: yaffo/web/templates/labels/edit.html:62 yaffo/web/templates/people/list.html:62
 #: yaffo/web/templates/sharing/_device_content.html:35
 #: yaffo/web/templates/sharing/_device_content.html:37 yaffo/web/templates/themes_page/index.html:75
 #: yaffo/web/templates/utilities/automations.html:110
@@ -3454,9 +3475,9 @@ msgstr "编辑相册"
 
 #: yaffo/web/templates/albums/album.html:145 yaffo/web/templates/components/modal.html:18
 #: yaffo/web/templates/filters/_config_modal.html:22 yaffo/web/templates/labels/edit.html:58
-#: yaffo/web/templates/pages/design.html:38 yaffo/web/templates/people/list.html:109
-#: yaffo/web/templates/settings/_llm_api_key.html:19 yaffo/web/templates/settings/index.html:112
-#: yaffo/web/templates/settings/index.html:131
+#: yaffo/web/templates/pages/design.html:38 yaffo/web/templates/people/list.html:130
+#: yaffo/web/templates/people/list.html:158 yaffo/web/templates/settings/_llm_api_key.html:19
+#: yaffo/web/templates/settings/index.html:112 yaffo/web/templates/settings/index.html:131
 #: yaffo/web/templates/sharing/_download_directory_panel.html:18
 #: yaffo/web/templates/themes_page/index.html:143 yaffo/web/templates/utilities/automations.html:131
 #: yaffo/web/templates/utilities/automations.html:145
@@ -3625,7 +3646,7 @@ msgstr "第一的"
 #: yaffo/web/templates/components/htmx_pagination.html:55
 #: yaffo/web/templates/components/htmx_pagination.html:63
 #: yaffo/web/templates/components/pagination.html:59 yaffo/web/templates/components/pagination.html:61
-#: yaffo/web/templates/faces/index.html:307 yaffo/web/templates/people/list.html:80
+#: yaffo/web/templates/faces/index.html:307 yaffo/web/templates/people/list.html:87
 msgid "Previous"
 msgstr "以前的"
 
@@ -3638,7 +3659,7 @@ msgstr "页 %(page)s 的 %(total)s"
 #: yaffo/web/templates/components/htmx_pagination.html:72
 #: yaffo/web/templates/components/htmx_pagination.html:80
 #: yaffo/web/templates/components/pagination.html:72 yaffo/web/templates/components/pagination.html:74
-#: yaffo/web/templates/faces/index.html:310 yaffo/web/templates/people/list.html:83
+#: yaffo/web/templates/faces/index.html:310 yaffo/web/templates/people/list.html:90
 msgid "Next"
 msgstr "下一个"
 
@@ -3700,7 +3721,7 @@ msgstr "%(count)s 已选择"
 
 #: yaffo/web/templates/components/selection_bar.html:29
 #: yaffo/web/templates/components/selection_bar.html:30 yaffo/web/templates/faces/index.html:279
-#: yaffo/web/templates/people/faces.html:98
+#: yaffo/web/templates/people/faces.html:113
 msgid "Clear selection"
 msgstr "清除选择"
 
@@ -3885,7 +3906,7 @@ msgstr "待分析的面孔"
 msgid "Assign to Person"
 msgstr "分配给人员"
 
-#: yaffo/web/templates/faces/index.html:178 yaffo/web/templates/people/faces.html:62
+#: yaffo/web/templates/faces/index.html:178 yaffo/web/templates/people/faces.html:77
 msgid "Select person"
 msgstr "选择人员"
 
@@ -4016,7 +4037,7 @@ msgstr "收藏夹"
 msgid "All Photos"
 msgstr "所有照片"
 
-#: yaffo/web/templates/filters/_gender.html:2 yaffo/web/templates/people/list.html:137
+#: yaffo/web/templates/filters/_gender.html:2 yaffo/web/templates/people/list.html:174
 msgid "Gender"
 msgstr "性别"
 
@@ -4117,7 +4138,7 @@ msgstr "所有人"
 msgid "{count} people selected"
 msgstr "{count} 被选中的人"
 
-#: yaffo/web/templates/filters/_people.html:17 yaffo/web/templates/people/list.html:26
+#: yaffo/web/templates/filters/_people.html:17 yaffo/web/templates/people/list.html:33
 msgid "Search people…"
 msgstr "搜索人..."
 
@@ -4334,7 +4355,7 @@ msgid "Face (%(count)s)"
 msgid_plural "Faces (%(count)s)"
 msgstr[0] "脸 （%(count)s)"
 
-#: yaffo/web/templates/media/view.html:147 yaffo/web/templates/people/faces.html:109
+#: yaffo/web/templates/media/view.html:147 yaffo/web/templates/people/faces.html:124
 msgid "Face"
 msgstr "脸"
 
@@ -4477,6 +4498,14 @@ msgstr "描述你想要什么，我将添加小部件 - 例如“缅因州地图
 msgid "This widget couldn't render"
 msgstr "该小部件无法呈现"
 
+#: yaffo/web/templates/people/_suggestion_faces.html:7
+msgid "Include this face"
+msgstr "包含此面孔"
+
+#: yaffo/web/templates/people/_suggestion_faces.html:10 yaffo/web/templates/people/list.html:98
+msgid "Show the photo"
+msgstr "显示照片"
+
 #: yaffo/web/templates/people/faces.html:3
 #, python-format
 msgid "%(person)s's Faces - Yaffo"
@@ -4527,65 +4556,77 @@ msgstr "显示"
 msgid "Remove Selected"
 msgstr "删除所选内容"
 
-#: yaffo/web/templates/people/faces.html:60
+#: yaffo/web/templates/people/faces.html:61
+msgid "Show the selected face on this person's card."
+msgstr "在此人的卡片上显示所选面孔。"
+
+#: yaffo/web/templates/people/faces.html:62
+msgid "Use as Cover"
+msgstr "用作封面"
+
+#: yaffo/web/templates/people/faces.html:68
+msgid "Let Yaffo Pick the Cover"
+msgstr "让 Yaffo 选择封面"
+
+#: yaffo/web/templates/people/faces.html:75
 msgid "Move Selected to"
 msgstr "将所选项移至"
 
-#: yaffo/web/templates/people/faces.html:68
+#: yaffo/web/templates/people/faces.html:83
 msgid "Move Selected"
 msgstr "移动所选项"
 
-#: yaffo/web/templates/people/faces.html:77
+#: yaffo/web/templates/people/faces.html:92
 msgid "Back to People"
 msgstr "回到人物"
 
-#: yaffo/web/templates/people/faces.html:79
+#: yaffo/web/templates/people/faces.html:94
 #, python-format
 msgid "%(person)s's Faces"
 msgstr "%(person)s的面孔"
 
-#: yaffo/web/templates/people/faces.html:81
+#: yaffo/web/templates/people/faces.html:96
 #, python-format
 msgid "Showing %(total)s face"
 msgid_plural "Showing %(total)s faces"
 msgstr[0] "显示中 %(total)s 脸"
 
-#: yaffo/web/templates/people/faces.html:87
+#: yaffo/web/templates/people/faces.html:102
 msgid "(filtered)"
 msgstr "（已过滤）"
 
-#: yaffo/web/templates/people/faces.html:90 yaffo/web/templates/people/faces.html:152
+#: yaffo/web/templates/people/faces.html:105 yaffo/web/templates/people/faces.html:167
 msgid "No faces found"
 msgstr "未找到面孔"
 
-#: yaffo/web/templates/people/faces.html:96
+#: yaffo/web/templates/people/faces.html:111
 msgid "Select all"
 msgstr "选择全部"
 
-#: yaffo/web/templates/people/faces.html:114
+#: yaffo/web/templates/people/faces.html:129
 msgid "Similarity:"
 msgstr "相似："
 
-#: yaffo/web/templates/people/faces.html:121
+#: yaffo/web/templates/people/faces.html:136
 msgid "N/A"
 msgstr "不适用"
 
-#: yaffo/web/templates/people/faces.html:126
+#: yaffo/web/templates/people/faces.html:141
 #, python-format
 msgid "Closer to %(person)s:"
 msgstr "更像 %(person)s："
 
-#: yaffo/web/templates/people/faces.html:154
+#: yaffo/web/templates/people/faces.html:169
 #, python-format
 msgid "None of %(person)s's faces look more like someone else."
 msgstr "分配给 %(person)s 的人脸中，没有更像其他人的。"
 
-#: yaffo/web/templates/people/faces.html:156
+#: yaffo/web/templates/people/faces.html:171
 #, python-format
 msgid "All of %(person)s's faces clearly match someone."
 msgstr "分配给 %(person)s 的所有人脸都有明确匹配的人物。"
 
-#: yaffo/web/templates/people/faces.html:160
+#: yaffo/web/templates/people/faces.html:175
 #, python-format
 msgid "No faces have been assigned to %(person)s yet."
 msgstr "尚未分配任何面孔 %(person)s 然而。"
@@ -4594,96 +4635,104 @@ msgstr "尚未分配任何面孔 %(person)s 然而。"
 msgid "People - Yaffo"
 msgstr "人物 - 雅福"
 
-#: yaffo/web/templates/people/list.html:17 yaffo/web/templates/people/list.html:67
-#: yaffo/web/templates/people/list.html:154
+#: yaffo/web/templates/people/list.html:15 yaffo/web/templates/people/list.html:16
+msgid "Add a name"
+msgstr "添加名字"
+
+#: yaffo/web/templates/people/list.html:24 yaffo/web/templates/people/list.html:74
+#: yaffo/web/templates/people/list.html:191
 msgid "Add Person"
 msgstr "添加人员"
 
-#: yaffo/web/templates/people/list.html:24
+#: yaffo/web/templates/people/list.html:31
 msgid "People you've named"
 msgstr "你已命名的人"
 
-#: yaffo/web/templates/people/list.html:37 yaffo/web/templates/people/list.html:46
+#: yaffo/web/templates/people/list.html:44 yaffo/web/templates/people/list.html:53
 msgid "Unnamed"
 msgstr "未命名"
 
-#: yaffo/web/templates/people/list.html:39 yaffo/web/templates/people/list.html:100
+#: yaffo/web/templates/people/list.html:46 yaffo/web/templates/people/list.html:108
 #, python-format
 msgid "%(count)s photo"
 msgid_plural "%(count)s photos"
 msgstr[0] "%(count)s 张照片"
 
-#: yaffo/web/templates/people/list.html:42
+#: yaffo/web/templates/people/list.html:49
 #, python-format
 msgid "Born %(date)s"
 msgstr "出生日期：%(date)s"
 
-#: yaffo/web/templates/people/list.html:46
+#: yaffo/web/templates/people/list.html:53
 #, python-format
 msgid "Actions for %(name)s"
 msgstr "%(name)s 的操作"
 
-#: yaffo/web/templates/people/list.html:65
+#: yaffo/web/templates/people/list.html:72
 msgid "No people yet"
 msgstr "还没有人"
 
-#: yaffo/web/templates/people/list.html:66
+#: yaffo/web/templates/people/list.html:73
 msgid "Add your first person to start organizing photos."
 msgstr "添加您的第一个人以开始整理照片。"
 
-#: yaffo/web/templates/people/list.html:75
+#: yaffo/web/templates/people/list.html:82
 msgid "People you may know"
 msgstr "你可能认识的人"
 
-#: yaffo/web/templates/people/list.html:76
+#: yaffo/web/templates/people/list.html:83
 msgid "They keep turning up in your photos. Add a name and Yaffo sorts the rest."
 msgstr "他们经常出现在你的照片中。添加名字，其余的交给 Yaffo。"
 
-#: yaffo/web/templates/people/list.html:91
-msgid "Show the photo"
-msgstr "显示照片"
-
-#: yaffo/web/templates/people/list.html:102
+#: yaffo/web/templates/people/list.html:110
 #, python-format
 msgid "%(count)s day"
 msgid_plural "%(count)s days"
 msgstr[0] "%(count)s 天"
 
-#: yaffo/web/templates/people/list.html:108
-msgid "Add a name"
-msgstr "添加名字"
+#: yaffo/web/templates/people/list.html:113
+msgid "More actions"
+msgstr "更多操作"
 
-#: yaffo/web/templates/people/list.html:114
+#: yaffo/web/templates/people/list.html:118 yaffo/web/templates/people/list.html:156
 msgid "Ignore these faces and don't suggest this person again."
 msgstr "忽略这些面孔，不再建议此人。"
 
-#: yaffo/web/templates/people/list.html:114
+#: yaffo/web/templates/people/list.html:118 yaffo/web/templates/people/list.html:156
 msgid "Don't suggest again"
 msgstr "不再建议"
 
-#: yaffo/web/templates/people/list.html:124
+#: yaffo/web/templates/people/list.html:122
+msgid "See all faces"
+msgstr "查看所有面孔"
+
+#: yaffo/web/templates/people/list.html:137
 #, python-format
 msgid "%(count)s more person after these."
 msgid_plural "%(count)s more people after these."
 msgstr[0] "之后还有 %(count)s 人。"
 
-#: yaffo/web/templates/people/list.html:139
+#: yaffo/web/templates/people/list.html:143
+msgid "Is this one person?"
+msgstr "这是同一个人吗？"
+
+#: yaffo/web/templates/people/list.html:176
 msgid "Not specified"
 msgstr "未指定"
 
-#: yaffo/web/templates/people/list.html:143
+#: yaffo/web/templates/people/list.html:180
 msgid "Choose “Not specified” to clear the saved gender."
 msgstr "选择“未指定”可清除已保存的性别。"
 
-#: yaffo/web/templates/people/list.html:146
+#: yaffo/web/templates/people/list.html:183
 msgid "Birthdate"
 msgstr "出生日期"
 
-#: yaffo/web/templates/people/list.html:148
+#: yaffo/web/templates/people/list.html:185
 msgid "Used to improve facial recognition accuracy."
 msgstr "用于提高面部识别准确率。"
 
-#: yaffo/web/templates/people/list.html:155
+#: yaffo/web/templates/people/list.html:192
 msgid "Edit Person"
 msgstr "编辑人物"
 

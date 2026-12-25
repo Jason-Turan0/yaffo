@@ -108,7 +108,7 @@ Open **People** to create and manage people.
 
 ![The People page showing named people as cards, above people Yaffo suggests naming](assets/faces-and-people/people-list.webp)
 
-<div class="screenshot-annotation" data-x="86.1" data-y="5.7" data-region="87.6 3.8 9.8 3.8" markdown="1">
+<div class="screenshot-annotation" data-x="86.1" data-y="5.6" data-region="87.6 3.8 9.8 3.8" markdown="1">
 
 ### Add Person
 
@@ -116,7 +116,7 @@ Create a person with a name and optional gender and birthdate.
 
 </div>
 
-<div class="screenshot-annotation" data-x="95.9" data-y="16" data-region="80.2 14.2 17.2 3.6" markdown="1">
+<div class="screenshot-annotation" data-x="95.9" data-y="15.7" data-region="80.2 14 17.2 3.5" markdown="1">
 
 ### Search People
 
@@ -124,7 +124,7 @@ Type part of a name to narrow the cards.
 
 </div>
 
-<div class="screenshot-annotation" data-x="13.6" data-y="21.9" data-region="2.6 19.4 12.6 26.1" markdown="1">
+<div class="screenshot-annotation" data-x="13.6" data-y="21.7" data-region="2.6 19.2 12.6 25.7" markdown="1">
 
 ### Person
 
@@ -132,7 +132,7 @@ Click a card to review that person's faces. [Read about reviewing faces](#review
 
 </div>
 
-<div class="screenshot-annotation" data-x="16" data-y="25.1" data-region="12.2 20.4 2.3 3.4" markdown="1">
+<div class="screenshot-annotation" data-x="16" data-y="24.8" data-region="12.2 20.1 2.3 3.3" markdown="1">
 
 ### Edit or Delete
 
@@ -140,7 +140,7 @@ Open the **⋯** menu to change a person's details, or to delete the person.
 
 </div>
 
-<div class="screenshot-annotation" data-x="97.4" data-y="52.3" data-region="1.1 49.8 97.7 48.5" markdown="1">
+<div class="screenshot-annotation" data-x="97.4" data-y="51.6" data-region="1.1 49.1 97.7 49.2" markdown="1">
 
 ### People You May Know
 
@@ -169,15 +169,26 @@ person under **People you may know**. Each card shows a few of their faces and h
 many photos and days they appear in. Point at a face, or tap it on a phone, to see
 the whole photo.
 
-- **Add a name** and click **Save** to assign the whole group. Type a new name, or
-  pick someone you've already added. If **Auto-assign faces** is on, Yaffo then
-  checks your other unassigned faces for that person too.
-- **Don't suggest again** ignores those faces and stops suggesting that person.
-  Ignored faces stay in your library, as described
+- **Add a name** and click **Save** to assign the whole group. Pick someone you've
+  already added, or type a new name and choose **Add**. If **Auto-assign faces** is
+  on, Yaffo then checks your other unassigned faces for that person too.
+- **See all faces** opens the whole group, so you can check it before naming it.
+- **⋯** → **Don't suggest again** ignores those faces and stops suggesting that
+  person. Ignored faces stay in your library, as described
   [above](#understand-the-face-review-page).
 
-If a group mixes two people, name it anyway, then open the person and move or remove
-the faces that don't belong.
+### Check a Group Before Naming It
+
+**See all faces** shows the faces least like the rest first, so any that don't belong
+are easy to spot. Every face starts selected:
+
+1. Click a face that isn't this person to leave it out. Click it again to put it back.
+2. To see the photo a face came from, point at the face, or tap its **ⓘ** button on
+   a phone or tablet.
+3. Add a name and click **Save**. Only the selected faces are assigned.
+
+Yaffo remembers the faces you left out and won't assign them to that person
+automatically. You can still assign them yourself.
 
 The built-in **Suggest people** automation looks for new suggestions after photos
 are indexed and once a day. Under **Library** → **Automations** → **Suggest people**,
@@ -197,6 +208,20 @@ there, you can:
 
 Removing a face from a person does not delete the original photo. It only removes
 that face assignment.
+
+## Choose a Person's Cover
+
+The picture on a person's card is their cover. Yaffo picks a bright, sharp one where
+they're facing the camera, and prefers photos of them alone. It looks again in the
+background when you open **People** after someone's faces have changed, so a new cover
+appears the next time you open the page.
+
+To choose the cover yourself, click the person's card, select one face, and click **Use
+as Cover**. Yaffo keeps your choice until you click **Let Yaffo Pick the Cover**, or
+until that face no longer belongs to the person.
+
+If the photo can't be read, for example because its drive isn't connected, the card
+shows a closer crop of the face instead.
 
 ## Automatic Assignment
 

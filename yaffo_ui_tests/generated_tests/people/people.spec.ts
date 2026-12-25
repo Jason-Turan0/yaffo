@@ -243,8 +243,18 @@ test.describe('People', () => {
     const first = page.locator('.people-suggestion').first();
     const face = first.locator('.face').first();
     await expect(face.locator('img')).toBeVisible();
+    await first.getByLabel('More actions').click();
     await expect(first.getByRole('button', { name: "Don't suggest again" })).toBeVisible();
-    await expect(first.getByRole('textbox', { name: 'Add a name' }).or(first.getByRole('combobox', { name: 'Add a name' }))).toBeEditable();
+    await page.keyboard.press('Escape');
+
+    // A name that isn't listed can be added, and only then can it be saved.
+    const save = first.getByRole('button', { name: 'Save' });
+    await expect(save).toBeDisabled();
+    await first.locator('.searchable-select-display').click();
+    await first.locator('.searchable-select-search').fill('Somebody New');
+    await page.keyboard.press('Enter');
+    await expect(first.locator('.searchable-select-text')).toHaveText('Somebody New');
+    await expect(save).toBeEnabled();
     await expect(first.locator('.people-suggestion-name')).toHaveAttribute('action', /\/people\/suggestions\/\d+\/name$/);
 
     // Pointing at a face shows the photo it came from, with the face outlined.
@@ -253,6 +263,35 @@ test.describe('People', () => {
     await expect(preview.locator('.face-source-region')).toBeVisible();
     await page.mouse.move(0, 0);
     await expect(preview).not.toHaveClass(/visible/);
+  });
+
+  // Closes without saving, for the same reason as above.
+  test('people_checks_every_face_of_a_suggestion', async ({ page }) => {
+    await page.goto('/people');
+    await page.locator('.people-suggestion').first().getByRole('button', { name: 'See all faces' }).click();
+    const dialog = page.locator('#suggestionModal');
+    const faces = dialog.locator('.suggestion-face');
+    await expect(faces.first()).toBeVisible();
+    const total = await faces.count();
+    await expect(dialog.locator('.suggestion-face.selected')).toHaveCount(total);
+    await expect(dialog.locator('.face-preview-button').first()).toBeHidden();
+
+    // The tick is drawn over the face, and has to be as clickable as the rest of it.
+    await faces.first().click({ position: { x: 14, y: 14 } });
+    await expect(dialog.locator('.suggestion-face.selected')).toHaveCount(total - 1);
+    await expect(dialog.locator('.suggestion-count')).toHaveText(`${total - 1} of ${total} faces selected`);
+
+    // The list of names has to be inside the dialog, which would cut it off.
+    await dialog.locator('.searchable-select-display').click();
+    const list = (await dialog.locator('.searchable-select-dropdown').boundingBox())!;
+    const box = (await dialog.locator('.modal-content').boundingBox())!;
+    expect(list.y).toBeGreaterThanOrEqual(box.y);
+    expect(list.y + list.height).toBeLessThanOrEqual(box.y + box.height);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveClass(/active/);
+
+    await dialog.getByRole('button', { name: 'Close' }).click();
+    await expect(dialog).not.toHaveClass(/active/);
   });
 
   test('people_can_edit_person', async ({ page }) => {

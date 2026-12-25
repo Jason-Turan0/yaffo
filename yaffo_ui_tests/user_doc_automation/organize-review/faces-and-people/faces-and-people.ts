@@ -89,6 +89,14 @@ export default defineWalkthrough({
         await page.locator("#addModal.active").waitFor();
         await page.locator("#addModal [name=cancel]").last().click();
 
+        // Check a suggested group and leave a face out, then close without naming it.
+        await page.locator(".js-check-faces:visible").first().click();
+        const faces = page.locator("#suggestionModal.active .suggestion-face");
+        await faces.first().waitFor();
+        await faces.first().locator(".suggestion-face-toggle").click();
+        await page.locator("#suggestionModal .suggestion-face:not(.selected)").waitFor();
+        await page.locator("#suggestionModal [name=cancel]").click();
+
         // Person IDs are reseed-dependent. Follow the stable fixture name to the
         // review page, exercise the removal confirmation, and cancel it.
         const personHref = await page.locator("a.person-name")

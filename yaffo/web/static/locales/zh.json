@@ -87,7 +87,9 @@
     "select": {
       "noResults": "没有找到结果",
       "select": "选择…",
-      "typeToSearch": "输入搜索..."
+      "typeToSearch": "输入搜索...",
+      "addNew": "添加“{{name}}”",
+      "searchOrAdd": "搜索或添加名字…"
     }
   },
   "faces": {
@@ -107,9 +109,9 @@
   },
   "media": {
     "labels": {
-        "deleteTitle": "删除此标签？",
-        "deleteMessage": "所有照片都会失去此标签。照片仍保留在您的图库中。",
-        "delete": "删除"
+      "deleteTitle": "删除此标签？",
+      "deleteMessage": "所有照片都会失去此标签。照片仍保留在您的图库中。",
+      "delete": "删除"
     },
     "actions": {
       "openFileFailed": "无法打开文件",
@@ -224,7 +226,13 @@
       "moveMessage_other": "将选中的 {{count}} 张人脸移至{{person}}？",
       "movePersonRequired": "选择要将人脸移至的人物",
       "moveSelectRequired": "请至少选择一张要移动的人脸",
-      "moveTitle": "移动人脸"
+      "moveTitle": "移动人脸",
+      "coverSelectOne": "请选择一张面孔用作封面"
+    },
+    "suggestion": {
+      "loadFailed": "无法加载这些面孔。请重试。",
+      "loading": "正在加载…",
+      "selected": "已选择 {{selected}} 张面孔，共 {{total}} 张"
     }
   },
   "pages": {
