@@ -164,7 +164,7 @@ def test_classification_retains_committed_ids_and_emits_once_after_retries(
     session.commit()
     monkeypatch.setattr(labels, "_FLUSH_SIZE", 1)
     monkeypatch.setattr(labels, "get_clip_threshold", lambda value: 0.5)
-    monkeypatch.setattr(labels, "image_from_path", lambda path: path)
+    monkeypatch.setattr(labels, "upright_image_from_path", lambda path: path)
     monkeypatch.setattr(labels, "image_to_numpy", lambda image: image)
     _lock_second_call(monkeypatch, labels.classification_repository, "bulk_replace_media_labels", exhaust=exhaust)
     events = _event_capture(monkeypatch, labels, factory)

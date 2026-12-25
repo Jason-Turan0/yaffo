@@ -27,7 +27,7 @@ from yaffo.lib.db.repositories import classification_repository, media_repositor
 from yaffo.lib.db.repositories.classification_repository import MediaLabelAssignment
 from yaffo.lib.logging_config import get_logger
 from yaffo.lib.media.ffmpeg import Ffmpeg
-from yaffo.lib.media.image import image_from_path, image_to_numpy
+from yaffo.lib.media.image import image_to_numpy, upright_image_from_path
 from yaffo.lib.labeling.image_classifier import LabelModel, get_clip_threshold
 from yaffo.lib.indexing.index_video import iter_video_frame_arrays
 from yaffo.lib.task_queue import task_queue
@@ -113,7 +113,7 @@ def classify_media_items(
                     # Label a video from sampled frames (poster + others), aggregated.
                     sims = _video_label_sims(path, duration)
                 else:
-                    sims = label_embeddings @ model.embed_image(image_to_numpy(image_from_path(Path(path))))
+                    sims = label_embeddings @ model.embed_image(image_to_numpy(upright_image_from_path(Path(path))))
         except Exception as e:
             logger.warning(f"classify_labels: could not load media {media_item_id} ({path}): {e}")
             return

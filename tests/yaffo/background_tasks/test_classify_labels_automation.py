@@ -7,10 +7,12 @@ from contextlib import nullcontext
 from types import SimpleNamespace
 
 import pytest
+from PIL import Image
 
 from tests.yaffo.fakes import FakeFfmpeg, FakeLabelModel
 from yaffo.lib.db.models import CLASSIFY_LABELS_DEFAULT_THRESHOLD
 from yaffo.lib.labeling.image_classifier import get_clip_threshold
+from yaffo.lib.media.image import EXIF_ORIENTATION_TAG
 from yaffo.lib.model_errors import ModelNotInstalled
 from yaffo.tasks.implementations import classify_labels_automation as mod
 
@@ -34,7 +36,7 @@ def _patch(monkeypatch, *, labels, label_vectors, image_vectors):
         mod.media_repository, "get_label_inputs_by_ids",
         lambda session, media_item_ids: {pid: (f"/photos/{pid}.jpg", "photo", None) for pid in media_item_ids},
     )
-    monkeypatch.setattr(mod, "image_from_path", lambda path: path)
+    monkeypatch.setattr(mod, "upright_image_from_path", lambda path: path)
     monkeypatch.setattr(mod, "image_to_numpy", lambda image: image)
 
     def _bulk_replace(session, results):
@@ -58,6 +60,27 @@ def test_keeps_only_labels_at_or_above_threshold(monkeypatch, progress_reporter)
     assert labeled == [5]
     assert written[5] == [(1, pytest.approx(1.0))]
     assert progress_reporter.run_with_progress_calls == [[5]]
+
+
+def test_a_photo_is_labeled_the_right_way_up(monkeypatch, progress_reporter, tmp_path):
+    # Stored lying on its side, with the tag that tells viewers to turn it.
+    photo = tmp_path / "sideways.jpg"
+    exif = Image.Exif()
+    exif[EXIF_ORIENTATION_TAG] = 6
+    Image.new("RGB", (40, 20)).save(photo, exif=exif)
+    load, to_numpy = mod.upright_image_from_path, mod.image_to_numpy
+    _, model = _patch(monkeypatch, labels=[(1, "dog")], label_vectors=[[1.0, 0.0]], image_vectors={})
+    monkeypatch.setattr(mod, "upright_image_from_path", load)
+    monkeypatch.setattr(mod, "image_to_numpy", to_numpy)
+    monkeypatch.setattr(
+        mod.media_repository, "get_label_inputs_by_ids", lambda session, ids: {5: (str(photo), "photo", None)})
+    shapes = []
+    monkeypatch.setattr(model, "embed_image", lambda image: shapes.append(image.shape) or [1.0, 0.0])
+
+    mod._classify_media_items(
+        _session(), model, FakeFfmpeg(), progress_reporter, media_item_ids=[5], threshold=0.5, max_labels=5)
+
+    assert shapes == [(40, 20, 3)]  # height, width: now taller than it is wide
 
 
 def test_video_labels_aggregate_max_across_frames(monkeypatch, progress_reporter):
@@ -159,7 +182,7 @@ def test_unreadable_image_is_skipped(monkeypatch, progress_reporter):
     def _boom(path):
         raise OSError("corrupt")
 
-    monkeypatch.setattr(mod, "image_from_path", _boom)
+    monkeypatch.setattr(mod, "upright_image_from_path", _boom)
     assert mod._classify_media_items(_session(), model, FakeFfmpeg(), progress_reporter, media_item_ids=[2], threshold=0.5, max_labels=5) == []
     assert written == {}  # skipped entirely, not replaced
     assert progress_reporter.run_with_progress_calls == [[2]]
