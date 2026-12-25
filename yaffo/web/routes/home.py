@@ -3,7 +3,7 @@ from collections.abc import Callable
 from pathlib import Path
 from urllib.parse import urlencode
 
-from flask import Flask, flash, render_template, request, url_for
+from flask import Flask, flash, redirect, render_template, request, url_for
 from flask_babel import format_date as babel_format_date
 from flask_babel import gettext
 from sqlalchemy import func, select
@@ -250,6 +250,21 @@ def _search(text: str) -> list[int] | None:
         return None
 
 
+def _same_as_label(filters: dict, search_text: str) -> str | None:
+    """The gallery's address with only the label when the search says the same as a label in
+    the filter, by its name or what it looks for. Otherwise None. Both together would show
+    nearly the label's own photos under two chips that read alike."""
+    phrase = clean_phrase(search_text)
+    label = next((label for label in filters["labels"] if label.id in filters["selected_label_ids"]
+                  and phrase in (clean_phrase(label.name), clean_phrase(label.phrase))), None)
+    if label is None:
+        return None
+    params = {name: values for name, values in request.args.to_dict(flat=False).items() if name not in ("q", "page")}
+    if filters["selected_labels_match_type"] == "any":  # a search within "this or that" label is only this one
+        params["labels"] = [str(label.id)]
+    return f"{url_for('index')}?{urlencode(params, doseq=True)}"
+
+
 def _label_action(filters: dict, search_text: str, found: bool, back: str) -> dict | None:
     """The one label button that makes sense: save this search as a label, or edit the label
     that already looks for it, or the only label in the filter."""
@@ -289,6 +304,8 @@ def init_home_routes(app: Flask):
         page = request.args.get("page", default=1, type=int)
         page_size = request.args.get("page-size", type=int)
         search_text = (request.args.get("q") or "").strip()
+        if search_text and (label_url := _same_as_label(filters, search_text)):
+            return redirect(label_url)
         matches = _search(search_text) if search_text else None
         if matches is None:
             search_text = ""

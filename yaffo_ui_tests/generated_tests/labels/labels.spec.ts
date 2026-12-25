@@ -61,9 +61,13 @@ test.describe('Labels', () => {
     await page.goto('/');
     await page.locator('#photo-search input[name="q"]').fill(SEARCH);
     await page.locator('#photo-search input[name="q"]').press('Enter');
-    await page.getByRole('link', { name: 'Save as label' }).click({ timeout: 30_000 });
+    const saveAsLabel = page.getByRole('link', { name: 'Save as label' });
+    await expect(saveAsLabel).toBeVisible({ timeout: 30_000 });
+    const found = await page.locator('.photo-card').count();
+    await saveAsLabel.click();
 
     await expectMatched(page);
+    await expect(page.locator('#label-count')).toHaveText(String(found));
     await expect(page.locator('#label-name')).toHaveValue(SEARCH);
     await expect(page.locator('#label-phrase')).toHaveValue(SEARCH);
     await page.locator('#label-name').fill(NAME);
@@ -89,6 +93,13 @@ test.describe('Labels', () => {
     await expect(page.locator('#label-phrase')).toHaveValue(SEARCH);
     await expect(page.locator('#label-count')).toHaveText(labeled);
 
+    const labelUrl = new URL(page.url()).pathname;
+    await page.goto(`/?q=${NAME}&labels=${labelUrl.split('/').pop()}`);
+    await expect(page.locator('.active-filters .chip')).toHaveText([new RegExp(NAME)]);  // one chip: the label
+    await expect(page.locator('#photo-search input[name="q"]')).toHaveValue('');
+    await page.goto(`/?q=${encodeURIComponent(SEARCH)}`);
+    await page.getByRole('link', { name: 'Edit label' }).click();
+    await expectMatched(page);
     await page.locator('#label-delete').click();
     await page.getByRole('button', { name: 'Delete' }).last().click();
     await expect(page.locator('.alert')).toContainText(`Deleted the label “${NAME}”`);
@@ -102,14 +113,18 @@ test.describe('Labels', () => {
       window.scrollY, document.querySelector('.label-line')!.getBoundingClientRect().top,
       document.querySelectorAll('.label-photo').length]);
     const [before, box, count] = [await layout(), (await slider.boundingBox())!, await page.locator('#label-count').innerText()];
+    const strip = page.locator('#label-strip');
+    await expect(strip).toBeHidden();
     await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2);
     await page.mouse.down();
+    await expect(strip).toBeVisible();
     for (const at of [0.5, 0.7, 0.9]) {
       await page.mouse.move(box.x + box.width * at, box.y + box.height / 2);
       expect(await layout()).toEqual(before);
     }
     await expect(page.locator('#label-count')).not.toHaveText(count);
     await page.mouse.up();
+    await expect(strip).toBeHidden();
     await expect(page.locator('.label-line')).toBeInViewport();
     expect((await slider.boundingBox())!.y).toBeCloseTo(box.y, 0);
 

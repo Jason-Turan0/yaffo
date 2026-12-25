@@ -76,14 +76,20 @@ describe('label page', () => {
 
   it('leaves the photos alone while the slider moves, and shows both sides of the line in the strip', async () => {
     await open();
-    expect(strip()).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(id('label-strip').hidden).toBe(true);
+    id('label-cut').dispatchEvent(new window.Event('pointerdown'));
+    expect([id('label-strip').hidden, strip()]).toEqual([false, [1, 2, 3, 4, 5, 6]]);
+    window.dispatchEvent(new window.Event('pointerup'));  // without having moved
+    expect(id('label-strip').hidden).toBe(true);
     drag(1000);
+    expect(id('label-strip').hidden).toBe(false);
     expect(row()).toEqual([1, 2, 3, '|', 4, 5, 6]);
     expect(id('label-count').textContent).toBe('6');
     expect(Number(id('label-threshold').value)).toBeLessThan(0.85);  // saving now would be right
     await vi.waitFor(() => expect(strip()).toEqual([4, 5, 6, null, null, null]));
     letGo();
     expect(row().at(-1)).toBe('|');
+    expect(id('label-strip').hidden).toBe(true);
   });
 
   it('moves the line one photo at a time with the arrow keys, past photos that score the same', async () => {
@@ -97,6 +103,9 @@ describe('label page', () => {
     expect(row().indexOf('|')).toBe(1);
     id('label-cut').dispatchEvent(new window.KeyboardEvent('keyup', { key: 'ArrowUp' }));
     expect(row()).toEqual([1, 2, 3, 4, '|']);
+    expect([id('label-strip').hidden, strip()]).toEqual([false, [2, 3, 4, null, null, null]]);
+    id('label-cut').dispatchEvent(new window.Event('blur'));
+    expect(id('label-strip').hidden).toBe(true);
   });
 
   it('gives the first few hundred photos of a big library half of the slider', async () => {

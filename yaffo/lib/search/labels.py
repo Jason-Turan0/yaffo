@@ -23,8 +23,9 @@ from yaffo.lib.search.tokenizer import clean_phrase
 from yaffo.lib.task_queue import task_queue
 from yaffo.lib.task_refs import PREPARE_SEARCH
 
-# Where the cutoff of a label starts. Stricter than a search (MATCH_THRESHOLD): labels run
-# automations without anybody looking. Measured on hand-checked photos (benchmarks/labels).
+# The cutoff of a label that nobody has looked at: one that comes with Yaffo or that an
+# automation adds. Stricter than a search (MATCH_THRESHOLD), which is where the label page
+# starts, so that a search and the label saved from it show the same photos. Measured on hand-checked photos (benchmarks/labels).
 LABEL_THRESHOLD = 0.093
 
 # Labels from before they were saved searches (migration 024) are matched anew, item by

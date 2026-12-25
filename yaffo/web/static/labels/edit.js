@@ -7,8 +7,8 @@ window.PHOTO_ORGANIZER.labels = window.PHOTO_ORGANIZER.labels || {};
  * The label page: photos from best to worst match, and a line after the last one that gets
  * the label. Only the photos around the line are on the page, since there can be thousands.
  *
- * While the slider moves, the page stays still and a small strip shows the photos on both
- * sides of the line. The page follows when the slider is let go.
+ * While the slider moves, the page stays still and a small strip over it shows the photos on
+ * both sides of the line. The page follows when the slider is let go.
  * @param {I18nService} i18n
  * @param {AppConfig} _config
  */
@@ -24,6 +24,7 @@ window.PHOTO_ORGANIZER.labels.initLabelPage = (i18n, _config) => {
     const more = 80;  // photos added by a "show more" button
     const curve = 5;  // smaller gives the low counts more of the slider
     const stripDelay = 80;  // ms between strips while dragging, so each has time to load
+    const stripLinger = 1000;  // ms the strip stays after an arrow key, so it doesn't flash
     const find = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
     const form = /** @type {HTMLFormElement} */ (find('label-form'));
     const phrase = /** @type {HTMLInputElement} */ (find('label-phrase'));
@@ -47,6 +48,7 @@ window.PHOTO_ORGANIZER.labels.initLabelPage = (i18n, _config) => {
     let looked = '';
     let request = 0;
     let stripTimer = 0;
+    let hideTimer = 0;
 
     /** @param {string} [name] */
     const note = (name) => {
@@ -103,7 +105,6 @@ window.PHOTO_ORGANIZER.labels.initLabelPage = (i18n, _config) => {
     const drawStrip = () => {
         window.clearTimeout(stripTimer);
         stripTimer = 0;
-        strip.hidden = matches.length === 0;
         stripPhotos.forEach((image, i) => {
             const index = cut - stripPhotos.length / 2 + i;
             const exists = matches[index] !== undefined;
@@ -111,6 +112,20 @@ window.PHOTO_ORGANIZER.labels.initLabelPage = (i18n, _config) => {
             image.style.visibility = exists ? '' : 'hidden';
             if (exists) showImage(image, index);
         });
+    };
+
+    const showStrip = () => {
+        window.clearTimeout(hideTimer);
+        if (!strip.hidden || !matches.length) return;
+        drawStrip();
+        strip.hidden = false;
+    };
+
+    const hideStrip = () => {
+        window.clearTimeout(hideTimer);
+        window.clearTimeout(stripTimer);
+        stripTimer = 0;
+        strip.hidden = true;
     };
 
     const drawCount = () => {
@@ -126,7 +141,6 @@ window.PHOTO_ORGANIZER.labels.initLabelPage = (i18n, _config) => {
         else line.remove();
         slider.value = String(positionOf(cut));
         drawCount();
-        drawStrip();
     };
 
     const draw = () => {
@@ -226,9 +240,18 @@ window.PHOTO_ORGANIZER.labels.initLabelPage = (i18n, _config) => {
         setCut(countAt(Number(slider.value)));
         note();
         drawCount();
+        showStrip();
         if (!stripTimer) stripTimer = window.setTimeout(drawStrip, stripDelay);
     });
-    slider.addEventListener('change', follow);
+    slider.addEventListener('change', () => {
+        hideStrip();
+        follow();
+    });
+    slider.addEventListener('pointerdown', showStrip);
+    // Let go where it started, there is no change event.
+    window.addEventListener('pointerup', hideStrip);
+    window.addEventListener('pointercancel', hideStrip);
+    slider.addEventListener('blur', hideStrip);
     // The arrow keys move the line by one photo, which a step of the slider usually isn't.
     const towardMore = getComputedStyle(slider).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
     slider.addEventListener('keydown', (event) => {
@@ -243,10 +266,13 @@ window.PHOTO_ORGANIZER.labels.initLabelPage = (i18n, _config) => {
         note();
         slider.value = String(positionOf(cut));
         drawCount();
+        showStrip();
         drawStrip();
     });
     slider.addEventListener('keyup', (event) => {
-        if (event.key.startsWith('Arrow')) follow();
+        if (!event.key.startsWith('Arrow')) return;
+        follow();
+        hideTimer = window.setTimeout(hideStrip, stripLinger);
     });
     grid.addEventListener('click', (event) => {
         const button = event.target instanceof Element ? event.target.closest('.label-photo') : null;

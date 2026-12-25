@@ -15,7 +15,8 @@ from yaffo.lib.db.models import EVENT_MEDIA_LABELED, MEDIA_TYPE_VIDEO, Classific
 from yaffo.lib.db.repositories import classification_repository, media_embedding_repository
 from yaffo.lib.logging_config import get_logger
 from yaffo.lib.model_errors import ModelUnavailable
-from yaffo.lib.search.labels import LABEL_THRESHOLD, save_label
+from yaffo.lib.search.labels import save_label
+from yaffo.lib.search.search_model import MATCH_THRESHOLD
 from yaffo.lib.search.tokenizer import clean_phrase
 from yaffo.web.helpers.context import context
 from yaffo.web.helpers.media_display import display_ratio
@@ -134,14 +135,14 @@ def init_labels_routes(app: Flask):
     @app.route("/labels/matches", methods=["GET"])
     def labels_matches():
         """What a phrase finds in the whole library, best match first: [id, score, width /
-        height, is a video], and the cutoff that Yaffo suggests."""
+        height, is a video], and the cutoff to start at, which is the search's."""
         cutoff = _number("threshold")
         try:
             scores = web_services().search.scores(db.session, request.args.get("phrase", ""), -1)
         except ModelUnavailable:
             logger.warning("could not match a phrase", exc_info=True)
             return jsonify({"error": _not_available()}), 503
-        lowest = LABEL_THRESHOLD if cutoff is None else min(cutoff, LABEL_THRESHOLD)
+        lowest = MATCH_THRESHOLD if cutoff is None else min(cutoff, MATCH_THRESHOLD)
         fits = sum(1 for _, score in scores if score >= lowest)
         scores = scores[:min(max(2 * fits, _MIN_LISTED), _MAX_LISTED)]
         # One JSON parameter: there can be more ids than SQLite allows variables.
@@ -150,7 +151,7 @@ def init_labels_routes(app: Flask):
             select(MediaItem.id, MediaItem.width, MediaItem.height, MediaItem.media_type)
             .where(MediaItem.id.in_(select(ids.c.value))))}
         return jsonify({
-            "suggested": LABEL_THRESHOLD,
+            "suggested": MATCH_THRESHOLD,
             "photos": [
                 [media_item_id, round(score, 6), display_ratio(width, height), media_type == MEDIA_TYPE_VIDEO]
                 for media_item_id, score in scores if media_item_id in sizes

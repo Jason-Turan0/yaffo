@@ -98,8 +98,8 @@ def test_filters_narrow_a_search_and_offer_a_way_out(client, library):
 
 
 def test_each_chip_removes_only_itself(client, library):
-    page = _page(client, "/?q=beach&person=1&person=2&year=2019&labels=10&labels-match-type=all&favorite=")
-    assert _chips(page) == ["“beach”", "2019", "Ana", "or Ben", "beach", "Clear Filters"]
+    page = _page(client, "/?q=beach&person=1&person=2&year=2019&labels=11&labels-match-type=all&favorite=")
+    assert _chips(page) == ["“beach”", "2019", "Ana", "or Ben", "dog", "Clear Filters"]
     links = {a.get_text(strip=True).strip("✕"): a["href"] for a in page.select(".active-filters a.chip")}
     assert "q=" not in links["“beach”"] and "person=1&person=2" in links["“beach”"]
     assert "person=2" in links["Ana"] and "person=1" not in links["Ana"] and "q=beach" in links["Ana"]
@@ -163,5 +163,22 @@ def test_one_button_saves_a_search_or_edits_its_label(client, library):
 
     db.session.get(ClassificationLabel, 11).phrase = "beach!"
     db.session.commit()
-    text, href = _label_button(client, "/?q=Beach&labels=10")
+    text, href = _label_button(client, "/?q=Beach")
     assert text == "Edit label" and href.startswith("/labels/11?")
+
+
+@pytest.mark.parametrize("asked, shown", [
+    ("q=Beach&labels=10&year=2019&page=2", "labels=10&year=2019"),                       # its name
+    ("q=a+day+at+sea&labels=10", "labels=10"),                                           # what it looks for
+    ("q=beach&labels=10&labels=11", "labels=10"),                                        # beach within "beach or dog"
+    ("q=beach&labels=10&labels=11&labels-match-type=all", "labels=10&labels=11&labels-match-type=all"),
+])
+def test_a_search_for_a_label_in_the_filter_is_only_the_label(client, library, asked, shown):
+    response = client.get(f"/?{asked}")
+    assert (response.status_code, response.headers["Location"]) == (302, f"/?{shown}")
+    assert "“" not in " ".join(_chips(_page(client, f"/?{shown}")))
+
+
+@pytest.mark.parametrize("asked", ["q=beach", "q=beach&labels=11", "q=elephant&labels=10"])
+def test_other_searches_stay(client, library, asked):
+    assert client.get(f"/?{asked}").status_code == 200

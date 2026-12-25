@@ -10,9 +10,8 @@ from yaffo.lib.db import db
 from yaffo.lib.db.models import MEDIA_STATUS_INDEXED, ClassificationLabel, MediaItem, MediaLabel
 from yaffo.lib.db.repositories import media_embedding_repository
 from yaffo.lib.model_errors import ModelLoadFailed
-from yaffo.lib.search.labels import LABEL_THRESHOLD
 from yaffo.lib.search.media_search import MediaSearch
-from yaffo.lib.search.search_model import EMBEDDING_DIM
+from yaffo.lib.search.search_model import EMBEDDING_DIM, MATCH_THRESHOLD
 from yaffo.web.routes import labels as labels_routes
 from yaffo.web.services import init_web_services, web_services
 
@@ -63,7 +62,7 @@ def _page(response):
 
 def test_matches_are_the_whole_library_best_first(client, library):
     found = client.get("/labels/matches?phrase=Beach!").get_json()
-    assert found["suggested"] == LABEL_THRESHOLD
+    assert found["suggested"] == MATCH_THRESHOLD  # what a search shows
     assert [(photo[0], round(photo[1], 2)) for photo in found["photos"]] == [(2, 0.3), (1, 0.2), (3, 0.05)]
     assert [photo[2:] for photo in found["photos"]] == [[1.0, False], [1.5, False], [0.5, True]]
     assert client.get("/labels/matches?phrase=?!").get_json()["photos"] == []

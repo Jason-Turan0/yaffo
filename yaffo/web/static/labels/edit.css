@@ -34,6 +34,7 @@
 }
 
 .label-cutoff {
+    position: relative;
     flex-basis: 300px;
 }
 
@@ -43,9 +44,21 @@
     accent-color: var(--color-accent);
 }
 
+/* Over the page while the slider moves, so that nothing makes room for it. */
 .label-strip {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    z-index: 1;
     display: flex;
     gap: 4px;
+    padding: 8px;
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-md);
+    pointer-events: none;
 }
 
 .label-strip[hidden] {
@@ -55,7 +68,7 @@
 .label-strip img {
     flex: 1 1 0;
     min-width: 0;
-    height: 56px;
+    height: 72px;
     border-radius: var(--radius-sm);
     background: var(--color-bg);
     object-fit: cover;
@@ -171,6 +184,12 @@
     .label-field,
     .label-actions {
         flex-basis: 100%;
+    }
+
+    /* Above the slider, where the finger on it doesn't cover the photos. */
+    .label-strip {
+        top: auto;
+        bottom: calc(100% + 4px);
     }
 
     .label-photo {

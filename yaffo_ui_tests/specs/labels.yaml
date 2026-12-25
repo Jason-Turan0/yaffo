@@ -65,7 +65,7 @@ scenarios:
       - Open the page for a new label and drag the slider without letting go
       - Let go, then press an arrow key
     verify:
-      - While dragging, only the count and the strip under the slider change; the photos and scroll position don't
+      - While dragging, a strip with the photos on both sides of the line appears; apart from it, only the count changes, and nothing scrolls
       - After letting go, the line is in view and the slider has not moved on the screen
       - An arrow key moves the line by one photo
 
