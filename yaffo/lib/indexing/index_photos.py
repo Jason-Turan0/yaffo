@@ -15,6 +15,7 @@ from yaffo.lib.db.models import (
     MediaItem, MediaLabel, Face, PersonFace, SuggestedPersonFace, Tag,
     MEDIA_STATUS_IMPORTED,
 )
+from yaffo.lib.db.repositories.media_embedding_repository import delete_for_items as delete_embeddings
 from yaffo.lib.common import PHOTO_EXTENSIONS
 from yaffo.lib.media.photo_dates import get_photo_date_info
 from yaffo.lib.media.image import (
@@ -470,6 +471,7 @@ def reset_media_items_for_reindex(session: Session, media_item_ids: List[int]) -
             .all()
         )
         thumbnails.extend(clear_faces_for_media_items(session, chunk))
+        delete_embeddings(session, chunk)
         session.query(MediaItem).filter(MediaItem.id.in_(chunk)).update(
             {MediaItem.status: MEDIA_STATUS_IMPORTED}, synchronize_session=False
         )
@@ -495,6 +497,7 @@ def delete_orphaned_media_items(session: Session, media_item_ids: List[int]) -> 
         synchronize_session=False)
     session.query(MediaLabel).filter(MediaLabel.media_item_id.in_(media_item_ids)).delete(synchronize_session=False)
     session.query(Tag).filter(Tag.media_item_id.in_(media_item_ids)).delete(synchronize_session=False)
+    delete_embeddings(session, media_item_ids)
     deleted_faces = session.query(Face).filter(Face.media_item_id.in_(media_item_ids)).delete(synchronize_session=False)
 
     # Bulk delete photos using IN clause

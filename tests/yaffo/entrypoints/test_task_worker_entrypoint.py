@@ -24,7 +24,7 @@ def test_build_gives_tasks_what_each_folder_holds(tmp_path):
     services = task_worker.build(data_folder(tmp_path)).services
 
     assert services.faces.path == folder
-    assert not services.labels.is_installed()
+    assert not services.search.is_installed()
     assert not services.exiftool.is_installed()
     assert services.ffmpeg.is_installed()
 

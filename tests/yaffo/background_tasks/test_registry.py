@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import pytest
 
 from yaffo.lib import task_refs
-from yaffo.lib.automation.events import EventContext
+from yaffo.lib.automation.events import MANUAL_RUN_EVENT_TYPE, EventContext
 from yaffo.lib.automation.registry import HANDLERS
 from yaffo.lib.db import models
 
@@ -18,7 +18,6 @@ MEDIA_ITEM_HANDLERS = [
 ]
 ORIGIN_HANDLERS = [
     (models.AUTOMATION_HANDLER_ASSIGN_LOCATION_NAME, task_refs.ASSIGN_LOCATION_NAME),
-    (models.AUTOMATION_HANDLER_CLASSIFY_LABELS, task_refs.CLASSIFY_LABELS),
 ]
 
 
@@ -63,3 +62,13 @@ def test_suggest_people_covers_the_library_and_lets_auto_assign_go_first(queued)
     HANDLERS[models.AUTOMATION_HANDLER_SUGGEST_PEOPLE](
         AUTOMATION, EventContext(event_type="media_indexed", media_item_ids=[11]))
     assert queued.calls == [("suggest_people_task", 3)]
+
+
+def test_prepare_search_is_quiet_unless_a_person_started_it(queued):
+    handler = HANDLERS[models.AUTOMATION_HANDLER_PREPARE_SEARCH]
+    handler(AUTOMATION, EventContext(event_type="media_indexed", media_item_ids=[11]))
+    handler(AUTOMATION, EventContext(event_type=None, origin_automation_ids=[9]))
+    handler(AUTOMATION, EventContext(event_type=MANUAL_RUN_EVENT_TYPE))
+    assert queued.calls == [
+        ("prepare_search_task", 3, True, []), ("prepare_search_task", 3, True, [9]), ("prepare_search_task", 3, False, [])]
+    assert queued.locks == ["prepare-search"] * 3

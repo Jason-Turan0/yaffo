@@ -266,5 +266,5 @@ yaffo-peer is up ($PEER_LABEL, NAT profile: $NAT_PROFILE). Next steps:
   4. ./teardown.sh when finished — the VM bills while it exists.
 
 Logs on the VM: gcloud compute ssh $VM_NAME --zone $ZONE --project $PROJECT --tunnel-through-iap --ssh-key-file=$KEY --command 'sudo journalctl -u yaffo-peer -f'
-(First startup downloads the CLIP/InsightFace models — give it a few minutes.)
+(First startup downloads the InsightFace and photo search models — give it a few minutes.)
 DONE

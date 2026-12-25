@@ -47,10 +47,8 @@ def test_expired_not_matched_and_swept(store):
 # ---- Helper + watcher filter -------------------------------------------
 
 @pytest.fixture
-def temp_store(tmp_path, monkeypatch):
-    """Point task_queue.store (used by the watcher_suppression helpers) at a throwaway
-    queue DB so these don't touch the real one."""
-    monkeypatch.setattr(task_queue, "_store", Store(str(tmp_path / "queue.db")))
+def temp_store():
+    """The store the watcher_suppression helpers use, in this test's own folder."""
     return task_queue.store
 
 

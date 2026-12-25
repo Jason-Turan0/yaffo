@@ -193,25 +193,25 @@ def test_system_edit_page_404(app, client):
 def test_saved_locale_translates_system_automation_name_and_description(app, client):
     # System automations carry their English name/description in the DB, but the UI
     # shows the slug-keyed localized text (header + sidebar nav) instead.
-    _add(app, slug="classify_labels", name="Classify labels",
-         description="When a photo is indexed, label it.", is_system=True,
-         handler="classify_labels")
+    _add(app, slug="export_photo_tag", name="Export photo tag",
+         description="Write tags into files.", is_system=True,
+         handler="export_photo_tag")
     client.post("/settings/locale", data={"locale": "de"})
-    body = client.get("/utilities/automations/classify_labels").get_data(as_text=True)
+    body = client.get("/utilities/automations/export_photo_tag").get_data(as_text=True)
 
-    assert "Labels klassifizieren" in body          # localized name (header + sidebar)
-    assert "Offline-CLIP-Bilderkennung" in body     # localized description
-    assert "Classify labels" not in body            # the English DB value is not shown
+    assert "Foto-Tag exportieren" in body           # localized name (header + sidebar)
+    assert "Write tags into files." not in body     # the English DB values are not shown
+    assert "Export photo tag" not in body
 
 
 def test_custom_automation_name_is_not_translated(app, client):
     # Custom automation names are user data — shown verbatim regardless of locale.
-    _add(app, slug="my-thing", name="Classify labels", is_system=False)
+    _add(app, slug="my-thing", name="Export photo tag", is_system=False)
     client.post("/settings/locale", data={"locale": "de"})
     body = client.get("/utilities/automations/my-thing").get_data(as_text=True)
 
-    assert "Classify labels" in body                # verbatim (not the system slug)
-    assert "Labels klassifizieren" not in body
+    assert "Export photo tag" in body                # verbatim (not the system slug)
+    assert "Foto-Tag exportieren" not in body
 
 
 def test_create_adds_custom_automation(app, client):
@@ -722,7 +722,6 @@ def test_saved_locale_translates_run_history(app, client):
 @pytest.mark.parametrize(
     ("slug", "name", "expected"),
     [
-        ("classify_labels", "Classify labels", "Labels klassifizieren"),
         ("file_sync", "File sync", "Dateisynchronisierung"),
         ("export_photo_tag", "Export photo tag", "Foto-Tag exportieren"),
     ],
@@ -904,18 +903,6 @@ def test_only_settings_that_declare_a_preview_have_one(app, client):
     assert body.count('class="config-preview"') == 1
     assert f'data-url="{base}/auto_assign_faces/config/threshold/preview"' in body
 
-
-def test_label_settings_are_sliders_with_helper_text(app, client):
-    _add(app, slug="classify_labels", name="Classify labels", is_system=True, handler="classify_labels",
-         config={"confidence_threshold": 60, "max_labels": 7})
-    body = client.get("/utilities/automations/classify_labels").get_data(as_text=True)
-    assert ('<input type="range" id="config-confidence_threshold" name="confidence_threshold" '
-            'min="0" max="100" step="1" value="60">') in body
-    assert '<input type="range" id="config-max_labels" name="max_labels" min="1" max="20" step="1" value="7">' in body
-    assert '<output class="slider-value" for="config-confidence_threshold">60%</output>' in body
-    assert '<output class="slider-value" for="config-max_labels">7</output>' in body
-    assert 'data-tooltip="How well a label must match' in body
-    assert 'data-tooltip="At most this many labels' in body
 
 
 def test_every_declared_preview_has_a_builder():

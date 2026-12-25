@@ -9,7 +9,7 @@ A Flask-based photo organization tool that uses EXIF metadata, face recognition,
 - **Duplicate Detection**: Find duplicate photos using perceptual hashing
 - **EXIF Metadata**: Extract and display photo metadata
 - **Location Support**: Geocoding, reverse-geocoding, and time-correlation geotagging from neighboring photos
-- **Auto-Labeling**: Offline zero-shot classification (CLIP) tags photos against a user vocabulary
+- **Search and Labels**: Offline photo search by description (SigLIP 2); save a search as a label that new photos get too
 - **Automations**: Scheduled and event-driven background behaviors (system-built and AI-generated)
 - **AI Page Builder**: Build custom pages from AI-generated, sandboxed widgets over your own photo data
 
@@ -120,7 +120,7 @@ yaffo/
 │   │   ├── indexing/        # Scanning folders and indexing photos and videos
 │   │   ├── faces/           # Face detection, similarity and grouping
 │   │   ├── media/           # Reading and writing image files and metadata
-│   │   ├── labeling/        # Automatic photo labels
+│   │   ├── search/          # Photo search by description, and labels
 │   │   ├── filters/         # Library filters
 │   │   ├── geo/             # Distances and place names
 │   │   ├── sync/            # Sync sources and targets

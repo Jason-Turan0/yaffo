@@ -22,7 +22,8 @@ Idempotent: re-running replaces the two seeded automations (and their triggers).
 """
 from __future__ import annotations
 
-from yaffo.web.app import create_app
+from yaffo.entrypoints.web import build
+from yaffo.lib.common import DATA_DIR
 from yaffo.lib.db import db
 from yaffo.lib.db.models import (
     Automation,
@@ -105,7 +106,7 @@ _ERROR_SLUG = "always-fails"
 
 
 def seed_automations() -> None:
-    app = create_app()
+    app = build(DATA_DIR).app
     with app.app_context():
         db.create_all()
 

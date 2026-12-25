@@ -9,7 +9,7 @@ from yaffo.web.app import create_app
 from yaffo.web.services import peer_transport
 from yaffo.lib.db import db
 from yaffo.lib.sync.peer_client import PeerClient, PeerClientError, http_transport, in_process_transport
-from tests.yaffo.fakes import data_folder
+from tests.yaffo.fakes import data_folder, web_test_services
 
 pytestmark = pytest.mark.unit
 
@@ -43,7 +43,7 @@ def test_a_refused_connection_means_offline(tmp_path):
 
 @pytest.fixture
 def app(tmp_path):
-    application = create_app(db_path=tmp_path / "client.db", config={"TESTING": True})
+    application = create_app(db_path=tmp_path / "client.db", services=web_test_services(tmp_path), config={"TESTING": True})
     with application.app_context():
         db.create_all()
     return application

@@ -22,7 +22,7 @@ from yaffo.lib.config import get as get_config
 from yaffo.lib.config import get_int as get_config_int
 from yaffo.lib.data_dir import DataDir
 from yaffo.install.download_assets import (
-    download_clip,
+    download_search_model,
     download_exiftool,
     download_ffmpeg,
     download_insightface,
@@ -108,7 +108,7 @@ def _start_asset_downloads(data_dir: DataDir) -> dict[str, threading.Thread]:
     for name, fn in (
         (EXIFTOOL, download_exiftool),
         (FACE_MODEL, download_insightface),
-        ("clip", download_clip),
+        ("search model", download_search_model),
         (FFMPEG, download_ffmpeg),
     ):
         threads[name] = threading.Thread(target=run, args=(name, fn), daemon=True, name=f"download-{name}")

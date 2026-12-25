@@ -1,11 +1,13 @@
+import json
+from collections.abc import Callable
 from pathlib import Path
 from urllib.parse import urlencode
 
 from flask import Flask, flash, render_template, request, url_for
 from flask_babel import format_date as babel_format_date
 from flask_babel import gettext
-from sqlalchemy import func
-from sqlalchemy.orm import selectinload
+from sqlalchemy import func, select
+from sqlalchemy.orm import Query, selectinload
 
 from yaffo.lib.db import db
 from yaffo.lib.db.models import (
@@ -16,16 +18,23 @@ from yaffo.lib.db.models import (
 )
 from yaffo.lib.db.repositories.media_dir_repository import get_media_dirs
 from yaffo.lib.db.repositories.media_filter_repository import apply_media_filters
-from yaffo.lib.db.repositories import settings_repository
+from yaffo.lib.db.repositories import media_embedding_repository, settings_repository
 from yaffo.lib.filters.layout import FILTER_LAYOUT, default_keys, merge_layout
 from yaffo.lib.filters.media_filter_params import LIBRARY_DENSITIES, LIBRARY_VIEWS
 from yaffo.web.routes.filter_panel import build_filters_context, to_media_filters, to_query_params
 from yaffo.web.helpers.context import context
+from yaffo.web.helpers.filter_chips import filter_chips
+from yaffo.web.helpers.media_display import display_ratio
 from yaffo.lib.indexing.media_sizes import has_photos_without_size
+from yaffo.lib.logging_config import get_logger
 from yaffo.lib.media.photo_dates import parse_date_taken
+from yaffo.lib.model_errors import ModelUnavailable
+from yaffo.lib.search.tokenizer import clean_phrase
 from yaffo.lib.task_queue import task_queue
 from yaffo.lib.task_refs import FILL_MEDIA_SIZES
 from yaffo.web.services import web_services
+
+logger = get_logger(__name__)
 
 LIBRARY_VIEW_SETTING = "library_view"
 LIBRARY_DENSITY_SETTING = "library_density"
@@ -48,17 +57,6 @@ def _resolve_preference(session, param: str, setting_name: str, options: tuple[s
         session.commit()
     return requested
 
-
-# Narrower or wider photos are cropped to these shapes in the compact layout: a
-# panorama would otherwise be a thin strip, and a tall screenshot a sliver.
-_MIN_RATIO, _MAX_RATIO = 0.5, 3.0
-
-
-def _display_ratio(media_item: MediaItem) -> float:
-    """Width / height as the compact layout shows it; square when the size is unknown."""
-    if not media_item.width or not media_item.height:
-        return 1.0
-    return round(min(_MAX_RATIO, max(_MIN_RATIO, media_item.width / media_item.height)), 4)
 
 
 # "No item precedes this batch" — distinct from None, which means the preceding
@@ -112,10 +110,10 @@ COLLAPSED_GAP_MONTHS = 3
 
 
 def _timeline_index(
-    filters: dict, page_size: int, base_params: dict,
+    narrow: Callable[[Query], Query], page_size: int, base_params: dict,
 ) -> tuple[list[dict], list[dict], list[dict], list[dict]]:
     """The scrubber's data, built from per-month counts of the whole *filtered*
-    library (newest first). The rail axis is TIME (calendar months, newest at the
+    library, which `narrow` cuts a query down to (newest first). The rail axis is TIME (calendar months, newest at the
     top), so year labels space evenly instead of bunching in sparse years; each
     month's count renders as a horizontal density bar at its band. An empty
     stretch longer than GAP_COLLAPSE_MONTHS is collapsed to a short break, so the
@@ -133,11 +131,7 @@ def _timeline_index(
     # wrong page.
     month_prefix = func.substr(MediaItem.date_taken, 1, 7)
     raw_rows = (
-        apply_media_filters(
-            db.session,
-            db.session.query(month_prefix, func.count(MediaItem.id)),
-            to_media_filters(filters),
-        )
+        narrow(db.session.query(month_prefix, func.count(MediaItem.id)))
         .filter(MediaItem.date_taken.isnot(None))
         .group_by(month_prefix)
         .order_by(month_prefix.desc())
@@ -245,6 +239,36 @@ def _timeline_index(
     return months, bars, year_marks, breaks
 
 
+def _search(text: str) -> list[int] | None:
+    """Ids of what `text` describes, best first, or None when searching isn't possible."""
+    try:
+        return web_services().search.matches(db.session, text)
+    except ModelUnavailable:
+        logger.warning("could not search the library", exc_info=True)
+        flash(gettext("Searching by description isn't available yet. Yaffo may still be downloading what it needs."),
+              "warning")
+        return None
+
+
+def _label_action(filters: dict, search_text: str, found: bool, back: str) -> dict | None:
+    """The one label button that makes sense: save this search as a label, or edit the label
+    that already looks for it, or the only label in the filter."""
+    if search_text:
+        phrase = clean_phrase(search_text)
+        label = next((label for label in filters["labels"] if clean_phrase(label.phrase) == phrase), None)
+        if label is None:
+            return {"text": gettext("Save as label"),
+                    "url": url_for("labels_new", phrase=search_text, back=back)} if found else None
+        label_id = label.id
+    elif len(filters["selected_label_ids"]) == 1:
+        [label_id] = filters["selected_label_ids"]
+        if all(label.id != label_id for label in filters["labels"]):
+            return None
+    else:
+        return None
+    return {"text": gettext("Edit label"), "url": url_for("labels_edit", label_id=label_id, back=back)}
+
+
 @context("yaffo-gallery")
 def init_home_routes(app: Flask):
     @app.route("/", methods=["GET"])
@@ -264,6 +288,17 @@ def init_home_routes(app: Flask):
         filters = build_filters_context(db.session, request.args)
         page = request.args.get("page", default=1, type=int)
         page_size = request.args.get("page-size", type=int)
+        search_text = (request.args.get("q") or "").strip()
+        matches = _search(search_text) if search_text else None
+        if matches is None:
+            search_text = ""
+        # As one JSON parameter: a search can match more photos than SQLite allows variables.
+        matched = func.json_each(json.dumps(matches or [])).table_valued("key", "value", name="matched")
+
+        def narrow(query: Query) -> Query:
+            query = apply_media_filters(db.session, query, to_media_filters(filters))
+            return query if matches is None else query.filter(MediaItem.id.in_(select(matched.c.value)))
+
         filter_page_size = page_size if page_size else 25
         # Eager-load with IN queries, not JOINs: joining faces -> people goes through
         # people_face as a nested join SQLite can't index, so it copies the whole table
@@ -272,13 +307,16 @@ def init_home_routes(app: Flask):
             db.session.query(MediaItem)
             .options(selectinload(MediaItem.faces).selectinload(Face.people))
             .options(selectinload(MediaItem.labels).selectinload(MediaLabel.label))
-            .order_by(MediaItem.date_taken.desc())
         )
 
         # Apply filters (semantics shared with the p2p sharing handler —
         # see media_filter_repository, and with the album add screen via
         # to_media_filters).
-        query = apply_media_filters(db.session, query, to_media_filters(filters))
+        query = narrow(query)
+        if matches is not None and view == "grid":  # best match first
+            query = query.join(matched, matched.c.value == MediaItem.id).order_by(matched.c.key)
+        else:
+            query = query.order_by(MediaItem.date_taken.desc())
 
         # Get total count of filtered results
         media_count = query.count()
@@ -306,12 +344,12 @@ def init_home_routes(app: Flask):
             file_path = Path(media_item.full_file_path) if media_item.full_file_path else None
             media_item.file_name = file_path.name if file_path else ""
             media_item.folder = str(file_path.parent) if file_path else ""
-            media_item.display_ratio = _display_ratio(media_item)
+            media_item.display_ratio = display_ratio(media_item.width, media_item.height)
 
         filters["page_sizes"] = [10, 25, 50, 100, 250]
         filters["page_size"] = filter_page_size
 
-        filter_params = to_query_params(filters)
+        filter_params = {"q": search_text, **to_query_params(filters)}
         base_params = {k: v for k, v in filter_params.items() if v not in (None, "", [])}
         timeline_groups: list[dict] = []
         timeline_index: list[dict] = []
@@ -345,7 +383,7 @@ def init_home_routes(app: Flask):
                     next_fragment_url=next_fragment_url,
                 )
             timeline_index, timeline_bars, timeline_year_marks, timeline_breaks = _timeline_index(
-                filters, filter_page_size, base_params)
+                narrow, filter_page_size, base_params)
         # The header toggle: same filters, page 1, other view.
         view_urls = {
             option: f"{url_for('index')}?{urlencode({**base_params, 'view': option}, doseq=True)}"
@@ -356,6 +394,15 @@ def init_home_routes(app: Flask):
         density_urls = {
             option: f"{url_for('index')}?{urlencode({**density_params, 'density': option}, doseq=True)}"
             for option in LIBRARY_DENSITIES
+        }
+
+        chips = filter_chips(filters, base_params, url_for("index"))
+        # Picking a suggested label turns on its filter in place of the typed text.
+        without_search = {key: value for key, value in base_params.items() if key != "q"}
+        label_urls = {
+            label.id: f"{url_for('index')}?{urlencode({**without_search, 'labels': ids}, doseq=True)}"
+            for label in filters["labels"] if filters["label_counts"].get(label.id)
+            for ids in [sorted({*filters["selected_label_ids"], label.id})]
         }
 
         # Surface unavailable media folders (an unplugged external drive makes
@@ -392,6 +439,15 @@ def init_home_routes(app: Flask):
             timeline_breaks=timeline_breaks,
             next_fragment_url=next_fragment_url,
             media_count=media_count,
+            can_search=web_services().search.is_installed(),
+            search_text=search_text,
+            # Whether other filters are why a search shows nothing.
+            matches_elsewhere=bool(matches) and not media_count,
+            missing_from_search=media_embedding_repository.count_missing(db.session) if search_text else 0,
+            chips=chips,
+            label_urls=label_urls,
+            label_action=_label_action(
+                filters, search_text, bool(matches), f"{url_for('index')}?{urlencode(base_params, doseq=True)}"),
             pagination=pagination,
             filter_layout=merge_layout(settings_repository.get(db.session, FILTER_LAYOUT)),
             filter_default_keys=default_keys(),

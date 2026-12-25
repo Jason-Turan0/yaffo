@@ -27,17 +27,14 @@ from yaffo.lib.faces.similarity import serialize_embedding
 from yaffo.lib.task_queue import task_queue
 from yaffo.lib.task_refs import AUTO_ASSIGN_FACES, SUGGEST_PEOPLE
 from yaffo.taskq import TaskContext
-from yaffo.taskq.store import Store
 from yaffo.tasks.implementations.suggest_people import suggest_people_task
 
 pytestmark = pytest.mark.unit
 
 
 @pytest.fixture
-def store(tmp_path, monkeypatch):
-    store = Store(str(tmp_path / "queue.db"))
-    monkeypatch.setattr(task_queue, "_store", store)
-    return store
+def store():
+    return task_queue.store
 
 
 @pytest.fixture

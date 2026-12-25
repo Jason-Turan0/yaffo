@@ -9,10 +9,11 @@ from flask import Flask, current_app
 
 from yaffo.lib.data_dir import DataDir
 from yaffo.lib.faces.face_analysis import FaceDetector
-from yaffo.lib.labeling.image_classifier import LabelModel
 from yaffo.lib.media.exiftool import ExifTool
 from yaffo.lib.media.ffmpeg import Ffmpeg
 from yaffo.lib.run_mode import RunMode
+from yaffo.lib.search.media_search import MediaSearch
+from yaffo.lib.search.search_model import SearchModel
 from yaffo.lib.secrets import NoSecrets, SecretStore, secret_store
 from yaffo.lib.site_agents.api_keys import ApiKeys
 from yaffo.lib.sync.peer_client import Transport, in_process_transport
@@ -24,10 +25,10 @@ _EXTENSION = "yaffo_services"
 @dataclass(frozen=True)
 class WebServices:
     """The web process only asks if the models and tools are installed, and where. It never
-    loads the models or runs the tools."""
+    runs the tools, and loads one model: the phrase encoder, while people are searching."""
     data_dir: DataDir
     faces: FaceDetector
-    labels: LabelModel
+    search: MediaSearch
     exiftool: ExifTool
     ffmpeg: Ffmpeg
     secrets: SecretStore
@@ -42,7 +43,7 @@ def build_web_services(data_dir: DataDir, run_mode: RunMode) -> WebServices:
     return WebServices(
         data_dir=data_dir,
         faces=FaceDetector(data_dir.models),
-        labels=LabelModel(data_dir.models),
+        search=MediaSearch(SearchModel(data_dir.models)),
         exiftool=ExifTool(data_dir.assets),
         ffmpeg=Ffmpeg(data_dir.ffmpeg),
         secrets=secrets,

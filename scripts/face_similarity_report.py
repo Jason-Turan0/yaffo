@@ -18,8 +18,8 @@ from typing import Optional
 
 import numpy as np
 
-from yaffo.web.app import create_app
-from yaffo.lib.common import APP_NAME
+from yaffo.entrypoints.web import build
+from yaffo.lib.data_dir import DataDir
 from yaffo.lib.db import db
 from yaffo.lib.db.models import Face, Person, PersonFace
 from yaffo.lib.db.repositories.person_repository import get_similarity_bounds
@@ -28,7 +28,7 @@ from yaffo.lib.faces.similarity import (
     similarity_to_ui_percent,
 )
 from yaffo.lib.faces.life_stages import effective_birthdate, life_stage, life_stage_for_year
-YAFFO_DATA_DIR = Path.home() / "Pictures" / f"{APP_NAME}.db"
+DEV_LIBRARY = Path.home() / "Pictures"
 
 def _resolve_person(value: str) -> Optional[Person]:
     """By id if it looks like one, else by name (case-insensitive)."""
@@ -151,7 +151,7 @@ def main() -> None:
     parser.add_argument("--person", type=str, help="person id or name")
     args = parser.parse_args()
 
-    app = create_app(db_path=YAFFO_DATA_DIR)
+    app = build(DataDir(root=DEV_LIBRARY, assets=DEV_LIBRARY)).app
     with app.app_context():
         face_id = args.face if args.face is not None else int(input("Face id: ").strip())
         person_key = args.person if args.person else input("Person (id or name): ")

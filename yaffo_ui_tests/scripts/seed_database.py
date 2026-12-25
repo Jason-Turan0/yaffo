@@ -16,14 +16,11 @@ from collections import Counter, defaultdict
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from yaffo.tasks.implementations.classify_labels_automation import classify_media_items
 from yaffo.lib.common import DATA_DIR, MEDIA_TYPE_PHOTO, MEDIA_TYPE_VIDEO, PHOTO_EXTENSIONS
 from yaffo.lib.db.models import (
     Face,
     MediaItem,
     Person,
-    CLASSIFY_LABELS_DEFAULT_MAX,
-    CLASSIFY_LABELS_DEFAULT_THRESHOLD,
     FACE_STATUS_IGNORED,
     FACE_STATUS_UNASSIGNED,
     MEDIA_STATUS_INDEXED,
@@ -34,8 +31,10 @@ from yaffo.lib.db.repositories.person_repository import (
 )
 from yaffo.lib.db.repositories.media_dir_repository import add_media_dir
 from yaffo.lib.faces.similarity import serialize_embedding
-from yaffo.install.download_assets import download_ffmpeg, download_exiftool, download_insightface, download_clip
-from yaffo.lib.labeling.image_classifier import LabelModel, get_clip_threshold
+from yaffo.install.download_assets import download_ffmpeg, download_exiftool, download_insightface, download_search_model
+from yaffo.lib.search.labels import LABEL_THRESHOLD, match_new_labels
+from yaffo.lib.search.search_model import SearchModel
+from yaffo.tasks.implementations.prepare_search import find_work, prepare_media_items
 from yaffo.lib.indexing.index_video import index_video
 from yaffo.lib.media.exiftool import ExifTool
 from yaffo.lib.media.ffmpeg import Ffmpeg
@@ -278,34 +277,34 @@ def seed_suggested_people(db) -> None:
     print(f"  Seeded {len(groups)} suggested people")
 
 
-def seed_media_labels(db) -> None:
-    media_item_ids = [
-        media_id for (media_id,) in
-        db.session.query(MediaItem.id)
-        .filter(MediaItem.media_type == MEDIA_TYPE_PHOTO)
-        .order_by(MediaItem.id)
-        .all()
-    ]
-    labeled = classify_media_items(
-        db.session,
-        LabelModel(DATA_DIR.models),
-        Ffmpeg(DATA_DIR.ffmpeg),
-        media_item_ids,
-        get_clip_threshold(CLASSIFY_LABELS_DEFAULT_THRESHOLD),
-        CLASSIFY_LABELS_DEFAULT_MAX,
-    )
-    print(f"  Seeded classification labels: {len(labeled)} of {len(media_item_ids)} photos labeled")
+class _NoProgress:
+    """Stands in for ProgressReporter: seeding has no job to report on."""
+
+    def run_with_progress(self, items, item_processor) -> bool:
+        for item in items:
+            item_processor(item)
+        return True
 
 
-def _load_default_classification_labels() -> list[tuple]:
-    """Load DEFAULT_CLASSIFICATION_LABELS from the INIT migration so the test
-    vocabulary stays in sync with what a fresh install seeds (the migration module
-    name starts with a digit, so import it by path like migrate.py does)."""
-    path = YAFFO_PROJECT_ROOT / "yaffo" / "scripts" / "db" / "migrations" / "000_MIGRATION_20260620_INIT.py"
-    spec = importlib.util.spec_from_file_location("_yaffo_init_migration", path)
+def seed_media_labels(db, data_dir=DATA_DIR) -> None:
+    """Prepare the photos for search, and label them, as the prepare_search automation does."""
+    download_search_model(data_dir)
+    model, ffmpeg = SearchModel(data_dir.models), Ffmpeg(DATA_DIR.ffmpeg)
+    match_new_labels(db.session, model)
+    changed: set[int] = set()
+    prepared = prepare_media_items(
+        db.session, model, ffmpeg, find_work(db.session, ffmpeg), _NoProgress(), changed)
+    print(f"  Prepared {prepared} photos and videos for search; {len(changed)} got labels")
+
+
+def _starter_labels() -> tuple[str, ...]:
+    """What a new library starts with, from the migration (whose name starts with a digit,
+    so it is imported by path like migrate.py does)."""
+    path = YAFFO_PROJECT_ROOT / "yaffo" / "scripts" / "db" / "migrations" / "024_MIGRATION_20261225_labels_as_searches.py"
+    spec = importlib.util.spec_from_file_location("_yaffo_labels_migration", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module.DEFAULT_CLASSIFICATION_LABELS
+    return module.STARTER_LABELS
 
 
 def seed_sync_adapters(db) -> None:
@@ -368,7 +367,7 @@ def seed_example_photo_service(db) -> None:
 
 def seed_system_automations(db) -> None:
     """Seed the built-in system automations + triggers, mirroring what the
-    production migrations seed (000_INIT, with events renamed by 002, and 022)."""
+    production migrations seed (000_INIT, with events renamed by 002, 022 and 023)."""
     from yaffo.lib.faces.suggested_people import SUGGEST_PEOPLE_DEFAULT_DAYS
     from yaffo.lib.db.models import (
         Automation,
@@ -379,13 +378,11 @@ def seed_system_automations(db) -> None:
         AUTOMATION_HANDLER_EXPORT_PHOTO_TAG,
         AUTOMATION_HANDLER_ASSIGN_LOCATION_NAME,
         AUTOMATION_HANDLER_GEOTAG_FROM_NEIGHBORS,
-        AUTOMATION_HANDLER_CLASSIFY_LABELS,
         AUTOMATION_HANDLER_DUPLICATE_SCAN,
         AUTOMATION_HANDLER_SUGGEST_PEOPLE,
+        AUTOMATION_HANDLER_PREPARE_SEARCH,
         AUTO_ASSIGN_FACES_DEFAULT_THRESHOLD,
         GEOTAG_FROM_NEIGHBORS_DEFAULT_MINUTES,
-        CLASSIFY_LABELS_DEFAULT_THRESHOLD,
-        CLASSIFY_LABELS_DEFAULT_MAX,
         EVENT_MEDIA_INDEXED,
         EVENT_MEDIA_MODIFIED,
         SYSTEM_AUTOMATION_TEXT,
@@ -411,14 +408,12 @@ def seed_system_automations(db) -> None:
         (AUTOMATION_HANDLER_GEOTAG_FROM_NEIGHBORS, False,
          {"max_minutes": GEOTAG_FROM_NEIGHBORS_DEFAULT_MINUTES},
          [("event", None, EVENT_MEDIA_INDEXED)]),
-        (AUTOMATION_HANDLER_CLASSIFY_LABELS, True,
-         {"confidence_threshold": CLASSIFY_LABELS_DEFAULT_THRESHOLD,
-          "max_labels": CLASSIFY_LABELS_DEFAULT_MAX},
-         [("event", None, EVENT_MEDIA_INDEXED)]),
         (AUTOMATION_HANDLER_DUPLICATE_SCAN, False, None,
          [("schedule", "0 3 * * *", None)]),
         (AUTOMATION_HANDLER_SUGGEST_PEOPLE, True, {"min_days": SUGGEST_PEOPLE_DEFAULT_DAYS},
          [("event", None, EVENT_MEDIA_INDEXED), ("schedule", "30 4 * * *", None)]),
+        (AUTOMATION_HANDLER_PREPARE_SEARCH, True, None,
+         [("event", None, EVENT_MEDIA_INDEXED), ("schedule", "20 * * * *", None)]),
     ]
 
     for handler, enabled, config, triggers in system_automations:
@@ -450,20 +445,14 @@ def seed_system_automations(db) -> None:
 
 
 def seed_classification_labels(db) -> None:
-    """Seed the default classification-label vocabulary the classify-labels
-    automation scores photos against (same starter set a fresh install gets)."""
+    """The labels a new library starts with."""
     from yaffo.lib.db.models import ClassificationLabel
 
     existing = {name for (name,) in db.session.query(ClassificationLabel.name).all()}
-    added = 0
-    for name, prompt in _load_default_classification_labels():
-        if name in existing:
-            continue
-        db.session.add(ClassificationLabel(name=name, prompt=prompt, enabled=True, is_default=True))
-        added += 1
+    added = [name for name in _starter_labels() if name not in existing]
+    db.session.add_all(ClassificationLabel(name=name, phrase=name, threshold=LABEL_THRESHOLD) for name in added)
     db.session.commit()
-    total = db.session.query(ClassificationLabel).count()
-    print(f"  Seeded classification labels: {added} added ({total} total)")
+    print(f"  Seeded labels: {len(added)} added ({len(existing) + len(added)} total)")
 
 
 def seed_custom_automations(db, seed_profile: str) -> None:
@@ -844,11 +833,11 @@ def seed_database() -> int:
     photos_dir = data_dir / "Family Photos"
     thumbnail_dir = data_dir / "thumbnails"
 
-    from yaffo.web.app import create_app
+    from yaffo.entrypoints.web import build
     from yaffo.lib.db import db
     from yaffo.lib.db.models import ApplicationSettings, MediaItem
 
-    app = create_app()
+    app = build(DATA_DIR).app
     seed_profile = os.environ.get("YAFFO_SEED_PROFILE", SEED_PROFILE_BENNETT)
     if seed_profile not in {SEED_PROFILE_BENNETT, SEED_PROFILE_OBAMA}:
         raise ValueError(f"Unsupported YAFFO_SEED_PROFILE: {seed_profile}")
@@ -869,7 +858,7 @@ def seed_database() -> int:
         print(f"  Created settings: thumbnail_dir={thumbnail_dir}")
         print(f"  Created settings: media_dirs=[{photos_dir}]")
 
-        # Seed the built-in system automations and the default label vocabulary
+        # Seed the built-in system automations and the starter labels
         # (in production these come from the DB migrations, which the test
         # sandbox skips by using db.create_all()).
         seed_system_automations(db)
@@ -885,7 +874,6 @@ def seed_database() -> int:
         download_ffmpeg(DATA_DIR)
         download_exiftool(DATA_DIR)
         download_insightface(DATA_DIR)
-        download_clip(DATA_DIR)
 
         indexed_count = index_media_library(photos_dir, thumbnail_dir)
 

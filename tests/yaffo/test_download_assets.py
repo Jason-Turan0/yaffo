@@ -6,6 +6,7 @@ import zipfile
 import pytest
 
 from yaffo.install import download_assets as assets
+from yaffo.lib.search.search_model import SearchModel
 from tests.yaffo.fakes import data_folder
 
 pytestmark = pytest.mark.unit
@@ -67,29 +68,14 @@ def test_insightface_fails_loudly_when_the_package_lacks_a_model(tmp_path, monke
         assets.download_insightface(data_folder(tmp_path))
 
 
-def test_clip_fetches_only_missing_encoders(tmp_path, monkeypatch, fetched):
-    calls, responses = fetched
-    (tmp_path / "models" / assets.CLIP_FOLDER / "visual").mkdir(parents=True)
-    (tmp_path / "models" / assets.CLIP_FOLDER / "visual" / "model.onnx").write_bytes(b"visual")
-    responses["textual/model.onnx"] = b"textual"
-
-    assets.download_clip(data_folder(tmp_path))
-
-    assert [url.rsplit("/", 2)[-2] for url in calls] == ["textual"]
-    assert (tmp_path / "models" / assets.CLIP_FOLDER / "textual" / "model.onnx").read_bytes() == b"textual"
-
-
-def test_interrupted_download_leaves_no_file_that_looks_installed(tmp_path, monkeypatch, fetched):
-    _, responses = fetched
-    responses["visual/model.onnx"] = b"visual"
-
+def test_interrupted_download_leaves_no_file_that_looks_installed(tmp_path, monkeypatch):
     def interrupted(src, dst):
         raise KeyboardInterrupt
     monkeypatch.setattr("yaffo.lib.files.os.replace", interrupted)
     with pytest.raises(KeyboardInterrupt):
-        assets.download_clip(data_folder(tmp_path))
+        assets._save(tmp_path / "bin" / "ffmpeg", b"bin")
 
-    assert list((tmp_path / "models" / assets.CLIP_FOLDER / "visual").iterdir()) == []  # so the next run downloads it again
+    assert list((tmp_path / "bin").iterdir()) == []  # so the next run downloads it again
 
 
 def test_a_download_is_saved_with_its_mode_and_no_leftovers(tmp_path):
@@ -139,3 +125,46 @@ def test_exiftool_source_without_its_library_is_reinstalled(tmp_path, monkeypatc
     calls.clear()
     assets._download_exiftool_source(tmp_path)
     assert calls == []
+
+
+class _Response(io.BytesIO):
+    def __init__(self, data: bytes, length: int) -> None:
+        super().__init__(data)
+        self.headers = {"Content-Length": str(length)}
+
+
+def test_search_model_downloads_what_is_missing(tmp_path, monkeypatch):
+    calls = []
+
+    def fake_open(url):
+        calls.append(url.removeprefix(f"{assets.SEARCH_BASE}/"))
+        return _Response(b"data", 4)
+
+    monkeypatch.setattr(assets, "_open", fake_open)
+    folder = tmp_path / "models" / assets.SEARCH_FOLDER
+    (folder / "visual").mkdir(parents=True)
+    (folder / "visual" / "model.onnx").write_bytes(b"visual")
+    old = tmp_path / "models" / "clip" / "visual"
+    old.mkdir(parents=True)
+
+    assets.download_search_model(data_folder(tmp_path))
+
+    assert calls == ["textual/model.onnx", "textual/tokenizer.json"]
+    assert SearchModel(tmp_path / "models").is_installed()
+    assert not old.parent.exists()  # labels don't need their own model any more
+
+
+def test_a_linked_old_label_model_is_only_unlinked(tmp_path, monkeypatch):
+    monkeypatch.setattr(assets, "_open", lambda _url: _Response(b"data", 4))
+    (tmp_path / "shared").mkdir()
+    (tmp_path / "models").mkdir()
+    (tmp_path / "models" / "clip").symlink_to(tmp_path / "shared")
+    assets.download_search_model(data_folder(tmp_path))
+    assert (tmp_path / "shared").is_dir() and not (tmp_path / "models" / "clip").is_symlink()
+
+
+def test_a_download_that_ends_early_leaves_nothing(tmp_path, monkeypatch):
+    monkeypatch.setattr(assets, "_open", lambda _url: _Response(b"half", 8))
+    with pytest.raises(OSError, match="4 of 8 bytes"):
+        assets._download_large("https://example.test/model.onnx", tmp_path / "model.onnx")
+    assert list(tmp_path.iterdir()) == []

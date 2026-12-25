@@ -512,7 +512,12 @@ type TagsFilterApi = {
     loadTagValues(tagName: string, selectedValue?: string | null): Promise<void>;
 };
 
+type LabelsNamespace = {
+    initLabelPage?: (i18n: I18nService, config: AppConfig) => void;
+};
+
 type FiltersNamespace = {
+    initPhotoSearch?: (i18n: I18nService, config: AppConfig) => void;
     initConfig?: (i18n: I18nService, config: AppConfig) => void;
     initLocationAutocomplete?: (i18n: I18nService, config: AppConfig) => LocationAutocompleteApi | undefined;
     initTags?: (i18n: I18nService, config: AppConfig) => TagsFilterApi;
@@ -632,7 +637,6 @@ type SyncNamespace = {
 type SettingsNamespace = {
     init?(initialMediaDirs: SettingsMediaDir[], i18n: I18nService, config: AppConfig): SettingsApi;
     instance?: SettingsApi;
-    initLabelFilter?: () => void;
 };
 
 type AutomationsNamespace = {
@@ -919,6 +923,7 @@ type PhotoOrganizerApp = {
     COMPONENTS: PhotoOrganizerComponents;
     utils?: UtilsNamespace;
     filters?: FiltersNamespace;
+    labels?: LabelsNamespace;
     media?: MediaNamespace;
     VIEW_PHOTO?: ViewPhotoNamespace;
     indexPhotos?: IndexPhotosNamespace;

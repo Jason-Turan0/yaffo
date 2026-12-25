@@ -13,8 +13,11 @@
    Right-side actions — capture with a set block and pass:
        {% set header_actions %}<button class="btn btn-primary">Sync</button>{% endset %}
        {{ page_header('Index Photos', 'Compare…', actions=header_actions) }}
+
+   Anything that belongs under the subtitle, like the active filters: pass it as `below`,
+   captured the same way.
 #}
-{% macro page_header(title, subtitle=none, actions=none) %}
+{% macro page_header(title, subtitle=none, actions=none, below=none) %}
 <div class="page-header">
     <div class="page-header-main">
         <h1>{{ title }}</h1>
@@ -23,6 +26,7 @@
         {% elif subtitle %}
         <p class="subtitle">{{ subtitle }}</p>
         {% endif %}
+        {{- below if below and below|trim }}
     </div>
     {% if actions and actions|trim %}
     <div class="page-header-actions">{{ actions }}</div>

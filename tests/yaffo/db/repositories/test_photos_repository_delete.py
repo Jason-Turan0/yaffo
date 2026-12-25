@@ -33,7 +33,7 @@ def test_delete_photos_removes_photo_and_all_dependents(session):
     media_item = MediaItem(full_file_path="/lib/a.jpg")
     keep = MediaItem(full_file_path="/lib/keep.jpg")
     person = Person(name="Alice")
-    label = ClassificationLabel(name="beach")
+    label = ClassificationLabel(name="beach", phrase="beach", threshold=0.1)
     session.add_all([media_item, keep, person, label])
     session.flush()
 

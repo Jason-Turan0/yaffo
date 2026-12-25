@@ -14,14 +14,19 @@ import json
 import tempfile
 from pathlib import Path
 
+from yaffo.lib.data_dir import DataDir
+from yaffo.lib.run_mode import RunMode
 from yaffo.web.app import create_app
+from yaffo.web.services import build_web_services
 from yaffo.lib.site_agents.assistant.app_pages import PAGES, PAGES_FILE
 
 
 def page_rules() -> dict[str, str]:
     """{endpoint: rule} for the PAGES endpoints, from a throwaway app's url_map."""
     with tempfile.TemporaryDirectory() as tmp:
-        app = create_app(db_path=Path(tmp) / "routes.db", config={"TESTING": True})
+        folder = DataDir(root=Path(tmp), assets=Path(tmp))
+        app = create_app(folder.database, services=build_web_services(folder, RunMode(demo=False)),
+                         config={"TESTING": True})
         rules = {rule.endpoint: rule.rule for rule in app.url_map.iter_rules() if rule.endpoint in PAGES}
     return dict(sorted(rules.items()))
 

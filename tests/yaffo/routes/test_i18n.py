@@ -9,7 +9,6 @@ from yaffo.lib.db.models import (
     FACE_STATUS_IGNORED,
     FACE_STATUS_UNASSIGNED,
     ApplicationSettings,
-    ClassificationLabel,
     Face,
     MediaItem,
     Person,
@@ -100,38 +99,6 @@ def test_saved_locale_translates_settings_media_directory_controls(client):
     assert 'data-action="add-media-dir"' in body
     assert 'data-action="change-thumbnail-dir"' in body
     assert "onclick=" not in body
-
-
-def test_saved_locale_translates_settings_label_management(app, client):
-    with app.app_context():
-        db.session.add(ClassificationLabel(name="Hund", is_default=True))
-        db.session.commit()
-
-    client.post("/settings/locale", data={"locale": "de"})
-
-    body = client.get("/settings").get_data(as_text=True)
-
-    assert "Fotolabels" in body
-    assert "Labels filtern…" in body
-    assert "Labelname (zum Beispiel Hund)" in body
-    assert "Label hinzufügen" in body
-    assert "Alle Fotos neu klassifizieren" in body
-
-
-def test_saved_locale_translates_settings_label_validation(client):
-    client.post("/settings/locale", data={"locale": "de"})
-
-    response = client.post(
-        "/settings/labels",
-        data={"action": "create", "name": "  "},
-    )
-    notification = json.loads(response.headers["HX-Trigger"])["showNotification"]
-
-    assert response.status_code == 204
-    assert notification == {
-        "message": "Ein Labelname ist erforderlich.",
-        "type": "error",
-    }
 
 
 def test_saved_locale_translates_settings_llm_forms(client, monkeypatch):

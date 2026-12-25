@@ -121,14 +121,24 @@ def image_to_numpy(image: PIL_Image):
     return np.array(image)
 
 
+def image_from_numpy(pixels: np.ndarray) -> PIL_Image:
+    """The reverse, for an RGB array."""
+    return Image.fromarray(np.ascontiguousarray(pixels))
+
+
+def small_upright_image(path: Path, max_dimension: int) -> PIL_Image:
+    """upright_image_from_path shrunk to fit `max_dimension`, without decoding all of it."""
+    image = image_from_path(path)
+    # Shrink first: a JPEG is then decoded at a reduced size, which is much faster.
+    image.thumbnail((max_dimension, max_dimension))
+    return ImageOps.exif_transpose(image)
+
+
 def preview_jpeg_bytes(path: Path, max_dimension: int, quality: int = 70) -> bytes:
     """A bandwidth-friendly JPEG preview of an image file: EXIF-rotated,
     downscaled to fit max_dimension, recompressed. Used by the photo grids, and
     by p2p sharing to send gallery thumbnails instead of originals."""
-    image = image_from_path(path)
-    # Shrink first: a JPEG is then decoded at a reduced size, which is much faster.
-    image.thumbnail((max_dimension, max_dimension))
-    image = ImageOps.exif_transpose(image)
+    image = small_upright_image(path, max_dimension)
     buffer = io.BytesIO()
     image.save(buffer, format="JPEG", quality=quality)
     return buffer.getvalue()

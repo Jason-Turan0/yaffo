@@ -1,113 +1,30 @@
 import { test, expect, Page, Locator } from '@playwright/test';
-
-type AutomationConfig = {
-  confidence_threshold: string;
-  max_labels: string;
-};
+import { expectNoPageOverflow } from '../_support/responsive';
 
 type GalleryLabelOption = {
   label: string;
   value: string;
 };
 
-const CUSTOM_LABEL = `ui-label-${Date.now()}`;
-const CUSTOM_PROMPT = 'a bright custom test object';
+const SEARCH = 'a beach';
+const NAME = `ui-label-${Date.now()}`;
 
 test.describe.configure({ mode: 'serial' });
 
-async function openLabelsSection(page: Page): Promise<Locator> {
-  await page.goto('/settings');
-  const section = page.locator('#labels-section');
-  await expect(section).toBeVisible();
-  return section;
+/** The label page has looked up the phrase in "Looks for" and drawn the line. */
+async function expectMatched(page: Page): Promise<void> {
+  await expect(page.locator('#label-save')).toBeEnabled({ timeout: 30_000 });  // the first search loads the model
 }
 
-function labelChip(section: Locator, name: string): Locator {
-  return section.locator('.label-chip').filter({ hasText: new RegExp(`^\\s*${escapeRegExp(name)}\\s*$`, 'i') });
+async function openNewLabel(page: Page): Promise<void> {
+  await page.goto(`/labels/new?phrase=${encodeURIComponent(SEARCH)}`);
+  await expectMatched(page);
 }
 
-async function createLabel(page: Page, name: string, prompt = ''): Promise<void> {
-  const section = await openLabelsSection(page);
-  await section.locator('input[name="name"]').fill(name);
-  await section.locator('input[name="prompt"]').fill(prompt);
-  await Promise.all([
-    page.waitForResponse(response => response.url().includes('/settings/labels') && response.request().method() === 'POST'),
-    section.locator('.add-label-form button[type="submit"]').click(),
-  ]);
-  await expect(labelChip(page.locator('#labels-section'), name)).toHaveCount(1);
-}
-
-async function removeLabelIfPresent(page: Page, name: string): Promise<void> {
-  const section = await openLabelsSection(page);
-  const chip = labelChip(section, name);
-  if (await chip.count() === 0) return;
-
-  await Promise.all([
-    page.waitForResponse(response => response.url().includes('/settings/labels') && response.request().method() === 'POST'),
-    chip.locator('.label-chip-remove').click(),
-  ]);
-  await expect(labelChip(page.locator('#labels-section'), name)).toHaveCount(0);
-}
-
-async function getFirstEnabledLabelName(page: Page): Promise<string> {
-  const section = await openLabelsSection(page);
-  const enabledChip = section.locator('.label-chip:has(.label-chip-input:checked)').first();
-  await expect(enabledChip).toBeVisible();
-  const name = await enabledChip.locator('.label-chip-name').textContent();
-  expect(name).toBeTruthy();
-  return name!.trim();
-}
-
-async function setLabelEnabled(page: Page, name: string, enabled: boolean): Promise<void> {
-  const section = await openLabelsSection(page);
-  const chip = labelChip(section, name);
-  await expect(chip).toHaveCount(1);
-  const checkbox = chip.locator('.label-chip-input');
-  const current = await checkbox.isChecked();
-  if (current === enabled) return;
-
-  const [response] = await Promise.all([
-    page.waitForResponse(resp => resp.url().includes('/settings/labels') && resp.request().method() === 'POST'),
-    chip.locator('.label-chip-toggle').click(),
-  ]);
-  expect(response.status()).toBe(204);
-  await expect(checkbox).toBeChecked({ checked: enabled });
-}
-
-async function openClassifyLabelsAutomation(page: Page): Promise<void> {
-  await page.goto('/utilities/automations/classify_labels');
-  await expect(page.locator('.page-header')).toContainText(/Classify labels/i);
-}
-
-// The automation's settings live in its collapsible Configuration section.
-async function openConfigurePanel(page: Page): Promise<Locator> {
-  await openClassifyLabelsAutomation(page);
-  const panel = page.locator('#automation-configure-panel');
-  await panel.locator('summary').click();
-  await expect(panel).toHaveAttribute('open', '');
-  return panel;
-}
-
-async function readAutomationConfig(page: Page): Promise<AutomationConfig> {
-  const panel = await openConfigurePanel(page);
-  const config = {
-    confidence_threshold: await panel.locator('#config-confidence_threshold').inputValue(),
-    max_labels: await panel.locator('#config-max_labels').inputValue(),
-  };
-  await panel.locator('summary').click();
-  await expect(panel).not.toHaveAttribute('open', '');
-  return config;
-}
-
-async function saveAutomationConfig(page: Page, config: AutomationConfig): Promise<void> {
-  const panel = await openConfigurePanel(page);
-  await panel.locator('#config-confidence_threshold').fill(config.confidence_threshold);
-  await panel.locator('#config-max_labels').fill(config.max_labels);
-  await Promise.all([
-    page.waitForResponse(response => response.url().includes('/utilities/automations/classify_labels/config') && response.request().method() === 'POST'),
-    panel.locator('button[type="submit"]').click(),
-  ]);
-  await expect(page).toHaveURL(/\/utilities\/automations\/classify_labels$/);
+/** How many photos are above the line. */
+async function photosAboveLine(page: Page): Promise<number> {
+  return page.locator('#label-photos').evaluate(grid =>
+    Array.from(grid.children).findIndex(child => child.classList.contains('label-line')));
 }
 
 async function firstGalleryCard(page: Page): Promise<Locator> {
@@ -139,109 +56,86 @@ async function availableGalleryLabels(page: Page, requestedCount = 2): Promise<G
   return labels;
 }
 
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
 test.describe('Labels', () => {
-  test.afterEach(async ({ page }) => {
-    await removeLabelIfPresent(page, CUSTOM_LABEL);
+  test('labels_save_edit_and_delete_from_a_search', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('#photo-search input[name="q"]').fill(SEARCH);
+    await page.locator('#photo-search input[name="q"]').press('Enter');
+    await page.getByRole('link', { name: 'Save as label' }).click({ timeout: 30_000 });
+
+    await expectMatched(page);
+    await expect(page.locator('#label-name')).toHaveValue(SEARCH);
+    await expect(page.locator('#label-phrase')).toHaveValue(SEARCH);
+    await page.locator('#label-name').fill(NAME);
+    const second = page.locator('.label-photo').nth(1);  // on the page, not of all matches
+    const labeled = String(Number(await second.getAttribute('data-index')) + 1);
+    await second.click();
+    expect(await photosAboveLine(page)).toBe(2);
+    await expect(page.locator('#label-count')).toHaveText(labeled);
+    await page.locator('#label-save').click();
+
+    await expect(page).toHaveURL(/[?&]q=a(\+|%20)beach/);
+    await expect(page.locator('.alert')).toContainText(`${labeled} photos have the label “${NAME}”`);
+    await page.getByRole('link', { name: 'Edit label' }).click();
+    await expectMatched(page);
+    await expect(page.locator('#label-count')).toHaveText(labeled);
+
+    await page.locator('#label-phrase').fill('a birthday cake');
+    await page.locator('#label-phrase').press('Enter');
+    await expect(page.locator('[data-note="moved"], [data-note="none"]').filter({ visible: true })).toHaveCount(1);
+    await page.getByRole('link', { name: 'Cancel' }).click();
+    await page.getByRole('link', { name: 'Edit label' }).click();
+    await expectMatched(page);
+    await expect(page.locator('#label-phrase')).toHaveValue(SEARCH);
+    await expect(page.locator('#label-count')).toHaveText(labeled);
+
+    await page.locator('#label-delete').click();
+    await page.getByRole('button', { name: 'Delete' }).last().click();
+    await expect(page.locator('.alert')).toContainText(`Deleted the label “${NAME}”`);
+    await expect(page.getByRole('link', { name: 'Save as label' })).toBeVisible();
   });
 
-  test('labels_vocabulary_shows_default_labels', async ({ page }) => {
-    const section = await openLabelsSection(page);
-    await expect(section.locator('.label-chip').first()).toBeVisible();
-
-    const initialCount = await section.locator('.label-chip').count();
-    expect(initialCount).toBeGreaterThan(10);
-    await expect(labelChip(section, 'dog')).toHaveCount(1);
-
-    await section.locator('#label-filter').fill('dog');
-    await expect(labelChip(section, 'dog')).toBeVisible();
-    await expect(section.locator('.label-chip:visible')).toHaveCount(1);
-
-    await section.locator('#label-filter').fill('definitely-no-label-matches-this');
-    await expect(section.locator('.label-filter-empty')).toBeVisible();
-    await expect(section.locator('.label-chip:visible')).toHaveCount(0);
-
-    await section.locator('#label-filter').fill('');
-    await expect(section.locator('.label-filter-empty')).toBeHidden();
-    await expect(section.locator('.label-chip:visible')).toHaveCount(initialCount);
-  });
-
-  test('labels_vocabulary_add_duplicate_and_remove_label', async ({ page }) => {
-    await removeLabelIfPresent(page, CUSTOM_LABEL);
-    await createLabel(page, CUSTOM_LABEL, CUSTOM_PROMPT);
-
-    let section = page.locator('#labels-section');
-    const chip = labelChip(section, CUSTOM_LABEL);
-    await expect(chip.locator('.label-chip-info')).toHaveAttribute('data-tooltip', CUSTOM_PROMPT);
-
-    await section.locator('input[name="name"]').fill(CUSTOM_LABEL);
-    await section.locator('input[name="prompt"]').fill('duplicate prompt');
-    await Promise.all([
-      page.waitForResponse(response => response.url().includes('/settings/labels') && response.status() === 204),
-      section.locator('.add-label-form button[type="submit"]').click(),
-    ]);
-    await expect(page.locator('.notification.visible')).toContainText(/already exists/i);
-    await expect(section.locator('input[name="name"]')).toHaveValue(CUSTOM_LABEL);
-
-    await removeLabelIfPresent(page, CUSTOM_LABEL);
-    section = page.locator('#labels-section');
-    await expect(labelChip(section, CUSTOM_LABEL)).toHaveCount(0);
-  });
-
-  test('labels_vocabulary_toggle_label_persists', async ({ page }) => {
-    const labelName = await getFirstEnabledLabelName(page);
-
-    await setLabelEnabled(page, labelName, false);
-    await page.reload();
-    await expect(labelChip(page.locator('#labels-section'), labelName).locator('.label-chip-input')).not.toBeChecked();
-
-    await setLabelEnabled(page, labelName, true);
-    await page.reload();
-    await expect(labelChip(page.locator('#labels-section'), labelName).locator('.label-chip-input')).toBeChecked();
-  });
-
-  test('labels_classify_automation_configurable', async ({ page }) => {
-    const original = await readAutomationConfig(page);
-    const updated = {
-      confidence_threshold: original.confidence_threshold === '51' ? '52' : '51',
-      max_labels: original.max_labels === '5' ? '6' : '5',
-    };
-
-    try {
-      await openClassifyLabelsAutomation(page);
-      // A system automation's triggers are edited inline in its "When" section.
-      const triggerPanel = page.locator('#automation-trigger-panel');
-      await triggerPanel.locator('summary').click();
-      await expect(triggerPanel).toHaveAttribute('open', '');
-      const triggerEvents = triggerPanel.locator('.automation-trigger-event');
-      if (await triggerEvents.count() > 0) {
-        await expect(triggerEvents.first()).toContainText(/media_indexed|Media indexed/i);
-      }
-      await expect(page.locator('#edit-automation-button')).toHaveCount(0);
-      await expect(page.locator('#delete-automation-button')).toHaveCount(0);
-
-      await saveAutomationConfig(page, updated);
-      const saved = await readAutomationConfig(page);
-      expect(saved).toEqual(updated);
-    } finally {
-      await saveAutomationConfig(page, original);
+  test('labels_page_stays_still_while_the_slider_moves', async ({ page }) => {
+    await openNewLabel(page);
+    const slider = page.locator('#label-cut');
+    const layout = () => page.evaluate(() => [
+      window.scrollY, document.querySelector('.label-line')!.getBoundingClientRect().top,
+      document.querySelectorAll('.label-photo').length]);
+    const [before, box, count] = [await layout(), (await slider.boundingBox())!, await page.locator('#label-count').innerText()];
+    await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2);
+    await page.mouse.down();
+    for (const at of [0.5, 0.7, 0.9]) {
+      await page.mouse.move(box.x + box.width * at, box.y + box.height / 2);
+      expect(await layout()).toEqual(before);
     }
+    await expect(page.locator('#label-count')).not.toHaveText(count);
+    await page.mouse.up();
+    await expect(page.locator('.label-line')).toBeInViewport();
+    expect((await slider.boundingBox())!.y).toBeCloseTo(box.y, 0);
+
+    const dragged = Number(await page.locator('#label-count').innerText());
+    await slider.press('ArrowLeft');
+    expect(Number(await page.locator('#label-count').innerText())).toBeLessThan(dragged);
   });
 
-  test('labels_reclassify_all_photos_enqueues_background_run', async ({ page }) => {
-    const section = await openLabelsSection(page);
+  test('labels_page_refuses_a_duplicate_name', async ({ page }) => {
+    const [existing] = await availableGalleryLabels(page, 1);
+    await openNewLabel(page);
+    await page.locator('#label-name').fill(existing.label.toUpperCase());
+    await page.locator('#label-save').click();
+    await expect(page.locator('.alert')).toContainText(`You already have a label called “${existing.label}”`);
+    await expect(page.locator('#label-name')).toHaveValue(existing.label.toUpperCase());
+  });
 
-    await Promise.all([
-      page.waitForResponse(response => response.url().includes('/settings/labels/reclassify') && response.request().method() === 'POST'),
-      section.locator('.labels-reclassify button').click(),
-    ]);
-    await expect(page.locator('.notification.visible')).toContainText(/Re-classifying .*photo/i);
-
-    await openClassifyLabelsAutomation(page);
-    await expect(page.locator('#automation-runs')).toContainText(/classif|label|photo|running|completed/i, { timeout: 20_000 });
+  test('labels_page_fits_a_phone', async ({ page }) => {
+    for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(viewport);
+      await openNewLabel(page);
+      await expectNoPageOverflow(page);
+      const [line, grid] = await Promise.all([
+        page.locator('.label-line').boundingBox(), page.locator('#label-photos').boundingBox()]);
+      expect(line!.width).toBeCloseTo(grid!.width, 0);
+    }
   });
 
   test('photo_details_shows_labels_or_no_labels_state', async ({ page }) => {
@@ -254,8 +148,7 @@ test.describe('Labels', () => {
     const chips = labelsSection.locator('.labels-chips .label-chip');
     if (await chips.count() > 0) {
       await expect(labelsSection.locator('h3')).toContainText(/Labels? \(\d+\)/);
-      const title = await chips.first().getAttribute('title');
-      expect(title).toMatch(/Confidence:/);
+      await expect(chips.first()).not.toHaveText('');
     } else {
       await expect(labelsSection.locator('.no-data')).toContainText('No labels');
     }

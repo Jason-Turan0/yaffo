@@ -30,7 +30,7 @@ from sqlalchemy.orm import Session
 
 from yaffo.version import get_build_info
 from yaffo.lib.faces.face_analysis import FaceDetector
-from yaffo.lib.labeling.image_classifier import LabelModel
+from yaffo.lib.search.search_model import SearchModel
 from yaffo.lib.data_dir import DataDir
 from yaffo.lib.db.repositories.media_integrity_repository import orphaned_person_link
 
@@ -1072,7 +1072,7 @@ class DiagnosticsToolProvider(ToolProvider):
             "exiftool": ExifTool(self._data_dir.assets).is_installed(),
             "ffmpeg": Ffmpeg(self._data_dir.ffmpeg).is_installed(),
             "face_model": FaceDetector(self._data_dir.models).is_installed(),
-            "clip_model": LabelModel(self._data_dir.models).is_installed(),
+            "search_model": SearchModel(self._data_dir.models).is_installed(),
         }
 
 

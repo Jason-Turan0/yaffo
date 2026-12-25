@@ -83,7 +83,7 @@ class TestLocationsPageFilterPanel:
     def test_marker_payload_carries_filterable_fields(self, client, app):
         with app.app_context():
             person = Person(name="Ada", gender=0)
-            label = ClassificationLabel(name="beach", enabled=True)
+            label = ClassificationLabel(name="beach", phrase="beach", threshold=0.1)
             db.session.add_all([person, label])
             db.session.flush()
 

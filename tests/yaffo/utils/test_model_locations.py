@@ -3,21 +3,19 @@ import numpy as np
 import sys
 import types
 
+from tests.yaffo.fakes import web_test_services
 from yaffo.web.app import create_app
 from yaffo.lib.db import db
 from yaffo.lib.db.models import Automation, AUTOMATION_STATUS_READY
 from yaffo.lib.faces import face_analysis
 from yaffo.lib.faces.face_analysis import FaceDetector
-from yaffo.lib.labeling import image_classifier
-from yaffo.lib.labeling.image_classifier import LabelModel
-from yaffo.lib.model_errors import ModelLoadFailed, ModelNotInstalled
 
 pytestmark = pytest.mark.unit
 
 
 @pytest.fixture
 def app(tmp_path):
-    application = create_app(db_path=tmp_path / "test.db", config={"TESTING": True})
+    application = create_app(db_path=tmp_path / "test.db", services=web_test_services(tmp_path), config={"TESTING": True})
     with application.app_context():
         db.create_all()
         yield application
@@ -35,16 +33,9 @@ def _detect(detector, settings):
     return detector.detect(np.zeros((10, 10, 3), dtype=np.uint8), settings)
 
 
-# Each model: its class, where it belongs under the models folder, and its files.
-_MODELS = pytest.mark.parametrize("model_class, folder, files", [
-    (FaceDetector, f"insightface/models/{face_analysis.MODEL_NAME}", sorted(face_analysis.REQUIRED_MODEL_FILES)),
-    (LabelModel, f"clip/{image_classifier.MODEL_NAME}", sorted(image_classifier._FILES.values())),
-], ids=["faces", "labels"])
-
-
-@_MODELS
-def test_model_is_installed_when_all_its_files_are_there(tmp_path, model_class, folder, files):
-    model = model_class(tmp_path)
+def test_model_is_installed_when_all_its_files_are_there(tmp_path):
+    folder, files = f"insightface/models/{face_analysis.MODEL_NAME}", sorted(face_analysis.REQUIRED_MODEL_FILES)
+    model = FaceDetector(tmp_path)
     assert (model.is_installed(), model.path) == (False, None)
 
     _install(tmp_path / folder, files[:-1])
@@ -158,17 +149,3 @@ def test_face_app_reprepares_when_detection_config_changes(app, monkeypatch, tmp
         {"ctx_id": -1, "det_thresh": 0.5, "det_size": (640, 640)},
         {"ctx_id": -1, "det_thresh": 0.65, "det_size": (320, 320)},
     ]
-
-
-def test_label_model_says_when_it_is_not_installed(tmp_path):
-    model = LabelModel(tmp_path)
-    with pytest.raises(ModelNotInstalled):
-        model.embed_image(np.zeros((10, 10, 3), dtype=np.uint8))
-    with pytest.raises(ModelNotInstalled):
-        model.embed_texts(["dog"])
-
-
-def test_label_model_says_when_its_files_are_broken(tmp_path):
-    _install(tmp_path / "clip" / image_classifier.MODEL_NAME, image_classifier._FILES.values())
-    with pytest.raises(ModelLoadFailed):
-        LabelModel(tmp_path).embed_texts(["dog"])

@@ -9,7 +9,7 @@ from PIL import Image
 import piexif
 
 from yaffo.lib.common import DATA_DIR
-from yaffo.lib.db.models import Face, MediaItem, MediaLabel, PersonFace, SuggestedPersonFace, Tag
+from yaffo.lib.db.models import Face, MediaEmbedding, MediaItem, MediaLabel, PersonFace, SuggestedPersonFace, Tag
 from yaffo.lib.indexing.index_photos import (
     get_photo_files,
     save_face_thumbnail,
@@ -523,7 +523,7 @@ class TestDeleteOrphanedPhotos:
                 return mock_tag_query
             elif model is MediaItem:
                 return mock_photo_query
-            elif model is MediaLabel or model is PersonFace or model is SuggestedPersonFace:
+            elif model in (MediaEmbedding, MediaLabel, PersonFace, SuggestedPersonFace):
                 return mock_dependent_query
 
         mock_db_session.query.side_effect = query_side_effect

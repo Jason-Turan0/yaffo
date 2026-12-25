@@ -1,0 +1,92 @@
+{# @context yaffo-gallery #}
+{% extends "base.html" %}
+{% from "components/page_header.html" import page_header %}
+
+{% set title = _("Edit label") if label else _("New label") %}
+{% block title %}{{ _("Edit label - Yaffo") if label else _("New label - Yaffo") }}{% endblock %}
+
+{% block extra_styles %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='labels/edit.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="label-page" id="label-page" {% if can_match %}data-can-match{% endif %}
+     data-matches-url="{{ url_for('labels_matches') }}"
+     data-photo-url="{{ url_for('media_preview', media_item_id=0) }}"
+     data-video-url="{{ url_for('media_poster', media_item_id=0) }}"
+     data-photo-fallback="{{ url_for('placeholder') }}"
+     data-video-fallback="{{ url_for('static', filename='video_placeholder.svg') }}">
+    {{ page_header(title, _("Photos above the line get this label, and so will new ones that match as well. Click the last photo that fits, or drag the slider.")) }}
+
+    {% if not can_match %}
+    <p class="hint-text" role="status">{{ not_available }}</p>
+    {% elif missing_from_search %}
+    <p class="hint-text" role="status">
+        {% trans trimmed count=missing_from_search, total=missing_from_search|format_integer %}
+            {{ total }} photo or video isn't ready yet. It gets the label later if it fits.
+        {% pluralize %}
+            {{ total }} photos and videos aren't ready yet. They get the label later if they fit.
+        {% endtrans %}
+    </p>
+    {% endif %}
+
+    <form class="label-form" id="label-form" method="post"
+          action="{{ url_for('labels_update', label_id=label.id) if label else url_for('labels_create') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="back" value="{{ back_url }}">
+        <input type="hidden" name="threshold" id="label-threshold" value="{{ form.threshold if form.threshold is not none }}">
+        <div class="label-field">
+            <label for="label-name">{{ _("Label name") }}</label>
+            <input type="text" class="form-control" id="label-name" name="name" value="{{ form.name }}"
+                   maxlength="{{ max_name }}" autocomplete="off" required>
+        </div>
+        <div class="label-field">
+            <label for="label-phrase">{{ _("Looks for") }}</label>
+            <input type="text" class="form-control" id="label-phrase" name="phrase" value="{{ form.phrase }}"
+                   maxlength="{{ max_phrase }}" autocomplete="off" required aria-describedby="label-notes"
+                   placeholder="{{ _('Describe a photo, like “kids building a sandcastle”') }}">
+        </div>
+        <div class="label-field label-cutoff">
+            <label for="label-cut">{{ _("Photos with this label:") }} <output id="label-count" for="label-cut">–</output></label>
+            <input type="range" id="label-cut" min="0" max="1000" value="0" disabled>
+            {# The last photos that get the label, and the first that don't. The count says it in words. #}
+            <div class="label-strip" id="label-strip" aria-hidden="true" hidden>
+                <img alt=""><img alt=""><img alt=""><span></span><img alt=""><img alt=""><img alt="">
+            </div>
+        </div>
+        <div class="label-actions">
+            <button type="submit" class="btn btn-primary" id="label-save" disabled>{{ _("Save") }}</button>
+            <a class="btn btn-secondary" href="{{ back_url }}">{{ _("Cancel") }}</a>
+            {% if label %}
+            <button type="submit" class="btn btn-danger" id="label-delete" formnovalidate
+                    formaction="{{ url_for('labels_delete', label_id=label.id) }}">{{ _("Delete") }}</button>
+            {% endif %}
+        </div>
+        {# edit.js shows the one that applies. #}
+        <div class="label-notes" id="label-notes" role="status">
+            <p data-note="loading" hidden>{{ _("Looking through your photos…") }}</p>
+            <p data-note="moved" hidden>{{ _("The line moved to a new suggestion.") }}</p>
+            <p data-note="none" hidden>{{ _("Nothing matches well. You can still move the line, or describe it another way.") }}</p>
+            <p data-note="empty" hidden>{{ _("There are no photos to show yet.") }}</p>
+            <p data-note="failed" class="label-note-error" hidden>{{ _("Couldn't look through your photos. Please try again.") }}</p>
+        </div>
+    </form>
+
+    <div class="label-photos-section">
+        <button type="button" class="btn btn-secondary btn-sm" id="label-better" hidden>{{ _("Show better matches") }}</button>
+        <div class="label-photos" id="label-photos" data-photo-text="{{ _('Label the photos up to this one') }}"></div>
+        <button type="button" class="btn btn-secondary btn-sm" id="label-worse" hidden>{{ _("Show more photos") }}</button>
+    </div>
+    <template id="label-line"><div class="label-line" role="separator"><span>{{ _("Photos above this line get the label") }}</span></div></template>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='labels/edit.js') }}"></script>
+<script>
+    document.addEventListener('yaffo:app-init-complete', (event) => {
+        const app = event.detail.app;
+        app.labels.initLabelPage(app.i18n, window.APP_CONFIG);
+    });
+</script>
+{% endblock %}

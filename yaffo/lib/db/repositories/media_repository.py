@@ -5,6 +5,7 @@ from pathlib import Path
 from sqlalchemy import insert, or_, update
 from sqlalchemy.orm import Session, joinedload
 from yaffo.lib.db.models import Face, PersonFace, MediaItem, MediaLabel, SuggestedPersonFace, Tag, MEDIA_STATUS_INDEXED
+from yaffo.lib.db.repositories.media_embedding_repository import delete_for_items as delete_embeddings
 from yaffo.lib.sync.deletes import announce_deleted, queue_target_removals
 
 # Ids per IN-clause — stay under SQLite's ~999 bound-param cap.
@@ -126,18 +127,6 @@ def get_paths_by_ids(session: Session, media_item_ids: list[int]) -> dict[int, s
     )
 
 
-def get_label_inputs_by_ids(
-    session: Session, media_item_ids: list[int]
-) -> dict[int, tuple[str, str, float | None]]:
-    """For classification: (full_file_path, media_type, duration_seconds) per id. A
-    video is labeled from sampled frames rather than its (un-openable) container, so
-    the labeler needs the type and duration, not just the path."""
-    rows = session.query(
-        MediaItem.id, MediaItem.full_file_path, MediaItem.media_type, MediaItem.duration_seconds
-    ).filter(MediaItem.id.in_(media_item_ids)).all()
-    return {row[0]: (row[1], row[2], row[3]) for row in rows}
-
-
 def delete_media_items(session: Session, media_item_ids: list[int]) -> list[str]:
     """Remove photos from the index in one transaction: their tags, labels, faces
     (and the people_face links + the face thumbnail files), then the photo rows.
@@ -163,6 +152,7 @@ def delete_media_items(session: Session, media_item_ids: list[int]) -> list[str]
         session.query(Face).filter(Face.media_item_id.in_(chunk)).delete(synchronize_session=False)
         session.query(MediaLabel).filter(MediaLabel.media_item_id.in_(chunk)).delete(synchronize_session=False)
         session.query(Tag).filter(Tag.media_item_id.in_(chunk)).delete(synchronize_session=False)
+        delete_embeddings(session, chunk)
         session.query(MediaItem).filter(MediaItem.id.in_(chunk)).delete(synchronize_session=False)
     session.commit()
     announce_deleted(ids, sync_ids)
@@ -170,8 +160,7 @@ def delete_media_items(session: Session, media_item_ids: list[int]) -> list[str]
 
 
 def get_indexed_media_item_ids(session: Session) -> list[int]:
-    """Ids of every indexed photo, for whole-library backfills (e.g. re-classifying
-    all photos after the label vocabulary changes)."""
+    """Ids of every indexed photo, for whole-library backfills."""
     rows = (
         session.query(MediaItem.id)
         .filter(MediaItem.status == MEDIA_STATUS_INDEXED)

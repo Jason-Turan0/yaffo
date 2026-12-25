@@ -115,7 +115,7 @@ def cmd_seed(role: str) -> None:
     )
 
     from yaffo.lib import themes
-    from yaffo.web.app import create_app
+    from yaffo.entrypoints.web import build
     from yaffo.lib.db import db
     from yaffo.lib.db.models import ApplicationSettings, MediaItem
     from yaffo.lib.db.repositories.media_dir_repository import add_media_dir, get_media_dir_entries
@@ -134,7 +134,7 @@ def cmd_seed(role: str) -> None:
     # boot re-run every migration against tables that already exist.
     run_migrations(DATA_DIR)
 
-    app = create_app()
+    app = build(DATA_DIR).app
     with app.app_context():
         if db.session.query(MediaItem).count() > 0:
             print("  Already seeded (media items present) — skipping content seed")
@@ -190,23 +190,24 @@ def cmd_seed(role: str) -> None:
 
 
 def cmd_label() -> None:
-    """Classify labels in their own process. Kept separate from `seed`: loading
-    InsightFace (indexing) and CLIP (classification) in the same process pushed
-    memory past the container's mem_limit and got OOM-killed. Real demo
-    containers never hit this — classify-labels is blocked in demo mode — this
-    isolation only matters for golden-state seeding itself."""
+    """Label photos in their own process. Kept separate from `seed`: loading InsightFace
+    (indexing) and SigLIP 2 (labels) in the same process pushed memory past the
+    container's mem_limit and got OOM-killed. The demo image leaves the model out, so this
+    downloads it to a temporary folder. Real demo containers never label anything."""
     from seed_database import seed_media_labels
 
-    from yaffo.web.app import create_app
+    from yaffo.entrypoints.web import build
+    from yaffo.lib.common import DATA_DIR
     from yaffo.lib.db import db
 
-    app = create_app()
+    app = build(DATA_DIR).app
     with app.app_context():
         seed_media_labels(db)
 
 
 def cmd_pair(role: str, peer_device_id: str, peer_pubkey: str, peer_display_name: str) -> None:
-    from yaffo.web.app import create_app
+    from yaffo.entrypoints.web import build
+    from yaffo.lib.common import DATA_DIR
     from yaffo.lib.db import db
     from yaffo.lib.db.models import GRANT_SCOPE_ALBUM, GRANT_SCOPE_FOLDER
     from yaffo.lib.db.repositories import album_repository, p2p_repository
@@ -214,7 +215,7 @@ def cmd_pair(role: str, peer_device_id: str, peer_pubkey: str, peer_display_name
     from yaffo.lib.run_mode import RunMode
 
     run_mode = RunMode(demo=False)  # seeding is the one time these may change; see main()
-    app = create_app()
+    app = build(DATA_DIR).app
     with app.app_context():
         p2p_repository.upsert_trusted_device(db.session, run_mode, peer_device_id, peer_pubkey, peer_display_name)
         print(f"  Trusted peer: {peer_display_name} ({peer_device_id})")

@@ -152,7 +152,7 @@ pages:
     also_depends_on:
       - yaffo/scripts/db/migrations/000_MIGRATION_20260620_INIT.py  # seeded vocabulary
       - yaffo/lib/automation/automation_config.py  # confidence and per-photo limits
-      - yaffo/tasks/implementations/classify_labels_automation.py  # offline classification policy
+      - yaffo/tasks/implementations/prepare_search.py  # labels new photos
       - yaffo/lib/db/repositories/classification_repository.py  # enabled vocabulary and assignments
 
   organize-review/locations:

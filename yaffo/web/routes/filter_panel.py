@@ -8,16 +8,15 @@ in the browser (static/filters/client_filter.js) — that JS mirrors the home
 route's filter semantics, so changes to either side must be kept in step.
 """
 from flask_babel import gettext
-from sqlalchemy import func
 from sqlalchemy.orm import Session
 from werkzeug.datastructures import MultiDict
 
 from yaffo.lib.db.models import (
-    ClassificationLabel,
     MediaItem,
     Person,
     Tag,
 )
+from yaffo.lib.db.repositories.classification_repository import count_media_by_label, get_labels
 from yaffo.lib.db.repositories.media_repository import get_distinct_months, get_distinct_years
 from yaffo.lib.distance_units import DISTANCE_UNIT_KILOMETERS, get_saved_distance_unit
 from yaffo.lib.filters.media_filter_params import (
@@ -102,13 +101,6 @@ def build_filters_context(session: Session, args: MultiDict) -> dict:
     )
     device_list = [d[0] for d in distinct_devices if d[0]]
 
-    labels = (
-        session.query(ClassificationLabel)
-        .filter(ClassificationLabel.enabled.is_(True))
-        .order_by(func.lower(ClassificationLabel.name))
-        .all()
-    )
-
     return {
         'people': session.query(Person).order_by(Person.name).all(),
         'years': get_distinct_years(session),
@@ -116,7 +108,8 @@ def build_filters_context(session: Session, args: MultiDict) -> dict:
         'tag_names': tag_names_list,
         'location_names': location_names_list,
         'devices': device_list,
-        'labels': labels,
+        'labels': get_labels(session),
+        'label_counts': count_media_by_label(session),
         'genders': gender_options(),
         **filter_selections(session, args),
     }

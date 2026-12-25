@@ -43,18 +43,15 @@ Bundled: yes (resources/models/insightface/models/buffalo_l)
 
 ---
 
-CLIP ViT-B/32 (OpenAI weights), ONNX export
--------------------------------------------
-Original model: OpenAI CLIP (ViT-B/32)
-Weights license: MIT (https://github.com/openai/CLIP/blob/main/LICENSE)
-ONNX export source: immich-app/ViT-B-32__openai
-  (https://huggingface.co/immich-app/ViT-B-32__openai)
-Purpose: Offline zero-shot image classification / auto-labeling.
-Bundled: yes (resources/models/clip/ViT-B-32__openai)
-
-The underlying CLIP weights are released by OpenAI under the MIT license. The
-bundled files are an ONNX re-export of those weights published by the immich
-project; the tokenizer is vendored separately (yaffo/lib/labeling/clip_tokenizer).
+SigLIP 2 ViT-B/16, ONNX export
+------------------------------
+Original model: Google SigLIP 2 (ViT-B/16, 224 px)
+Weights license: Apache-2.0
+  (https://huggingface.co/google/siglip2-base-patch16-224)
+ONNX export source: immich-app/ViT-B-16-SigLIP2__webli
+  (https://huggingface.co/immich-app/ViT-B-16-SigLIP2__webli)
+Purpose: Offline photo search by description, and labels.
+Bundled: no (downloaded to models/siglip2/ViT-B-16-SigLIP2__webli)
 
 ---
 
@@ -63,7 +60,7 @@ ONNX Runtime
 Copyright: Microsoft
 License: MIT
 Website: https://github.com/microsoft/onnxruntime
-Purpose: CPU inference engine for the InsightFace and CLIP ONNX models.
+Purpose: CPU inference engine for the InsightFace and SigLIP 2 ONNX models.
 
 ---
 

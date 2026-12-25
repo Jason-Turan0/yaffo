@@ -23,6 +23,7 @@ from yaffo.lib.db.models import (
     ClassificationLabel, Tag,
 )
 from yaffo.lib.db.repositories import album_repository, classification_repository, person_repository, media_repository
+from yaffo.lib.search.labels import LABEL_THRESHOLD, queue_label_matching
 from yaffo.lib.db.repositories import sandbox_edit_repository as edits
 from yaffo.lib.db.repositories.media_dir_repository import media_dir_by_id
 from yaffo.lib.automation.sandbox.media_dirs import enrich_media_rows
@@ -443,46 +444,45 @@ def summarize_set_location_names(args: list[Any], session: Session) -> str:
     return f"Set location names for {len(args[0])} photo(s)"
 
 
-# ---- label vocabulary -------------------------------------------------------------
-# The auto-classifier's vocabulary (Settings → Labels). Adding a label only takes
-# effect for a photo when it's classified again (run_automation("classify_labels")).
-# Like create_album, adding is idempotent on the name.
+# ---- labels -----------------------------------------------------------------------
+# A label is a saved search: photos that fit its phrase get it. Like create_album, adding
+# is idempotent on the name. A worker finds the photos right after.
 
 MAX_LABEL_NAME = 64
-MAX_LABEL_PROMPT = 200
+MAX_LABEL_PHRASE = 200
 
 
 def add_label_to_vocabulary(
-    session: Session, name: str, prompt: Optional[str] = None,
+    session: Session, name: str, phrase: Optional[str] = None,
 ) -> Annotated[int, "The label's id — new, or the existing label with that name."]:
-    """Add a label the classifier can give photos, or return the existing one with
-    that name. `prompt` is the text it's matched by (default "a photo of <name>")."""
+    """Add a label, or return the existing one with that name. `phrase` describes the
+    photos that get it (default: the name)."""
     name = (name or "").strip()
     if not name or len(name) > MAX_LABEL_NAME:
         raise ValueError(f"A label name must be 1 to {MAX_LABEL_NAME} characters")
-    prompt = (prompt or "").strip() or None
-    if prompt is not None and len(prompt) > MAX_LABEL_PROMPT:
-        raise ValueError(f"A label prompt can be at most {MAX_LABEL_PROMPT} characters")
+    phrase = (phrase or "").strip() or name
+    if len(phrase) > MAX_LABEL_PHRASE:
+        raise ValueError(f"A label phrase can be at most {MAX_LABEL_PHRASE} characters")
     existing = classification_repository.get_label_by_name(session, name)
     if existing is not None:
         return existing.id
-    return classification_repository.create_label(session, name, prompt).id
+    label_id = classification_repository.create_label(session, name, phrase, LABEL_THRESHOLD).id
+    queue_label_matching(session)
+    return label_id
 
 
 def summarize_add_label_to_vocabulary(args: list[Any], session: Session) -> str:
-    return f"Add label '{args[0] if args else ''}' to the classifier's vocabulary"
+    return f"Add label '{args[0] if args else ''}'"
 
 
 def delete_label(session: Session, label_id: int, expected: Optional[dict] = None) -> None:
-    """Remove a label from the vocabulary; photos lose it. `expected` ({name,
-    unused}) skips the delete when the label was used since (undo of an add)."""
+    """Delete a label; photos lose it. `expected` ({name, phrase}) skips the delete when
+    the label was changed since (undo of an add)."""
     label = session.get(ClassificationLabel, label_id) if isinstance(label_id, int) else None
     if label is None:
         return
     if expected is not None:
-        if label.name != expected.get("name"):
-            return
-        if expected.get("unused") and classification_repository.label_use_count(session, label_id):
+        if label.name != expected.get("name") or label.phrase != expected.get("phrase", label.phrase):
             return
     classification_repository.delete_label(session, label_id)
 

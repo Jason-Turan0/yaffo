@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from tests.yaffo.fakes import NORMAL_MODE
+from tests.yaffo.fakes import NORMAL_MODE, web_test_services
 from yaffo.web.app import create_app
 from yaffo.lib.db import db
 from yaffo.lib.db.repositories import media_dir_repository, p2p_repository
@@ -108,7 +108,7 @@ def media_root(tmp_path):
 
 @pytest.fixture
 def app(tmp_path, media_root):
-    application = create_app(db_path=tmp_path / "internal.db", config={"TESTING": True})
+    application = create_app(db_path=tmp_path / "internal.db", services=web_test_services(tmp_path), config={"TESTING": True})
     with application.app_context():
         db.create_all()
         media_dir_repository.add_media_dir(db.session, str(media_root))
@@ -163,7 +163,7 @@ def test_another_machine_is_refused(client, service):
 
 def test_a_non_loopback_host_is_refused_even_when_the_ui_allows_it(tmp_path, service):
     """web.allowed_hosts opens the UI to a LAN name; the internal API stays loopback-only."""
-    application = create_app(db_path=tmp_path / "lan.db",
+    application = create_app(db_path=tmp_path / "lan.db", services=web_test_services(tmp_path),
                              config={"TESTING": True, "WEB_ALLOWED_HOSTS": ["yaffo.lan"]})
     application.extensions["p2p_service"] = service
     response = application.test_client().get(BASE + "/status", headers={**INTERNAL, "Host": "yaffo.lan:5001"})
@@ -177,7 +177,7 @@ def test_loopback_host_names_pass(client, service, host):
 
 def test_production_posts_need_no_csrf_token(tmp_path, media_root):
     """Workers have no browser session; the header check stands in for CSRF."""
-    application = create_app(db_path=tmp_path / "prod.db",
+    application = create_app(db_path=tmp_path / "prod.db", services=web_test_services(tmp_path),
                              config={"TESTING": False, "CSRF_ENABLED": True, "SECRET_KEY": "x"})
     with application.app_context():
         db.create_all()

@@ -1,8 +1,7 @@
 """Shared fixtures for Flask route tests.
 
 Each test gets the real application wired up by `create_app()` but pointed at a
-fresh, throwaway SQLite database (create_app otherwise targets the production
-app.db), so route tests are isolated and order-independent. Secrets and API keys are
+fresh, throwaway SQLite database, so route tests are isolated and order-independent. Secrets and API keys are
 in memory: a test never sees the ones on this machine.
 """
 from dataclasses import replace

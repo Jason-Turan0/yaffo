@@ -9,6 +9,8 @@
   "automations_show": "/utilities/automations/<slug>",
   "faces_index": "/faces",
   "index": "/",
+  "labels_edit": "/labels/<int:label_id>",
+  "labels_new": "/labels/new",
   "locations_list": "/locations",
   "media_view": "/media/view/<int:media_item_id>",
   "pages_design": "/pages/<int:page_id>/design",

@@ -11,6 +11,7 @@ templates are correctly recorded as nothing at all.
 import pytest
 from flask import Flask
 
+from tests.yaffo.fakes import web_test_services
 from yaffo.web.doc_observer import (
     ENV_FLAG,
     MAX_RUNS,
@@ -143,7 +144,7 @@ class TestAgainstTheRealApp:
         monkeypatch.setenv(ENV_FLAG, "1")
         from yaffo.web.app import create_app
         from yaffo.lib.db import db
-        application = create_app(db_path=tmp_path / "test.db", config={"TESTING": True})
+        application = create_app(db_path=tmp_path / "test.db", services=web_test_services(tmp_path), config={"TESTING": True})
         with application.app_context():
             db.create_all()
             yield application

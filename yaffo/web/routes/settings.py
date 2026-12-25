@@ -5,30 +5,25 @@ from pathlib import Path
 from typing import Iterator
 
 from flask import Flask, Response, abort, jsonify, make_response, redirect, render_template, request, stream_with_context, url_for
-from flask_babel import gettext, ngettext
+from flask_babel import gettext
 
 import yaffo.lib.db.repositories.media_dir_repository
 from yaffo.lib.db.repositories import llm_model_repository
 from yaffo.lib.db import db
 from yaffo.lib.db.models import (
-    AUTOMATION_HANDLER_CLASSIFY_LABELS,
     JOB_STATUS_PENDING,
     JOB_STATUS_RUNNING,
     ApplicationSettings,
-    ClassificationLabel,
     Face,
     Job,
     MediaItem,
 )
-from yaffo.lib.db.repositories import automation_repository, classification_repository, media_repository
 from yaffo.lib.distance_units import get_saved_distance_unit, set_distance_unit
 from yaffo.lib.i18n import get_saved_locale, set_locale
 from yaffo.web.routes.assistant import assistant_settings_context
 from yaffo.lib.site_agents import llm_config, model_catalog
 from yaffo.lib.site_agents.model_clients import providers as model_providers
 from yaffo.lib.indexing.thumbnail_marker import THUMBNAIL_DIR_MARKER, ensure_thumbnail_dir
-from yaffo.lib.task_queue import task_queue
-from yaffo.lib.task_refs import CLASSIFY_LABELS
 from yaffo.version import get_build_info
 from yaffo.web.services import web_services
 
@@ -140,13 +135,13 @@ def init_settings_routes(app: Flask):
         # by the streaming endpoint below, so the page no longer blocks on counting them.
         exiftool_path = web_services().exiftool.path
         ffmpeg_path = web_services().ffmpeg.path
-        classification_model_path = web_services().labels.path
+        search_model_path = web_services().search.model.path
         face_model_path = web_services().faces.path
         asset_download_failed = not all(
             (
                 exiftool_path,
                 ffmpeg_path,
-                classification_model_path,
+                search_model_path,
                 face_model_path,
             )
         )
@@ -161,13 +156,12 @@ def init_settings_routes(app: Flask):
             queue_db_path=str(web_services().data_dir.queue_database),
             exiftool_path=str(exiftool_path) if exiftool_path else None,
             ffmpeg_path=str(ffmpeg_path) if ffmpeg_path else None,
-            classification_model_path=str(classification_model_path) if classification_model_path else None,
+            search_model_path=str(search_model_path) if search_model_path else None,
             face_model_path=str(face_model_path) if face_model_path else None,
             asset_download_failed=asset_download_failed,
             build_info=get_build_info(),
             llm=llm_status,
             assistant=assistant_settings_context(),
-            labels=classification_repository.list_labels(db.session),
             selected_distance_unit=get_saved_distance_unit(db.session),
             selected_locale=get_saved_locale(db.session) or app.config["BABEL_DEFAULT_LOCALE"],
         )
@@ -184,12 +178,6 @@ def init_settings_routes(app: Flask):
             return jsonify({"error": gettext("Unsupported distance unit")}), 400
         return redirect(url_for("settings_index"))
 
-    def _render_labels():
-        return render_template(
-            "settings/_labels.html",
-            labels=classification_repository.list_labels(db.session),
-        )
-
     def _notify(message: str, type: str = "success"):
         """Empty 204 that fires the global showNotification toast (base.html), for
         HTMX actions whose only feedback is a notification — no DOM swap (HTMX skips
@@ -199,60 +187,6 @@ def init_settings_routes(app: Flask):
             "showNotification": {"message": message, "type": type}
         })
         return response
-
-    @app.route("/settings/labels", methods=["POST"])
-    def settings_labels():
-        """CRUD for the classification-label vocabulary, one HTMX endpoint keyed by
-        `action`. Create/delete re-render the section fragment on success; validation
-        errors return a toast (204, no swap, so typed input is kept). Toggle is a
-        fire-and-forget that just persists (the browser already flipped the box), so
-        it returns 204 and the panel isn't re-rendered."""
-        action = request.form.get("action")
-        if action == "toggle":
-            label = db.session.get(ClassificationLabel, int(request.form["label_id"]))
-            if label is not None:
-                classification_repository.set_enabled(db.session, label.id, not label.enabled)
-            return "", 204
-        if action == "create":
-            name = (request.form.get("name") or "").strip()
-            prompt = (request.form.get("prompt") or "").strip()
-            if not name:
-                return _notify(gettext("Label name is required."), "error")
-            if classification_repository.get_label_by_name(db.session, name):
-                return _notify(
-                    gettext("Label '%(name)s' already exists.", name=name),
-                    "error",
-                )
-            classification_repository.create_label(db.session, name, prompt or None)
-        elif action == "delete":
-            classification_repository.delete_label(db.session, int(request.form["label_id"]))
-        return _render_labels()
-
-    @app.route("/settings/labels/reclassify", methods=["POST"])
-    def settings_labels_reclassify():
-        """Backfill: re-run the classifier over every indexed photo so vocabulary
-        changes take effect. Enqueues the automation's task (recorded as a Job).
-        Feedback is a toast (no section re-render)."""
-        automation = automation_repository.get_by_slug(db.session, AUTOMATION_HANDLER_CLASSIFY_LABELS)
-        if automation is None:
-            return _notify(
-                gettext("Classify-labels automation is not installed."),
-                "error",
-            )
-        media_item_ids = media_repository.get_indexed_media_item_ids(db.session)
-        if not media_item_ids:
-            return _notify(
-                gettext("No indexed photos to classify yet."),
-                "error",
-            )
-        task_queue.enqueue(CLASSIFY_LABELS, automation.id, media_item_ids)
-        count = len(media_item_ids)
-        return _notify(ngettext(
-            "Re-classifying %(count)s photo in the background…",
-            "Re-classifying %(count)s photos in the background…",
-            count,
-            count=count,
-        ))
 
     def _forget_models(provider_id: str) -> None:
         """A saved model list belongs to the key that fetched it."""

@@ -26,9 +26,6 @@ from yaffo.lib.db.models import (
     AUTOMATION_HANDLER_GEOTAG_FROM_NEIGHBORS,
     AUTOMATION_HANDLER_SUGGEST_PEOPLE,
     GEOTAG_FROM_NEIGHBORS_DEFAULT_MINUTES,
-    AUTOMATION_HANDLER_CLASSIFY_LABELS,
-    CLASSIFY_LABELS_DEFAULT_THRESHOLD,
-    CLASSIFY_LABELS_DEFAULT_MAX,
 )
 from yaffo.lib.faces.suggested_people import SUGGEST_PEOPLE_DEFAULT_DAYS
 
@@ -187,7 +184,7 @@ AUTOMATION_CONFIG: dict[str, list[ConfigField]] = {
         ConfigField(
             key="export_labels_enabled",
             label=lazy_gettext("Export Labels"),
-            help=lazy_gettext("Write the photo's classification labels into the file's keywords."),
+            help=lazy_gettext("Write the photo's labels into the file's keywords."),
             default=False,
             type='bool'
         ),
@@ -276,33 +273,6 @@ AUTOMATION_CONFIG: dict[str, list[ConfigField]] = {
             max=30,
             step=1,
             default=SUGGEST_PEOPLE_DEFAULT_DAYS,
-            type='slider',
-        ),
-    ],
-    AUTOMATION_HANDLER_CLASSIFY_LABELS: [
-        ConfigField(
-            key="confidence_threshold",
-            label=lazy_gettext("Confidence threshold"),
-            helper=lazy_gettext(
-                "How well a label must match a photo before Yaffo adds it "
-                "(0 = weakest match, 100 = strongest match). Higher is stricter: "
-                "fewer, more confident labels."
-            ),
-            min=0,
-            max=100,
-            step=1,
-            default=CLASSIFY_LABELS_DEFAULT_THRESHOLD,
-            type='slider',
-            unit='percent',
-        ),
-        ConfigField(
-            key="max_labels",
-            label=lazy_gettext("Max labels per photo"),
-            helper=lazy_gettext("At most this many labels are kept per photo (the highest-scoring ones)."),
-            min=1,
-            max=20,
-            step=1,
-            default=CLASSIFY_LABELS_DEFAULT_MAX,
             type='slider',
         ),
     ],

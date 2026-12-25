@@ -52,7 +52,7 @@ def _session(engine):
 
 
 @pytest.fixture
-def immediate_db(tmp_path, monkeypatch):
+def immediate_db(tmp_path, real_queue, monkeypatch):
     """Give tasks sessions on a temp DB, run the queue inline, and stub
     the face-recognition leaf. Records the (in-order) job ids whose completion
     event fired, so tests can assert import completes before index."""

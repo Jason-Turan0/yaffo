@@ -8,7 +8,8 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from yaffo.web.app import create_app
+from yaffo.entrypoints.web import build
+from yaffo.lib.common import DATA_DIR
 from yaffo.lib.db import db
 from yaffo.lib.db.repositories import service_builder_repository as services
 
@@ -24,7 +25,7 @@ def main() -> None:
     code = (app_dir / "yaffo/lib/site_agents/adapter/examples/flickr_target.star").read_text()
     if args.wider:
         code += '\n\ndef _extra_access():\n    return web_request(CONNECTION, "GET", "https://api.flickr.com/services/rest/extra")\n'
-    app = create_app()
+    app = build(DATA_DIR).app
     with app.app_context():
         row = services.get_service(db.session, args.slug)
         if row is None:

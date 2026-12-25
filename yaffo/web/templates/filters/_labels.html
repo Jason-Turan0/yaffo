@@ -25,7 +25,8 @@
                        data-label="{{ label.name }}"
                        {% if label.id in filters.selected_label_ids %}checked{% endif %}
                        onchange="updateMultiSelectText(this)">
-                <span>{{ label.name }}</span>
+                {# A paired device's labels come without counts. #}
+                <span>{{ label.name }}{% if filters.label_counts is defined %} ({{ filters.label_counts.get(label.id, 0)|format_integer }}){% endif %}</span>
             </label>
             {% endfor %}
         </div>

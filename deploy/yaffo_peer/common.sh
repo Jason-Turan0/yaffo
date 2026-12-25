@@ -17,7 +17,7 @@ NETWORK_NAME="$VM_NAME-net"
 SUBNET_NAME="$VM_NAME-subnet"
 SUBNET_RANGE="10.30.0.0/24"
 DEVICE_TAG="$VM_NAME-device"
-# Indexing runs InsightFace + CLIP on CPU; e2-micro chokes on it.
+# Indexing runs InsightFace + the photo search model on CPU; e2-micro chokes on it.
 MACHINE_TYPE="e2-standard-2"
 NAT_MACHINE_TYPE="e2-micro"
 BOOT_DISK_SIZE="40GB"

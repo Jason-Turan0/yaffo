@@ -47,8 +47,8 @@ run_seed() {
 
 run_label() {
     service="$1"
-    echo "Classifying labels on $service..."
-    # Separate process from `seed`: InsightFace (indexing) + CLIP
+    echo "Labeling photos on $service..."
+    # Separate process from `seed`: InsightFace (indexing) + SigLIP 2
     # (classification) loaded together in one process exceeds the container's
     # mem_limit and gets OOM-killed.
     # shellcheck disable=SC2086

@@ -1,5 +1,5 @@
 feature: settings
-description: User can configure media directories, the thumbnail directory, language and units, classification labels, and view system information
+description: User can configure media directories, the thumbnail directory, language and units, and view system information
 
 tags:
   - core
@@ -10,10 +10,10 @@ preconditions:
 context:
   - tag: settings-template
     path: web/templates/settings/index.html
-    description: Settings page — media dirs, thumbnail dir, language, units, labels, LLM, system info
+    description: Settings page — media dirs, thumbnail dir, language, units, LLM, system info
   - tag: settings-routes
     path: web/routes/settings.py
-    description: Routes for media dirs, thumbnail stats/dir, locale, distance unit, labels, and LLM config
+    description: Routes for media dirs, thumbnail stats/dir, locale, distance unit, and LLM config
   - tag: settings-js
     path: web/static/settings/index.js
     description: Client wiring for adding/removing media dirs and streaming thumbnail stats
@@ -103,20 +103,6 @@ scenarios:
     cleanup:
       - Restore the thumbnail directory to the original path
 
-  - name: settings_manage_classification_labels
-    goal: The user can edit the image-classification label vocabulary
-    priority: medium
-    steps:
-      - Navigate to the settings page
-      - Add a new classification label to the vocabulary
-      - Save the labels
-    verify:
-      - The new label appears in the label vocabulary
-      - A success message is displayed
-      - A removed label no longer appears in the vocabulary
-    cleanup:
-      - Remove the label that was added
-
   - name: settings_system_information_displayed
     goal: The System Information section shows environment and model paths
     priority: low
@@ -126,7 +112,7 @@ scenarios:
     verify:
       - Build Version and Build Timestamp are displayed
       - Database Path and Task Queue Database Path are shown
-      - ExifTool, FFmpeg, Face Recognition, and Image Classification model paths are listed (or "Not found")
+      - ExifTool, FFmpeg, Face Recognition, and Photo Search model paths are listed (or "Not found")
   # ---------------------------------------------------------------------------
   # Responsive coverage (P7 — settings). The shared shell contract itself is verified
   # in specs/photo_gallery.yaml; what follows is this family's own narrow-screen
@@ -158,29 +144,29 @@ scenarios:
       # Remove onto its own full-width line read as a second, page-wide action
       # rather than as this row's control, and put a destructive button directly
       # under the path it deletes.
-  - name: settings_label_help_icons_stay_visible_below_the_breakpoint
-    goal: The label prompt and English-only markers remain real, visible controls on a phone
+  - name: help_icons_stay_visible_below_the_breakpoint
+    goal: Help icons remain real, visible controls on a phone
     priority: high
     steps:
-      - Load the settings page at 320x568, 390x844 and 768x1024
-      - Measure the Photo labels help tips
+      - Open the Configuration of the "File sync" automation at 320x568, 390x844 and 768x1024
+      - Measure its help icons
     verify:
       - Every help tip has a non-zero box at every width
       # Regression. static/responsive.css hides `[data-tooltip]::before` below
       # 640px to drop the JS tooltip's arrow, but on a help tip that ::before is
       # the icon glyph itself, so every prompt and warning marker collapsed to a
       # 0x0 invisible control on phones.
-  - name: settings_label_prompt_tooltips_open_as_an_anchored_popover
-    goal: On a tablet or desktop the prompt opens beside its chip and stays inside the viewport
+  - name: help_opens_as_an_anchored_popover
+    goal: On a tablet or desktop help opens beside its icon and stays inside the viewport
     priority: high
     steps:
-      - Load the settings page at 768x1024, 1024x768 and 1440x900
-      - Hover a chip's prompt marker
+      - Open the same Configuration at 768x1024, 1024x768 and 1440x900
+      - Hover a help icon
     verify:
-      - The page does not scroll horizontally before or while the prompt is shown
+      - The page does not scroll horizontally before or while the help is shown
       - The pure-CSS bubble does not render at these widths
-      - The popover carries the prompt text and fits inside the viewport
-      - It sits directly above its chip, or directly below when there is no room above
+      - The popover carries the help text and fits inside the viewport
+      - It sits directly above its icon, or directly below when there is no room above
       # Regression. The shared pure-CSS tooltip is a 260px box centred on its
       # anchor; a chip's marker is 15px wide and the chips wrap right up to the
       # section's inline end, so the bubble hung 48px past the document edge and
@@ -188,25 +174,25 @@ scenarios:
       # the bottom of the viewport fixed the overflow but stranded the text far
       # from the control at desktop widths, so above 640px an anchored, clamped
       # popover (components/tooltip.js) replaces it.
-  - name: settings_label_prompt_popover_opens_on_a_tablet_tap
-    goal: A coarse pointer above the breakpoint can open and dismiss the prompt
+  - name: help_popover_opens_on_a_tablet_tap
+    goal: A coarse pointer above the breakpoint can open and dismiss the help
     priority: high
     steps:
-      - Load the settings page in a coarse-pointer context at 768x1024
-      - Tap a chip's prompt marker, then tap it again
+      - Open the same Configuration in a coarse-pointer context at 768x1024
+      - Tap a help icon, then tap it again
     verify:
-      - The first tap opens the popover with the prompt text, inside the viewport
+      - The first tap opens the popover with the help text, inside the viewport
       - The second tap dismisses it — there is no hover to leave on a tablet
-  - name: settings_label_prompts_open_on_a_coarse_pointer
-    goal: Tapping a label's prompt marker reveals it, and the chip controls are real touch targets
+  - name: help_opens_on_a_coarse_pointer
+    goal: Tapping a help icon reveals its text, and the icons are real touch targets
     priority: high
     steps:
-      - Load the settings page in a coarse-pointer context at 390x844
-      - Tap a label chip's prompt marker
+      - Open the same Configuration in a coarse-pointer context at 390x844
+      - Tap a help icon
     verify:
-      - The prompt marker and the remove control are at least 44 CSS pixels in both directions
+      - Help icons are at least 44 CSS pixels in both directions
       - Below the breakpoint the presentation is the pseudo-element pinned to the bottom of the viewport, not the popover
-      - Tapping the marker reveals the prompt, which hover and :focus-visible alone never do on touch
+      - Tapping the icon reveals the text, which hover and :focus-visible alone never do on touch
       - The page does not scroll horizontally
   - name: settings_api_key_controls_stack_without_crowding_the_destructive_action
     goal: The API-key row is a real action row that stacks on a phone
@@ -221,10 +207,10 @@ scenarios:
     goal: Unsaved input is not lost when the viewport crosses the responsive breakpoint
     priority: high
     steps:
-      - Enter a media directory path, a label filter and an API key at 390x844
+      - Enter a media directory path and an API key at 390x844
       - Resize to 1440x900, 320x568, 844x390 and back to 1440x900
     verify:
-      - All three entered values are still there after every resize
+      - Both entered values are still there after every resize
       - No page-level horizontal overflow appears at any of those sizes
   - name: settings_folder_picker_fits_a_narrow_viewport
     goal: The shared folder/file picker is usable on a narrow screen

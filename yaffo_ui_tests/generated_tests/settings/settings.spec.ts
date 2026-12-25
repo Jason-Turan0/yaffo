@@ -10,7 +10,6 @@ import {
 } from '../_support/responsive';
 
 const UNIQ = Date.now();
-const SPEC_LABEL = `spec-set-label-${UNIQ}`;
 
 // The suite mutates global application settings (locale, units, directories), so it
 // runs serially and restores every setting it changes.
@@ -51,8 +50,17 @@ async function sandboxRoot(page: Page): Promise<string> {
   return dbPath.replace(/\/[^/]+$/, '');
 }
 
-function labelChip(page: Page, name: string): Locator {
-  return page.locator('#labels-section .label-chip').filter({ hasText: name });
+// The shared help icons (components/help_tip.html). Settings has none of its own now, so
+// these checks use the File sync automation's settings, whose help never changes.
+const HELP_PAGE = '/utilities/automations/file_sync';
+
+async function openHelpTip(page: Page): Promise<Locator> {
+  await page.goto(HELP_PAGE);
+  await page.evaluate(() => (window as any).PHOTO_ORGANIZER.appReady);
+  await page.locator('#automation-configure-panel summary').click();
+  const marker = page.locator('#automation-configure-panel .help-tip').first();
+  await expect(marker).toBeVisible();
+  return marker;
 }
 
 function mediaDirItem(page: Page, path: string): Locator {
@@ -247,30 +255,6 @@ test.describe('Settings', () => {
     }
   });
 
-  test('settings_manage_classification_labels', async ({ page }) => {
-    await openSettings(page);
-    const section = page.locator('#labels-section');
-    await expect(section).toBeVisible();
-
-    // Add a new label to the vocabulary (the section swaps in place on save).
-    await section.locator('input[name="name"]').fill(SPEC_LABEL);
-    await Promise.all([
-      page.waitForResponse(response =>
-        response.url().includes('/settings/labels') && response.request().method() === 'POST'),
-      section.locator('.add-label-form button[type="submit"]').click(),
-    ]);
-    const chip = page.locator('#labels-section .label-chip').filter({ hasText: SPEC_LABEL });
-    await expect(chip).toHaveCount(1);
-
-    // Removing it takes it back out of the vocabulary.
-    await Promise.all([
-      page.waitForResponse(response =>
-        response.url().includes('/settings/labels') && response.request().method() === 'POST'),
-      chip.locator('.label-chip-remove').click(),
-    ]);
-    await expect(page.locator('#labels-section .label-chip').filter({ hasText: SPEC_LABEL })).toHaveCount(0);
-  });
-
   test('settings_system_information_displayed', async ({ page }) => {
     await openSettings(page);
 
@@ -281,7 +265,7 @@ test.describe('Settings', () => {
       'Task Queue Database Path:',
       'ExifTool Path:',
       'FFmpeg Path:',
-      'Image Classification Model:',
+      'Photo Search Model:',
       'Face Recognition Model:',
     ];
     for (const label of expectedEntries) {
@@ -300,49 +284,10 @@ test.describe('Settings', () => {
   // themes suite — themes is the other half of this family.
   // ---------------------------------------------------------------------------
   test.describe('Responsive (P7)', () => {
-    const PROMPT_LABEL = `spec-set-prompt-${UNIQ}`;
-    const PROMPT_TEXT = 'people swimming in water at a lake on a bright summer afternoon';
-
-    // A chip only renders its prompt marker when the label actually has a prompt,
-    // and the seeded vocabulary is not guaranteed to contain one. Create it once
-    // for the whole group rather than per test.
-    test.beforeAll(async ({ browser }) => {
-      const context = await browser.newContext({ baseURL: BASE_URL });
-      const page = await context.newPage();
-      await openSettings(page);
-      const section = page.locator('#labels-section');
-      await section.locator('input[name="name"]').fill(PROMPT_LABEL);
-      await section.locator('input[name="prompt"]').fill(PROMPT_TEXT);
-      await Promise.all([
-        page.waitForResponse(response =>
-          response.url().includes('/settings/labels') && response.request().method() === 'POST'),
-        section.locator('.add-label-form button[type="submit"]').click(),
-      ]);
-      await expect(labelChip(page, PROMPT_LABEL)).toHaveCount(1);
-      await context.close();
-    });
-
-    test.afterAll(async ({ browser }) => {
-      const context = await browser.newContext({ baseURL: BASE_URL });
-      const page = await context.newPage();
-      await openSettings(page);
-      const chip = labelChip(page, PROMPT_LABEL);
-      if (await chip.count() > 0) {
-        await Promise.all([
-          page.waitForResponse(response =>
-            response.url().includes('/settings/labels') && response.request().method() === 'POST'),
-          chip.locator('.label-chip-remove').click(),
-        ]);
-        await expect(labelChip(page, PROMPT_LABEL)).toHaveCount(0);
-      }
-      await context.close();
-    });
-
     test('settings_route_fits_every_contract_viewport - settings never scrolls the page sideways', async ({ page }) => {
       for (const width of CONTRACT_WIDTHS) {
         await page.setViewportSize({ width, height: 800 });
         await expectRouteFits(page, '/settings');
-        await expect(page.locator('#labels-section')).toBeVisible();
         await expect(page.locator('#llm-section')).toBeVisible();
       }
     });
@@ -401,14 +346,13 @@ test.describe('Settings', () => {
       expect(geometry.removeBackground).not.toBe(geometry.primaryBackground);
     });
 
-    test('settings_label_help_icons_stay_visible_below_the_breakpoint - the prompt markers are real controls on a phone', async ({ page }) => {
+    test('help_icons_stay_visible_below_the_breakpoint - help icons are real controls on a phone', async ({ page }) => {
       for (const viewport of [VIEWPORTS.minimum, VIEWPORTS.narrow, VIEWPORTS.tabletPortrait]) {
         await page.setViewportSize(viewport);
-        await openSettings(page);
-        await expect(page.locator('#labels-section .label-chip-info').first()).toBeAttached();
+        await openHelpTip(page);
         // Report every collapsed marker at once, with what the cascade resolved:
         // the failure mode here is a 0x0 button, which no screenshot would show.
-        const collapsed = await page.locator('.settings-section .help-tip').evaluateAll(elements =>
+        const collapsed = await page.locator('#automation-configure-panel .help-tip').evaluateAll(elements =>
           elements
             .filter(element => {
               const box = element.getBoundingClientRect();
@@ -421,28 +365,28 @@ test.describe('Settings', () => {
       }
     });
 
-    test('settings_label_prompt_tooltips_open_as_an_anchored_popover - tablet and desktop keep the prompt beside its chip', async ({ page }) => {
+    test('help_opens_as_an_anchored_popover - tablet and desktop keep the text beside its icon', async ({ page }) => {
       for (const viewport of [VIEWPORTS.tabletPortrait, VIEWPORTS.tabletLandscape, VIEWPORTS.desktop]) {
         await page.setViewportSize(viewport);
-        await openSettings(page);
+        const marker = await openHelpTip(page);
         // Nothing is hovered yet. The pure-CSS bubble is laid out at opacity 0
         // even when hidden, so an absolutely positioned one widens the document
         // all on its own — which is why it stands down at these widths.
         await expectNoPageOverflow(page);
 
-        const marker = labelChip(page, PROMPT_LABEL).locator('.label-chip-info');
         await marker.scrollIntoViewIfNeeded();
+        const text = (await marker.getAttribute('data-tooltip'))!;
         expect(await marker.evaluate(element => getComputedStyle(element, '::after').content),
           'the pseudo-element bubble must not also render above the breakpoint').toBe('none');
 
         await marker.hover();
         const popover = page.locator('.data-tooltip-popover');
         await expect(popover).toHaveClass(/visible/);
-        await expect(popover).toHaveText(PROMPT_TEXT);
+        await expect(popover).toHaveText(text);
         await expectFitsViewport(page, '.data-tooltip-popover');
 
         // Anchored, not parked at the bottom of the screen: it sits directly
-        // above the chip, or directly below it when there is no room above.
+        // above the icon, or directly below it when there is no room above.
         const geometry = await marker.evaluate((element) => {
           const anchor = element.getBoundingClientRect();
           const tip = document.querySelector('.data-tooltip-popover')!.getBoundingClientRect();
@@ -458,18 +402,18 @@ test.describe('Settings', () => {
       }
     });
 
-    test('settings_label_prompt_popover_opens_on_a_tablet_tap - a coarse pointer above the breakpoint still gets the prompt', async ({ browser }) => {
+    test('help_popover_opens_on_a_tablet_tap - a coarse pointer above the breakpoint still gets the text', async ({ browser }) => {
       // A tablet is wide enough for the popover but has no hover at all, and
       // :focus-visible does not match a tap — so the press has to open it.
       await withTouchContext(browser, VIEWPORTS.tabletPortrait, async (page) => {
-        await page.goto('/settings');
-        const marker = labelChip(page, PROMPT_LABEL).locator('.label-chip-info');
+        const marker = await openHelpTip(page);
         await marker.scrollIntoViewIfNeeded();
+        const text = (await marker.getAttribute('data-tooltip'))!;
         const popover = page.locator('.data-tooltip-popover');
 
         await marker.tap();
         await expect(popover).toHaveClass(/visible/);
-        await expect(popover).toHaveText(PROMPT_TEXT);
+        await expect(popover).toHaveText(text);
         await expectFitsViewport(page, '.data-tooltip-popover');
 
         // Pressing the same control again dismisses it; there is no hover to
@@ -480,14 +424,12 @@ test.describe('Settings', () => {
       });
     });
 
-    test('settings_label_prompts_open_on_a_coarse_pointer - tapping a marker reveals its prompt', async ({ browser }) => {
+    test('help_opens_on_a_coarse_pointer - tapping an icon reveals its text', async ({ browser }) => {
       await withTouchContext(browser, VIEWPORTS.narrow, async (page) => {
-        await page.goto('/settings');
-        const chip = labelChip(page, PROMPT_LABEL);
-        const marker = chip.locator('.label-chip-info');
+        const marker = await openHelpTip(page);
         await marker.scrollIntoViewIfNeeded();
 
-        const undersized = await page.locator('#labels-section .label-chip-info, #labels-section .label-chip-remove')
+        const undersized = await page.locator('#automation-configure-panel .help-tip')
           .evaluateAll(elements => elements
             .filter(element => {
               const box = element.getBoundingClientRect();
@@ -496,7 +438,7 @@ test.describe('Settings', () => {
             .map(element => `${element.className} → `
               + `${Math.round(element.getBoundingClientRect().width)}x`
               + `${Math.round(element.getBoundingClientRect().height)}`));
-        expect(undersized, 'chip controls below the 44px touch target').toEqual([]);
+        expect(undersized, 'help icons below the 44px touch target').toEqual([]);
 
         // At this width the presentation is still the pseudo-element pinned to the
         // bottom of the viewport (components/tooltip.js only takes over above
@@ -552,14 +494,12 @@ test.describe('Settings', () => {
       await page.setViewportSize(VIEWPORTS.narrow);
       await openSettings(page);
       await page.locator('#new-media-dir').fill(directory);
-      await page.locator('#label-filter').fill('spec');
       await chooseAiProvider(page);
       await page.locator('#llm-api-key-input').fill('sk-unsaved-spec-key');
 
       for (const viewport of [VIEWPORTS.desktop, VIEWPORTS.minimum, VIEWPORTS.narrowLandscape, VIEWPORTS.desktop]) {
         await page.setViewportSize(viewport);
         await expect(page.locator('#new-media-dir')).toHaveValue(directory);
-        await expect(page.locator('#label-filter')).toHaveValue('spec');
         await expect(page.locator('#llm-api-key-input')).toHaveValue('sk-unsaved-spec-key');
         await expectNoPageOverflow(page);
       }

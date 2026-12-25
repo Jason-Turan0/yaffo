@@ -302,6 +302,13 @@ textarea {
     min-width: 0;
 }
 
+/* A link among buttons may be stretched taller than its text on a phone. */
+.page-header-actions a.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
 .page-header-actions {
     display: flex;
     align-items: center;

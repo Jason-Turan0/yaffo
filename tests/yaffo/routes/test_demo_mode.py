@@ -46,9 +46,9 @@ pytestmark = pytest.mark.unit
 @pytest.fixture(params=[DEMO_ROLE_SOURCE, DEMO_ROLE_RECEIVER])
 def demo_app(tmp_path, request, monkeypatch) -> Iterator[Flask]:
     monkeypatch.setenv("ANTHROPIC_API_KEY", "must-not-be-visible")
-    monkeypatch.setattr(task_queue, "before_enqueue", None)  # the demo app sets it; put it back after
     application = create_app(
         db_path=tmp_path / f"demo-{request.param}.db",
+        services=build_web_services(data_folder(tmp_path), RunMode(demo=True)),
         config={
             "TESTING": True,
             "SECRET_KEY": f"demo-test-{request.param}",
@@ -74,6 +74,7 @@ def test_demo_mode_requires_an_explicit_role(tmp_path):
     with pytest.raises(RuntimeError, match="YAFFO_DEMO_ROLE"):
         create_app(
             db_path=tmp_path / "missing-role.db",
+            services=build_web_services(data_folder(tmp_path), RunMode(demo=True)),
             config={"TESTING": True, "DEMO_MODE": True, "SECRET_KEY": "test"},
         )
 

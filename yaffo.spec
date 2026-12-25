@@ -45,7 +45,6 @@ datas += [
     ("yaffo/web/templates", "yaffo/web/templates"),
     ("yaffo/web/static", "yaffo/web/static"),
     ("yaffo/translations", "yaffo/translations"),
-    ("yaffo/lib/labeling/clip_tokenizer", "yaffo/lib/labeling/clip_tokenizer"),  # vendored CLIP vocab .gz
     ("yaffo/scripts/db/migrations", "yaffo/scripts/db/migrations"),  # loaded by file path
     ("yaffo/lib/sync/presets", "yaffo/lib/sync/presets"),  # preset adapters, read as text
     ("yaffo/lib/sync/data", "yaffo/lib/sync/data"),  # the Public Suffix List snapshot (service builder)

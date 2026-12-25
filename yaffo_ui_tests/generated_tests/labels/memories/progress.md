@@ -1,31 +1,16 @@
-# Labels Tests — Current State (2026-07-02)
+# Labels Tests — Current State (2026-12-24)
 
 ## Status
-- Generated from `yaffo_ui_tests/specs/labels.yaml`.
-- TypeScript validation passes with `cd yaffo_ui_tests && npm run typecheck`.
-- Playwright runtime passes against the isolated runner: `BASE_URL=http://127.0.0.1:5002 npx playwright test generated_tests/labels/labels.spec.ts` -> 7 passed on 2026-07-02T01:54:27Z.
+- Written from `yaffo_ui_tests/specs/labels.yaml`.
+- Needs the photo search model in the test app; without it `/labels/new` can't match photos and `#label-save` stays disabled.
 
-## Settings Labels Panel
-- `/settings` contains `#labels-section`.
-- Vocabulary chips are `.label-chip`; display name is `.label-chip-name`; enable checkbox is `.label-chip-input`; delete button is `.label-chip-remove`.
-- `#label-filter` is a delegated client-side filter from `static/settings/labels.js`. It matches label names and prompt tooltip text from `.label-chip-info[data-tooltip]`.
-- Filtering sets `hidden` on non-matching chips; `.label-filter-empty` is visible only when a non-empty query has no matches.
-- Create form is `.add-label-form` with `input[name="name"]`, `input[name="prompt"]`, and submit button. Create/delete post to `/settings/labels` and swap `#labels-section`.
-- Toggle posts to `/settings/labels`, returns `204`, and does not swap the section. The checkbox state is the UI feedback.
-- Toggle tests should click `.label-chip-toggle`; directly mutating `.label-chip-input` with `setChecked()` does not reliably fire the app's HTMX post.
-- Duplicate label create returns a toast (`.notification.visible`) with status `204` and no swap, so typed input remains in the form.
-- Re-classify button is `.labels-reclassify button`, posts `/settings/labels/reclassify`, swaps none, and shows a toast.
-
-## Automations
-- Classify labels is the system automation at `/utilities/automations/classify_labels`.
-- System automations have no `#edit-automation-button` or `#delete-automation-button`.
-- Config lives in the collapsible `#automation-configure-panel` (click its `summary`; save with
-  `button[type="submit"]`). Triggers are inline in `#automation-trigger-panel` ("When").
-- Config fields:
-  - `#config-confidence_threshold`
-  - `#config-max_labels`
-- Trigger rows are rendered from `templates/utilities/automations_triggers.html`; the classify-labels event trigger is `media_indexed` / "Media indexed" when seeded in the environment. Some isolated runs show the edit-triggers link without trigger rows, so tests should treat rows as optional and still assert the link is present.
-- Run history is `#automation-runs` and rows are `.run-history-row`. The fragment self-polls while runs are unfinished.
+## Label Page
+- `/labels/new?phrase=...` and `/labels/<id>`. `#label-save` is enabled once the matches are loaded; the first one takes a few seconds while the model loads.
+- `#label-photos` holds `.label-photo` buttons and one `.label-line`, right after the last photo that gets the label. Only the photos around the line are on the page.
+- Clicking a photo puts the line after it. Photos with equal scores (copies) stay on the same side, so the line may land one further.
+- `[data-note]` paragraphs say what happened (`moved`, `none`, `empty`, `failed`); one is visible at a time.
+- Save, Cancel and Delete return to the gallery as it was. Messages are `.alert`.
+- The gallery header has one link: "Save as label" for a search, "Edit label" when a label already has that phrase or one label is filtered.
 
 ## Gallery / Details
 - Gallery label filter uses a `.multi-select-wrapper` containing `input[name="labels"]` options.
@@ -33,10 +18,8 @@
 - Apply filters through `#filter-form button[type="submit"]`; selected labels appear in the query string as `labels=...` and `labels-match-type=...`.
 - Filter option labels use `data-label` for display text, but the submitted `labels` query parameters are numeric option values.
 - Photo cards are `.photo-card`; the media view path is embedded in `onclick="window.open('/media/view/{id}', '_blank')"`.
-- Media detail labels render inside a `.detail-section` with an `h3` containing `Label` or `Labels`. If labels exist, chips are `.labels-chips .label-chip` with title text like `Confidence: ...`; otherwise the section contains `.no-data` text `No labels`.
+- Media detail labels render inside a `.detail-section` with an `h3` containing `Label` or `Labels`. If labels exist, chips are `.labels-chips .label-chip`; otherwise the section contains `.no-data` text `No labels`.
 
 ## Test Data / Stability Notes
-- The seeded vocabulary should include common defaults such as `dog`; tests assert more than 10 chips rather than exactly ~64 to tolerate vocabulary changes.
-- CLIP classifications depend on local model assets and sample images. Tests do not assume a specific photo has a specific label.
-- The suite is serial because it mutates shared label vocabulary and classify-labels automation config.
-- Custom label cleanup removes `ui-label-*` through the UI if it remains after a test.
+- Which photos match depends on the model and the sample images. Tests don't assume that a photo has a specific label.
+- The suite is serial because it creates and deletes a label.

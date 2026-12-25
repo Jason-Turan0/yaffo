@@ -43,7 +43,7 @@ _DRAFT = "https://json-schema.org/draft/2020-12/schema"
 
 # Single-table sources exposed to widgets. Infra tables (jobs, settings, …) are
 # deliberately absent. Each table's primitive columns become the query surface.
-# classification_labels + photo_labels expose the auto-classifier's labels read-only
+# classification_labels + media_labels expose the automatic labels read-only
 # (data_query is read-only; automations apply their own categorization via tag_media_items),
 # joined client-side like people/people_face/faces.
 # albums + album_items are plain tables, so an album is queried like any other source and

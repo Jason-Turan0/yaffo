@@ -1,6 +1,7 @@
 """Stand-ins for the services that tasks and indexing are given."""
 import shutil
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +16,8 @@ from yaffo.lib.faces.face_analysis import DetectedFace, DetectionSettings
 from yaffo.lib.site_agents.model_clients import (
     AgentLimits, ModelClient, ModelResponse, ToolCall, ToolCallResult, Usage,
 )
+from yaffo.lib.trash import no_trash
+from yaffo.web.services import WebServices, build_web_services
 
 
 class FakeFaceDetector:
@@ -33,23 +36,34 @@ class FakeFaceDetector:
         return self.faces
 
 
-class FakeLabelModel:
-    """`texts` is what every `embed_texts` call returns; `image` turns an image into its
-    embedding."""
+class FakeSearchModel:
+    """`phrases` maps a phrase to its vector; `image` turns a photo into one."""
 
-    def __init__(self, texts: Sequence[Sequence[float]] = (), image: Callable | None = None,
-                 error: Exception | None = None) -> None:
-        self.texts = texts
+    def __init__(self, phrases: dict[str, np.ndarray] | None = None, image: Callable | None = None,
+                 error: Exception | None = None, installed: bool = True) -> None:
+        self.phrases = phrases or {}
         self.image = image
         self.error = error
+        self.installed = installed
+        self.asked: list[str] = []
+        self.unloads = 0
 
-    def embed_texts(self, texts: list[str]) -> np.ndarray:
+    def is_installed(self) -> bool:
+        return self.installed
+
+    def embed_phrase(self, phrase: str) -> np.ndarray:
+        self.asked.append(phrase)
         if self.error is not None:
             raise self.error
-        return np.asarray(self.texts, dtype=np.float32)
+        return self.phrases[phrase]
 
-    def embed_image(self, image_rgb) -> np.ndarray:
-        return np.asarray(self.image(image_rgb), dtype=np.float32)
+    def embed_image(self, image) -> np.ndarray:
+        if self.error is not None:
+            raise self.error
+        return self.image(image)
+
+    def unload(self) -> None:
+        self.unloads += 1
 
 
 class FakeExifTool:
@@ -195,3 +209,10 @@ class FakeTrash:
 def data_folder(root: Path) -> DataDir:
     """A data folder in the test's own folder, tools and models included."""
     return DataDir(root=root, assets=root)
+
+
+def web_test_services(root: Path) -> WebServices:
+    """The web app's services in the test's own folder, with no secrets, keys or Trash."""
+    secrets = InMemorySecrets()
+    return replace(build_web_services(data_folder(root), NORMAL_MODE),
+                   secrets=secrets, api_keys=ApiKeys(secrets, {}), trash=no_trash)

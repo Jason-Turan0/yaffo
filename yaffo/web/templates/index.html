@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='index.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='filters/location-autocomplete.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='filters/filter_config.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='filters/photo_search.css') }}">
 {% endblock %}
 
 {% from "components/nav_panel.html" import sidebar_toggles %}
@@ -35,7 +36,9 @@
             panel_prefix="home"
         ) }}
         <div class="main-content photo-gallery{% if density == 'compact' %} is-compact{% endif %}">
+            {% if can_search %}{% include "_photo_search.html" %}{% endif %}
             {% set header_actions %}
+                {% if label_action %}<a class="btn btn-secondary btn-sm" href="{{ label_action.url }}">{{ label_action.text }}</a>{% endif %}
                 {% macro view_choice(label, url, is_current) %}
                     <a class="dropdown-menu-choice" href="{{ url }}"{% if is_current %} aria-current="true"{% endif %}>{{ label }}</a>
                 {% endmacro %}
@@ -55,8 +58,35 @@
                     </div>
                 </details>
             {% endset %}
-            {% call page_header(_("Photo Library"), actions=header_actions) %}
-                {% if media_items|length == 0 %}
+            {% set active_filters %}
+                {% if chips %}
+                <ul class="active-filters" aria-label="{{ _('Active filters') }}">
+                    {% for chip in chips %}
+                    <li>
+                        {% if chip.joiner %}<span class="active-filters-joiner">{{ chip.joiner }}</span>{% endif %}
+                        <a class="chip chip-accent chip-action" href="{{ chip.remove_url }}"
+                           aria-label="{{ _('Remove filter: %(name)s', name=chip.text) }}"><span>{{ chip.text }}</span><span aria-hidden="true">✕</span></a>
+                    </li>
+                    {% endfor %}
+                    {% if chips|length > 1 %}
+                    <li><a class="active-filters-clear" href="{{ url_for('index') }}">{{ _("Clear Filters") }}</a></li>
+                    {% endif %}
+                </ul>
+                {% endif %}
+                {% if search_text and missing_from_search %}
+                <p class="hint-text search-progress" role="status">
+                    {% trans trimmed count=missing_from_search, total=missing_from_search|format_integer %}
+                        {{ total }} photo or video can't be found by searching yet. Yaffo is still getting it ready.
+                    {% pluralize %}
+                        {{ total }} photos and videos can't be found by searching yet. Yaffo is still getting them ready.
+                    {% endtrans %}
+                </p>
+                {% endif %}
+            {% endset %}
+            {% call page_header(_("Photo Library"), actions=header_actions, below=active_filters) %}
+                {% if media_items|length == 0 and search_text %}
+                    {{ _("No good matches") }}
+                {% elif media_items|length == 0 %}
                     {{ _("No photos found") }}
                 {% elif view == 'timeline' %}
                     {# Infinite scroll makes "showing N" stale the moment it loads;
@@ -72,6 +102,9 @@
                     {% pluralize %}
                         Showing {{ shown }} of {{ total }} photos
                     {% endtrans %}
+                {% endif %}
+                {% if search_text and media_items %}
+                    · {{ _("newest first") if view == 'timeline' else _("closest match first") }}
                 {% endif %}
             {% endcall %}
 
@@ -150,6 +183,17 @@
             filter_params
         ) }}
                 {% endif %}
+            {% elif matches_elsewhere %}
+                <div class="empty-state">
+                    <h2>{{ _("No good matches with these filters") }}</h2>
+                    <p>{{ _("Other photos in your library do match your search.") }}</p>
+                    <a class="btn btn-primary" href="{{ url_for('index', q=search_text) }}">{{ _("Search all photos") }}</a>
+                </div>
+            {% elif search_text %}
+                <div class="empty-state">
+                    <h2>{{ _("No good matches") }}</h2>
+                    <p>{{ _("Try describing it another way.") }}</p>
+                </div>
             {% else %}
                 <div class="empty-state">
                     <h2>{{ _("No photos found") }}</h2>
@@ -166,6 +210,7 @@
 {% block scripts %}
     <script src="{{ url_for('static', filename='filters/location-autocomplete.js') }}"></script>
     <script src="{{ url_for('static', filename='filters/filter_config.js') }}"></script>
+    <script src="{{ url_for('static', filename='filters/photo_search.js') }}"></script>
     <script src="{{ url_for('static', filename='media/favorite.js') }}"></script>
     <script src="{{ url_for('static', filename='media/gallery_video.js') }}"></script>
     <script src="{{ url_for('static', filename='media/timeline_scrubber.js') }}"></script>
@@ -179,6 +224,7 @@
             app.filters.initTags(app.i18n, window.APP_CONFIG);
             app.filters.initLocationAutocomplete(app.i18n, window.APP_CONFIG);
             app.filters.initConfig(app.i18n, window.APP_CONFIG);
+            app.filters.initPhotoSearch(app.i18n, window.APP_CONFIG);
             app.media.favorite.init(app.i18n, window.APP_CONFIG);
             app.media.initGalleryVideos(app.i18n, window.APP_CONFIG);
             app.media.timelineScrubber?.init(app.i18n, window.APP_CONFIG);

@@ -11,8 +11,6 @@ from pathlib import Path
 
 from yaffo.lib.db.models import (
     AUTO_ASSIGN_FACES_DEFAULT_THRESHOLD,
-    CLASSIFY_LABELS_DEFAULT_MAX,
-    CLASSIFY_LABELS_DEFAULT_THRESHOLD,
 )
 
 # Starter vocabulary for the classify-labels automation — common subjects, scenes,
@@ -143,6 +141,18 @@ def migrate(conn: sqlite3.Connection) -> None:
            """)
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_people_face_face_id ON people_face(face_id)")
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_people_face_person_id ON people_face(person_id)")
+
+    # What the search model computed per photo and video frame. See 023, which also seeds
+    # the automation.
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS media_embeddings (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            media_item_id INTEGER NOT NULL REFERENCES media_items(id) ON DELETE CASCADE,
+            frame INTEGER NOT NULL DEFAULT 0,
+            vector BLOB,
+            UNIQUE (media_item_id, frame)
+        )
+    """)
 
     # People to suggest naming. See 022, which also seeds the automation.
     cursor.execute("""
@@ -411,12 +421,12 @@ def migrate(conn: sqlite3.Connection) -> None:
     # Seed the built-in classify-labels automation (enabled) + its photo_indexed
     # event trigger. config holds the 0-100 strictness threshold + per-photo label
     # cap (see automation_config); the label vocabulary lives in classification_labels.
-    cursor.execute(f"""
+    cursor.execute("""
         INSERT OR IGNORE INTO automations (slug, name, description, is_system, enabled, handler, status, config)
         VALUES ('classify_labels', 'Classify labels',
                 'When a photo is indexed, label it with the subjects, scenes, and activities it matches from your label vocabulary (offline CLIP image recognition).',
                 1, 1, 'classify_labels', 'READY',
-                '{{"confidence_threshold": {CLASSIFY_LABELS_DEFAULT_THRESHOLD}, "max_labels": {CLASSIFY_LABELS_DEFAULT_MAX}}}')
+                '{"confidence_threshold": 50, "max_labels": 4}')
     """)
     cursor.execute("""
         INSERT INTO automation_triggers (automation_id, trigger_type, enabled, event_type)

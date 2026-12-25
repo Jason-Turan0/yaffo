@@ -104,7 +104,7 @@ def _sources() -> str:
         lines,
         "There are no joins — run a query per source and stitch the rows together on the",
         f"foreign-key columns: {relationship_summary()}.",
-        "(photo_labels + classification_labels are the auto-classifier's labels — read-only;",
+        "(media_labels + classification_labels are the user's labels, given automatically — read-only;",
         "to categorize photos yourself, write tags with tag_media_items.)",
         'Filter columns with operators at the top level, e.g. {"source": "media_items",',
         '"year": {"eq": 2024}, "id": {"in": [1,2,3]}, "limit": 24}. Operators: eq, ne,',

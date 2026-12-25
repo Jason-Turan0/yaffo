@@ -39,14 +39,6 @@ fi
 # would break on every restart. The plaintext file backend keeps the
 # identity stable; fine for a throwaway TEST instance, never for real use.
 /opt/yaffo/venv/bin/pip -q install /opt/yaffo/src keyrings.alt
-/opt/yaffo/venv/bin/python - <<'PY'
-from pathlib import Path
-
-from yaffo.lib.labeling.clip_tokenizer.tokenizer import _BPE_PATH
-
-if not Path(_BPE_PATH).is_file():
-    raise SystemExit(f"missing packaged CLIP tokenizer vocabulary: {_BPE_PATH}")
-PY
 
 echo "==> systemd unit"
 sudo tee /etc/systemd/system/yaffo-peer.service >/dev/null <<UNIT

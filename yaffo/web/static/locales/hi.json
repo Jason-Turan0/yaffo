@@ -106,6 +106,11 @@
     }
   },
   "media": {
+    "labels": {
+        "deleteTitle": "यह लेबल हटाएँ?",
+        "deleteMessage": "सभी फ़ोटो से यह लेबल हट जाएगा। फ़ोटो आपकी लाइब्रेरी में बनी रहेंगी।",
+        "delete": "हटाएँ"
+    },
     "actions": {
       "openFileFailed": "फ़ाइल खोलने में विफल",
       "openFileFailedWithReason": "फ़ाइल खोलने में विफल: {{reason}}",
@@ -139,6 +144,7 @@
       "locationFromOpenStreetMap": "(ओपनस्ट्रीटमैप)",
       "locationFromPhotos": "(तस्वीरों से)",
       "saveFailed": "फ़िल्टर सेटिंग्स सहेजी नहीं जा सकीं",
+      "searchFor": "“{{text}}” खोजें",
       "selectTagNameFirst": "पहले एक टैग नाम चुनें"
     },
     "gallery": {

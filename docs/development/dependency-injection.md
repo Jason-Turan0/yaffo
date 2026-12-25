@@ -196,8 +196,9 @@ doesn't go back to them.
 - **Take the path you need.** Only code that uses several, such as diagnostics and setup,
   takes the whole `DataDir`.
 - **`common.DATA_DIR` is for entry points** and for what is needed during import:
-  `config.toml`, the log file names and the queue's file. It is also the default database and
-  services in `create_app`.
+  `config.toml`, the log file names and the queue's file. `create_app` has no default
+  database or services, so nothing reaches the installed library by leaving one out. A script
+  that wants that library calls `build(DATA_DIR)` in `yaffo/entrypoints/web.py`.
 - **Write Yaffo's own files with `write_atomic`** from `yaffo/lib/files.py`, so a crash can't
   leave half a file.
 - **Copy and move the user's photos with `place_copy` and `move_file`.** They never overwrite
@@ -223,12 +224,23 @@ one when you are already changing its code. API keys never go in this table.
 
 | Dependency | Why it isn't injected |
 |---|---|
-| `task_queue` | The same in every process, and tests have the `queued` fixture |
+| `task_queue` | The same in every process. In tests, the `queued` fixture replaces it automatically (see below) |
 | Loggers | `get_logger(__name__)` opens nothing. The entry point chooses the file. See [Logging](coding-standards.md#logging) |
 | `BUNDLE_ROOT`, `STATIC_DIR` and other bundled files | They ship with the app and never move |
 | `pathlib` | Tests use a real temporary folder. Don't add a general file system object |
 | `db`, `babel` | Flask extensions, bound to the app by `create_app` |
 | Subprocess and browser calls in `web/` and `install/` | Only one process uses them |
+
+### The task queue in tests
+
+`tests/yaffo/conftest.py` applies `queued` to every test: work is recorded instead of queued,
+and code that reads the queue gets an empty one in the test's folder. It is automatic because
+a test that forgets it would still pass while its work landed in a real queue.
+
+- Ask for `queued` to check what was queued.
+- Ask for `real_queue` to have work really queued, or run at once with `immediate`.
+
+As a backstop, the same file points `YAFFO_DATA_DIR` at a temporary folder.
 
 ## Package layout
 
