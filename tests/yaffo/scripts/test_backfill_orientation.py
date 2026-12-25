@@ -1,4 +1,6 @@
 """The one-off that turns face boxes upright, on a library migrated the way the app does it."""
+from pathlib import Path
+
 import pytest
 from PIL import Image, ImageDraw
 from sqlalchemy import create_engine
@@ -28,12 +30,12 @@ def session(tmp_path, monkeypatch):
     engine.dispose()
 
 
-def _add(session, tmp_path, name, *, orientation, box, width=800) -> int:
+def _add(session, tmp_path, name, *, orientation, box, width=800, exif_tag=QUARTER_TURN) -> int:
     photo, thumbnail = tmp_path / f"{name}.jpg", tmp_path / f"face_{name}.jpg"
     image = Image.new("RGB", (1200, 800), "teal")
     ImageDraw.Draw(image).rectangle((900, 100, 1100, 300), fill="red")
     exif = Image.Exif()
-    exif[274] = QUARTER_TURN
+    exif[274] = exif_tag
     image.save(photo, exif=exif)
     Image.new("RGB", (150, 150), "navy").save(thumbnail)
     item = MediaItem(full_file_path=str(photo), media_type=MEDIA_TYPE_PHOTO, orientation=orientation, width=width)
@@ -78,3 +80,50 @@ def test_a_dry_run_changes_nothing(session, tmp_path):
 
     assert _box(session, old) == RAW_BOX
     assert _center(tmp_path, "old")[0] < 50
+
+
+def test_a_photo_indexed_again_meanwhile_is_left_alone(session, tmp_path, monkeypatch):
+    old = _add(session, tmp_path, "old", orientation=None, box=RAW_BOX)
+    read = script._read
+
+    def index_again_after_reading(*args):
+        result = read(*args)
+        item = session.query(MediaItem).one()
+        item.orientation = QUARTER_TURN
+        session.query(Face).update(dict(zip(
+            ("location_top", "location_right", "location_bottom", "location_left"), UPRIGHT_BOX)))
+        session.commit()
+        return result
+
+    monkeypatch.setattr(script, "_read", index_again_after_reading)
+    script.backfill_orientation()
+
+    assert _box(session, old) == UPRIGHT_BOX
+
+
+def test_missing_and_unreadable_photos_wait_for_a_later_run(session, tmp_path):
+    for name in ("gone", "broken", "fine"):
+        _add(session, tmp_path, name, orientation=None, box=RAW_BOX)
+    (tmp_path / "gone.jpg").unlink()
+    (tmp_path / "broken.jpg").write_bytes(b"not a picture")
+
+    script.backfill_orientation()
+
+    session.expire_all()
+    waiting = [Path(item.full_file_path).stem for item in session.query(MediaItem).filter_by(orientation=None)]
+    assert waiting == ["gone", "broken"]
+
+
+def test_a_library_without_the_column_is_refused(tmp_path, monkeypatch):
+    monkeypatch.setattr(script, "DATA_DIR", DataDir(root=tmp_path / "empty", assets=DATA_DIR.assets))
+    with pytest.raises(SystemExit, match="Start Yaffo once"):
+        script.backfill_orientation()
+
+
+def test_a_photo_with_a_meaningless_tag_keeps_its_boxes_and_thumbnails(session, tmp_path):
+    face = _add(session, tmp_path, "zero", orientation=None, box=RAW_BOX, exif_tag=0)
+
+    script.backfill_orientation()
+
+    assert _box(session, face) == RAW_BOX
+    assert _center(tmp_path, "zero")[0] < 50
