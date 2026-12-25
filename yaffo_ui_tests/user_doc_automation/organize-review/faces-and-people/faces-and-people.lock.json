@@ -1,6 +1,6 @@
 {
     "page": "organize-review/faces-and-people",
-    "lastVerifiedSha": "06031fdfda0657652fc06c4084261cf809b93639",
+    "lastVerifiedSha": "7a26ed2ca02aaf231991cfa59d04bbd84d9df1cc",
     "observed": {
         "page": "organize-review/faces-and-people",
         "urls": [
@@ -158,10 +158,10 @@
         "yaffo/lib/faces/life_stages.py": "afb944a1853e6942241af447555aa5c01e840433a57b5154963f32da74b0fb4a",
         "yaffo/lib/faces/match_rule.py": "16d397148274f1907fe981aa78e406522eecd8a9a9f33dad6dc819d2e5286157",
         "yaffo/lib/faces/suggested_people.py": "ff3dd38104718d1273c3cc323da48b9a88acac897f1ec757116def425ef271d4",
-        "yaffo/scripts/db/migrations/000_MIGRATION_20260620_INIT.py": "fb1c69a2b046fffb85ef30b315dfc65ba8a95b37a6c88bea6ec4fe1a124ea7f9",
+        "yaffo/scripts/db/migrations/000_MIGRATION_20260620_INIT.py": "1fd921406b41e8a0a7b16fbde3dcba5919ca3fd4c8830952bd654a076fc9564f",
         "yaffo/tasks/implementations/auto_assign_faces_automation.py": "2dddb46af49f04afc320ea59a2ed859bc60d769864f8dd1d43c3a332097e3e57",
         "yaffo/tasks/implementations/suggest_people.py": "bb59e85f5c66a5b33a44f95c0a05c5c19b07a8037e1f086eea29137386f6f4a5",
-        "yaffo/web/routes/assistant.py": "eb22c15fb53d022a97ab129396249aef9930bb1f2ece6d696fbd666c28b363b6",
+        "yaffo/web/routes/assistant.py": "5e35c5afaaa778c72d1f61cf7b48e9e1955089c315e8de800a96095ed4820d33",
         "yaffo/web/routes/base.py": "02177af776fd0606e672e82f0dc8c987f27b3d1775e6cb26e24e75834d5f8623",
         "yaffo/web/routes/faces.py": "74a794522c8d5d173ef1ec12b7f9761098c64c00da0b567b8fc6e30cda7ed002",
         "yaffo/web/routes/media.py": "fa7d387fed6e1eadcf4389172b00b1e0a080ef2e0a8be2972d6d8d2d6336deaf",
@@ -172,7 +172,7 @@
         "yaffo/web/static/assistant/assistant.css": "0e712100942f5894e022a02ad765853475142901f853e59f80a3449b6c10fcb6",
         "yaffo/web/static/assistant/assistant.js": "f1b8cc02798059aee1eaea03856b8a7a98f794e11a4be2d7178911d2ac6fe4ae",
         "yaffo/web/static/assistant/plan_card.js": "c93c769b40514136e9ef17f7c3493e5b84fd0e9a78c798547ea852e263df3fa2",
-        "yaffo/web/static/base.css": "a1364b89d5fc91c6c4a80f20ee1444ade87d2dd618446324e034f07656aafe4f",
+        "yaffo/web/static/base.css": "3cc462cd24ef6ad626d8117feb1282d0db2cb00258f44f281a75d19171de2e91",
         "yaffo/web/static/button.css": "3eeb021c575e2a8cc82eccddf1aa5d8e4c78a57dba78209c8aaa85523afa4cb8",
         "yaffo/web/static/components/chat_dialog.css": "9854a9af793522e868828c000ce55b2b861f357423459f3c320e6656b29ac00c",
         "yaffo/web/static/components/chat_dialog.js": "a23aafce390e7b2870c1eeb08c36396ee5d21dacb161e3158ed7500efd160005",
@@ -218,7 +218,7 @@
         "yaffo/web/static/filters/_similarity.css": "287ca240ff7c0e563354d6fd00cbc9ba52f1379294137457be8d3e38ce867b8b",
         "yaffo/web/static/filters/filter_config.css": "520fbb084f9bab5238794de186242f42f30f1c6fcf150c89fb6dc8c8ecd6957b",
         "yaffo/web/static/filters/tags.js": "985600f46a5ae684f568207c2bd18c3a7a2c3eba1f3abaa3b6e20bb235873821",
-        "yaffo/web/static/form.css": "b9c085b36fd740e92f66c9a3fa437a186a329aa432158079115f2d73855d0088",
+        "yaffo/web/static/form.css": "a7108c985fea220b857a4a7a7fc2dbb1b5b583bcb98b4f84859738f2c46a3038",
         "yaffo/web/static/i18n.js": "f13b661438c202f071de4af21a849b003d4f6ee7f6934d84d9ab7da68b6a36a0",
         "yaffo/web/static/locales/en.json": "721428643e8156f0753b60aa59185a531b43a2aa265144cef5d6c314aad5a238",
         "yaffo/web/static/match-type.css": "82b0697a2900d17826f2e1025d97a0224ae96ab9a6ae8237c699607939bbdb6e",
@@ -273,7 +273,7 @@
         "yaffo/web/templates/components/job_details.html": "4da1ed0fb59544fa426a215cadd4d1ce4a33dd573335305ea3c0c2c8a8a126cd",
         "yaffo/web/templates/components/modal.html": "c2bb114eff799618b029e1829c509b11848535b7a722c2cc040e5d895f1e1175",
         "yaffo/web/templates/components/nav_panel.html": "8fce08a4a63eb0602c9238679df8876da66bcce0c1adc5cdb7a4d820038fdcd0",
-        "yaffo/web/templates/components/page_header.html": "b733a1dab896d22ce86652685b40fa9eb109fd5d7043e5c5570855d365021b98",
+        "yaffo/web/templates/components/page_header.html": "32aeb0e5b64c966cc4f3fcd848c7395964d07d7de5181a8540bf14f1cc6757d4",
         "yaffo/web/templates/components/pagination.html": "8de5541f15eef6de5021c3cdf5e6608d4465edf57ac6faaa77472b0b3712fcf4",
         "yaffo/web/templates/components/run_history.html": "b9b365550fe5ada6d3a8b0306996f8d00db6ec034ede32984ac84b30ef5fd2ab",
         "yaffo/web/templates/components/slider.html": "3479d9a1e226fc415c541605fa13e370949fc2937c43cb4c6b356f8cf79b8323",
@@ -296,7 +296,7 @@
     },
     "captureInputs": {
         "walkthrough": "c3ce07589d86caa4bed13a047b5f4df1cc371819ca8bbe1cc3cd115d64dd03e8",
-        "fixture": "a1094c7ca0083fbae2db00c8ab77ceef78a67c90068d48c5e28c19f6d1d164a4",
+        "fixture": "74037d0341ff0a6596f20ebd7c673a3dbb4c673dde5a6f12aa47c914d4093d3c",
         "renderer": "7a65becbe88de9dff843b466fb36dce2bd8aa5ec40e6fd1dbec95534e4f87c68",
         "harness": "5d8c7c3bdb277d9723afdccb04dc206e4388cd5f6055904505e949f5c27f7729"
     },

@@ -98,8 +98,10 @@ export default defineWalkthrough({
                 "when": "#automation-trigger-panel",
                 "run-history": "#automation-runs",
             },
-            // Tall enough for the whole sidebar, down to New automation.
-            viewport: {width: 1440, height: 1140},
+            // Tall enough for the whole sidebar, down to New automation, with
+            // headroom: system names that wrap to two lines (Prepare photo
+            // search) would otherwise put the sidebar card on the frame edge.
+            viewport: {width: 1440, height: 1160},
             goto: `/utilities/automations/${SEEDED_SLUG}`,
             setup: async (page) => {
                 await openSeededAutomation(page);
