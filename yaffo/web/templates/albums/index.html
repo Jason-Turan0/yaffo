@@ -23,7 +23,7 @@
                  data-fallback="{{ url_for('static', filename='video_placeholder.svg') }}"
                  alt="{{ _('Cover of %(album)s', album=album.name) }}">
             {% else %}
-            <img src="{{ url_for('media', media_item_id=album.cover.id) }}"
+            <img src="{{ url_for('media_preview', media_item_id=album.cover.id) }}"
                  data-fallback="{{ url_for('placeholder') }}"
                  alt="{{ _('Cover of %(album)s', album=album.name) }}">
             {% endif %}

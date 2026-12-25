@@ -1,16 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300">
   <rect width="400" height="300" fill="#101216"/>
   <rect x="120" y="60" width="160" height="120" rx="10" fill="#181b21" stroke="#2a2f39"/>
-  <g opacity="0.85">
-    <circle cx="200" cy="120" r="30" fill="none" stroke="#e8a33d" stroke-width="4"/>
-    <g stroke="#e8a33d" stroke-width="3" stroke-linecap="round">
-      <line x1="200" y1="96" x2="212" y2="128"/>
-      <line x1="200" y1="96" x2="212" y2="128" transform="rotate(60 200 120)"/>
-      <line x1="200" y1="96" x2="212" y2="128" transform="rotate(120 200 120)"/>
-      <line x1="200" y1="96" x2="212" y2="128" transform="rotate(180 200 120)"/>
-      <line x1="200" y1="96" x2="212" y2="128" transform="rotate(240 200 120)"/>
-      <line x1="200" y1="96" x2="212" y2="128" transform="rotate(300 200 120)"/>
-    </g>
+  <g transform="translate(164 84) scale(3)" opacity="0.85" fill="none" stroke="#e8a33d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="10"/>
+    <line x1="14.31" y1="8" x2="20.05" y2="17.94"/>
+    <line x1="9.69" y1="8" x2="21.17" y2="8"/>
+    <line x1="7.38" y1="12" x2="13.12" y2="2.06"/>
+    <line x1="9.69" y1="16" x2="3.95" y2="6.06"/>
+    <line x1="14.31" y1="16" x2="2.83" y2="16"/>
+    <line x1="16.62" y1="12" x2="10.88" y2="21.94"/>
   </g>
   <text x="200" y="216" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="15" fill="#9aa1ac">image not found</text>
 </svg>

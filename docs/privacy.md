@@ -11,7 +11,7 @@ from the online services you choose to connect it to.
 
 Yaffo reads and indexes the photo folders you add to it. The index (metadata,
 faces, labels, albums, and settings) is stored in a database on your
-computer. Face recognition and auto-classification run on your computer. None
+computer. Face recognition, photo search, and labels run on your computer. None
 of this is sent to Yaffo's developers or to anyone else unless you set up a
 feature that sends it, such as the ones described below.
 

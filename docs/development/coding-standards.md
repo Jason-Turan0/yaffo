@@ -214,6 +214,13 @@ Rules:
 - Wire modal behavior with
   `window.PHOTO_ORGANIZER.COMPONENTS.modal.init(id)`.
 
+### Dropdown Menus
+
+A small menu under a button is `<details class="dropdown-menu">` with a `<summary>` and a
+`.dropdown-menu-items` box of links or buttons (`components/dropdown_menu.css`).
+`dropdown_menu.js` closes it on an outside click or Escape. Mark the current choice of a
+set with `class="dropdown-menu-choice"` and `aria-current="true"`.
+
 ### APP_CONFIG
 
 `APP_CONFIG` exposes Flask routes to JavaScript:

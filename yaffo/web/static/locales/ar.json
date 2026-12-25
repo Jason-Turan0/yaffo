@@ -10,6 +10,7 @@
     "delete": "يمسح",
     "notAvailable": "لا يوجد",
     "pageOf": "صفحة {{page}} ل {{total}}",
+    "preview": "معاينة",
     "save": "يحفظ",
     "saveFailed": "تعذّر حفظ الإعدادات.",
     "search": "يبحث…",
@@ -105,6 +106,11 @@
     }
   },
   "media": {
+    "labels": {
+        "deleteTitle": "حذف هذه التسمية؟",
+        "deleteMessage": "ستفقد كل الصور هذه التسمية. تبقى الصور في مكتبتك.",
+        "delete": "حذف"
+    },
     "actions": {
       "openFileFailed": "فشل في فتح الملف",
       "openFileFailedWithReason": "فشل في فتح الملف: {{reason}}",
@@ -138,6 +144,7 @@
       "locationFromOpenStreetMap": "(خريطة الشارع المفتوحة)",
       "locationFromPhotos": "(من الصور)",
       "saveFailed": "لا يمكن حفظ إعدادات التصفية",
+      "searchFor": "البحث عن «{{text}}»",
       "selectTagNameFirst": "حدد اسم العلامة أولاً"
     },
     "gallery": {
@@ -279,9 +286,25 @@
       "chat": {
         "cancelMessage": "هل تريد التخلص من هذا الجيل والاحتفاظ بالأتمتة الحالية؟"
       },
+      "configPreview": {
+        "failed": "تعذّر تحميل معاينة هذا الإعداد.",
+        "loading": "جارٍ تحميل المعاينة…"
+      },
       "delete": {
         "message": "يمسح \"{{name}}\"؟\nلا يمكن التراجع عن هذا.",
         "title": "حذف الأتمتة"
+      },
+      "matchPreview": {
+        "breakdown": "إذا أعاد Yaffo فرز الوجوه المعيّنة لديك بهذا الإعداد:",
+        "empty": "عيّن بعض الوجوه لأشخاص لمعاينة هذا الإعداد.",
+        "mistakes_one": "الأخطاء المحتملة: {{formattedCount}}",
+        "mistakes_other": "الأخطاء المحتملة: {{formattedCount}}",
+        "noMatch": "متروكة لك، لا يوجد تطابق قريب: {{percent}}",
+        "otherPerson_one": "شخص مختلف، عدد الوجوه: {{formattedCount}}",
+        "otherPerson_other": "شخص مختلف، عدد الوجوه: {{formattedCount}}",
+        "samePerson": "الشخص نفسه كما هو الآن: {{percent}}",
+        "summary": "{{assigned}} تُعيَّن تلقائيًا · {{left}} متروكة لك · {{mistakes}}",
+        "unclear": "متروكة لك، أكثر من شخص محتمل: {{percent}}"
       },
       "run": {
         "noTriggers": "لا تحتوي هذه الأتمتة على أي مشغلات — قم بإضافة مشغل ضمن تحرير المشغلات قبل تشغيلها.",

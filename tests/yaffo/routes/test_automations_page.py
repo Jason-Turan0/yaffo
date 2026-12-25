@@ -4,6 +4,7 @@ Use the shared throwaway-DB app fixture. A chat's generation is recorded, not ru
 """
 import json
 
+import numpy as np
 import pytest
 
 from yaffo.lib.db import db
@@ -13,9 +14,19 @@ from yaffo.lib.db.models import (
     AUTOMATION_STATUS_ACCEPTED,
     AUTOMATION_STATUS_IN_PROGRESS,
     AUTOMATION_STATUS_READY,
+    Face,
+    MediaItem,
+    Person,
+    PersonEmbedding,
+    PersonFace,
     TRIGGER_TYPE_EVENT,
     TRIGGER_TYPE_SCHEDULE,
 )
+from yaffo.lib.automation.automation_config import AUTOMATION_CONFIG
+from yaffo.lib.faces.similarity import serialize_embedding, ui_threshold_to_similarity
+from yaffo.tasks.implementations import auto_assign_faces_automation
+from yaffo.web.helpers.config_previews import CONFIG_PREVIEWS
+from tests.yaffo.background_tasks.conftest import FakeProgressReporter
 
 pytestmark = pytest.mark.unit
 
@@ -182,25 +193,25 @@ def test_system_edit_page_404(app, client):
 def test_saved_locale_translates_system_automation_name_and_description(app, client):
     # System automations carry their English name/description in the DB, but the UI
     # shows the slug-keyed localized text (header + sidebar nav) instead.
-    _add(app, slug="classify_labels", name="Classify labels",
-         description="When a photo is indexed, label it.", is_system=True,
-         handler="classify_labels")
+    _add(app, slug="export_photo_tag", name="Export photo tag",
+         description="Write tags into files.", is_system=True,
+         handler="export_photo_tag")
     client.post("/settings/locale", data={"locale": "de"})
-    body = client.get("/utilities/automations/classify_labels").get_data(as_text=True)
+    body = client.get("/utilities/automations/export_photo_tag").get_data(as_text=True)
 
-    assert "Labels klassifizieren" in body          # localized name (header + sidebar)
-    assert "Offline-CLIP-Bilderkennung" in body     # localized description
-    assert "Classify labels" not in body            # the English DB value is not shown
+    assert "Foto-Tag exportieren" in body           # localized name (header + sidebar)
+    assert "Write tags into files." not in body     # the English DB values are not shown
+    assert "Export photo tag" not in body
 
 
 def test_custom_automation_name_is_not_translated(app, client):
     # Custom automation names are user data — shown verbatim regardless of locale.
-    _add(app, slug="my-thing", name="Classify labels", is_system=False)
+    _add(app, slug="my-thing", name="Export photo tag", is_system=False)
     client.post("/settings/locale", data={"locale": "de"})
     body = client.get("/utilities/automations/my-thing").get_data(as_text=True)
 
-    assert "Classify labels" in body                # verbatim (not the system slug)
-    assert "Labels klassifizieren" not in body
+    assert "Export photo tag" in body                # verbatim (not the system slug)
+    assert "Foto-Tag exportieren" not in body
 
 
 def test_create_adds_custom_automation(app, client):
@@ -711,7 +722,6 @@ def test_saved_locale_translates_run_history(app, client):
 @pytest.mark.parametrize(
     ("slug", "name", "expected"),
     [
-        ("classify_labels", "Classify labels", "Labels klassifizieren"),
         ("file_sync", "File sync", "Dateisynchronisierung"),
         ("export_photo_tag", "Export photo tag", "Foto-Tag exportieren"),
     ],
@@ -791,19 +801,113 @@ def test_config_saves_valid_threshold(app, client):
         assert a.config == {
             "threshold": 70,  # 0-100 UI scale, stored as int
             "assign_multiple_matches": False,
+            "ignore_unknown": False,
         }
 
 
-def test_config_saves_assign_multiple_matches(app, client):
+def test_config_saves_auto_assign_checkboxes(app, client):
     _add_system_assign_faces(app)
     resp = client.post(
         "/utilities/automations/auto_assign_faces/config",
-        data={"threshold": "70", "assign_multiple_matches": "on"},
+        data={"threshold": "70", "assign_multiple_matches": "on", "ignore_unknown": "on"},
     )
     assert resp.status_code == 302
     with app.app_context():
         a = db.session.query(Automation).filter_by(slug="auto_assign_faces").first()
-        assert a.config == {"threshold": 70, "assign_multiple_matches": True}
+        assert a.config == {"threshold": 70, "assign_multiple_matches": True, "ignore_unknown": True}
+
+
+def _add_matchable_faces(app) -> list[int]:
+    """Two people with three references between them, and 60 faces assigned to them
+    (some to the wrong one), scattered so every outcome occurs. Returns the photo ids."""
+    rng = np.random.default_rng(7)
+
+    def unit(vector):
+        return (vector / np.linalg.norm(vector)).astype(np.float32)
+
+    base = rng.normal(size=512)
+    references = [[unit(base + rng.normal(size=512)), unit(rng.normal(size=512))],
+                  [unit(base + rng.normal(size=512))]]
+    with app.app_context():
+        people = [Person(name=f"Person {index}") for index in range(2)]
+        for person, stages in zip(people, references):
+            person.stage_embeddings = [
+                PersonEmbedding(life_stage=stage, avg_embedding=serialize_embedding(reference))
+                for stage, reference in zip(("child", "adult"), stages)
+            ]
+        no_gallery = Person(name="No references yet")
+        db.session.add_all([*people, no_gallery])
+        db.session.flush()
+        photo_ids = []
+        for index in range(61):
+            shown = index % 2
+            reference = references[shown][index % len(references[shown])]
+            if index % 6 == 5:  # looks like both of them
+                reference = references[0][0] + 0.95 * references[1][0]
+            noise = unit(rng.normal(size=512)) * (index % 7) * 0.5
+            photo = MediaItem(full_file_path=f"/photos/{index}.jpg")
+            face = Face(embedding=serialize_embedding(unit(reference + noise)), status="ASSIGNED", media_item=photo)
+            owner = no_gallery if index == 60 else people[1 - shown if index % 10 == 0 else shown]
+            face.person_face = PersonFace(person=owner)
+            db.session.add(face)
+            db.session.flush()
+            photo_ids.append(photo.id)
+        db.session.commit()
+        return photo_ids
+
+
+@pytest.mark.parametrize("assign_multiple_matches", [False, True])
+def test_match_preview_agrees_with_what_auto_assign_does(app, client, monkeypatch, assign_multiple_matches):
+    _add_system_assign_faces(app)
+    photo_ids = _add_matchable_faces(app)[:60]
+    preview = client.get("/utilities/automations/auto_assign_faces/config/threshold/preview").get_json()
+    outcomes = preview["best_match" if assign_multiple_matches else "clear_winner"]
+    assert preview["total"] == 60  # the person without references can't be matched to
+
+    seen = set()
+    with app.app_context():
+        owners = {row.face_id: row.person_id for row in db.session.query(PersonFace)}
+        for ui_threshold in range(0, 101, 5):
+            linked = []
+            monkeypatch.setattr(
+                auto_assign_faces_automation.person_repository, "bulk_link_faces_to_people",
+                lambda session, links: linked.extend(links) or len(links),
+            )
+            auto_assign_faces_automation._assign_faces(
+                db.session, FakeProgressReporter(), photo_ids, ui_threshold_to_similarity(ui_threshold),
+                assign_multiple_matches=assign_multiple_matches,
+            )
+            same = sum(owners[face_id] == person_id for person_id, face_id in linked)
+            assert outcomes["same_person"][ui_threshold] == same
+            assert outcomes["other_person"][ui_threshold] == len(linked) - same
+            assert sum(counts[ui_threshold] for counts in outcomes.values()) == 60
+            seen |= {name for name, counts in outcomes.items() if counts[ui_threshold]}
+    assert seen == set(outcomes) - ({"unclear"} if assign_multiple_matches else set())
+
+
+def test_match_preview_without_assigned_faces(app, client):
+    _add_system_assign_faces(app)
+    preview = client.get("/utilities/automations/auto_assign_faces/config/threshold/preview").get_json()
+    assert preview["total"] == 0
+    assert preview["clear_winner"]["same_person"] == [0] * 101
+
+
+def test_only_settings_that_declare_a_preview_have_one(app, client):
+    _add_system_assign_faces(app)
+    _add(app)
+    base = "/utilities/automations"
+    assert client.get(f"{base}/auto_assign_faces/config/assign_multiple_matches/preview").status_code == 404
+    assert client.get(f"{base}/a1/config/threshold/preview").status_code == 404
+    assert client.get(f"{base}/nope/config/threshold/preview").status_code == 404
+    body = client.get(f"{base}/auto_assign_faces").get_data(as_text=True)
+    assert body.count('class="config-preview"') == 1
+    assert f'data-url="{base}/auto_assign_faces/config/threshold/preview"' in body
+
+
+
+def test_every_declared_preview_has_a_builder():
+    declared = {field.preview for fields in AUTOMATION_CONFIG.values() for field in fields if field.preview}
+    assert declared == set(CONFIG_PREVIEWS)
 
 
 def test_config_rejects_out_of_range(app, client):
@@ -889,15 +993,15 @@ def test_file_sync_config_renders_face_detection_presets(app, client):
 
     body = client.get("/utilities/automations/file_sync").get_data(as_text=True)
 
-    assert "Threshold" in body
-    assert "Scan Speed" in body
+    assert "Face detection strictness" in body
+    assert "Face scan detail" in body
+    assert 'data-tooltip="How sure Yaffo must be' in body
+    assert 'data-tooltip="How closely Yaffo looks' in body
     assert 'name="face_detection_threshold"' in body
     assert 'class="searchable-select" data-search-disabled' in body
     assert 'value="low" selected' in body
-    assert "Low finds more faces, Medium is balanced, and High keeps only more confident faces." in body
     assert 'name="face_detection_size"' in body
     assert 'value="large" selected' in body
-    assert "Fast scans quickest, Balanced keeps the default behavior, and Thorough is slower but better at finding small or distant faces." in body
     assert "Thorough" in body
 
 
@@ -949,7 +1053,10 @@ def test_detail_page_shows_configure_for_configurable(app, client):
     body = client.get("/utilities/automations/auto_assign_faces").get_data(as_text=True)
     assert 'id="automation-configure-panel"' in body
     assert body.count('class="settings-section sync-step collapsible-panel"') == 2
-    assert 'id="config-threshold"' in body
+    assert '<input type="range" id="config-threshold" name="threshold" min="0" max="100" step="1" value="60">' in body
+    assert '<output class="slider-value" for="config-threshold">60%</output>' in body
+    assert 'data-tooltip="How alike a face must look' in body
+    assert 'data-tooltip="When on, a face that looks like more than one person' in body
     assert body.index('id="automation-trigger-panel"') < body.index('id="automation-configure-panel"')
     assert body.index('id="automation-configure-panel"') < body.index('id="automation-runs"')
     assert 'btn-secondary btn-sm">Configure</span>' not in body
@@ -1424,6 +1531,7 @@ def test_time_left_reads_in_hours_and_minutes(seconds_left, expected):
     ({"outcome": "labeled", "labeled": 12, "total": 40}, "Labeled 12 of 40 photos"),
     ({"outcome": "assigned", "faces": 1, "photos": 3}, "Assigned 1 face"),
     ({"outcome": "assigned", "faces": 5, "photos": 3}, "Assigned 5 faces"),
+    ({"outcome": "assigned", "faces": 1, "photos": 3, "ignored": 2}, "Assigned 1 face · Ignored 2 unknown faces"),
     ({"outcome": "named", "named": 2, "total": 9}, "Named the location of 2 of 9 photos"),
     ({"outcome": "geotagged", "geotagged": 0, "total": 1}, "Geotagged 0 of 1 photo"),
     ({"outcome": "written", "written": 7, "total": 8}, "Wrote metadata to 7 of 8 files"),

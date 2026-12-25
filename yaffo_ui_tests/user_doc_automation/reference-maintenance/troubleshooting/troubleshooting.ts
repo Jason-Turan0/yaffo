@@ -74,8 +74,8 @@ export default defineWalkthrough({
         // These are the correction and review surfaces linked from the ML section.
         await visit("/faces");
         await page.locator("#threshold-range").waitFor();
-        await visit("/settings");
-        await page.locator("#labels-section").waitFor();
+        await visit("/labels/new?phrase=beach");
+        await page.locator(".label-line").waitFor({timeout: 60_000});
         await visit("/utilities/remove-duplicates");
         await page.locator("#remove-duplicates-form").waitFor();
 

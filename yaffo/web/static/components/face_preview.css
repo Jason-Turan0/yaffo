@@ -1,0 +1,111 @@
+/* The photo a face was cropped from: components/face_preview.js. */
+
+/* Touch users need an explicit preview action; desktop/fine-pointer users keep
+   the original hover popover. The button never doubles as selecting the face. */
+.face-preview-button {
+    position: absolute;
+    inset-inline-end: 6px;
+    inset-block-end: 6px;
+    z-index: 3;
+    display: none;
+    width: 44px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    color: var(--color-text);
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+}
+
+@media (max-width: 640px), (hover: none), (pointer: coarse) {
+    .face-preview-button {
+        display: inline-flex;
+    }
+}
+
+/* Phones use a centered modal. Tablet and desktop previews never activate this
+   surface; they use the anchored .face-tooltip below. */
+@media (max-width: 640px) {
+    body.face-preview-modal-open {
+        overflow: hidden;
+    }
+
+    /* The shared narrow-screen modal treatment is a bottom sheet. A source
+       preview is spatially unrelated to its trigger, so pin its backdrop to
+       every viewport edge and keep the dialog centered regardless of scroll. */
+    body .face-preview-modal {
+        position: fixed;
+        inset: 0;
+        width: auto;
+        height: auto;
+        align-items: center;
+        justify-content: center;
+    }
+
+    body .face-preview-modal .modal-content {
+        width: min(500px, calc(100% - 32px));
+        max-width: 500px;
+        border-radius: var(--radius-md);
+        padding: 24px;
+    }
+
+    .face-preview-modal-close {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .face-preview-modal-body {
+        align-items: center;
+        margin-bottom: 0;
+    }
+}
+
+/* `contain` inside a fixed square keeps a portrait or panorama source in
+   proportion. Keep the 320px square in step with defaultSize in face_preview.js
+   — the region outline is placed against the rendered square. */
+.face-preview-modal .face-source-preview,
+.face-tooltip .face-source-preview {
+    position: relative;  /* anchors the region outline */
+    width: min(320px, 100%);
+    aspect-ratio: 1 / 1;
+    margin-bottom: 6px;
+}
+
+.face-preview-modal .face-source-image,
+.face-tooltip .face-source-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: var(--radius-sm);
+}
+
+/* The detection box, drawn over the letterboxed photo (positioned from JS). */
+.face-preview-modal .face-source-region,
+.face-tooltip .face-source-region {
+    position: absolute;
+    border: 2px solid var(--color-accent);
+    border-radius: var(--radius-sm);
+    pointer-events: none;
+}
+
+/* Faces cropped from a video have no still to preview. */
+.face-preview-modal .face-preview-note,
+.face-tooltip .face-preview-note {
+    margin-bottom: 6px;
+    color: var(--color-text-muted);
+    font-style: italic;
+}
+
+/* Fixed, so that even while hidden it can't make the page taller: showing it would then
+   scroll the face out from under the pointer. Nor may it catch the pointer, since in a
+   short window it can cover the face. */
+.face-tooltip {
+    position: fixed;
+    width: min(344px, calc(100vw - 24px));
+    white-space: normal;
+}

@@ -1,5 +1,6 @@
 {% extends "utilities/_base.html" %}
 {% from "components/chat_dialog.html" import chat_dialog %}
+{% from "components/help_tip.html" import help_tip %}
 {% from "components/page_header.html" import page_header %}
 {% from "components/modal.html" import render_modal with context %}
 {% from "utilities/_sign_in_fields.html" import api_key_field, server_address_field %}
@@ -24,10 +25,8 @@
        {{ 'aria-current="page"' | safe if tab == key }}>{{ label }}</a>
 {% endmacro %}
 
-{# An info hover, a section heading (with an optional hover and status chip), and a field
+{# A section heading (with an optional hover and status chip), and a field
    label (with an optional hover): explanations live in hovers, not paragraphs. #}
-{% macro help_tip(text) %}<button type="button" class="help-tip" data-icon="info" aria-label="{{ text }}" data-tooltip="{{ text }}"></button>{% endmacro %}
-
 {% macro section_heading(title, help=none, status=none) %}
     <div class="service-heading">
         <h3 class="automation-section-title">{{ title }}</h3>

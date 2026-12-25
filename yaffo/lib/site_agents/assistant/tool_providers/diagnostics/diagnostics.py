@@ -30,7 +30,7 @@ from sqlalchemy.orm import Session
 
 from yaffo.version import get_build_info
 from yaffo.lib.faces.face_analysis import FaceDetector
-from yaffo.lib.labeling.image_classifier import LabelModel
+from yaffo.lib.search.search_model import SearchModel
 from yaffo.lib.data_dir import DataDir
 from yaffo.lib.db.repositories.media_integrity_repository import orphaned_person_link
 
@@ -76,6 +76,7 @@ from yaffo.taskq.store import STATUS_READY, STATUS_RUNNING, Store
 from yaffo.lib.media.exiftool import ExifTool
 from yaffo.lib.media.ffmpeg import Ffmpeg
 from yaffo.lib.app_settings import get_thumbnail_dir
+from yaffo.lib.media.preview_cache import PREVIEW_DIR_NAME
 from yaffo.lib.indexing.thumbnail_marker import THUMBNAIL_DIR_MARKER
 from yaffo.lib.job_codes import load_job_data
 
@@ -877,7 +878,7 @@ class DiagnosticsToolProvider(ToolProvider):
             files = facts.pop("_files", [])
             used = {p for (p,) in self.session.query(Face.full_file_path).filter(Face.full_file_path.isnot(None))}
             used |= {p for (p,) in self.session.query(MediaItem.poster_path).filter(MediaItem.poster_path.isnot(None))}
-            orphaned = sum(1 for f in files if f not in used)
+            orphaned = sum(1 for f in files if f not in used and PREVIEW_DIR_NAME not in Path(f).parts)
             more = "+" if facts.get("capped") else ""
             lines.append(f"Files: {len(files)}{more}, {health.format_size(facts.get('size') or 0)}{more}")
             lines.append(f"Not used by any face or video: {orphaned}{more}")
@@ -1071,7 +1072,7 @@ class DiagnosticsToolProvider(ToolProvider):
             "exiftool": ExifTool(self._data_dir.assets).is_installed(),
             "ffmpeg": Ffmpeg(self._data_dir.ffmpeg).is_installed(),
             "face_model": FaceDetector(self._data_dir.models).is_installed(),
-            "clip_model": LabelModel(self._data_dir.models).is_installed(),
+            "search_model": SearchModel(self._data_dir.models).is_installed(),
         }
 
 

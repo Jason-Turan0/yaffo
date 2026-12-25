@@ -34,7 +34,7 @@ Use the **Filters** panel to control grouping before you assign anything.
   use **80%**.
 - **Faces to analyze** — how many unassigned faces to pull in and cluster at a
   time. This is the batch size, not the number of thumbnails shown at once.
-- **Include ignored faces** — also pull the faces you ignored earlier into the
+- **Include ignored faces** — also pull the faces you or Yaffo ignored into the
   groups, marked as ignored. Leave it off for the usual pass over the pile.
 
 After changing a filter, click **Apply Filters**.
@@ -116,8 +116,17 @@ When the biggest clusters are gone and only loose, mixed groups remain, reload
 the page. Yaffo clusters the current unassigned pile again for the next pass.
 Lowering the **Similarity Threshold** can pull stragglers together, but review
 looser groups more carefully. As your catalog of people grows, the built-in
-**Auto-assign faces** automation can also assign confident matches when new
-photos are indexed.
+**Auto-assign faces** automation can also
+[assign confident matches](faces-and-people.md#automatic-assignment) when new photos
+are indexed.
+
+For people you haven't added yet, check **People you may know** on the **People**
+page first: it
+[suggests unknown faces that keep turning up](faces-and-people.md#name-people-yaffo-suggests),
+so you can name a whole group at once.
+
+If most of the pile is strangers, Yaffo can
+[ignore them for you](faces-and-people.md#ignore-strangers-automatically).
 
 ## Ask Yaffo for Help
 

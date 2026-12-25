@@ -195,8 +195,17 @@ def _automation_outcome(data: dict) -> str | None:
         return ngettext("Labeled %(labeled)s of %(num)d photo", "Labeled %(labeled)s of %(num)d photos",
                         total, labeled=_count(data, "labeled"))
     if outcome == codes.OUTCOME_ASSIGNED:
-        faces = _count(data, "faces")
-        return ngettext("Assigned %(num)d face", "Assigned %(num)d faces", faces)
+        faces, ignored = _count(data, "faces"), _count(data, "ignored")
+        assigned_text = ngettext("Assigned %(num)d face", "Assigned %(num)d faces", faces)
+        if not ignored:
+            return assigned_text
+        ignored_text = ngettext("Ignored %(num)d unknown face", "Ignored %(num)d unknown faces", ignored)
+        return f"{assigned_text} · {ignored_text}"
+    if outcome == codes.OUTCOME_SUGGESTED:
+        return ngettext("Found %(num)d person to name", "Found %(num)d people to name", _count(data, "people"))
+    if outcome == codes.OUTCOME_SEARCH_PREPARED:
+        return ngettext("Prepared %(num)d item for search", "Prepared %(num)d items for search",
+                        _count(data, "prepared"))
     if outcome == codes.OUTCOME_NAMED:
         return ngettext("Named the location of %(named)s of %(num)d photo",
                         "Named the location of %(named)s of %(num)d photos", total, named=_count(data, "named"))

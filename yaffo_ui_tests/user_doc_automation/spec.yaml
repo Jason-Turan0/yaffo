@@ -94,12 +94,14 @@ pages:
 
   library-basics/browsing-filtering:
     covers: >-
-      Every filter group in the sidebar, any/all matching, clearing filters,
-      configuring which groups are visible, the grid and timeline views, and what
+      Searching by description and what it is good and bad at, every filter group in the
+      sidebar, the chips of active filters, any/all matching, clearing filters,
+      configuring which groups are visible, the View menu (layout and photo size), and what
       to do when results look wrong. A new filter is a gap.
     walkthrough: true
     also_depends_on:
       - yaffo/lib/filters/layout.py   # the canonical filter group list
+      - yaffo/lib/search/media_search.py  # what a search returns and in which order
 
   library-basics/photo-details:
     covers: >-
@@ -123,12 +125,16 @@ pages:
 
   organize-review/faces-and-people:
     covers: >-
-      What the face review page shows, creating people, reviewing one person's
-      faces, and automatic assignment. Background for the assignment workflow.
+      What the face review page shows, creating people, naming the people Yaffo
+      suggests, reviewing one person's faces, automatic assignment, and ignoring
+      strangers automatically. Background for the assignment workflow.
     walkthrough: true
     also_depends_on:
       - yaffo/lib/faces/life_stages.py  # why a person's birthdate improves matching
       - yaffo/tasks/implementations/auto_assign_faces_automation.py  # assignment policy
+      - yaffo/lib/faces/match_rule.py  # what counts as a clear match, or as nobody known
+      - yaffo/tasks/implementations/suggest_people.py  # when suggestions are refreshed
+      - yaffo/lib/faces/suggested_people.py  # who is suggested, and the small-library rule
       - yaffo/scripts/db/migrations/000_MIGRATION_20260620_INIT.py  # built-in trigger and defaults
 
   organize-review/assigning-faces:
@@ -141,15 +147,16 @@ pages:
 
   organize-review/labels:
     covers: >-
-      How classification works, managing the vocabulary, adding custom labels,
-      re-classifying, filtering by label, and reviewing labels on a photo. The
-      shipped default vocabulary is enumerable and must stay accurate.
+      Labels as saved searches: creating one from a search, moving its line,
+      changing what it looks for, editing and deleting, filtering by label,
+      labels on new photos, and seeing a photo's labels. The labels a new
+      library starts with are enumerable and must stay accurate.
     walkthrough: true
     also_depends_on:
-      - yaffo/scripts/db/migrations/000_MIGRATION_20260620_INIT.py  # seeded vocabulary
-      - yaffo/lib/automation/automation_config.py  # confidence and per-photo limits
-      - yaffo/tasks/implementations/classify_labels_automation.py  # offline classification policy
-      - yaffo/lib/db/repositories/classification_repository.py  # enabled vocabulary and assignments
+      - yaffo/scripts/db/migrations/024_MIGRATION_20261225_labels_as_searches.py  # starter labels, conversion of old ones
+      - yaffo/tasks/implementations/prepare_search.py  # labels new photos
+      - yaffo/lib/search/labels.py  # matching, and the cutoffs
+      - yaffo/lib/db/repositories/classification_repository.py  # labels and which media have them
 
   organize-review/locations:
     covers: >-

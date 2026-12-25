@@ -4,6 +4,7 @@ import pytest
 from yaffo.lib.db import db
 from yaffo.lib.db.models import (
     FACE_STATUS_ASSIGNED,
+    FACE_STATUS_AUTO_IGNORED,
     FACE_STATUS_IGNORED,
     FACE_STATUS_UNASSIGNED,
     Face,
@@ -11,6 +12,7 @@ from yaffo.lib.db.models import (
     Person,
     PersonFace,
 )
+from yaffo.lib.db.repositories import person_repository
 
 pytestmark = pytest.mark.unit
 
@@ -91,3 +93,12 @@ def test_detail_page_marks_each_face_with_its_status(app, client, faces):
     html = client.get(f"/media/view/{faces['photo']}").get_data(as_text=True)
     assert f'data-face-id="{faces["assigned"]}"' in html
     assert 'data-face-status="ASSIGNED"' in html and 'data-face-status="UNASSIGNED"' in html
+
+
+def test_auto_ignore_only_changes_unassigned_faces(app, faces):
+    with app.app_context():
+        ids = [faces["assigned"], faces["ignored"], faces["unassigned"]]
+        assert person_repository.auto_ignore_faces(db.session, ids) == 1
+    assert _status(app, faces["assigned"]) == FACE_STATUS_ASSIGNED
+    assert _status(app, faces["ignored"]) == FACE_STATUS_IGNORED
+    assert _status(app, faces["unassigned"]) == FACE_STATUS_AUTO_IGNORED

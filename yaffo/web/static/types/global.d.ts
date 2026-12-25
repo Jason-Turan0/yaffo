@@ -276,6 +276,14 @@ type SelectionBarComponent = {
     init(options: SelectionBarOptions): SelectionBarApi | null;
 };
 
+/** A face's detection box, in source-image pixels. */
+type FaceRegion = {
+    top: number;
+    right: number;
+    bottom: number;
+    left: number;
+};
+
 type PhotoOrganizerComponents = {
     initAll?: () => void;
     fileBrowser?: FileBrowserApi;
@@ -289,6 +297,12 @@ type PhotoOrganizerComponents = {
     multiSelect?: MultiSelectApi;
     searchableSelect?: SearchableSelectApi;
     percentageSlider?: PercentageSliderApi;
+    initSliders?: (i18n: I18nService) => void;
+    initDropdownMenus?: () => void;
+    closeDropdownMenus?: (except?: Element | null) => void;
+    initFacePreview?: (
+        container: HTMLElement, i18n: I18nService, config: AppConfig, detailsFor?: (faceEl: HTMLElement) => Node[],
+    ) => void;
     cronBuilder?: CronBuilderApi;
     createCronBuilder: (deps: CronBuilderDeps) => CronBuilderApi;
     initCronBuilder?: (deps: CronBuilderDeps) => CronBuilderApi;
@@ -321,7 +335,14 @@ type TimelineStreamNamespace = {
     init?: (i18n: I18nService, config: AppConfig) => void;
 };
 
+type CompactLayoutNamespace = {
+    rows: (ratios: number[], width: number, gap: number, target: number) => { start: number, end: number, height: number }[];
+    layout?: () => void;
+    init?: () => void;
+};
+
 type MediaNamespace = {
+    compactLayout?: CompactLayoutNamespace;
     favorite?: FavoriteNamespace;
     initGalleryVideos?: (i18n: I18nService, config: AppConfig) => void;
     timelineScrubber?: TimelineScrubberNamespace;
@@ -491,7 +512,12 @@ type TagsFilterApi = {
     loadTagValues(tagName: string, selectedValue?: string | null): Promise<void>;
 };
 
+type LabelsNamespace = {
+    initLabelPage?: (i18n: I18nService, config: AppConfig) => void;
+};
+
 type FiltersNamespace = {
+    initPhotoSearch?: (i18n: I18nService, config: AppConfig) => void;
     initConfig?: (i18n: I18nService, config: AppConfig) => void;
     initLocationAutocomplete?: (i18n: I18nService, config: AppConfig) => LocationAutocompleteApi | undefined;
     initTags?: (i18n: I18nService, config: AppConfig) => TagsFilterApi;
@@ -611,12 +637,12 @@ type SyncNamespace = {
 type SettingsNamespace = {
     init?(initialMediaDirs: SettingsMediaDir[], i18n: I18nService, config: AppConfig): SettingsApi;
     instance?: SettingsApi;
-    initLabelFilter?: () => void;
 };
 
 type AutomationsNamespace = {
     initAutomationDelete?: (selectedName: string, i18n: I18nService) => void;
     initAutomationDetails?: () => void;
+    initConfigPreviews?: (i18n: I18nService) => void;
     initAutomationRunNow?: (
         runUrl: string,
         config: AppConfig,
@@ -897,6 +923,7 @@ type PhotoOrganizerApp = {
     COMPONENTS: PhotoOrganizerComponents;
     utils?: UtilsNamespace;
     filters?: FiltersNamespace;
+    labels?: LabelsNamespace;
     media?: MediaNamespace;
     VIEW_PHOTO?: ViewPhotoNamespace;
     indexPhotos?: IndexPhotosNamespace;

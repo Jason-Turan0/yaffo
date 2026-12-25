@@ -80,12 +80,12 @@ See [Faces & People](../organize-review/faces-and-people.md).
 
 ### Use Labels for What Is in a Photo
 
-Labels are automatic classification results such as `beach`, `dog`, `wedding`,
-or custom labels you define. They are useful for broad content discovery.
+Labels are saved searches, such as `beach`, `dog`, or `kids building a sandcastle`.
+Yaffo gives them to every photo that fits, including new ones.
 
 Use labels when the organizing question is "what kind of photo is this?"
 
-See [Labels and Auto-Classification](../organize-review/labels.md).
+See [Labels](../organize-review/labels.md).
 
 </div>
 <div class="action-choice" data-choice="Where it was taken" markdown="1">

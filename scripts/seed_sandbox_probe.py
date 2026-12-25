@@ -17,7 +17,8 @@ Idempotent: re-running replaces the 'Sandbox probe' page.
 """
 from __future__ import annotations
 
-from yaffo.web.app import create_app
+from yaffo.entrypoints.web import build
+from yaffo.lib.common import DATA_DIR
 from yaffo.lib.db import db
 from yaffo.lib.db.repositories import custom_page_repository as page_repo
 
@@ -164,7 +165,7 @@ _JS = """\
 
 
 def seed_sandbox_probe() -> None:
-    app = create_app()
+    app = build(DATA_DIR).app
     with app.app_context():
         db.create_all()
         existing = {p.title: p.id for p in page_repo.list_pages(db.session)}

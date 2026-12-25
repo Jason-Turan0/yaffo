@@ -17,7 +17,8 @@ Assignments are untouched: this only rewrites the score column.
 
 Run:  python -m scripts.recompute_person_similarities
 """
-from yaffo.web.app import create_app
+from yaffo.entrypoints.web import build
+from yaffo.lib.common import DATA_DIR
 from yaffo.lib.db import db
 from yaffo.lib.db.models import Person
 from yaffo.lib.db.repositories.person_repository import (
@@ -27,7 +28,7 @@ from yaffo.lib.db.repositories.person_repository import (
 
 
 def recompute_all() -> None:
-    app = create_app()
+    app = build(DATA_DIR).app
     with app.app_context():
         print(f"similarity band before: {get_similarity_bounds(db.session)}")
 

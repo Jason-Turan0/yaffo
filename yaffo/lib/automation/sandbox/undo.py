@@ -130,7 +130,8 @@ def add_label_to_vocabulary(args: list[Any], session: Session) -> list[HostCall]
     name = (args[0] or "").strip()
     if classification_repository.get_label_by_name(session, name) is not None:
         return []
-    return [HostCall("delete_label", ["$result", {"name": name, "unused": True}])]
+    phrase = ((args[1] if len(args) > 1 else None) or "").strip() or name
+    return [HostCall("delete_label", ["$result", {"name": name, "phrase": phrase}])]
 
 
 def resolve_undo_result(calls: list[HostCall], result: Any) -> list[HostCall]:

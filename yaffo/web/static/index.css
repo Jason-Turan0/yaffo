@@ -186,27 +186,13 @@
     color: var(--color-accent);
     border-radius: var(--radius-pill);
 }
-/* View toggle (Grid | Timeline) in the page header */
+/* The View menu in the page header */
 .photo-gallery .page-header-actions {
     align-self: center;
 }
 
-.view-toggle {
-    display: inline-flex;
-    align-items: stretch;
-    gap: 8px;
-}
-
-.view-toggle a {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.view-toggle a.is-active {
-    background: var(--color-accent);
-    border-color: var(--color-accent);
-    color: var(--color-on-accent);
+.view-menu .dropdown-menu-items {
+    min-width: 180px;
 }
 
 /* Timeline view: day sections with sticky headers, heavier month dividers */
@@ -461,4 +447,148 @@
    a comfortable distance before the user hits the bottom. */
 .timeline-sentinel {
     height: 120px;
+}
+
+/* ---- Compact: rows of whole photos that fill the width ----
+   media/compact_layout.js sets each card's size; until it runs, the photo's own ratio
+   gives nearly the same rows. `:root` outranks the themes' per-card tilts, tape and
+   shadows, which don't suit photos packed this tightly. */
+.photo-gallery {
+    --compact-row-height: 180px;
+    --compact-gap: 4px;
+}
+
+:root .photo-gallery.is-compact .photo-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--compact-gap);
+}
+
+/* Takes the last row's spare width, so its photos aren't stretched to fill it. */
+:root .photo-gallery.is-compact .photo-grid:not(.is-laid-out)::after {
+    content: "";
+    flex: 1000 1 0;
+}
+
+:root .photo-gallery.is-compact .photo-grid .photo-card {
+    flex: var(--ratio) 1 calc(var(--ratio) * var(--compact-row-height) * 0.84);
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 2px;
+    overflow: hidden;
+    box-shadow: none;
+    transform: none;
+}
+
+:root .photo-gallery.is-compact .is-laid-out .photo-card {
+    flex: 0 0 var(--card-width);
+}
+
+:root .photo-gallery.is-compact .photo-grid .photo-card::before,
+:root .photo-gallery.is-compact .photo-card .photo-info {
+    display: none;
+}
+
+:root .photo-gallery.is-compact .photo-card img,
+:root .photo-gallery.is-compact .photo-thumb .video-inline {
+    height: auto;
+    border: 0;
+    aspect-ratio: var(--ratio);
+}
+
+:root .photo-gallery.is-compact .is-laid-out .photo-card img,
+:root .photo-gallery.is-compact .is-laid-out .photo-thumb .video-inline {
+    height: var(--card-height);
+    aspect-ratio: auto;
+}
+
+/* Only the date fits; the rest is on the photo's own page. */
+.photo-gallery.is-compact .photo-hover {
+    inset: auto 0 0;
+    padding: 4px 8px;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.photo-gallery.is-compact .photo-hover-row:not(.photo-hover-taken),
+.photo-gallery.is-compact .photo-hover-taken dt {
+    display: none;
+}
+
+.photo-gallery.is-compact .photo-hover-taken dd {
+    font-size: var(--font-size-xs);
+}
+
+/* Without hover every photo would carry a finger-sized heart, hiding most of a small
+   one. Favorites keep theirs; the photo's page marks new ones. */
+@media (hover: none), (pointer: coarse) {
+    .photo-gallery.is-compact .favorite-toggle:not(.is-favorite) {
+        display: none;
+    }
+}
+
+.photo-gallery.is-compact .photo-card:hover .video-duration {
+    display: none;
+}
+
+.photo-gallery.is-compact .video-play-badge {
+    width: 40px;
+    height: 40px;
+}
+
+.photo-gallery.is-compact .video-play-badge::after {
+    border-width: 8px 0 8px 13px;
+}
+
+/* Days wrap like words: a full-width one takes its line, short ones share. */
+.photo-gallery.is-compact .timeline {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 18px;
+}
+
+.photo-gallery.is-compact .timeline > * {
+    flex: 0 0 100%;
+    min-width: 0;
+}
+
+.photo-gallery.is-compact .timeline > .timeline-section.is-short {
+    flex-basis: var(--section-width);
+    max-width: 100%;
+}
+
+.photo-gallery.is-compact .timeline-section {
+    margin-bottom: 14px;
+}
+
+.photo-gallery.is-compact .timeline-day-header {
+    margin-bottom: 4px;
+    padding: 6px 0;
+    font-size: var(--font-size-sm);
+}
+
+.photo-gallery.is-compact .is-short .timeline-day-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* One to three photos are counted at a glance; the date needs the room. */
+.photo-gallery.is-compact .is-short .timeline-day-count {
+    display: none;
+}
+
+@media (max-width: 640px) {
+    .photo-gallery {
+        --compact-row-height: 117px;
+    }
+
+    .photo-gallery .page-header-actions {
+        align-self: stretch;
+    }
+
+    .view-menu .dropdown-menu-items {
+        inset-inline: 0;
+    }
 }

@@ -9,13 +9,13 @@ from sqlalchemy.orm import Session
 
 from yaffo.lib.automation.sandbox import automation_actions as actions
 from yaffo.lib.automation.sandbox import automation_compare as compare
-from yaffo.lib import themes
+from yaffo.lib import task_refs, themes
 from yaffo.lib.automation.sandbox import duplicates, location_suggestions, preferences, undo
 from yaffo.lib.db import db
 from yaffo.lib.distance_units import get_saved_distance_unit
 from yaffo.lib.i18n import get_saved_locale
 from yaffo.lib.db.models import (
-    FACE_STATUS_IGNORED, FACE_STATUS_UNASSIGNED, JOB_STATUS_COMPLETED, JOB_STATUS_RUNNING, ClassificationLabel, Face, Job, JobResult,
+    FACE_STATUS_AUTO_IGNORED, FACE_STATUS_IGNORED, FACE_STATUS_UNASSIGNED, JOB_STATUS_COMPLETED, JOB_STATUS_RUNNING, Automation, ClassificationLabel, Face, Job, JobResult,
     MediaItem, MediaLabel, Person, PersonEmbedding, Tag,
 )
 
@@ -97,6 +97,19 @@ def test_match_faces_scores_faces_of_any_status_against_every_person(session):
     assert [m["person_name"] for m in result[0]["matches"]] == ["Sally", "Billy"]  # best first
     assert [m["person_name"] for m in result[1]["matches"]] == ["Billy", "Sally"]  # Nobody has no gallery
     assert result[1]["matches"][0]["score"] > 0.99
+
+
+def test_unignoring_covers_both_kinds_of_ignore_and_undo_ignores_again(session):
+    _faces(session, [[1, 0, 0], [0, 1, 0], [0, 0, 1]])
+    for face_id, status in ((1, FACE_STATUS_IGNORED), (2, FACE_STATUS_AUTO_IGNORED)):
+        session.query(Face).filter(Face.id == face_id).update({Face.status: status})
+    session.commit()
+
+    [inverse] = undo.unignore_faces([[1, 2, 3]], session)
+    actions.unignore_faces(session, [1, 2, 3])
+    assert {status for (status,) in session.query(Face.status)} == {FACE_STATUS_UNASSIGNED}
+
+    assert (inverse.name, inverse.args) == ("ignore_faces", [[1, 2]])
 
 
 def test_match_faces_scores_the_same_as_find_similar_faces(session):
@@ -228,26 +241,31 @@ def test_suggest_location_names_uses_the_closest_named_photo_within_the_radius(s
         location_suggestions.suggest_location_names(session, [1], 0)
 
 
-# ---- label vocabulary ---------------------------------------------------------------
+# ---- labels -------------------------------------------------------------------------
 
-def test_add_label_is_idempotent_and_undo_keeps_a_label_once_photos_have_it(session):
-    existing = actions.add_label_to_vocabulary(session, "dog")
-    assert undo.add_label_to_vocabulary(["dog"], session) == []  # it existed: nothing to undo
-    assert actions.add_label_to_vocabulary(session, " dog ") == existing
-
-    inverse = undo.resolve_undo_result(undo.add_label_to_vocabulary(["sailboat"], session),
-                                       actions.add_label_to_vocabulary(session, "sailboat", "a sailboat"))
-    label = session.query(ClassificationLabel).filter_by(name="sailboat").one()
-    assert label.prompt == "a sailboat"
-    session.add(MediaLabel(media_item_id=1, label_id=label.id, confidence=0.3))
+def test_add_label_is_idempotent_and_undo_keeps_a_label_that_was_changed(session, queued):
+    session.add(Automation(slug="prepare_search", name="Prepare photo search", handler="prepare_search"))
     session.commit()
-    actions.delete_label(session, *inverse[0].args)  # classified since: kept
+    existing = actions.add_label_to_vocabulary(session, "dog")
+    assert undo.add_label_to_vocabulary(["Dog"], session) == []  # it existed: nothing to undo
+    assert actions.add_label_to_vocabulary(session, " Dog ") == existing
+    assert [call[0] for call in queued.calls] == [task_refs.PREPARE_SEARCH.name]  # only for the new one
+
+    args = ["sailboat", "a sailboat on a lake"]
+    inverse = undo.resolve_undo_result(undo.add_label_to_vocabulary(args, session),
+                                       actions.add_label_to_vocabulary(session, *args))
+    label = session.query(ClassificationLabel).filter_by(name="sailboat").one()
+    session.add(MediaLabel(media_item_id=1, label_id=label.id, confidence=0.3))
+    label.phrase = "a boat"
+    session.commit()
+    actions.delete_label(session, *inverse[0].args)  # changed since: kept
     assert session.query(ClassificationLabel).filter_by(name="sailboat").count() == 1
 
-    session.query(MediaLabel).delete()
+    label.phrase = "a sailboat on a lake"
     session.commit()
     actions.delete_label(session, *inverse[0].args)
     assert session.query(ClassificationLabel).filter_by(name="sailboat").count() == 0
+    assert session.query(MediaLabel).count() == 0
     with pytest.raises(ValueError):
         actions.add_label_to_vocabulary(session, "   ")
 

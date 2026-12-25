@@ -165,7 +165,7 @@
                     {% if media_item.labels %}
                         <div class="labels-chips">
                             {% for media_label in media_item.labels %}
-                                <span class="label-chip" title="{{ _('Confidence: %(value)s', value=media_label.confidence | format_percent(2)) }}">
+                                <span class="label-chip">
                                     {{ media_label.label.name }}
                                 </span>
                             {% endfor %}

@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy.orm import sessionmaker
 
-from tests.yaffo.fakes import NORMAL_MODE, data_folder
+from tests.yaffo.fakes import NORMAL_MODE, data_folder, web_test_services
 from yaffo.lib import process_status
 from yaffo.web.app import create_app
 from yaffo.lib.db import db
@@ -150,7 +150,7 @@ def test_web_status_starts_once_when_serving_not_when_building_catalog(tmp_path,
     monkeypatch.setattr("yaffo.web.app.start_web_status", lambda _data_dir: started.append(True))
     monkeypatch.delenv("FLASK_DEBUG", raising=False)
     monkeypatch.delenv("YAFFO_P2P_ENABLED", raising=False)
-    app = create_app(db_path=tmp_path / "web.db")
+    app = create_app(db_path=tmp_path / "web.db", services=web_test_services(tmp_path))
     assert started == []
     with app.test_request_context("/static/assistant/assistant.css"):
         app.preprocess_request()

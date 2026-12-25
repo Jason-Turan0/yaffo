@@ -52,7 +52,7 @@ export default defineWalkthrough({
             viewport: {width: 1400, height: 1100},
             // Grid is persisted server-side, so pin it instead of inheriting the
             // state left by another walkthrough.
-            goto: "/?view=grid",
+            goto: "/?view=grid&density=comfortable",
             clip: ".main-container-layout",
             rows: {grid: ".photo-grid", item: ".photo-card", count: 2},
         },
@@ -60,7 +60,7 @@ export default defineWalkthrough({
         "gallery-filter-sidebar.webp": {
             // Tall enough for the entire sidebar; otherwise its box is viewport-capped.
             viewport: {width: 1400, height: 2000},
-            goto: "/?view=grid",
+            goto: "/?view=grid&density=comfortable",
             clip: ".sidebar",
         },
 
@@ -71,6 +71,13 @@ export default defineWalkthrough({
             goto: ({mediaIdByFilename}) =>
                 mediaIdByFilename(DETAIL_IMAGE).then((id) => `/media/view/${id}`),
             clip: ".photo-viewer",
+            // The labels on a photo are automatic phrase matches, so which ones this
+            // photo carries follows the fixture's search model: "LABELS (2)" with
+            // `cake` came back as "LABEL (1)" on a later run. This tour shot is about
+            // the page as a whole, and the label chips have their own shot on
+            // organize-review/labels, so the section stays visible but is left out of
+            // the comparison instead of making the tour shot flip-flop.
+            ignoreRegions: [".detail-section:has(.labels-chips)"],
         },
     },
 });

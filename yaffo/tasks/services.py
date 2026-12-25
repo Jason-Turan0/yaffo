@@ -9,9 +9,9 @@ from dataclasses import dataclass
 
 from yaffo.lib.data_dir import DataDir
 from yaffo.lib.faces.face_analysis import FaceDetector
-from yaffo.lib.labeling.image_classifier import LabelModel
 from yaffo.lib.media.exiftool import ExifTool
 from yaffo.lib.media.ffmpeg import Ffmpeg
+from yaffo.lib.search.search_model import SearchModel
 from yaffo.lib.secrets import SecretStore
 from yaffo.lib.site_agents.api_keys import ApiKeys
 from yaffo.lib.site_agents.model_clients import ModelClients
@@ -23,7 +23,7 @@ from yaffo.lib.trash import Trash
 class WorkerServices:
     data_dir: DataDir
     faces: FaceDetector
-    labels: LabelModel
+    search: SearchModel
     exiftool: ExifTool
     ffmpeg: Ffmpeg
     model_clients: ModelClients

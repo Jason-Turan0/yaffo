@@ -1,0 +1,28 @@
+{# The box for finding photos by describing them. Its field and button belong to the filter
+   form, so a search and the filters always apply together, whichever is submitted. #}
+<div class="photo-search" id="photo-search" role="search">
+    <div class="photo-search-field">
+        <input type="search" name="q" form="filter-form" class="form-control" value="{{ search_text }}"
+               autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list"
+               aria-controls="photo-search-suggestions" aria-label="{{ _('Search your photos') }}"
+               placeholder="{{ _('Describe a photo, like “kids building a sandcastle”') }}">
+        {# photo_search.js shows the labels whose name fits what is typed. #}
+        <ul class="photo-search-suggestions" id="photo-search-suggestions" role="listbox"
+            aria-label="{{ _('Suggestions') }}" hidden>
+            {% for label in filters.labels if label.id in label_urls %}
+            <li role="option" id="photo-search-label-{{ label.id }}" data-name="{{ label.name }}" data-url="{{ label_urls[label.id] }}" hidden>
+                <span>{{ label.name }}</span>
+                <span class="photo-search-detail">
+                    {% trans trimmed count=filters.label_counts[label.id], total=filters.label_counts[label.id]|format_integer %}
+                        Label · {{ total }} photo
+                    {% pluralize %}
+                        Label · {{ total }} photos
+                    {% endtrans %}
+                </span>
+            </li>
+            {% endfor %}
+            <li role="option" id="photo-search-text" data-search></li>
+        </ul>
+    </div>
+    <button type="submit" form="filter-form" class="btn btn-primary">{{ _("Search") }}</button>
+</div>

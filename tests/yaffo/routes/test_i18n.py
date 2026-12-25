@@ -9,7 +9,6 @@ from yaffo.lib.db.models import (
     FACE_STATUS_IGNORED,
     FACE_STATUS_UNASSIGNED,
     ApplicationSettings,
-    ClassificationLabel,
     Face,
     MediaItem,
     Person,
@@ -100,38 +99,6 @@ def test_saved_locale_translates_settings_media_directory_controls(client):
     assert 'data-action="add-media-dir"' in body
     assert 'data-action="change-thumbnail-dir"' in body
     assert "onclick=" not in body
-
-
-def test_saved_locale_translates_settings_label_management(app, client):
-    with app.app_context():
-        db.session.add(ClassificationLabel(name="Hund", is_default=True))
-        db.session.commit()
-
-    client.post("/settings/locale", data={"locale": "de"})
-
-    body = client.get("/settings").get_data(as_text=True)
-
-    assert "Fotolabels" in body
-    assert "Labels filtern…" in body
-    assert "Labelname (zum Beispiel Hund)" in body
-    assert "Label hinzufügen" in body
-    assert "Alle Fotos neu klassifizieren" in body
-
-
-def test_saved_locale_translates_settings_label_validation(client):
-    client.post("/settings/locale", data={"locale": "de"})
-
-    response = client.post(
-        "/settings/labels",
-        data={"action": "create", "name": "  "},
-    )
-    notification = json.loads(response.headers["HX-Trigger"])["showNotification"]
-
-    assert response.status_code == 204
-    assert notification == {
-        "message": "Ein Labelname ist erforderlich.",
-        "type": "error",
-    }
 
 
 def test_saved_locale_translates_settings_llm_forms(client, monkeypatch):
@@ -327,7 +294,7 @@ def test_saved_locale_translates_empty_people_list(client):
     assert 'type="date"' not in body
 
 
-def test_saved_locale_translates_people_table_and_formats_birthdate(client, app):
+def test_saved_locale_translates_people_cards_and_formats_birthdate(client, app):
     with app.app_context():
         db.session.add(Person(name="Alex", gender=1, birthdate=date(1990, 1, 2)))
         db.session.commit()
@@ -335,14 +302,10 @@ def test_saved_locale_translates_people_table_and_formats_birthdate(client, app)
     client.post("/settings/locale", data={"locale": "de"})
     body = client.get("/people").get_data(as_text=True)
 
-    assert ">Geboren</th>" in body
-    assert ">Gesichter</th>" in body
-    assert ">Fotos</th>" in body
-    assert ">Aktionen</th>" in body
-    assert ">Männlich" in body
-    assert "02.01.1990" in body
-    assert ">Bearbeiten</a>" in body
-    assert ">Löschen</a>" in body
+    assert "0 Fotos" in body
+    assert "Geboren: 02.01.1990" in body
+    assert ">Bearbeiten</button>" in body
+    assert ">Löschen</button>" in body
 
 
 def test_saved_locale_translates_people_api_error(client):

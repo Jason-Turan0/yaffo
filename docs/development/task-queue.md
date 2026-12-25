@@ -437,7 +437,8 @@ System automation outcomes (`automation_runs.RunOutcome`):
 
 | Code | Automation | Params |
 |---|---|---|
-| `labeled` | classify_labels | `labeled`, `total` |
+| `search_prepared` | prepare_search | `prepared` |
+| `labeled` | classify_labels, in old runs only | `labeled`, `total` |
 | `assigned` | auto_assign_faces | `faces`, `photos` |
 | `named` | assign_location_name | `named`, `total` |
 | `geotagged` | geotag_from_neighbors | `geotagged`, `total` |

@@ -156,7 +156,7 @@ def switch_help() -> dict[str, str]:
             "A birthdate decides which of a person's faces are compared with each other by age, so "
             "matching for that person is rebuilt."),
         "add_label_to_vocabulary": gettext(
-            "Photos only get a new label when they're classified again; the assistant can start that too."),
+            "Yaffo gives the new label to every photo that fits, in the background."),
         "delete_label": gettext("Every photo loses that label."),
         "cancel_job": gettext(
             "Stops a pending or running job, as its Cancel button does. Work already done stays done."),

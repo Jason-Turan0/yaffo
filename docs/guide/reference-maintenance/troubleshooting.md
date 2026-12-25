@@ -231,7 +231,7 @@ See [Indexing & Library Management](../library-basics/indexing-library.md#re-ind
 
 ### Jobs Are Stuck or Slow
 
-Indexing, classification, and face detection run as background jobs.
+Indexing, face detection, and preparing photos for search run as background jobs.
 
 - **Give large libraries time.** A first index of a big library processes every
   file and can take a while. Progress is shown as it works.
@@ -277,9 +277,11 @@ Some mistakes are expected, and you can correct each one:
   [Assigning Faces](../organize-review/assigning-faces.md). If face processing
   never finishes or assigned faces come back, see
   [Faces Stuck After Assigning](#faces-stuck-after-assigning).
-- **Wrong or missing labels.** Treat labels as search hints. Adjust the label
-  vocabulary and re-classify if needed. See
-  [Labels and Auto-Classification](../organize-review/labels.md).
+- **Wrong or missing labels.** Edit the label to move its line or change what it looks
+  for. See [Labels](../organize-review/labels.md#choose-where-the-line-goes).
+- **A search misses photos.** Describe it another way, and check the note above the
+  gallery for photos that aren't ready yet. See
+  [Search by Description](../library-basics/browsing-filtering.md#search-by-description).
 - **Duplicate matches you disagree with.** Always review a duplicate group before
   removing anything. See [Finding Duplicates](../organize-review/duplicates.md).
 

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 
+from tests.yaffo.fakes import web_test_services
 from yaffo.web.app import create_app
 from yaffo.lib.db import db
 
@@ -10,7 +11,7 @@ pytestmark = pytest.mark.unit
 
 def test_production_unsafe_requests_require_csrf_token(tmp_path):
     app = create_app(
-        db_path=tmp_path / "csrf.db",
+        db_path=tmp_path / "csrf.db", services=web_test_services(tmp_path),
         config={
             "SECRET_KEY": "csrf-test-secret",
             "TESTING": False,
@@ -44,7 +45,7 @@ def test_production_unsafe_requests_require_csrf_token(tmp_path):
 @pytest.fixture
 def guarded_client(tmp_path):
     app = create_app(
-        db_path=tmp_path / "guard.db",
+        db_path=tmp_path / "guard.db", services=web_test_services(tmp_path),
         config={"TESTING": True, "WEB_ALLOWED_HOSTS": ["yaffo.lan"]},
     )
     with app.app_context():

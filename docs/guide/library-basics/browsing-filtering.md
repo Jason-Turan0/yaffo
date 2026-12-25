@@ -1,7 +1,7 @@
 # Browsing, Filtering, and Search
 
 The **Home** page is the main photo library view. It shows indexed photos and
-videos as a grid, with filters on the left.
+videos as a grid, with a search box at the top and filters on the left.
 
 ## Explore the Page
 
@@ -9,7 +9,15 @@ videos as a grid, with filters on the left.
 
 ![Photo library](assets/browsing-filtering/gallery-home.webp)
 
-<div class="screenshot-annotation" data-x="19.8" data-y="4.6" data-region="1.1 2.1 20.1 97.9" markdown="1">
+<div class="screenshot-annotation" data-x="97.4" data-y="3.9" data-region="22.7 1.8 76.1 4.1" markdown="1">
+
+### Search Box
+
+Finds photos by what they show. [Read about searching](#search-by-description).
+
+</div>
+
+<div class="screenshot-annotation" data-x="19.8" data-y="4.3" data-region="1.1 1.8 20.1 98.2" markdown="1">
 
 ### Filter Sidebar
 
@@ -17,7 +25,7 @@ Narrows the gallery to matching media. [Read about filters](#use-the-filter-side
 
 </div>
 
-<div class="screenshot-annotation" data-x="85.6" data-y="10.6" data-region="24.1 9.5 62.9 2.1" markdown="1">
+<div class="screenshot-annotation" data-x="89.5" data-y="15.8" data-region="24.1 14.9 66.8 1.8" markdown="1">
 
 ### Photo Count
 
@@ -25,15 +33,15 @@ How many photos match out of your whole library.
 
 </div>
 
-<div class="screenshot-annotation" data-x="86.6" data-y="14.1" data-region="88.1 6.4 9.3 3.5" markdown="1">
+<div class="screenshot-annotation" data-x="90.5" data-y="18.9" data-region="92 14.3 5.4 3.1" markdown="1">
 
-### Grid and Timeline
+### View Menu
 
-Switch between the photo grid and the timeline view.
+Change the layout and how large photos appear. [Read about the View menu](#change-the-view).
 
 </div>
 
-<div class="screenshot-annotation" data-x="39.4" data-y="19.2" data-region="22.7 16.7 18.2 40.2" markdown="1">
+<div class="screenshot-annotation" data-x="39.4" data-y="28.3" data-region="22.7 25.8 18.2 35.8" markdown="1">
 
 ### Media Card
 
@@ -57,6 +65,96 @@ Use the gallery to:
 - move through large libraries with pagination.
 
 Click a card to open the media detail page.
+
+## Search by Description
+
+Type what you're looking for in the search box, such as `kids building a sandcastle` or
+`snowy street at night`, and press **Enter**. You don't need to label or tag anything
+first.
+
+<div class="annotated-screenshot" markdown="1">
+
+![Search results for kids building a sandcastle in 2021](assets/browsing-filtering/gallery-search.webp)
+
+<div class="screenshot-annotation" data-x="88.4" data-y="5.4" data-region="1.5 2.9 88.4 6.6" markdown="1">
+
+### Your Search
+
+Clear the box to go back to all your photos.
+
+</div>
+
+<div class="screenshot-annotation" data-x="76.7" data-y="31.5" data-region="3.3 29 74.9 4.9" markdown="1">
+
+### Active Filters
+
+Your search and each filter get a chip. Click one to remove it.
+
+</div>
+
+<div class="screenshot-annotation" data-x="90.4" data-y="25.4" data-region="79.6 22.9 9.3 5" markdown="1">
+
+### Save as Label
+
+Keeps the search for next time. [Read about labels](../organize-review/labels.md).
+
+</div>
+
+</div>
+
+Only photos that fit are shown. In **Grid** the closest match comes first; in
+**Timeline** the same photos are in date order.
+
+**Search together with filters.** Filters stay on while you search, so you can look for
+`at the beach` with **Year** set to 2021. If nothing fits because of your filters,
+**Search all photos** turns them off and keeps your search.
+
+**What works well**
+
+- Scenes, activities, objects, and events: `blowing out candles`, `dog on a leash`.
+- A few plain words that say what is visible. If the results are off, describe it another
+  way.
+
+**What doesn't**
+
+- **Names.** Use the **People** filter for who is in a photo, and search for what they're
+  doing.
+- **Text, numbers, and "without".** Yaffo is unreliable at `three dogs`,
+  `beach without people`, or words written on a sign.
+- **Small details** in the background are often missed.
+
+Yaffo looks at each photo once, in the background, before it can be found this way. After
+you add many photos, a note above the gallery says how many aren't ready yet. To check
+progress, open **Library** → **Automations** → **Prepare photo search**.
+
+Searching happens on your computer. Your photos and what you type are not sent anywhere.
+
+## Change the View
+
+Click **View** at the top of the gallery to choose how it looks. Yaffo applies your
+choice right away, keeps your filters, and remembers it for next time.
+
+![The View menu open over the Compact gallery](assets/browsing-filtering/gallery-compact.webp)
+
+**Layout**
+
+- **Grid:** pages of photos, newest first. When you search, the closest match comes first.
+- **Timeline:** photos grouped by day, loading more as you scroll. Use the dates along
+  the edge to jump to a month or year.
+
+**Photo size**
+
+- **Comfortable:** large cards, all the same size, with the date and people below each
+  photo. Point at a card for more details.
+- **Compact:** many more photos at once, in rows that fill the width. Photos keep their
+  own shape, except very wide or very tall ones, which are cropped a little. Point at a
+  photo to see its date. In the timeline, days with only a few photos share a line.
+
+The first time you choose Compact, some older photos may appear as squares. Yaffo is
+still finding their sizes in the background; reload the page a few minutes later.
+
+On a touch screen, Compact shows the heart only on photos that are already favorites. To
+mark a new favorite, open the photo.
 
 ## Use the Filter Sidebar
 
@@ -114,7 +212,7 @@ Common filters include:
 - **File:** search by file or folder name.
 - **People:** show photos containing one or more people.
 - **Gender:** filter by detected or assigned face gender metadata when present.
-- **Label:** filter by automatic classification labels.
+- **Label:** filter by [labels](../organize-review/labels.md), your saved searches.
 - **Tag Name** and **Tag Value:** filter by custom tags.
 - **Locations:** filter by assigned location names.
 - **Only show photos without location names:** find GPS-backed photos that still
@@ -125,7 +223,8 @@ Common filters include:
 - **Media Type:** show photos only or videos only.
 - **Shape:** filter by orientation — portrait, landscape, or square.
 
-Click **Apply Filters** to update the gallery.
+Click **Apply Filters** to update the gallery. Each active filter then appears as a chip
+above the photos. Click a chip to remove just that filter.
 
 ## Match Any or All
 
@@ -165,7 +264,8 @@ Try these common patterns:
 - **Find photos from a year:** choose a **Year**, then apply filters.
 - **Find unnamed locations:** enable **Only show photos without location names**.
 - **Find photos from one camera:** choose a **Device**.
-- **Find classified photos:** choose one or more **Label** values.
+- **Find something you can describe:** type it in the [search box](#search-by-description).
+- **Find a kind of photo you often need:** choose one or more **Label** values.
 - **Find custom organization:** choose a **Tag Name**, then a **Tag Value**.
 
 ## When Results Look Wrong

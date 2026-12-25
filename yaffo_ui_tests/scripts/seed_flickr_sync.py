@@ -5,7 +5,8 @@ import sys
 from dataclasses import replace
 from datetime import datetime, timezone
 
-from yaffo.web.app import create_app
+from yaffo.entrypoints.web import build
+from yaffo.lib.common import DATA_DIR
 from yaffo.lib.db import db
 from yaffo.lib.db.models import Album
 from yaffo.lib.db.repositories import automation_repository, sync_repository
@@ -16,7 +17,7 @@ from yaffo.lib.sync.schemas import RUNTIME_READY, Selection, SELECTION_ALBUM
 
 def main() -> None:
     slug = sys.argv[1]
-    app = create_app()
+    app = build(DATA_DIR).app
     with app.app_context():
         automation = automation_repository.get_by_slug(db.session, slug)
         if automation is None or not automation.is_sync:

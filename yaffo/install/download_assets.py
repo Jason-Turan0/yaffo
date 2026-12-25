@@ -24,7 +24,9 @@ import sys
 import tarfile
 import urllib.request
 import zipfile
+from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 from yaffo.lib.common import DATA_DIR
 from yaffo.lib.data_dir import DataDir
@@ -45,9 +47,12 @@ INSIGHTFACE_KEEP = {"det_10g.onnx", "w600k_r50.onnx", "genderage.onnx"}
 # The script and its Perl library; either alone can't run.
 EXIFTOOL_SOURCE_REQUIRED = ["exiftool", "lib/Image/ExifTool.pm"]
 
-CLIP_FOLDER = Path("clip", "ViT-B-32__openai")  # in DataDir.models
-CLIP_BASE = "https://huggingface.co/immich-app/ViT-B-32__openai/resolve/main"
-CLIP_FILES = ["visual/model.onnx", "textual/model.onnx"]
+# The label model of earlier versions (0.6 GB); labels use the search model now.
+_OLD_LABEL_MODEL = "clip"  # in DataDir.models
+
+SEARCH_FOLDER = Path("siglip2", "ViT-B-16-SigLIP2__webli")  # in DataDir.models
+SEARCH_BASE = "https://huggingface.co/immich-app/ViT-B-16-SigLIP2__webli/resolve/main"
+SEARCH_FILES = ["visual/model.onnx", "textual/model.onnx", "textual/tokenizer.json"]
 
 FFMPEG_RELEASE = "b6.1.1"
 FFMPEG_BASE = f"https://github.com/eugeneware/ffmpeg-static/releases/download/{FFMPEG_RELEASE}"
@@ -63,13 +68,35 @@ FFMPEG_ASSETS = {
 # How long a download may go without receiving anything. Workers wait for some downloads on
 # a first launch, so a stalled connection has to end in an error.
 _STALL_TIMEOUT_SECONDS = 60
+_COPY_BYTES = 1024 * 1024
+
+
+def _open(url: str) -> Any:
+    logger.info("downloading %s", url)
+    req = urllib.request.Request(url, headers={"User-Agent": "yaffo"})
+    return urllib.request.urlopen(req, timeout=_STALL_TIMEOUT_SECONDS)
 
 
 def _fetch(url: str) -> bytes:
-    logger.info("downloading %s", url)
-    req = urllib.request.Request(url, headers={"User-Agent": "yaffo"})
-    with urllib.request.urlopen(req, timeout=_STALL_TIMEOUT_SECONDS) as resp:
+    with _open(url) as resp:
         return resp.read()
+
+
+def _download_large(url: str, target: Path) -> None:
+    """Download to disk as it arrives, for files too big to hold in memory. As with `_save`,
+    `target` appears only once it is complete."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    partial = target.with_name(f"{target.name}.part")
+    try:
+        with _open(url) as resp, partial.open("wb") as file:
+            shutil.copyfileobj(resp, file, _COPY_BYTES)
+            expected = resp.headers.get("Content-Length")
+        # A dropped connection can end the copy early without an error.
+        if expected is not None and partial.stat().st_size != int(expected):
+            raise OSError(f"{url} ended after {partial.stat().st_size} of {expected} bytes")
+        partial.replace(target)
+    finally:
+        partial.unlink(missing_ok=True)
 
 
 def _save(target: Path, data: bytes, mode: int | None = None) -> None:
@@ -280,15 +307,20 @@ def download_insightface(data_dir: DataDir) -> None:
     logger.info("insightface installed at %s", folder)
 
 
-def download_clip(data_dir: DataDir) -> None:
-    for rel in CLIP_FILES:
-        target = data_dir.models / CLIP_FOLDER / rel
+def download_search_model(data_dir: DataDir) -> None:
+    for rel in SEARCH_FILES:
+        target = data_dir.models / SEARCH_FOLDER / rel
         if target.is_file():
-            logger.info("clip %s already present", rel)
+            logger.info("search model %s already present", rel)
             continue
-        logger.info("downloading CLIP %s", rel)
-        _save(target, _fetch(f"{CLIP_BASE}/{rel}"))
-        logger.info("clip %s installed at %s", rel, target)
+        _download_large(f"{SEARCH_BASE}/{rel}", target)
+        logger.info("search model %s installed at %s", rel, target)
+    old = data_dir.models / _OLD_LABEL_MODEL
+    if old.is_symlink():
+        old.unlink()
+    elif old.is_dir():
+        shutil.rmtree(old, ignore_errors=True)
+        logger.info("removed the old label model at %s", old)
 
 
 def download_ffmpeg(data_dir: DataDir) -> None:
@@ -313,10 +345,12 @@ def download_ffmpeg(data_dir: DataDir) -> None:
     logger.info("ffmpeg installed at %s", target)
 
 
-def main() -> int:
+def main(args: Sequence[str] = ()) -> int:
+    """`--no-search-model` leaves out the model for searching by description and labels (1.5 GB)."""
     download_exiftool(DATA_DIR)
     download_insightface(DATA_DIR)
-    download_clip(DATA_DIR)
+    if "--no-search-model" not in args:
+        download_search_model(DATA_DIR)
     download_ffmpeg(DATA_DIR)
     logger.info("all app assets present")
     return 0
@@ -324,4 +358,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     configure_logging(WEB_LOG_FILE)
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

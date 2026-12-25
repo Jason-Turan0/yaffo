@@ -7,7 +7,7 @@ import json
 
 import pytest
 
-from tests.yaffo.fakes import NORMAL_MODE
+from tests.yaffo.fakes import NORMAL_MODE, web_test_services
 from yaffo.web.app import create_app
 from yaffo.lib.db import db
 from yaffo.lib.db.models import (
@@ -33,7 +33,7 @@ pytestmark = pytest.mark.unit
 
 @pytest.fixture
 def serving_context(tmp_path):
-    app = create_app(db_path=tmp_path / "serving.db", config={"TESTING": True})
+    app = create_app(db_path=tmp_path / "serving.db", services=web_test_services(tmp_path), config={"TESTING": True})
     service = P2PService(app, identity_store=InMemorySecretStore(), run_mode=NORMAL_MODE)
     service.identity = load_or_create_identity(InMemorySecretStore())
     requester = load_or_create_identity(InMemorySecretStore())
@@ -205,7 +205,7 @@ def test_list_files_entity_filters_and_facets(serving_context):
 
         alice = Person(name="Alice")
         bob = Person(name="Bob")  # only on the private photo — must not leak
-        label = ClassificationLabel(name="beach", prompt="a beach")
+        label = ClassificationLabel(name="beach", phrase="beach", threshold=0.1)
         db.session.add_all([alice, bob, label])
         db.session.flush()
         face_a = Face(media_item_id=beach.id)

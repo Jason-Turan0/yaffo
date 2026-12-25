@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from yaffo.lib.db import db
 from yaffo.lib.db.models import (
     FACE_STATUS_ASSIGNED,
+    FACE_STATUS_AUTO_IGNORED,
     FACE_STATUS_IGNORED,
     FACE_STATUS_PROCESSING,
     FACE_STATUS_UNASSIGNED,
@@ -490,6 +491,17 @@ def test_bulk_link_never_overrides_ignored_processing_or_linked_faces(session):
         session.refresh(face)
         assert face.status == status
     assert [(pf.person_id, pf.face_id) for pf in session.query(PersonFace)] == [(bob.id, already.id)]
+
+
+def test_bulk_link_takes_faces_yaffo_ignored(session):
+    ada = Person(name="Ada")
+    session.add(ada)
+    session.commit()
+    face = _plain_face(session, FACE_STATUS_AUTO_IGNORED)
+
+    assert bulk_link_faces_to_people(session, [(ada.id, face.id)]) == 1
+    session.refresh(face)
+    assert face.status == FACE_STATUS_ASSIGNED
 
 
 def test_bulk_link_first_match_wins_for_a_repeated_face(session):

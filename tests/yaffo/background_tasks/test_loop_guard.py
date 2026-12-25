@@ -130,7 +130,7 @@ def test_event_dispatch_failure_records_job(engine, context, monkeypatch, dispat
         assert jobs[0].error
 
 
-def test_self_emitting_automation_fires_once(engine, monkeypatch, caplog):
+def test_self_emitting_automation_fires_once(engine, real_queue, monkeypatch, caplog):
     """End-to-end: a system automation whose handler emits the event it subscribes to
     runs exactly once — the re-dispatch is guarded — driven synchronously in immediate
     mode."""

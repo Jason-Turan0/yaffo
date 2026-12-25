@@ -48,8 +48,8 @@ Number keys assign selected faces to the listed people; the gear chooses them.
 
 ### Include Ignored Faces
 
-Ignored faces leave the review pile but stay in your library. Tick this to bring
-them back into the groups, marked **Ignored**.
+Faces that you or Yaffo ignored leave the review pile but stay in your library.
+Tick this to bring them back into the groups, marked **Ignored**.
 
 </div>
 
@@ -106,9 +106,9 @@ Open **People** to create and manage people.
 
 <div class="annotated-screenshot" markdown="1">
 
-![The People page showing each person's details and assigned-face counts](assets/faces-and-people/people-list.webp)
+![The People page showing named people as cards, above people Yaffo suggests naming](assets/faces-and-people/people-list.webp)
 
-<div class="screenshot-annotation" data-x="86.1" data-y="14.1" data-region="87.6 9.4 9.8 9.4" markdown="1">
+<div class="screenshot-annotation" data-x="86.1" data-y="5.7" data-region="87.6 3.8 9.8 3.8" markdown="1">
 
 ### Add Person
 
@@ -116,27 +116,35 @@ Create a person with a name and optional gender and birthdate.
 
 </div>
 
-<div class="screenshot-annotation" data-x="11" data-y="49.2" data-region="2.3 46.9 7.2 4.7" markdown="1">
+<div class="screenshot-annotation" data-x="95.9" data-y="16" data-region="80.2 14.2 17.2 3.6" markdown="1">
+
+### Search People
+
+Type part of a name to narrow the cards.
+
+</div>
+
+<div class="screenshot-annotation" data-x="13.6" data-y="21.9" data-region="2.6 19.4 12.6 26.1" markdown="1">
 
 ### Person
 
-Click a name to review that person's faces. [Read about reviewing faces](#review-a-persons-faces).
+Click a card to review that person's faces. [Read about reviewing faces](#review-a-persons-faces).
 
 </div>
 
-<div class="screenshot-annotation" data-x="80.2" data-y="32.3" data-region="56.2 29.8 25.5 66" markdown="1">
+<div class="screenshot-annotation" data-x="16" data-y="25.1" data-region="12.2 20.4 2.3 3.4" markdown="1">
 
-### Face and Photo Counts
+### Edit or Delete
 
-How many faces are assigned to each person, and how many photos they appear in.
+Open the **⋯** menu to change a person's details, or to delete the person.
 
 </div>
 
-<div class="screenshot-annotation" data-x="90.2" data-y="49.2" data-region="82.9 47.1 5.8 4.2" markdown="1">
+<div class="screenshot-annotation" data-x="97.4" data-y="52.3" data-region="1.1 49.8 97.7 48.5" markdown="1">
 
-### Edit and Delete
+### People You May Know
 
-Change a person's details, or delete the person.
+Faces that keep turning up without a name. [Read about naming them](#name-people-yaffo-suggests).
 
 </div>
 
@@ -154,9 +162,32 @@ is used by the gallery's gender filter. Neither field is required.
 You can also create a person on the fly while assigning faces, using the
 **Create Person** box in the Faces sidebar.
 
+## Name People Yaffo Suggests
+
+When the same unknown face keeps turning up on different days, Yaffo suggests that
+person under **People you may know**. Each card shows a few of their faces and how
+many photos and days they appear in. Point at a face, or tap it on a phone, to see
+the whole photo.
+
+- **Add a name** and click **Save** to assign the whole group. Type a new name, or
+  pick someone you've already added. If **Auto-assign faces** is on, Yaffo then
+  checks your other unassigned faces for that person too.
+- **Don't suggest again** ignores those faces and stops suggesting that person.
+  Ignored faces stay in your library, as described
+  [above](#understand-the-face-review-page).
+
+If a group mixes two people, name it anyway, then open the person and move or remove
+the faces that don't belong.
+
+The built-in **Suggest people** automation looks for new suggestions after photos
+are indexed and once a day. Under **Library** → **Automations** → **Suggest people**,
+you can turn it off, which also hides the suggestions, or change **Days seen before
+suggesting** under **Configuration**. A lower number finds people sooner but suggests
+more strangers. While your library covers fewer than 30 days, Yaffo uses 2.
+
 ## Review a Person's Faces
 
-Click a person in the **People** table to open that person's face page. From
+Click a person's card on the **People** page to open that person's face page. From
 there, you can:
 
 - see all faces assigned to the person;
@@ -170,14 +201,75 @@ that face assignment.
 ## Automatic Assignment
 
 The built-in **Auto-assign faces** automation runs when a photo is indexed. It
-compares each detected face with your known people and assigns a face when one
-person clears the configured match threshold.
+compares each detected face with your known people and assigns it when the best
+match passes the **Match threshold** and is clearly ahead of anyone else.
 
-By default, a face that strongly matches more than one person stays unassigned
-for you to review. You can instead enable **Assign when multiple people match**
-to choose the highest-scoring match. A higher threshold makes fewer, more
-confident assignments.
+Open **Library** → **Automations** → **Auto-assign faces** to turn the automation on
+or off and change its settings under **Configuration**.
 
-Open **Library** → **Automations** → **Auto-assign faces** to enable or disable
-the automation and change those settings. Review automatic results periodically,
-especially while each person has only a few examples.
+<div class="annotated-screenshot" markdown="1">
+
+![The Auto-assign faces configuration with a match threshold slider and two options](assets/faces-and-people/auto-assign-settings.webp)
+
+<div class="screenshot-annotation" data-x="51.6" data-y="25.8" data-region="3.2 23.3 49.9 15.7" markdown="1">
+
+### Match Threshold
+
+How alike a face must look to someone. Higher is stricter: fewer assignments, and fewer mistakes.
+
+</div>
+
+<div class="screenshot-annotation" data-x="51.6" data-y="43.9" data-region="3.2 41.5 49.9 4.8" markdown="1">
+
+### What to Expect
+
+What this setting would do with faces you've already assigned. It updates as you move the slider.
+
+</div>
+
+<div class="screenshot-annotation" data-x="51.6" data-y="55.2" data-region="3.2 52.7 49.9 5.8" markdown="1">
+
+### Several Matches
+
+Always use the best match, even when someone else is a close second.
+
+</div>
+
+<div class="screenshot-annotation" data-x="51.6" data-y="67.4" data-region="3.2 64.9 49.9 5.8" markdown="1">
+
+### Ignore Strangers
+
+Hide faces that look like nobody you know. [Read about ignoring strangers](#ignore-strangers-automatically).
+
+</div>
+
+</div>
+
+New libraries start at a **Match threshold** of 40%. Raise it if Yaffo assigns faces to
+the wrong people.
+
+By default, a face that looks almost equally like two people stays unassigned for you
+to review. Turn on **Assign when multiple people match** to always use the best match.
+
+The line under the slider shows how many of your assigned faces Yaffo would assign, how
+many it would leave for you, and how many would go to someone other than their current
+person. Hover over the info icon, or tap it on a phone, for the full breakdown. Review
+automatic results periodically, especially while each person has only a few examples.
+
+### Ignore Strangers Automatically
+
+Turn on **Ignore faces that look like nobody you know** to keep strangers out of your
+unassigned faces. It's off by default, and works best once you've added the people you
+care about. It applies to newly indexed photos. To clear out older unassigned faces too,
+click **Run…** on the automation.
+
+Yaffo sometimes ignores someone who matters, such as a person you haven't added yet or a
+blurry face. You can get them back:
+
+- if they keep turning up, Yaffo suggests them under
+  [People you may know](#name-people-yaffo-suggests);
+- tick **Include ignored faces** on the **Faces** page to find and assign them;
+- on a photo's page, click the face to assign it, or click **Clear** to return it to your
+  unassigned faces.
+
+Yaffo never changes faces you ignored yourself.

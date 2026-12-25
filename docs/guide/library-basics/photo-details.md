@@ -53,8 +53,8 @@ highlight it in the photo, or click the thumbnail to reassign it.
 
 ### Labels and Tags
 
-Labels are automatic search hints managed through the vocabulary in Settings.
-Tags are your editable name/value pairs; use **Edit Tags** to change them.
+Each label chip is one of your saved searches that this photo fits. Tags are
+your editable name/value pairs; use **Edit Tags** to change them.
 
 [Read about labels](#review-labels) and [editing tags](#edit-tags).
 
@@ -152,11 +152,11 @@ assigning, correcting, and reviewing people.
 
 ## Review Labels
 
-The **Labels** section shows automatic classification labels that Yaffo assigned
-to the media item. Label chips include confidence information in their tooltip.
+The **Labels** section shows the labels that Yaffo gave this photo or video because it
+fits what they look for.
 
-Labels are read-only on this page. Manage the label vocabulary and reclassify
-photos from Settings. See [Labels and Auto-Classification](../organize-review/labels.md).
+Labels are read-only on this page. To change which photos get a label, edit the label
+from the gallery. See [Labels](../organize-review/labels.md#edit-or-delete-a-label).
 
 ## Edit Tags
 

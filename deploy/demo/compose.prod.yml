@@ -9,8 +9,9 @@ x-yaffo-service: &yaffo-service
   cap_drop: ["ALL"]
   security_opt: ["no-new-privileges:true"]
   pids_limit: 128
-  mem_limit: 1200m
-  cpus: 0.45
+  # Raised only for the seed scripts' one-off runs.
+  mem_limit: ${YAFFO_MEM_LIMIT:-1200m}
+  cpus: ${YAFFO_CPUS:-0.45}
   tmpfs:
     - /tmp:rw,noexec,nosuid,size=64m,mode=1777
   networks: [backend]

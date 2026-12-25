@@ -10,6 +10,7 @@
     "delete": "删除",
     "notAvailable": "不适用",
     "pageOf": "页 {{page}} 的 {{total}}",
+    "preview": "预览",
     "save": "节省",
     "saveFailed": "无法保存设置。",
     "search": "搜索…",
@@ -105,6 +106,11 @@
     }
   },
   "media": {
+    "labels": {
+        "deleteTitle": "删除此标签？",
+        "deleteMessage": "所有照片都会失去此标签。照片仍保留在您的图库中。",
+        "delete": "删除"
+    },
     "actions": {
       "openFileFailed": "无法打开文件",
       "openFileFailedWithReason": "无法打开文件： {{reason}}",
@@ -138,6 +144,7 @@
       "locationFromOpenStreetMap": "（开放街道地图）",
       "locationFromPhotos": "（来自照片）",
       "saveFailed": "无法保存过滤器设置",
+      "searchFor": "搜索“{{text}}”",
       "selectTagNameFirst": "首先选择一个标签名称"
     },
     "gallery": {
@@ -279,9 +286,25 @@
       "chat": {
         "cancelMessage": "放弃这一代并保留当前的自动化？"
       },
+      "configPreview": {
+        "failed": "无法加载此设置的预览。",
+        "loading": "正在加载预览…"
+      },
       "delete": {
         "message": "删除 ”{{name}}“？\n此操作无法撤消。",
         "title": "删除自动化"
+      },
+      "matchPreview": {
+        "breakdown": "如果 Yaffo 按此设置重新分配你已分配的人脸：",
+        "empty": "请先将一些人脸分配给人物，以预览此设置。",
+        "mistakes_one": "{{formattedCount}} 个可能的错误",
+        "mistakes_other": "{{formattedCount}} 个可能的错误",
+        "noMatch": "留给你处理，没有足够接近的匹配：{{percent}}",
+        "otherPerson_one": "不同的人：{{formattedCount}} 张人脸",
+        "otherPerson_other": "不同的人：{{formattedCount}} 张人脸",
+        "samePerson": "与现在相同的人：{{percent}}",
+        "summary": "自动分配 {{assigned}} · 留给你处理 {{left}} · {{mistakes}}",
+        "unclear": "留给你处理，可能是多个人：{{percent}}"
       },
       "run": {
         "noTriggers": "此自动化没有触发器 - 在运行之前在“编辑触发器”下添加一个触发器。",

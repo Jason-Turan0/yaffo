@@ -147,7 +147,7 @@ export const FIXTURE_CODE = [
     "yaffo/lib/indexing/index_photos.py",
     "yaffo/lib/indexing/index_video.py",
     "yaffo/lib/faces/face_analysis.py",
-    "yaffo/lib/labeling/image_classifier.py",
+    "yaffo/lib/search/search_model.py",
     "yaffo/install/download_assets.py",
     "yaffo/lib/db/models.py",
 ];

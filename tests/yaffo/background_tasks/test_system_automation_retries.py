@@ -14,18 +14,17 @@ from yaffo.lib.automation.progress_reporter import ProgressReporter
 from yaffo.tasks.implementations import (
     assign_location_name_automation as naming,
     auto_assign_faces_automation as faces,
-    classify_labels_automation as labels,
     duplicate_scan as duplicates,
     export_photo_tag as export,
     geotag_from_neighbors_automation as geotag,
 )
 from yaffo.lib.db import db
 from yaffo.lib.db.models import (
-    Automation, ClassificationLabel, Face, Job, MediaItem, MediaLabel, Person, PersonFace,
+    Automation, Face, Job, MediaItem, Person, PersonFace,
     FACE_STATUS_ASSIGNED, FACE_STATUS_UNASSIGNED, JOB_STATUS_COMPLETED, JOB_STATUS_FAILED,
 )
 from yaffo.taskq import TaskContext
-from tests.yaffo.fakes import FakeExifTool, FakeFfmpeg, FakeLabelModel
+from tests.yaffo.fakes import FakeExifTool, FakeFfmpeg
 from yaffo.lib.automation import automation_runs
 
 pytestmark = pytest.mark.unit
@@ -152,36 +151,6 @@ def test_naming_retains_committed_ids_and_emits_once_after_retries(
         assert factory().get(Job, "retry-run").status == JOB_STATUS_FAILED
     else:
         _job(factory, "named", 3)
-
-
-@pytest.mark.parametrize("exhaust", [False, True])
-def test_classification_retains_committed_ids_and_emits_once_after_retries(
-    runs: RunFixture, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, exhaust: bool,
-) -> None:
-    factory, sleeps = runs
-    session = _seed(factory, "classify_labels", tmp_path)
-    session.add(ClassificationLabel(id=1, name="dog", enabled=True))
-    session.commit()
-    monkeypatch.setattr(labels, "_FLUSH_SIZE", 1)
-    monkeypatch.setattr(labels, "get_clip_threshold", lambda value: 0.5)
-    monkeypatch.setattr(labels, "image_from_path", lambda path: path)
-    monkeypatch.setattr(labels, "image_to_numpy", lambda image: image)
-    _lock_second_call(monkeypatch, labels.classification_repository, "bulk_replace_media_labels", exhaust=exhaust)
-    events = _event_capture(monkeypatch, labels, factory)
-
-    context = _run_context(factory)
-    context.services = SimpleNamespace(
-        labels=FakeLabelModel(texts=[[1.0, 0.0]], image=lambda image: [1.0, 0.0]), ffmpeg=FakeFfmpeg())
-    labels.classify_labels_automation_task(1, [1, 2, 3], task=context)
-
-    expected = [1] if exhaust else [1, 2, 3]
-    assert events == [(labels.EVENT_MEDIA_LABELED, {"media_item_ids": expected})]
-    assert sleeps == ([15, 60] if exhaust else [15])
-    assert [row.media_item_id for row in factory().query(MediaLabel)] == expected
-    if exhaust:
-        assert factory().get(Job, "retry-run").status == JOB_STATUS_FAILED
-    else:
-        _job(factory, "labeled", 3)
 
 
 def test_geotagging_counts_commits_and_keeps_original_sources_on_retry(

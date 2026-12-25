@@ -49,6 +49,8 @@ MATCH_TYPES = ("any", "all")
 
 # The gallery's two layouts, as the `view` parameter names them.
 LIBRARY_VIEWS = ("grid", "timeline")
+# How closely either layout packs its photos, as the `density` parameter names it.
+LIBRARY_DENSITIES = ("comfortable", "compact")
 
 # The proximity radius as a sharing request carries it: already in kilometers,
 # so the two devices' unit settings needn't match.

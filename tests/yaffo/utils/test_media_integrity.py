@@ -25,7 +25,7 @@ def session(tmp_path: Path):
     with Session(engine) as session:
         session.add_all([
             Person(id=1, name="Alice", avg_embedding=b"unchanged"),
-            ClassificationLabel(id=1, name="Outdoors"),
+            ClassificationLabel(id=1, name="Outdoors", phrase="outdoors", threshold=0.1),
         ])
         for item_id in (1, 2):
             session.add(MediaItem(id=item_id, full_file_path=str(tmp_path / f"{item_id}.jpg"),

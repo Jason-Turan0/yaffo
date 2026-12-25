@@ -10,6 +10,7 @@
     "delete": "Löschen",
     "notAvailable": "k. A.",
     "pageOf": "Seite {{page}} von {{total}}",
+    "preview": "Vorschau",
     "save": "Speichern",
     "saveFailed": "Die Einstellungen konnten nicht gespeichert werden.",
     "search": "Suchen…",
@@ -105,6 +106,11 @@
     }
   },
   "media": {
+    "labels": {
+        "deleteTitle": "Dieses Label löschen?",
+        "deleteMessage": "Alle Fotos verlieren dieses Label. Die Fotos bleiben in deiner Bibliothek.",
+        "delete": "Löschen"
+    },
     "actions": {
       "openFileFailed": "Datei konnte nicht geöffnet werden",
       "openFileFailedWithReason": "Datei konnte nicht geöffnet werden: {{reason}}",
@@ -138,6 +144,7 @@
       "locationFromOpenStreetMap": "(OpenStreetMap)",
       "locationFromPhotos": "(aus Fotos)",
       "saveFailed": "Filtereinstellungen konnten nicht gespeichert werden",
+      "searchFor": "Nach „{{text}}“ suchen",
       "selectTagNameFirst": "Zuerst einen Tag-Namen auswählen"
     },
     "gallery": {
@@ -279,9 +286,25 @@
       "chat": {
         "cancelMessage": "Diese Generierung verwerfen und die aktuelle Automatisierung behalten?"
       },
+      "configPreview": {
+        "failed": "Die Vorschau für diese Einstellung konnte nicht geladen werden.",
+        "loading": "Vorschau wird geladen…"
+      },
       "delete": {
         "message": "\"{{name}}\" löschen?\nDies kann nicht rückgängig gemacht werden.",
         "title": "Automatisierung löschen"
+      },
+      "matchPreview": {
+        "breakdown": "Wenn Yaffo Ihre zugewiesenen Gesichter mit dieser Einstellung neu zuordnen würde:",
+        "empty": "Weisen Sie Personen einige Gesichter zu, um eine Vorschau dieser Einstellung zu sehen.",
+        "mistakes_one": "{{formattedCount}} möglicher Fehler",
+        "mistakes_other": "{{formattedCount}} mögliche Fehler",
+        "noMatch": "Bleibt Ihnen überlassen, keine ausreichende Übereinstimmung: {{percent}}",
+        "otherPerson_one": "Andere Person: {{formattedCount}} Gesicht",
+        "otherPerson_other": "Andere Person: {{formattedCount}} Gesichter",
+        "samePerson": "Gleiche Person wie jetzt: {{percent}}",
+        "summary": "{{assigned}} automatisch zugewiesen · {{left}} bleiben Ihnen überlassen · {{mistakes}}",
+        "unclear": "Bleibt Ihnen überlassen, mehrere mögliche Personen: {{percent}}"
       },
       "run": {
         "noTriggers": "Diese Automatisierung hat keine Auslöser — fügen Sie unter „Auslöser bearbeiten“ einen hinzu, bevor Sie sie ausführen.",

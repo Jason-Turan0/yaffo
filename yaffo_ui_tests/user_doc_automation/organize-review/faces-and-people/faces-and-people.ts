@@ -1,7 +1,7 @@
 /**
  * Faces and people walkthrough — docs/guide/organize-review/faces-and-people.md
  *
- * The screenshots cover the two overview screens. The flow safely opens the
+ * The screenshots cover the two overview screens and the auto-assign settings. The flow safely opens the
  * creation, review/removal, help, and automation surfaces without changing the
  * shared documentation fixture.
  */
@@ -34,15 +34,33 @@ export default defineWalkthrough({
         "people-list.webp": {
             annotations: {
                 "add-person": ".main-content .js-add-person >> nth=0",
-                "person": ".people-table .person-name >> nth=0",
-                "face-and-photo-counts": ".people-table th:text-is(\"Faces\"), .people-table th:text-is(\"Photos\"), .people-table td[data-label=\"Faces\"], .people-table td[data-label=\"Photos\"]",
-                "edit-and-delete": ".people-table tbody tr:first-child .action-link",
+                "search-people": "#people-search",
+                "person": ".people-card >> nth=0",
+                "edit-or-delete": ".people-card-menu >> nth=0",
+                "people-you-may-know": ".people-suggestions",
             },
-            viewport: {width: 1400, height: 900},
+            viewport: {width: 1400, height: 1100},
             goto: "/people",
             clip: ".main-content",
             setup: async (page) => {
                 await page.locator("a.person-name").filter({hasText: REVIEW_PERSON}).waitFor();
+                await page.locator(".people-suggestion img").first().waitFor();
+            },
+        },
+        "auto-assign-settings.webp": {
+            annotations: {
+                "match-threshold": ".slider:has(#config-threshold)",
+                "what-to-expect": ".config-preview",
+                "several-matches": ".form-group:has(#config-assign_multiple_matches)",
+                "ignore-strangers": ".form-group:has(#config-ignore_unknown)",
+            },
+            viewport: {width: 1400, height: 1000},
+            goto: "/utilities/automations/auto_assign_faces",
+            clip: "#automation-configure-panel",
+            setup: async (page) => {
+                await page.locator("#automation-configure-panel > summary").click();
+                await page.locator(".config-preview").filter({hasText: "assigned automatically"}).waitFor();
+                await page.mouse.move(0, 0);
             },
         },
     },

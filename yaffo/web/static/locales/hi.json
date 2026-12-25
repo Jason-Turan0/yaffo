@@ -10,6 +10,7 @@
     "delete": "मिटाना",
     "notAvailable": "एन/ए",
     "pageOf": "पेज {{page}} का {{total}}",
+    "preview": "पूर्वावलोकन",
     "save": "बचाना",
     "saveFailed": "सेटिंग सेव नहीं की जा सकीं।",
     "search": "खोजना…",
@@ -105,6 +106,11 @@
     }
   },
   "media": {
+    "labels": {
+        "deleteTitle": "यह लेबल हटाएँ?",
+        "deleteMessage": "सभी फ़ोटो से यह लेबल हट जाएगा। फ़ोटो आपकी लाइब्रेरी में बनी रहेंगी।",
+        "delete": "हटाएँ"
+    },
     "actions": {
       "openFileFailed": "फ़ाइल खोलने में विफल",
       "openFileFailedWithReason": "फ़ाइल खोलने में विफल: {{reason}}",
@@ -138,6 +144,7 @@
       "locationFromOpenStreetMap": "(ओपनस्ट्रीटमैप)",
       "locationFromPhotos": "(तस्वीरों से)",
       "saveFailed": "फ़िल्टर सेटिंग्स सहेजी नहीं जा सकीं",
+      "searchFor": "“{{text}}” खोजें",
       "selectTagNameFirst": "पहले एक टैग नाम चुनें"
     },
     "gallery": {
@@ -279,9 +286,25 @@
       "chat": {
         "cancelMessage": "इस पीढ़ी को त्यागें और वर्तमान स्वचालन को जारी रखें?"
       },
+      "configPreview": {
+        "failed": "इस सेटिंग का पूर्वावलोकन लोड नहीं हो सका।",
+        "loading": "पूर्वावलोकन लोड हो रहा है…"
+      },
       "delete": {
         "message": "मिटाना \"{{name}}\"?\nइसे असंपादित नहीं किया जा सकता है।",
         "title": "स्वचालन हटाएँ"
+      },
+      "matchPreview": {
+        "breakdown": "यदि Yaffo इस सेटिंग पर आपके असाइन किए गए चेहरों को फिर से छाँटे:",
+        "empty": "इस सेटिंग का पूर्वावलोकन देखने के लिए लोगों को कुछ चेहरे असाइन करें।",
+        "mistakes_one": "{{formattedCount}} संभावित गलती",
+        "mistakes_other": "{{formattedCount}} संभावित गलतियाँ",
+        "noMatch": "आपके लिए छोड़े गए, कोई करीबी मिलान नहीं: {{percent}}",
+        "otherPerson_one": "अलग व्यक्ति: {{formattedCount}} चेहरा",
+        "otherPerson_other": "अलग व्यक्ति: {{formattedCount}} चेहरे",
+        "samePerson": "वही व्यक्ति जो अभी है: {{percent}}",
+        "summary": "{{assigned}} अपने आप असाइन · {{left}} आपके लिए छोड़े गए · {{mistakes}}",
+        "unclear": "आपके लिए छोड़े गए, एक से अधिक संभावित व्यक्ति: {{percent}}"
       },
       "run": {
         "noTriggers": "इस स्वचालन में कोई ट्रिगर नहीं है - इसे चलाने से पहले संपादन ट्रिगर के अंतर्गत एक जोड़ें।",

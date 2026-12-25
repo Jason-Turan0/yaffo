@@ -28,6 +28,8 @@ PAGES_FILE = KNOWLEDGE_DIR / "pages.json"
 
 PAGES: dict[str, str] = {
     "index": "The photo library, unfiltered (use link_to_photos to filter it).",
+    "labels_new": "Create a label: describe the photos that should get it and choose where matches stop.",
+    "labels_edit": "One label: its name, the phrase it looks for and its cutoff; also where it is deleted.",
     "albums_index": "All albums.",
     "albums_show": "One album's photos.",
     "albums_add": "Pick photos to add to an album.",
@@ -39,7 +41,7 @@ PAGES: dict[str, str] = {
     "media_view": "One photo or video with its details, faces, tags and location.",
     "pages_detail": "A custom page the user built.",
     "pages_design": "The designer for a custom page (the page builder chat).",
-    "settings_index": "Settings: media folders, thumbnails, language, units, AI generation, assistant, labels, system information.",
+    "settings_index": "Settings: media folders, thumbnails, language, units, AI generation, assistant, system information.",
     "sharing_index": "Sharing: paired devices and what's shared with them.",
     "sharing_device": "One paired device: what it shares with you and what you share with it.",
     "sharing_settings": "Sharing settings for this device.",
@@ -58,10 +60,10 @@ PAGES: dict[str, str] = {
 # GET routes that aren't pages: JSON APIs, htmx fragments and polls, files and
 # images, stylesheets, and pages that need context the assistant can't give.
 NOT_PAGES: frozenset[str] = frozenset({
-    "settings_llm_models",
+    "settings_llm_models", "labels_matches",
     "assistant_conversations", "assistant_conversation", "fs_list", "api.locations_list",
     "settings_thumbnail_stats", "api.tag_values_list", "settings_thumbnail_stats_stream",
-    "face_thumbnail", "favicon", "placeholder", "media", "media_poster", "media_by_path",
+    "face_thumbnail", "favicon", "placeholder", "media", "media_poster", "media_preview", "media_by_path",
     "job_fragment", "job_status", "jobs_section",
     "pages_version_status", "pages_widget_frame",
     "sharing_sidebar", "sharing_sidebar_shared_with_me", "sharing_settings_section",
@@ -69,7 +71,7 @@ NOT_PAGES: frozenset[str] = frozenset({
     # The remote gallery needs a scope (a shared folder or album) from the device page.
     "sharing_device_files",
     "themes_status", "theme_css", "theme_preview_css", "theme_tokens_css",
-    "automations_status", "automations_runs", "automations_validate_cron",
+    "automations_status", "automations_runs", "automations_validate_cron", "automations_config_preview",
     # A sync's Items fragment, and its filter screen (needs a sync to send to).
     "sync_items", "sync_filter", "sync_peer_filter", "sync_choices",
     # The service builder, and its chat status poll (need a service to build).

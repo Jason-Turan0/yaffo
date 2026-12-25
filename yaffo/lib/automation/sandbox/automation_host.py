@@ -568,12 +568,11 @@ HOST_API: tuple[HostFunction, ...] = (
     ),
     HostFunction(
         description=(
-            "Add a label to the auto-classifier's vocabulary (Settings → Labels), or return "
-            "the existing label with that name. prompt is the text photos are matched by "
-            "(default 'a photo of <name>'). Photos only get it when they're classified again "
-            "(the classify_labels automation)."
+            "Add a label, or return the existing label with that name. phrase describes the "
+            "photos that get it (default: the name). Matching photos get it in the background, "
+            "and so do new photos later. The user can adjust its cutoff on the label's page."
         ),
-        example='label = add_label_to_vocabulary("sailboat", "a photo of a sailboat on the water")',
+        example='label = add_label_to_vocabulary("sailboat", "a sailboat on the water")',
         impl=actions.add_label_to_vocabulary,
         profiles=frozenset({"assistant"}),
         risk="low",
@@ -584,8 +583,7 @@ HOST_API: tuple[HostFunction, ...] = (
     ),
     HostFunction(
         description=(
-            "Remove a label from the classifier's vocabulary by its id (classification_labels). "
-            "Every photo loses that label; re-adding it needs a new classification run."
+            "Delete a label by its id (classification_labels). Every photo loses that label."
         ),
         example="delete_label(label_id)",
         impl=actions.delete_label,

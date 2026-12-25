@@ -77,6 +77,123 @@ automations.initAutomationDetails = () => {
     button.addEventListener('click', modal.open);
 };
 
+/**
+ * Face counts per threshold, indexed by the 0-100 value in the form.
+ * @typedef {Object} MatchOutcomes
+ * @property {number[]} same_person
+ * @property {number[]} other_person
+ * @property {number[]} unclear
+ * @property {number[]} no_match
+ *
+ * @typedef {Object} MatchPreview
+ * @property {number} total
+ * @property {MatchOutcomes} clear_winner
+ * @property {MatchOutcomes} best_match
+ */
+
+/**
+ * What a setting's preview says for the value being chosen: a line under the field and
+ * lines for its helper icon, or only a hint when there is nothing to preview.
+ * @typedef {{ summary: string, details: string[] } | { hint: string }} ConfigPreviewText
+ */
+
+/**
+ * Renderers by the name in ConfigField.preview. Each gets that preview's data from
+ * yaffo/web/helpers/config_previews.py, the field's value and the form.
+ * @type {Record<string, (data: any, value: string, form: FormData, i18n: I18nService) => ConfigPreviewText>}
+ */
+const configPreviews = {
+    face_match: (/** @type {MatchPreview} */ data, value, form, i18n) => {
+        /**
+         * @param {string} key
+         * @param {Record<string, unknown>} [options]
+         */
+        const text = (key, options) => i18n.t(`utilities:automations.matchPreview.${key}`, options);
+        const { total } = data;
+        if (!total) return { hint: text('empty') };
+
+        const bestMatch = form.has('assign_multiple_matches');
+        const outcomes = bestMatch ? data.best_match : data.clear_winner;
+        const index = Number(value);
+        const same = outcomes.same_person[index];
+        const other = outcomes.other_person[index];
+        const assigned = Math.round(((same + other) / total) * 100);
+        const otherFaces = { count: other, formattedCount: i18n.number(other) };
+        /** @param {number} count */
+        const share = (count) => ({ percent: i18n.percent(count / total) });
+        return {
+            summary: text('summary', {
+                assigned: i18n.percent(assigned / 100),
+                left: i18n.percent((100 - assigned) / 100),
+                mistakes: text('mistakes', otherFaces),
+            }),
+            details: [
+                text('breakdown'),
+                text('samePerson', share(same)),
+                text('otherPerson', otherFaces),
+                ...(bestMatch ? [] : [text('unclear', share(outcomes.unclear[index]))]),
+                text('noMatch', share(outcomes.no_match[index])),
+            ],
+        };
+    },
+};
+
+// Show what the settings being chosen would do. Each preview loads when the
+// Configuration panel first opens, then follows the form without the server.
+/** @param {I18nService} i18n */
+automations.initConfigPreviews = (i18n) => {
+    const panel = /** @type {HTMLDetailsElement | null} */ (document.getElementById('automation-configure-panel'));
+    const form = panel?.querySelector('form');
+    if (!panel || !form) return;
+
+    /** @type {NodeListOf<HTMLElement>} */ (form.querySelectorAll('.config-preview')).forEach((container) => {
+        const group = container.closest('.form-group');
+        const input = /** @type {HTMLInputElement | null | undefined} */ (group?.querySelector('[name]'));
+        const helpTip = group?.querySelector('.help-tip');
+        const renderPreview = configPreviews[container.dataset.preview || ''];
+        if (!input || !renderPreview) return;
+        const helper = helpTip?.getAttribute('data-tooltip') || '';
+        /** @type {unknown} */
+        let data = null;
+        let loading = false;
+
+        /** @param {ConfigPreviewText} preview */
+        const show = (preview) => {
+            const isHint = 'hint' in preview;
+            const line = document.createElement('p');
+            line.className = isHint ? 'hint-text' : 'config-preview-summary';
+            line.textContent = isHint ? preview.hint : preview.summary;
+            container.replaceChildren(line);
+            const details = isHint ? '' : preview.details.join('\n');
+            const text = [helper, details].filter(Boolean).join('\n\n');
+            helpTip?.setAttribute('data-tooltip', text);
+            helpTip?.setAttribute('aria-label', text);
+        };
+        const render = () => {
+            if (data) show(renderPreview(data, input.value, new FormData(form), i18n));
+        };
+        const load = async () => {
+            if (!panel.open || data || loading) return;
+            loading = true;
+            show({ hint: i18n.t('utilities:automations.configPreview.loading') });
+            try {
+                const response = await fetch(container.dataset.url || '');
+                if (!response.ok) throw new Error(String(response.status));
+                data = await response.json();
+                render();
+            } catch {
+                show({ hint: i18n.t('utilities:automations.configPreview.failed') });
+            } finally {
+                loading = false;
+            }
+        };
+
+        panel.addEventListener('toggle', load);
+        form.addEventListener('input', render);
+        load();
+    });
+};
+
 // Wire "Run...": pick a file or folder and run over the indexed photos under it.
 // The run is enqueued async and shows up in Run history once a worker records it.
 /**

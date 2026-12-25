@@ -36,9 +36,9 @@ def build(data_dir: DataDir) -> TaskWorkerDeps:
     # Imported here on purpose: the host imports this module too, and has no use for the
     # models, the tools or the AI clients.
     from yaffo.lib.faces.face_analysis import FaceDetector  # noqa: PLC0415
-    from yaffo.lib.labeling.image_classifier import LabelModel  # noqa: PLC0415
     from yaffo.lib.media.exiftool import ExifTool  # noqa: PLC0415
     from yaffo.lib.media.ffmpeg import Ffmpeg  # noqa: PLC0415
+    from yaffo.lib.search.search_model import SearchModel  # noqa: PLC0415
     from yaffo.lib.secrets import secret_store  # noqa: PLC0415
     from yaffo.lib.site_agents.api_keys import ApiKeys  # noqa: PLC0415
     from yaffo.lib.site_agents.model_clients import AgentLimits, ModelClients  # noqa: PLC0415
@@ -52,7 +52,7 @@ def build(data_dir: DataDir) -> TaskWorkerDeps:
         services=WorkerServices(
             data_dir=data_dir,
             faces=FaceDetector(data_dir.models),
-            labels=LabelModel(data_dir.models),
+            search=SearchModel(data_dir.models),
             exiftool=ExifTool(data_dir.assets),
             ffmpeg=Ffmpeg(data_dir.ffmpeg),
             model_clients=ModelClients(

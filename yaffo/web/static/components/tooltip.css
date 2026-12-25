@@ -51,7 +51,8 @@
 }
 
 /* Pure-CSS hover/focus tooltip: put data-tooltip="text" on any positioned element
-   (no JS, unlike .tooltip above). The text wraps, so it suits longer help copy. */
+   (no JS, unlike .tooltip above). The text wraps and keeps its line breaks, so it suits
+   longer help copy. */
 [data-tooltip] {
     position: relative;
 }
@@ -72,7 +73,7 @@
     font-weight: 400;
     font-style: normal;
     line-height: 1.4;
-    white-space: normal;
+    white-space: pre-line;
     text-align: left;
     box-shadow: var(--shadow-md);
     opacity: 0;
@@ -99,7 +100,7 @@
 
 /* The popover carries its own text, so it must not also paint the anchor's. */
 .data-tooltip-popover {
-    white-space: normal;
+    white-space: pre-line;
     max-width: min(320px, calc(100vw - 24px));
 }
 

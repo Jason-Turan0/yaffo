@@ -94,7 +94,11 @@ After indexing, go to **Home**. Your library appears as a grid of photos and
 videos, newest first. Videos show a play badge and their duration on the card;
 photos show any people Yaffo has recognized.
 
-![The Home photo library: filter sidebar beside a grid of indexed photos and videos](assets/getting-started/gallery-home.webp)
+To find photos by what they show, type a description such as `kids building a
+sandcastle` in the search box above the grid and click **Search**. [Read about
+searching](../library-basics/browsing-filtering.md#search-by-description).
+
+![The Home photo library: search box above a filter sidebar and a grid of indexed photos and videos](assets/getting-started/gallery-home.webp)
 
 ### Filter the Library
 

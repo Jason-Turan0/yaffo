@@ -72,21 +72,18 @@ will not index them today.
 
 | | **Yaffo** | **Immich** | **PhotoPrism** |
 |---|---|---|---|
-| **Ad-hoc** natural-language search ("red car on a beach", typed fresh) | No — needs a vocabulary entry and a re-classification pass | **Yes — CLIP vectors searched at query time** | Partial, via automatic labels |
+| **Ad-hoc** natural-language search ("red car on a beach", typed fresh) | **Yes — SigLIP 2, offline; combines with all filters, and any search can become a label** | **Yes — CLIP vectors searched at query time** | Partial, via automatic labels |
 | Structured filters | **Extensive** — year, month, people (any/all), labels, tags name+value, location, device, favorites, media type, filename/folder | Yes | **Extensive** — labels, location, resolution, color, quality, combinable |
 | Proximity / "near this place" search | Yes | Yes | Yes |
 | Map view | Yes (OpenStreetMap tiles, no third-party analytics) | Yes | Yes, multiple world map styles |
 | Filter sidebar is configurable | Yes — choose which filter groups appear | — | — |
 
-Yaffo and Immich run the **same CLIP model** — Yaffo's encoders are Immich's
-pinned ONNX export of `ViT-B-32__openai`. They differ in *when* the text half
-runs. Immich stores each image's 512-d vector and embeds your query on the fly,
-so any phrase works instantly but nothing is a discrete label: you get a ranked
-similarity list that doesn't compose with other filters and can't be corrected.
-Yaffo embeds a vocabulary of natural-language prompts up front and stores the
-matches as scored labels, so they filter, count, combine with people and dates,
-and can be reviewed — at the cost of needing a re-classification pass to search
-for something you hadn't thought of.
+Yaffo and Immich search the same way: a model turns each photo into a vector once, and
+your words into another when you search. Yaffo uses Immich's ONNX export of SigLIP 2
+(`ViT-B-16-SigLIP2__webli`). The difference is what happens next. In Yaffo a search
+combines with every other filter, shows only photos above a cutoff instead of ranking the
+whole library, and can be saved as a label. You choose where a label's matches stop, and
+new photos get it by themselves, so it works in filters, automations, and file keywords.
 
 Yaffo's filters are built for *selecting a working set to act on*, not just for
 finding one photo.
@@ -112,7 +109,7 @@ practical way to fix it.
 | Albums | Yes | Yes | Yes | Yes |
 | Favorites | Yes | Yes | Yes | Yes (ratings + flags) |
 | Custom tags (name + value) | **Yes** | Limited | Labels / keywords | **Hierarchical tags, written to file** |
-| **Natural-language** content labels | **Yes — offline CLIP zero-shot against prompts you write** ("a photo of my dog in snow"), stored as scored, filterable labels | Not as labels; the same model powers query-time search instead | Yes (TensorFlow classification, fixed vocabulary) | Yes (YOLOv11 / EfficientNet, fixed classes) |
+| **Natural-language** content labels | **Yes — any search saved as a label** ("a dog in the snow"), with a cutoff you choose, given to new photos automatically | Not as labels; the same model powers query-time search instead | Yes (TensorFlow classification, fixed vocabulary) | Yes (YOLOv11 / EfficientNet, fixed classes) |
 | Duplicate detection | Yes — perceptual hashing, with a review workflow | Yes | Yes | Yes (fuzzy/similarity search) |
 | EXIF viewer / editor | Yes | Yes | Yes | **Best in class** — XMP/IPTC/EXIF + sidecars |
 | Geocoding + reverse geocoding | Yes | Yes | Yes (unlimited on paid tiers) | Yes — writes address parts as tags |
@@ -315,9 +312,6 @@ Stated plainly, because a comparison that only flatters its author is not useful
   but nothing pulls photos off your phone for you.
 - **No multi-user accounts and no authentication.** It is a single-user desktop
   app, not a server to expose.
-- **No ad-hoc semantic search.** Labels are natural language, but the
-  vocabulary is declared up front; you cannot type an unanticipated phrase and
-  search on it without re-classifying.
 - **No public share links.**
 - **Much smaller project.** Immich and PhotoPrism have large contributor bases,
   years of hardening, and packaged NAS installs. Yaffo does not.

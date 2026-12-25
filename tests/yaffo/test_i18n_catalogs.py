@@ -468,19 +468,6 @@ def test_settings_media_controls_use_catalog_keys_and_delegated_actions():
     assert "document.addEventListener('yaffo:app-init-complete'" in template
 
 
-def test_settings_label_management_uses_gettext_and_delegated_filtering():
-    source = Path("yaffo/web/static/settings/labels.js").read_text(encoding="utf-8")
-    template = Path("yaffo/web/templates/settings/_labels.html").read_text(encoding="utf-8")
-    routes = Path("yaffo/web/routes/settings.py").read_text(encoding="utf-8")
-
-    assert '{{ _("Photo labels") }}' in template
-    assert "_('Filter labels…')" in template
-    assert '{{ _("Re-classify all photos") }}' in template
-    assert "document.addEventListener('input'" in source
-    assert "ngettext(" in routes
-    assert "photo(s)" not in routes
-
-
 def test_settings_llm_forms_use_gettext_and_localized_notifications():
     llm_template = Path("yaffo/web/templates/settings/_llm.html").read_text(encoding="utf-8")
     models_template = Path("yaffo/web/templates/settings/_llm_models.html").read_text(encoding="utf-8")

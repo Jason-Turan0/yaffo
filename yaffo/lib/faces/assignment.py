@@ -36,14 +36,11 @@ def assign_faces_to_person_now(
     session.query(PersonFace).filter(PersonFace.face_id.in_(resolved_face_ids)).delete(
         synchronize_session=False
     )
-    session.execute(
-        insert(PersonFace).values(
-            [
-                {"person_id": person_id, "face_id": face_id, "similarity": None}
-                for face_id in resolved_face_ids
-            ]
-        )
-    )
+    # A list of rows, not .values(): one statement holds at most 32,766 parameters.
+    session.execute(insert(PersonFace), [
+        {"person_id": person_id, "face_id": face_id, "similarity": None}
+        for face_id in resolved_face_ids
+    ])
     session.query(Face).filter(Face.id.in_(resolved_face_ids)).update(
         {Face.status: FACE_STATUS_ASSIGNED}, synchronize_session=False
     )

@@ -12,7 +12,6 @@ yaffo = [
     "lib/sync/presets/*.star",
     "web/templates/**/*",
     "translations/**/*",
-    "lib/labeling/clip_tokenizer/*.gz",
 ]
 
 [tool.setuptools.dynamic]

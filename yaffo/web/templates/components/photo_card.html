@@ -2,7 +2,7 @@
    favorite toggle, hover details, and video affordances can never diverge
    between them. #}
 {% macro photo_card(media_item) %}
-    <div class="photo-card"
+    <div class="photo-card" style="--ratio: {{ media_item.display_ratio }}"
          onclick="window.open('{{ url_for('media_view', media_item_id=media_item.id) }}', '_blank')">
         <div class="photo-thumb">
             <button type="button" data-icon="favorite" data-photo-id="{{ media_item.id }}"
@@ -27,7 +27,7 @@
                 {% endif %}
             {% else %}
                 <img loading="lazy" decoding="async"
-                     src="{{ url_for('media', media_item_id=media_item.id) }}"
+                     src="{{ url_for('media_preview', media_item_id=media_item.id) }}"
                      data-fallback="{{ url_for('placeholder') }}"
                      alt="{{ _('Photo from %(date)s', date=media_item.date_taken | format_date('date')) }}">
             {% endif %}
@@ -41,7 +41,7 @@
                     <dt>{{ _("Folder") }}</dt>
                     <dd class="photo-hover-path" title="{{ media_item.folder }}">{{ media_item.folder }}</dd>
                 </div>
-                <div class="photo-hover-row">
+                <div class="photo-hover-row photo-hover-taken">
                     <dt>{{ _("Taken") }}</dt>
                     <dd>{{ media_item.date_taken | format_date('datetime') if media_item.date_taken else _("Unknown date") }}</dd>
                 </div>

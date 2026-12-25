@@ -91,7 +91,7 @@ supplies the status, progress, and errors shown in the UI's run history.
 
 - **Schedule-driven system** automations record via their concrete tasks (e.g.
   file_sync's import/index Jobs are tagged with `automation_id`).
-- **Event-driven system** automations (`auto_assign_faces`, `export_photo_tag`,
+- **Event-driven system** automations (`auto_assign_faces`, `suggest_people`, `export_photo_tag`,
   `assign_location_name`) record via `automation/automation_runs.py`
   `record_run`: a RUNNING Job (named by slug) is opened, the handler's work runs and
   returns a one-line summary, then the Job is finalised to COMPLETED (summary in
@@ -209,14 +209,14 @@ names the sync automations that had copies queued for removal
   - A burst of album edits is therefore one run. Sync automations use this; see
     [Sync Adapters](automation-sync-adapters.md).
 
-**`media_labeled` is emitted from `classify_labels_automation_task`** after a batch
-is labelled — for the photos whose assignments changed and received at least one
-label. Both classification and location naming retain changed IDs after each chunk
-commits, including chunks committed before a database-lock retry. They emit one
-event after `record_run` finishes, including any durable changes from a run whose
-retries were exhausted, so subscribers see committed rows. Fires for both the
-`media_indexed`-driven run and the Settings "re-classify all" backfill; a run that
-labels nothing emits nothing.
+**`media_labeled` is emitted from `prepare_search_task`** for the media whose labels
+changed and that have at least one. The run collects changed IDs after each batch commits
+and emits one event after `record_run` finishes, so subscribers see committed rows even
+when the run was cut short. Saving a label emits it as well. Labels converted from the old
+classifier (migration 024) are matched silently: nothing is announced for media up to
+`labels_converted_through_id`, because that isn't news about those photos. See
+[Photo Search and Labels](photo-search.md). `assign_location_name` retains changed IDs the
+same way.
 
 **`duplicates_found` is emitted directly from `find_duplicates_task`** (not via
 `JOB_EVENT_MAP`/`finalize_job`, which a find_duplicates job never reaches): the
@@ -290,7 +290,7 @@ automation/sandbox/
 
   | function | kind | does |
   |---|---|---|
-  | `data_query(query)` | read | `data_query_repository.resolve_query`; `media_items` rows are enriched with `media_dir_id` + `relative_path` (see *Media dirs*). Sources are every exposed table — incl. `classification_labels` + `media_labels` (the auto-classifier's labels, read-only; stitch to media items client-side on `media_labels.media_item_id` / `.label_id`) |
+  | `data_query(query)` | read | `data_query_repository.resolve_query`; `media_items` rows are enriched with `media_dir_id` + `relative_path` (see *Media dirs*). Sources are every exposed table — incl. `classification_labels` + `media_labels` (labels, read-only; stitch to media items client-side on `media_labels.media_item_id` / `.label_id`) |
   | `report_progress(completed, total)` | run control | update this run's Job `task_count`/`completed_count` → live percent + "N of TOTAL processed" in the run history |
   | `face_similarity(media_item_id, person_id)` | read | per-face similarity to a person (`faces/similarity`) |
   | `match_people(media_item_id)` | read | per-face similarity to all known people |
@@ -479,7 +479,9 @@ route), so its import/index Jobs show up in the UI exactly like a hand-triggered
 sync — tagged with `automation_id` as the run history.
 
 Every successful reconciliation also removes unreferenced thumbnail files,
-sweeps person links, labels and tags whose face or media item is gone, and checks
+sweeps person links, labels and tags whose face or media item is gone, removes the
+previews of deleted photos, queues `fill_media_sizes_task` if any photo has no stored
+width and height (indexed before Yaffo kept them), and checks
 for missing face crops and video posters. Missing thumbnails with an available
 original are queued through the existing thumbnail repair job, preserving face
 assignments and ignored status. These checks run even when there are no photos
@@ -490,17 +492,52 @@ perform this maintenance.
 ### `auto_assign_faces`
 
 `tasks/implementations/auto_assign_faces_automation.py` — a system automation
-(`handler='auto_assign_faces'`, seeded disabled with a `media_indexed` **event**
+(`handler='auto_assign_faces'`, seeded enabled with a `media_indexed` **event**
 trigger). On each indexed batch its handler `enqueue_auto_assign_faces` enqueues
 `auto_assign_faces_automation_task(automation_id, media_item_ids)`, which for every
 detected face computes `calculate_face_similarity` against all known people and
-links the face to the **one** person clearing the configured threshold — a face
-with zero or several strong matches is left unassigned. The threshold is the lone
-**configurable** setting: stored in `config["threshold"]`, declared in
-`automation_config.AUTOMATION_CONFIG`, edited via the **Configure** modal on the
-detail page. (Was a Starlark seed example before it was promoted. It also replaced
+links the face to its best match if `lib/faces/match_rule.decide_match` accepts it:
+the score is at/above the configured threshold **and** ahead of the next person by
+`CLEAR_WINNER_MARGIN`. Otherwise the face is left unassigned.
+`config["assign_multiple_matches"]` drops the lead requirement. Both settings are
+declared in `automation_config.AUTOMATION_CONFIG` and edited in the
+**Configuration** panel on the detail page, where the threshold previews its effect
+on the faces already assigned (`web/helpers/match_preview.py`, which applies the
+same `decide_match`). (Was a Starlark seed example before it was promoted. It also replaced
 the old manual "Auto-Assign People" utility page — that page, its route, and its
 `auto_assign_faces` batch task were removed in favour of this automation.)
+
+Only faces nobody has decided about are touched (`models.UNDECIDED_FACE_STATUSES`):
+`UNASSIGNED`, and `AUTO_IGNORED`, which means Yaffo rather than the user ignored the
+face. `IGNORED` is the user's decision and no automation changes it. Pages show both
+kinds of ignored face as ignored (`IGNORED_FACE_STATUSES`).
+
+`config["ignore_unknown"]` (off by default) sets `AUTO_IGNORED` on an `UNASSIGNED` face
+that isn't a match and scores under `match_rule.NOBODY_KNOWN_CUTOFFS` against everyone,
+with a lower cutoff for videos. It does nothing until a person has faces to compare with.
+The run history counts the faces ignored.
+
+### `suggest_people`
+
+`tasks/implementations/suggest_people.py` — a system automation
+(`handler='suggest_people'`, seeded enabled by migration 022 with a `media_indexed`
+event trigger and a daily `30 4 * * *` schedule trigger). It groups the undecided
+faces (`lib/faces/suggested_people.py`) and stores the people seen on enough
+different days in `suggested_people` and `suggested_people_faces`, which the People
+page reads.
+
+- **One run per import.** The handler schedules the task with a short delay so
+  `auto_assign_faces` goes first. While indexing or face tasks are active the task
+  puts itself off, and it returns at once if another run is already waiting. The
+  daily schedule catches anything that slips past this.
+- **Each run replaces the open suggestions.** Dismissed ones keep their row and
+  typical face, so the same person isn't suggested again. Naming a suggestion
+  deletes it, assigns its faces, then queues `auto_assign_faces` and
+  `suggest_people` for what's left, each only if enabled.
+- **Look-alikes:** a group whose faces often share a photo is more than one person,
+  so it is split.
+- `config["min_days"]` is the number of days; `required_days` lowers it to 2 while
+  the library covers fewer than 30.
 
 ### `duplicate_scan`
 
@@ -593,8 +630,12 @@ A system automation can expose runtime-tunable settings without a code change.
 `ConfigField`s keyed by handler, read in two non-diverging places — the route
 (`automations_update_config` validates each field against its `[min, max]` and
 writes `Automation.config`; bounds are the trust boundary) and the running task
-(reads the live value via `config_value`). The detail page renders a **Configure**
-modal (`render_modal`) when the selected automation declares fields. Config is
+(reads the live value via `config_value`). The detail page renders a
+**Configuration** panel when the selected automation declares fields. A field's
+`type` picks its input (`slider` uses `components/slider.html`), `helper` puts text
+behind an info icon, and `preview` names a live preview of the value being chosen: a
+builder in `web/helpers/config_previews.py` plus a renderer of the same name in
+`static/utilities/automations.js`. Config is
 runtime state the task reads live (like a schedule), so it's editable on system
 rows even though their code/identity stays route-locked.
 
@@ -643,9 +684,8 @@ An automation can both **emit** and **subscribe to** events, so a misconfigured
 trigger graph can cycle. Because triggers are runtime-editable on system rows too,
 the cases are concrete:
 
-- `classify_labels` given a `media_labeled` trigger → it labels, emits
-  `media_labeled`, re-triggers itself → a **tight infinite loop**, and every hop is a
-  full CLIP pass over the library (the expensive worst case).
+- `prepare_search` given a `media_labeled` trigger → it labels, emits
+  `media_labeled`, and re-triggers itself.
 - `assign_location_name` ↔ `export_photo_tag`-style `A → media_modified → B → … → A`
   chains.
 
@@ -775,7 +815,7 @@ are complementary if we want both.
 3. **`automation_runs.py`** — `run_and_record` opens `event_chain_scope(context's
    origin or [], automation.id)` around the **custom-code execution**. This single
    line covers every host-action emit (current and future) for free.
-4. **The two system emitters** (`assign_location_name`, `classify_labels`) — open the
+4. **The two system emitters** (`assign_location_name`, `prepare_search`) — open the
    same scope around their explicit `emit_event`; their handlers thread the incoming
    `context.origin_automation_ids` across the queue hop into the task.
 5. **`automation_dispatch.py`** — carry `origin_automation_ids` into the custom-code
@@ -927,6 +967,7 @@ accepts optional per-item positions for restoring removed membership.
 | Run → Job recording (system `record_run` + custom `run_and_record`) | `yaffo/lib/automation/automation_runs.py` |
 | Built-in file_sync | `yaffo/tasks/implementations/file_sync.py`, `yaffo/lib/indexing/file_sync.py` |
 | Built-in auto_assign_faces | `yaffo/tasks/implementations/auto_assign_faces_automation.py` |
+| Built-in suggest_people | `yaffo/tasks/implementations/suggest_people.py`, `yaffo/lib/faces/suggested_people.py`, `yaffo/lib/db/repositories/suggested_person_repository.py` |
 | Built-in duplicate_scan | `yaffo/tasks/implementations/duplicate_scan.py` |
 | Built-in export_photo_tag | `yaffo/tasks/implementations/export_photo_tag.py` (+ emit hooks in `routes/{faces,people,locations}.py`) |
 | Built-in assign_location_name | `yaffo/tasks/implementations/assign_location_name_automation.py` (+ `geo/reverse_geocode.py`, `geo/distance.py`, `media_repository.{get_coords_for_media_items,get_named_coordinates,bulk_set_location_names}`) |

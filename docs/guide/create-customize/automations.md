@@ -12,7 +12,7 @@ Open **Library** → **Automations**.
 
 ![The Automations page with the system, custom, and service entries in the sidebar, and a selected automation's details and run history](assets/automations/automations-list.webp)
 
-<div class="screenshot-annotation" data-x="18.6" data-y="27.8" data-region="2.8 25.3 17.4 70.2" markdown="1">
+<div class="screenshot-annotation" data-x="18.6" data-y="25.6" data-region="2.8 23.1 17.4 69.4" markdown="1">
 
 ### Automation List
 
@@ -24,7 +24,7 @@ setup and run history. [Read about photo services](#add-a-photo-service).
 
 </div>
 
-<div class="screenshot-annotation" data-x="94.3" data-y="10.8" data-region="63.4 9.2 32.4 3.4" markdown="1">
+<div class="screenshot-annotation" data-x="94.3" data-y="9.9" data-region="63.4 8.4 32.4 3.1" markdown="1">
 
 ### Switch and Actions
 
@@ -34,7 +34,7 @@ also has **Edit**, **Edit details**, and **Delete**.
 
 </div>
 
-<div class="screenshot-annotation" data-x="95.7" data-y="22" data-region="21.5 19.5 75.7 5.8" markdown="1">
+<div class="screenshot-annotation" data-x="95.7" data-y="20.3" data-region="21.5 17.8 75.7 5.3" markdown="1">
 
 ### When
 
@@ -43,7 +43,7 @@ Expand **When** to see and edit the automation's schedules and events.
 
 </div>
 
-<div class="screenshot-annotation" data-x="95.7" data-y="30" data-region="21.5 27.5 75.7 8.4" markdown="1">
+<div class="screenshot-annotation" data-x="95.7" data-y="27.7" data-region="21.5 25.2 75.7 7.7" markdown="1">
 
 ### Run History
 
@@ -75,13 +75,18 @@ System automations ship with Yaffo and cover its routine upkeep. They can be
 enabled, disabled, and tuned, but not deleted. They include:
 
 - **Assign location name** — names a photo's location from GPS when it is indexed.
-- **Auto-assign faces** — assigns new faces to people that already match.
-- **Classify labels** — runs label classification on new photos.
+- **Auto-assign faces** — [assigns new faces](../organize-review/faces-and-people.md#automatic-assignment)
+  to people that already match, and can ignore faces that look like nobody you know.
 - **Duplicate scan** — looks for duplicate photos.
 - **Export photo tag** — [writes selected metadata into the original files](#write-metadata-back-to-files).
 - **File sync** — keeps the index in step with your media folders.
 - **Geotag from neighbors** — fills in missing GPS from nearby photos taken close
   in time.
+- **Prepare photo search** — looks at each new photo and video once, so you can
+  [find it by describing it](../library-basics/browsing-filtering.md#search-by-description),
+  and gives it the [labels](../organize-review/labels.md) that fit.
+- **Suggest people** — finds unknown faces that keep turning up, for you to
+  [name on the People page](../organize-review/faces-and-people.md#name-people-yaffo-suggests).
 
 Select a system automation to turn its switch on or off or **Run…** it on demand.
 Open **When** to edit its triggers and **Configuration** to adjust its settings,
@@ -101,7 +106,7 @@ Open **Library** → **Automations** → **Export photo tag**, then expand
 |---|---|
 | **Export Location Tags** | The assigned location name, rather than GPS coordinates. |
 | **Export People Tags** | Names of people assigned to faces in the photo. People tags are not written to videos. |
-| **Export Labels** | Classification labels as keywords. |
+| **Export Labels** | The names of its labels as keywords. |
 | **Export Custom Tags** | Manual tags as keywords: `name: value`, or just `name` when there is no value. |
 | **Export Favorite** | A `Favorite` keyword when the item is marked as a favorite. |
 
@@ -289,7 +294,7 @@ pause automatic runs.
 
 Several system automations power features documented elsewhere:
 
-- [Labels and Auto-Classification](../organize-review/labels.md) — Classify labels.
+- [Labels](../organize-review/labels.md) — Prepare photo search.
 - [Locations & Map](../organize-review/locations.md) — Assign location name and
   Geotag from neighbors.
 - [Finding Duplicates](../organize-review/duplicates.md) — Duplicate scan.

@@ -20,6 +20,7 @@ START_INDEX_STAGE = TaskRef("start_index_stage")
 INDEX_PHOTO = TaskRef("index_photo_task")
 COMPLETE_JOB_CALLBACK = TaskRef("complete_job_callback")
 REGENERATE_THUMBNAILS = TaskRef("regenerate_thumbnails_task")
+FILL_MEDIA_SIZES = TaskRef("fill_media_sizes_task", lock_name="fill-media-sizes")
 FILE_SYNC = TaskRef("file_sync_task", lock_name="file-sync")
 
 # AI generation and the assistant
@@ -32,7 +33,8 @@ ASSISTANT_RUN = TaskRef("assistant_run_task", priority=PRIORITY_INTERACTIVE)
 # Faces, labels and locations
 ASSIGN_FACES_TO_PERSON = TaskRef("assign_faces_to_person", priority=PRIORITY_INTERACTIVE)
 AUTO_ASSIGN_FACES = TaskRef("auto_assign_faces_automation_task")
-CLASSIFY_LABELS = TaskRef("classify_labels_automation_task")
+SUGGEST_PEOPLE = TaskRef("suggest_people_task")
+PREPARE_SEARCH = TaskRef("prepare_search_task", lock_name="prepare-search")
 ASSIGN_LOCATION_NAME = TaskRef("assign_location_name_automation_task")
 GEOTAG_FROM_NEIGHBORS = TaskRef("geotag_from_neighbors_automation_task")
 EXPORT_PHOTO_TAG = TaskRef("export_photo_tag_task")

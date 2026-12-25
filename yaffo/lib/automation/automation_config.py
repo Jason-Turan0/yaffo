@@ -24,11 +24,10 @@ from yaffo.lib.db.models import (
     AUTOMATION_HANDLER_EXPORT_PHOTO_TAG,
     AUTOMATION_HANDLER_ASSIGN_LOCATION_NAME,
     AUTOMATION_HANDLER_GEOTAG_FROM_NEIGHBORS,
+    AUTOMATION_HANDLER_SUGGEST_PEOPLE,
     GEOTAG_FROM_NEIGHBORS_DEFAULT_MINUTES,
-    AUTOMATION_HANDLER_CLASSIFY_LABELS,
-    CLASSIFY_LABELS_DEFAULT_THRESHOLD,
-    CLASSIFY_LABELS_DEFAULT_MAX,
 )
+from yaffo.lib.faces.suggested_people import SUGGEST_PEOPLE_DEFAULT_DAYS
 
 
 @dataclass(frozen=True)
@@ -43,14 +42,24 @@ class ConfigField:
     """A single runtime setting on a system automation, written to Automation.config.
 
     `type` drives both the input rendered in the Configure modal and the coercion
-    applied on save: 'float'/'int' -> number input, 'string' -> text input,
+    applied on save: 'float'/'int' -> number input, 'slider' -> range input for a
+    whole number (needs min and max), 'string' -> text input,
     'bool' -> checkbox, 'distance' -> numeric input plus mi/km unit selector.
-    min/max/step apply to the numeric types only."""
+    min/max/step apply to the numeric types only. A slider's `unit` can be 'percent' to
+    show its 0-100 value as a percentage.
+
+    `help` is always shown under the input. `helper` is shown when its icon beside the
+    label is hovered, for text most people don't need. `preview` names what shows the
+    effect of the value being chosen: a builder in yaffo/web/helpers/config_previews.py
+    and a renderer of the same name in static/utilities/automations.js."""
     key: str
     label: Any
     type: str
     default: str | float | int | bool
     help: Optional[Any] = None
+    helper: Optional[Any] = None
+    preview: Optional[str] = None
+    unit: str = ""
     min: Optional[float] = None
     max: Optional[float] = None
     step: Optional[float] = None
@@ -63,8 +72,12 @@ AUTOMATION_CONFIG: dict[str, list[ConfigField]] = {
     AUTOMATION_HANDLER_FILE_SYNC: [
         ConfigField(
             key="face_detection_threshold",
-            label=lazy_gettext("Threshold"),
-            help=lazy_gettext("Low finds more faces, Medium is balanced, and High keeps only more confident faces."),
+            label=lazy_gettext("Face detection strictness"),
+            helper=lazy_gettext(
+                "How sure Yaffo must be that something is a face. Low finds more small, blurry, "
+                "or side-angle faces, but also more things that aren't faces. High keeps only "
+                "clear faces and may miss some. Applies the next time a photo or video is indexed."
+            ),
             default="medium",
             type="select",
             options=(
@@ -87,9 +100,11 @@ AUTOMATION_CONFIG: dict[str, list[ConfigField]] = {
         ),
         ConfigField(
             key="face_detection_size",
-            label=lazy_gettext("Scan Speed"),
-            help=lazy_gettext(
-                "Fast scans quickest, Balanced keeps the default behavior, and Thorough is slower but better at finding small or distant faces."
+            label=lazy_gettext("Face scan detail"),
+            helper=lazy_gettext(
+                "How closely Yaffo looks for faces. Fast is quickest but misses more small or "
+                "distant faces. Thorough finds the most and is slowest. Applies the next time a "
+                "photo or video is indexed."
             ),
             default="medium",
             type="select",
@@ -116,23 +131,38 @@ AUTOMATION_CONFIG: dict[str, list[ConfigField]] = {
         ConfigField(
             key="threshold",
             label=lazy_gettext("Match threshold"),
-            help=lazy_gettext(
-                "Threshold to use when comparing faces (0 = least similar, 100 = most similar) "
-                "Higher is stricter: fewer, more confident assignments."
+            helper=lazy_gettext(
+                "How alike a face must look to someone before Yaffo assigns it "
+                "(0 = least similar, 100 = most similar). Higher is stricter: fewer "
+                "assignments, and fewer mistakes."
             ),
             min=0,
             max=100,
             step=1,
             default=AUTO_ASSIGN_FACES_DEFAULT_THRESHOLD,
-            type='int'
+            type='slider',
+            unit='percent',
+            preview="face_match",
         ),
         ConfigField(
             key="assign_multiple_matches",
             label=lazy_gettext("Assign when multiple people match"),
-            help=lazy_gettext(
-                "When on, a face matching more than one person above the threshold "
-                "is assigned to the highest-scoring match. When off, ambiguous "
-                "faces are left unassigned."
+            helper=lazy_gettext(
+                "When on, a face that looks like more than one person is always "
+                "assigned to the best match. When off, it's assigned only if one "
+                "person is clearly the best match, and otherwise left for you."
+            ),
+            default=False,
+            type='bool',
+        ),
+        ConfigField(
+            key="ignore_unknown",
+            label=lazy_gettext("Ignore faces that look like nobody you know"),
+            helper=lazy_gettext(
+                "Keeps strangers out of your unassigned faces. Turn this on once you've "
+                "added the people you care about. If someone keeps turning up, Yaffo can "
+                "still suggest them on the People page. To see ignored faces, tick "
+                "“Include ignored faces” on the Faces page."
             ),
             default=False,
             type='bool',
@@ -154,7 +184,7 @@ AUTOMATION_CONFIG: dict[str, list[ConfigField]] = {
         ConfigField(
             key="export_labels_enabled",
             label=lazy_gettext("Export Labels"),
-            help=lazy_gettext("Write the photo's classification labels into the file's keywords."),
+            help=lazy_gettext("Write the photo's labels into the file's keywords."),
             default=False,
             type='bool'
         ),
@@ -230,29 +260,20 @@ AUTOMATION_CONFIG: dict[str, list[ConfigField]] = {
             type='int',
         ),
     ],
-    AUTOMATION_HANDLER_CLASSIFY_LABELS: [
+    AUTOMATION_HANDLER_SUGGEST_PEOPLE: [
         ConfigField(
-            key="confidence_threshold",
-            label=lazy_gettext("Confidence threshold"),
-            help=lazy_gettext(
-                "A photo gets a label only when the CLIP image–text similarity is at or above this confidence "
-                "(0 = least similar, 100 = most similar) Higher is stricter: fewer, more confident labels."
+            key="min_days",
+            label=lazy_gettext("Days seen before suggesting"),
+            helper=lazy_gettext(
+                "How many different days someone must appear in your photos before Yaffo "
+                "suggests them. Lower finds people sooner but suggests more strangers. A "
+                "library that covers less than a month of days uses 2."
             ),
-            min=0.0,
-            max=100.0,
+            min=2,
+            max=30,
             step=1,
-            default=CLASSIFY_LABELS_DEFAULT_THRESHOLD,
-            type='int',
-        ),
-        ConfigField(
-            key="max_labels",
-            label=lazy_gettext("Max labels per photo"),
-            help=lazy_gettext("At most this many labels are kept per photo (the highest-scoring ones)."),
-            min=1,
-            max=20,
-            step=1,
-            default=CLASSIFY_LABELS_DEFAULT_MAX,
-            type='int',
+            default=SUGGEST_PEOPLE_DEFAULT_DAYS,
+            type='slider',
         ),
     ],
 }

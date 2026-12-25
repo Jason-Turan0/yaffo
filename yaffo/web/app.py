@@ -8,30 +8,26 @@ from typing import Optional
 from flask import Flask, request
 from werkzeug.middleware.proxy_fix import ProxyFix
 from yaffo.lib import themes
-from yaffo.lib.config import get_int as get_config_int
-from yaffo.lib.common import DATA_DIR
 from yaffo.lib.db import db, log_slow_queries
 from yaffo.web.demo import configure_demo, init_demo_boundary
 from yaffo.lib.distance_units import supported_distance_unit_options
 from yaffo.web.doc_observer import init_doc_observer
 from yaffo.lib.i18n import init_i18n, supported_locale_options, text_direction
-from yaffo.lib.logging_config import WEB_LOG_FILE, configure_logging, get_logger
+from yaffo.lib.logging_config import get_logger
 from yaffo.lib.process_status import start_web_status
-from yaffo.lib.run_mode import RunMode
 from yaffo.lib.task_queue import task_queue
 from yaffo.p2p.service import start_p2p_service
 from yaffo.web.security import init_request_security
 from yaffo.web.request_locale import select_locale
-from yaffo.web.services import WebServices, build_web_services, init_web_services
+from yaffo.web.services import WebServices, init_web_services
 from yaffo.web.template_filters import init_template_filters
 from yaffo.web.routes.base import render_critical_error
 from yaffo.web.routes.init_routes import init_routes
 
 logger = get_logger(__name__)
 
-def create_app(db_path: Path = DATA_DIR.database, config: Optional[dict] = None,
-               startup_error: Optional[BaseException] = None,
-               services: Optional[WebServices] = None):
+def create_app(db_path: Path, *, services: WebServices, config: Optional[dict] = None,
+               startup_error: Optional[BaseException] = None):
     """Build the Flask app.
 
     `startup_error` puts it in recovery mode: something that had to succeed before
@@ -39,7 +35,9 @@ def create_app(db_path: Path = DATA_DIR.database, config: Optional[dict] = None,
     screen instead of a traceback — or worse, a half-working app writing to a
     database whose shape it has guessed wrong.
 
-    `services` is what routes get from `web_services()`; by default, the installed app's.
+    `services` is what routes get from `web_services()`. Neither it nor `db_path` has a
+    default, so a test can't reach the installed app's library by leaving one out. For the
+    installed app, call `build(DATA_DIR)` in `yaffo/entrypoints/web.py`.
     """
     app = Flask(__name__)
 
@@ -65,14 +63,12 @@ def create_app(db_path: Path = DATA_DIR.database, config: Optional[dict] = None,
         app.config.update(config)
 
     configure_demo(app)
-    app_services = services or build_web_services(
-        DATA_DIR, RunMode(demo=app.config["DEMO_MODE"]))
-    run_mode = app_services.run_mode
+    run_mode = services.run_mode
     if run_mode.demo != app.config["DEMO_MODE"]:
         raise RuntimeError("the services and the DEMO_MODE setting disagree")
     if run_mode.demo:
         task_queue.before_enqueue = partial(run_mode.reject, "task enqueueing")
-    init_web_services(app, app_services)
+    init_web_services(app, services)
     trusted_hosts = os.environ.get("YAFFO_TRUSTED_HOSTS", "").split(",")
     trusted_hosts = [host.strip() for host in trusted_hosts if host.strip()]
     if trusted_hosts:
@@ -149,7 +145,7 @@ def create_app(db_path: Path = DATA_DIR.database, config: Optional[dict] = None,
         os.environ.get("FLASK_DEBUG") == "1" and os.environ.get("WERKZEUG_RUN_MAIN") != "true"
     )
     if os.environ.get("YAFFO_P2P_ENABLED") == "1" and not app.config.get("TESTING") and not reloader_parent:
-        start_p2p_service(app, app_services.secrets, run_mode, app_services.data_dir.root)
+        start_p2p_service(app, services.secrets, run_mode, services.data_dir.root)
 
     if not app.config.get("TESTING") and not reloader_parent:
         status_lock = threading.Lock()
@@ -160,15 +156,7 @@ def create_app(db_path: Path = DATA_DIR.database, config: Optional[dict] = None,
             nonlocal status_started
             with status_lock:
                 if not status_started:
-                    start_web_status(app_services.data_dir)
+                    start_web_status(services.data_dir)
                     status_started = True
 
     return app
-
-if __name__ == "__main__":
-    configure_logging(WEB_LOG_FILE)
-    app = create_app()
-    # threaded so a long streaming response (e.g. the index-photos scan) doesn't block
-    # the page's other requests on the single-user dev server. Default port 5001, not 5000 —
-    # macOS AirPlay Receiver (Control Center) binds *:5000 and answers with a 403.
-    app.run(debug=True, threaded=True, port=get_config_int("web", "port", 5001))

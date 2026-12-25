@@ -7,7 +7,7 @@ from pathlib import Path
 
 from yaffo.lib.data_dir import DataDir
 from yaffo.install.download_assets import (
-    download_clip,
+    download_search_model,
     download_exiftool,
     download_ffmpeg,
     download_insightface,
@@ -81,7 +81,7 @@ def _download_assets(data_dir: DataDir, print_fn: PrintFn) -> None:
     for name, fn in (
         ("ExifTool", download_exiftool),
         ("InsightFace", download_insightface),
-        ("CLIP", download_clip),
+        ("the photo search model", download_search_model),
         ("ffmpeg", download_ffmpeg),
     ):
         print_fn(f"Preparing {name}...")

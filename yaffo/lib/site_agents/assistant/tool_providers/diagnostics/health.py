@@ -250,7 +250,7 @@ def check_migrations(pending: list[str]) -> list[Finding]:
     )]
 
 
-def check_tools(exiftool: bool, ffmpeg: bool, face_model: bool, clip_model: bool) -> list[Finding]:
+def check_tools(exiftool: bool, ffmpeg: bool, face_model: bool, search_model: bool) -> list[Finding]:
     findings: list[Finding] = []
     if not exiftool:
         findings.append(Finding("tools:exiftool", WARNING, "exiftool wasn't found; dates and metadata are read less completely.", DOC_SYSTEM))
@@ -258,8 +258,8 @@ def check_tools(exiftool: bool, ffmpeg: bool, face_model: bool, clip_model: bool
         findings.append(Finding("tools:ffmpeg", WARNING, "ffmpeg wasn't found; videos get no posters or faces.", DOC_SYSTEM))
     if not face_model:
         findings.append(Finding("tools:face_model", PROBLEM, "The face recognition model isn't downloaded yet; faces won't be detected.", DOC_SYSTEM))
-    if not clip_model:
-        findings.append(Finding("tools:clip_model", WARNING, "The photo-label model isn't downloaded yet; photos won't be labeled.", DOC_SYSTEM))
+    if not search_model:
+        findings.append(Finding("tools:search_model", WARNING, "The photo search model isn't downloaded yet; photos can't be searched by description or labeled.", DOC_SYSTEM))
     return findings or [_ok("tools", "exiftool, ffmpeg and the models are available.")]
 
 

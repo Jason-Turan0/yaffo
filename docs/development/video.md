@@ -33,7 +33,7 @@ flowchart TD
     pidx --> item[("media_items · INDEXED")]
     vidx --> item
     item --> events(["media_indexed event"])
-    events --> autos["automations<br/>geotag · classify_labels · auto_assign_faces · ..."]
+    events --> autos["automations<br/>geotag · prepare_search · auto_assign_faces · ..."]
     item --> gallery["gallery · interleaved by date_taken<br/>poster + play badge + duration"]
     gallery --> play["/media/&lt;id&gt; · HTTP Range<br/>&lt;video&gt; playback"]
 ```
@@ -103,7 +103,7 @@ branches.
   shared verbatim; only `duration_seconds`, `video_codec`, and `poster_path` are
   set behind a `media_type` check.
 - **Events** — indexing a video emits the usual `media_indexed`, so every
-  subscribed automation (geotagging, label classification, face assignment) fires
+  subscribed automation (geotagging, photo search and labels, face assignment) fires
   for video with no change.
 
 ### `index_video` (`yaffo/lib/indexing/index_video.py`)
@@ -185,6 +185,10 @@ Face thumbnails are cropped from the frame files into the persistent
 - `GET /media/<id>` streams the original file with `send_file(..., conditional=True)`,
   which emits `Accept-Ranges` and honors `Range`, so `<video>` seeking works
   directly against the source file. No transcoding.
+- `GET /media/<id>/preview` serves a small JPEG of a **photo**, which is what grids of
+  photos load. `lib/media/preview_cache.py` makes it on first view and keeps it in
+  `previews/` inside the thumbnail folder; file sync removes the previews of deleted
+  photos.
 - `GET /media/<id>/poster` serves `poster_path`; the gallery `<img>` points here,
   never at the multi-MB original.
 - `GET /media/view/<id>` passes `playable=is_browser_playable_video(file_path)` to
@@ -219,10 +223,9 @@ special casing.
 
 ## Automations and utilities
 
-- **`classify_labels`** — for a video, CLIP scores each sampled frame and takes the
-  element-wise **max** per label across frames, so a concept appearing in any frame
-  counts. A clip with no extractable frames (ffmpeg unavailable) is skipped rather
-  than mislabeled.
+- **`prepare_search`** — stores a vector for each sampled frame of a video. A search or
+  label compares with all of them and the **best frame** counts, so something visible in
+  any frame is found. Without ffmpeg, videos are left for a later run.
 - **`find_duplicates` / `remove_duplicates`** — perceptual hash over the poster.
   Indexed clips reuse the stored `poster_path`; anything else gets a poster
   extracted into a temp dir on the fly. Hashes are namespaced `"<media_type>:<phash>"`
@@ -285,8 +288,8 @@ Two separate concerns, kept apart:
   file, 404 from `/media/<id>`, the open-externally path for unplayable formats,
   and locations payloads carrying `media_type`.
 - `tests/yaffo/background_tasks/test_find_duplicates.py` and
-  `test_classify_labels_automation.py` cover the video branches of dedup and
-  labeling; `tests/yaffo/utils/test_write_metadata.py` covers video write-back.
+  `test_prepare_search.py` cover the video branches of dedup and photo
+  search; `tests/yaffo/utils/test_write_metadata.py` covers video write-back.
 - `yaffo_ui_tests/specs/photo_gallery.yaml` exercises gallery video playback
   end-to-end; the albums and remove-duplicates specs seed video into their
   libraries.

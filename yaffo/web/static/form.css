@@ -72,6 +72,24 @@
     font-size: var(--font-size-base);
 }
 
+.form-control:focus {
+    outline: none;
+    border-color: var(--color-accent);
+    box-shadow: var(--focus-ring);
+}
+
+/* The browser's own clear button is blue in every theme: draw the cross in the text color. */
+.form-control::-webkit-search-cancel-button {
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    margin: 0 4px;
+    background:
+        linear-gradient(45deg, transparent 45%, currentColor 45% 55%, transparent 55%),
+        linear-gradient(-45deg, transparent 45%, currentColor 45% 55%, transparent 55%);
+    cursor: pointer;
+}
+
 .checkbox-label {
     display: flex;
     align-items: center;

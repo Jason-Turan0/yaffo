@@ -11,7 +11,7 @@ import time
 
 import pytest
 
-from tests.yaffo.fakes import NORMAL_MODE
+from tests.yaffo.fakes import NORMAL_MODE, web_test_services
 from yaffo.web.app import create_app
 from yaffo.lib.db import db
 from yaffo.lib.db.models import (
@@ -86,7 +86,7 @@ class FakeLanDiscovery:
 
 
 def _make_instance(tmp_path, name, hub_url, lan_discovery=None):
-    app = create_app(db_path=tmp_path / f"{name}.db", config={"TESTING": True})
+    app = create_app(db_path=tmp_path / f"{name}.db", services=web_test_services(tmp_path), config={"TESTING": True})
     with app.app_context():
         db.create_all()
     port = _free_udp_port()

@@ -1,0 +1,118 @@
+.photo-search {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.photo-search-field {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+}
+
+.photo-search .btn[aria-busy="true"]::after {
+    content: "";
+    display: inline-block;
+    box-sizing: border-box;
+    width: 1em;
+    height: 1em;
+    margin-left: 8px;
+    vertical-align: -0.125em;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: photo-search-busy 0.8s linear infinite;
+}
+
+@keyframes photo-search-busy {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .photo-search .btn[aria-busy="true"]::after {
+        animation: none;
+    }
+}
+
+.photo-search .form-control {
+    height: 100%;
+    background: var(--color-surface);
+    color: var(--color-text);
+}
+
+.photo-search-suggestions {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 1000;
+    margin: 4px 0 0;
+    padding: 4px;
+    list-style: none;
+    background: var(--color-surface);
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-md);
+}
+
+.photo-search-suggestions li {
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    color: var(--color-text);
+    font-size: var(--font-size-base);
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.photo-search-suggestions li:hover,
+.photo-search-suggestions li[aria-selected="true"] {
+    background: var(--color-accent-soft);
+    color: var(--color-accent-soft-text);
+}
+
+.photo-search-detail {
+    margin-left: 6px;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+}
+
+.active-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.active-filters li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+/* A filter's name is the user's own text: keep its capitals, and let a long one wrap. */
+.active-filters .chip {
+    flex: initial;
+    min-width: 0;
+    font-size: var(--font-size-sm);
+    line-height: 1.3;
+    letter-spacing: normal;
+    text-transform: none;
+    overflow-wrap: anywhere;
+}
+
+.active-filters-joiner {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+}
+
+.active-filters-clear {
+    font-size: var(--font-size-sm);
+}
+
+.search-progress {
+    margin: 10px 0 0;
+}

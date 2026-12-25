@@ -6,6 +6,8 @@
 {% block title %}{{ _("People - Yaffo") }}{% endblock %}
 
 {% block extra_styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='components/face_preview.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='components/pagination.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='people/list.css') }}">
 {% endblock %}
 
@@ -17,65 +19,111 @@
     {{ page_header(_("People"), actions=header_actions) }}
 
     {% if people|length > 0 %}
-    <div class="people-table">
-        <table>
-            <thead>
-            <tr>
-                <th>{{ _("Name") }}</th>
-                <th>{{ _("Gender") }}</th>
-                <th>{{ _("Born") }}</th>
-                <th>{{ _("Faces") }}</th>
-                <th>{{ _("Photos") }}</th>
-                <th>{{ _("Actions") }}</th>
-            </tr>
-            </thead>
-            <tbody>
+    <section class="people-panel" aria-labelledby="named-people-title">
+        <div class="people-panel-header">
+            <h2 id="named-people-title">{{ _("People you've named") }}</h2>
+            <input type="search" id="people-search" class="form-control people-search" autocomplete="off"
+                   placeholder="{{ _('Search people…') }}" aria-label="{{ _('Search people…') }}">
+        </div>
+        <ul class="people-cards">
             {% for person in people %}
-            <tr>
-                <td data-label="{{ _('Name') }}">
-                    <a href="{{ url_for('person_faces', person_id=person.id) }}"
-                       class="person-name row-link">{{ person.name or _("Unnamed") }}</a>
-                </td>
-                <td data-label="{{ _('Gender') }}">
-                    {% if person.gender == 1 %}{{ _("Male") }}
-                    {% elif person.gender == 0 %}{{ _("Female") }}
-                    {% else %}—{% endif %}
-                </td>
-                <td data-label="{{ _('Born') }}">
-                    {% if person.birthdate %}{{ person.birthdate | format_date("date") }}
-                    {% else %}—{% endif %}
-                </td>
-                <td data-label="{{ _('Faces') }}">
-                    <span class="stat-number">{{ person.num_faces | format_integer }}</span>
-                </td>
-                <td data-label="{{ _('Photos') }}">
-                    <span class="stat-number">{{ person.num_photos | format_integer }}</span>
-                </td>
-                <td data-label="{{ _('Actions') }}">
-                    <div class="actions">
-                        <a href="#" class="action-link"
-                           data-action="edit"
-                           data-person-id="{{ person.id }}"
-                           data-person-name="{{ person.name or '' }}"
-                           data-person-birthdate="{{ person.birthdate.isoformat() if person.birthdate else '' }}"
-                           data-person-gender="{{ person.gender if person.gender is not none else '' }}">{{ _("Edit") }}</a>
-                        <a href="#" class="action-link delete"
-                           data-action="delete"
-                           data-person-id="{{ person.id }}"
-                           data-person-name="{{ person.name or '' }}">{{ _("Delete") }}</a>
+            <li class="people-card">
+                <div class="people-card-face">
+                    {% if person.cover_face_id %}
+                    <img src="{{ url_for('face_thumbnail', face_id=person.cover_face_id) }}" alt="" loading="lazy">
+                    {% endif %}
+                </div>
+                <div class="people-card-details">
+                    <a href="{{ url_for('person_faces', person_id=person.id) }}" class="person-name">{{ person.name or _("Unnamed") }}</a>
+                    <span class="person-photos">
+                        {{- ngettext("%(count)s photo", "%(count)s photos", person.num_photos, count=person.num_photos | format_integer) -}}
+                    </span>
+                    {% if person.birthdate %}
+                    <span>{{ _("Born %(date)s", date=person.birthdate | format_date("date")) }}</span>
+                    {% endif %}
+                </div>
+                <details class="dropdown-menu people-card-menu">
+                    <summary aria-label="{{ _('Actions for %(name)s', name=person.name or _('Unnamed')) }}">⋯</summary>
+                    <div class="dropdown-menu-items">
+                        <button type="button" data-action="edit"
+                                data-person-id="{{ person.id }}"
+                                data-person-name="{{ person.name or '' }}"
+                                data-person-birthdate="{{ person.birthdate.isoformat() if person.birthdate else '' }}"
+                                data-person-gender="{{ person.gender if person.gender is not none else '' }}">{{ _("Edit") }}</button>
+                        <button type="button" class="delete" data-action="delete"
+                                data-person-id="{{ person.id }}"
+                                data-person-name="{{ person.name or '' }}">{{ _("Delete") }}</button>
                     </div>
-                </td>
-            </tr>
+                </details>
+            </li>
             {% endfor %}
-            </tbody>
-        </table>
-    </div>
+        </ul>
+        <p class="hint-text people-search-empty" role="status" hidden>{{ _("No results found") }}</p>
+    </section>
     {% else %}
     <div class="empty-state">
         <h2>{{ _("No people yet") }}</h2>
         <p>{{ _("Add your first person to start organizing photos.") }}</p>
         <button type="button" class="btn-primary btn-add js-add-person" data-icon="add">{{ _("Add Person") }}</button>
     </div>
+    {% endif %}
+
+    {% if suggestions %}
+    <section class="people-panel people-suggestions" aria-labelledby="people-suggestions-title">
+        <div class="people-panel-header">
+            <div>
+                <h2 id="people-suggestions-title">{{ _("People you may know") }}</h2>
+                <p class="hint-text">{{ _("They keep turning up in your photos. Add a name and Yaffo sorts the rest.") }}</p>
+            </div>
+            <div class="page-navigation" hidden>
+                <button type="button" class="page-btn suggestions-prev" data-icon="page-previous"
+                        aria-label="{{ _('Previous') }}"><span class="page-btn-label">&lsaquo; {{ _("Previous") }}</span></button>
+                <span class="page-info" role="status"></span>
+                <button type="button" class="page-btn suggestions-next" data-icon="page-next"
+                        aria-label="{{ _('Next') }}"><span class="page-btn-label">{{ _("Next") }} &rsaquo;</span></button>
+            </div>
+        </div>
+        <ul class="people-suggestion-list">
+            {% for suggestion in suggestions %}
+            <li class="people-suggestion"{% if loop.index > 5 %} hidden{% endif %}>
+                <div class="people-suggestion-faces">
+                    {% for face in suggestion.sample_faces %}
+                    <button type="button" class="face" aria-label="{{ _('Show the photo') }}"
+                            data-face-id="{{ face.id }}" data-media-type="{{ face.media_item.media_type }}"
+                            data-source="{{ '' if face.media_item.media_type == 'video' else url_for('media', media_item_id=face.media_item_id) }}"
+                            data-region="{{ (face.region | tojson | forceescape) if face.region else '' }}">
+                        <img src="{{ url_for('face_thumbnail', face_id=face.id) }}" alt="" loading="lazy">
+                    </button>
+                    {% endfor %}
+                </div>
+                <p class="people-suggestion-seen">
+                    {{- ngettext("%(count)s photo", "%(count)s photos", suggestion.photo_count, count=suggestion.photo_count | format_integer) }}
+                    ·
+                    {{ ngettext("%(count)s day", "%(count)s days", suggestion.day_count, count=suggestion.day_count | format_integer) -}}
+                </p>
+                <form method="POST" class="people-suggestion-name"
+                      action="{{ url_for('people_suggestion_name', suggestion_id=suggestion.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="text" name="name" class="form-control" list="suggestionPeople" autocomplete="off" required
+                           placeholder="{{ _('Add a name') }}" aria-label="{{ _('Add a name') }}">
+                    <button type="submit" class="btn-primary">{{ _("Save") }}</button>
+                </form>
+                <form method="POST" action="{{ url_for('people_suggestion_dismiss', suggestion_id=suggestion.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="people-suggestion-dismiss"
+                            data-tooltip="{{ _("Ignore these faces and don't suggest this person again.") }}">{{ _("Don't suggest again") }}</button>
+                </form>
+            </li>
+            {% endfor %}
+        </ul>
+        <datalist id="suggestionPeople">
+            {% for person in people if person.name %}<option value="{{ person.name }}"></option>{% endfor %}
+        </datalist>
+        {% set more = suggestion_count - suggestions|length %}
+        {% if more > 0 %}
+        <p class="hint-text">{{ ngettext("%(count)s more person after these.", "%(count)s more people after these.", more, count=more | format_integer) }}</p>
+        {% endif %}
+    </section>
     {% endif %}
 </div>
 
@@ -109,6 +157,7 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="{{ url_for('static', filename='components/face_preview.js') }}"></script>
 <script src="{{ url_for('static', filename='people/list.js') }}"></script>
 <script>
     document.addEventListener('yaffo:app-init-complete', (event) => {

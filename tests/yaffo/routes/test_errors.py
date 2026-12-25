@@ -4,7 +4,7 @@ base.html, so it carries the active theme and navigation like any other page."""
 import pytest
 from flask import abort
 
-from tests.yaffo.fakes import NORMAL_MODE
+from tests.yaffo.fakes import NORMAL_MODE, web_test_services
 from yaffo.lib.db import db
 from yaffo.lib.site_agents.assistant import settings as assistant_settings
 
@@ -159,7 +159,7 @@ def test_failed_startup_serves_the_error_page_for_every_route(tmp_path):
     from yaffo.lib.db import db
 
     boot_failure = OperationalError("stmt", {}, Exception("no such column: media_items.orientation"))
-    broken = create_app(db_path=tmp_path / "test.db", config={"TESTING": True},
+    broken = create_app(db_path=tmp_path / "test.db", services=web_test_services(tmp_path), config={"TESTING": True},
                         startup_error=boot_failure)
     # A real half-migrated database still has its settings table, so the themed page
     # renders; only the newest column is missing.
@@ -182,7 +182,7 @@ def test_unreadable_database_still_gets_a_page_not_a_traceback(tmp_path):
 
     # No create_all(): not one table exists, so even the theme lookup fails.
     boot_failure = OperationalError("stmt", {}, Exception("no such table: media_items"))
-    broken = create_app(db_path=tmp_path / "empty.db", config={"TESTING": True},
+    broken = create_app(db_path=tmp_path / "empty.db", services=web_test_services(tmp_path), config={"TESTING": True},
                         startup_error=boot_failure)
 
     response = broken.test_client().get("/")

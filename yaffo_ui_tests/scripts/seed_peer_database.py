@@ -32,11 +32,12 @@ def seed_peer_database() -> None:
     thumbnail_dir = data_dir / "thumbnails"
     thumbnail_dir.mkdir(parents=True, exist_ok=True)
 
-    from yaffo.web.app import create_app
+    from yaffo.entrypoints.web import build
+    from yaffo.lib.common import DATA_DIR
     from yaffo.lib.db import db
     from yaffo.lib.db.models import ApplicationSettings
 
-    app = create_app()
+    app = build(DATA_DIR).app
     with app.app_context():
         db.create_all()
         db.session.add(ApplicationSettings(name="thumbnail_dir", type="str", value=str(thumbnail_dir)))

@@ -105,3 +105,8 @@
     width: 16px;
     height: 16px;
 }
+
+/* The dark ink of --color-on-accent is for amber fills, unreadable on slate ones. */
+[data-theme="darkroom"] .btn-secondary {
+    color: var(--color-text);
+}

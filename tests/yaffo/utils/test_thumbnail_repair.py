@@ -235,7 +235,7 @@ def test_face_crop_frame_index(name, index):
 # ---- the background job ---------------------------------------------------------------
 
 @pytest.fixture
-def immediate_db(tmp_path, monkeypatch):
+def jobs_db(tmp_path, monkeypatch):
     engine = create_engine(f"sqlite:///{tmp_path / 'jobs.db'}", connect_args={'check_same_thread': False})
     db.metadata.create_all(engine)
     task_queue.immediate = True
@@ -248,6 +248,12 @@ def immediate_db(tmp_path, monkeypatch):
         task_queue.immediate = False
         task_queue.immediate_session_factory = None
         engine.dispose()
+
+
+@pytest.fixture
+def immediate_db(jobs_db, real_queue):
+    """`jobs_db`, with queued tasks run at once."""
+    return jobs_db
 
 
 def test_the_job_rebuilds_every_item_and_completes(immediate_db, tmp_path, thumbs):
@@ -312,8 +318,8 @@ def test_an_item_that_cant_be_rebuilt_counts_as_an_error_with_its_reason(immedia
         assert json.loads(job.job_data)["written"] == 1
 
 
-def test_a_job_cancelled_before_it_runs_does_no_work(immediate_db, tmp_path, thumbs, queued):
-    with Session(immediate_db) as session:
+def test_a_job_cancelled_before_it_runs_does_no_work(jobs_db, tmp_path, thumbs, queued):
+    with Session(jobs_db) as session:
         item = _add_item(session, _photo(tmp_path))
         crop = thumbs / "face_photo_0_aaaa.jpg"
         _add_face(session, item, crop)
@@ -324,9 +330,9 @@ def test_a_job_cancelled_before_it_runs_does_no_work(immediate_db, tmp_path, thu
         session.get(Job, job_id).status = JOB_STATUS_CANCELLED
         session.commit()
 
-    regenerate_thumbnails_task(job_id, task=TaskContext("task-1", sessionmaker(immediate_db)))
+    regenerate_thumbnails_task(job_id, task=TaskContext("task-1", sessionmaker(jobs_db)))
 
-    with Session(immediate_db) as session:
+    with Session(jobs_db) as session:
         job = session.get(Job, job_id)
         assert job.status == JOB_STATUS_CANCELLED
         assert job.completed_at is not None  # stopped, so it reads Cancelled, not Stopping

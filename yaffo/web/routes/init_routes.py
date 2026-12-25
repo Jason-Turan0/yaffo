@@ -9,6 +9,7 @@ from yaffo.web.routes.filter_config import init_filter_config_routes
 from yaffo.web.routes.home import init_home_routes
 from yaffo.web.routes.internal_p2p import init_internal_p2p_routes
 from yaffo.web.routes.jobs import init_jobs_routes
+from yaffo.web.routes.labels import init_labels_routes
 from yaffo.web.routes.locations import init_locations_routes
 from yaffo.web.routes.pages import init_pages_routes
 from yaffo.web.routes.people import init_people_routes
@@ -24,6 +25,7 @@ def init_routes(app: Flask):
     init_api_routes(app)
     init_home_routes(app)
     init_filter_config_routes(app)
+    init_labels_routes(app)
     init_media_routes(app)
     init_people_routes(app)
     init_locations_routes(app)

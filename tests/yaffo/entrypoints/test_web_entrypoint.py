@@ -79,7 +79,7 @@ def test_host_starts_after_a_failed_download(started, monkeypatch, tmp_path):
     def fail(_data_dir):
         raise OSError("offline")
 
-    for name in ("download_exiftool", "download_insightface", "download_clip", "download_ffmpeg"):
+    for name in ("download_exiftool", "download_insightface", "download_search_model", "download_ffmpeg"):
         monkeypatch.setattr(web, name, fail)
     services = _services(exiftool=False, faces=False, ffmpeg=False)
 

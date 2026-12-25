@@ -207,10 +207,12 @@ test.describe('Photo Gallery Feature', () => {
     await page.goto('/?view=timeline');
     await expect(page.locator('.timeline')).toBeVisible();
 
-    // The view toggle marks Timeline active
-    const viewToggle = page.locator('.view-toggle');
-    await expect(viewToggle.getByRole('link', { name: 'Timeline' })).toHaveClass(/is-active/);
-    await expect(viewToggle.getByRole('link', { name: 'Grid' })).not.toHaveClass(/is-active/);
+    // The View menu marks Timeline as the current layout
+    const viewMenu = page.locator('.view-menu');
+    await viewMenu.locator('summary').click();
+    await expect(viewMenu.getByRole('link', { name: 'Timeline' })).toHaveAttribute('aria-current', 'true');
+    await expect(viewMenu.getByRole('link', { name: 'Grid' })).not.toHaveAttribute('aria-current');
+    await viewMenu.locator('summary').click();
 
     // Timeline header reports the library total, not "Showing N of M"
     await expect(page.locator('.page-header .subtitle')).toHaveText(/^\s*[\d,]+ photos?\s*$/);
@@ -322,20 +324,91 @@ test.describe('Photo Gallery Feature', () => {
       // A visit WITHOUT the param renders the saved preference
       await page.goto('/');
       await expect(page.locator('.timeline')).toBeVisible();
-      await expect(page.locator('.view-toggle').getByRole('link', { name: 'Timeline' })).toHaveClass(/is-active/);
+      await page.locator('.view-menu summary').click();
+      await expect(page.locator('.view-menu').getByRole('link', { name: 'Timeline' })).toHaveAttribute('aria-current', 'true');
 
-      // Switching back via the toggle persists grid again
-      await page.locator('.view-toggle').getByRole('link', { name: 'Grid' }).click();
+      // Switching back via the menu persists grid again
+      await page.locator('.view-menu').getByRole('link', { name: 'Grid' }).click();
       await page.waitForURL(/[?&]view=grid/);
       await expect(page.locator('.timeline')).toHaveCount(0);
       await page.goto('/');
       await expect(page.locator('.timeline')).toHaveCount(0);
       await expect(page.locator('.photo-grid')).toBeVisible();
-      await expect(page.locator('.view-toggle').getByRole('link', { name: 'Grid' })).toHaveClass(/is-active/);
+      await page.locator('.view-menu summary').click();
+      await expect(page.locator('.view-menu').getByRole('link', { name: 'Grid' })).toHaveAttribute('aria-current', 'true');
     } finally {
       // Never leave the shared server-side preference on timeline: other
       // suites navigate to '/' bare and expect the grid default
       await page.request.get('/?view=grid');
+    }
+  });
+
+  test('compact_view_packs_whole_rows - Compact fills each row with photos of one height, in both views, and is remembered', async ({ page }) => {
+    const rows = () => page.locator('.photo-grid').first().locator('.photo-card').evaluateAll((cards) => {
+      const byTop = new Map<number, DOMRect[]>();
+      for (const card of cards) {
+        const box = card.getBoundingClientRect();
+        const top = Math.round(box.top);
+        byTop.set(top, [...(byTop.get(top) ?? []), box]);
+      }
+      return [...byTop.values()].map((row) => ({
+        width: row.at(-1)!.right - row[0].left,
+        heights: row.map((box) => Math.round(box.height)),
+      }));
+    });
+    try {
+      await page.goto('/?view=grid&density=comfortable');
+      const comfortableHeight = await page.locator('.photo-grid').evaluate((grid) => grid.clientHeight);
+
+      await page.locator('.view-menu summary').click();
+      await page.locator('.view-menu').getByRole('link', { name: 'Compact' }).click();
+      await page.waitForURL(/[?&]density=compact/);
+      const grid = page.locator('.photo-grid');
+      await expect(grid).toHaveClass(/is-laid-out/);
+      expect(await grid.evaluate((element) => element.clientHeight)).toBeLessThan(comfortableHeight * 0.7);
+
+      const gridWidth = await grid.evaluate((element) => element.clientWidth);
+      const packed = await rows();
+      expect(packed.length).toBeGreaterThan(1);
+      for (const row of packed) expect(new Set(row.heights).size).toBe(1);
+      for (const row of packed.slice(0, -1)) expect(Math.abs(row.width - gridWidth)).toBeLessThan(2);
+
+      // A narrower window packs again
+      await page.setViewportSize({ width: 700, height: 900 });
+      await expect.poll(async () => {
+        const width = await grid.evaluate((element) => element.clientWidth);
+        return (await rows()).slice(0, -1).every((row) => Math.abs(row.width - width) < 2);
+      }).toBe(true);
+
+      // The timeline follows the same choice without the URL saying so
+      await page.goto('/?view=timeline');
+      await expect(page.locator('.timeline .photo-grid').first()).toHaveClass(/is-laid-out/);
+    } finally {
+      // Other suites expect the grid at its default spacing
+      await page.request.get('/?view=grid&density=comfortable');
+    }
+  });
+
+  test('view_menu_on_a_phone - The View menu fits a phone, sits above the photos, and closes on an outside tap', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    try {
+      await page.goto('/?view=timeline&density=comfortable');
+      await page.locator('html[data-app-ready="true"]').waitFor();
+      const items = page.locator('.view-menu .dropdown-menu-items');
+      await page.locator('.view-menu summary').click();
+      const box = (await items.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(390);
+      await page.locator('.page-header .subtitle').click();
+      await expect(items).toBeHidden();
+
+      // A real click on the last choice proves nothing covers the open menu
+      await page.locator('.view-menu summary').click();
+      await items.getByRole('link', { name: 'Compact' }).click();
+      await expect(page.locator('.photo-gallery')).toHaveClass(/is-compact/);
+      await expect(items).toBeHidden();
+    } finally {
+      await page.request.get('/?view=grid&density=comfortable');
     }
   });
 

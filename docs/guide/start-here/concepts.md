@@ -41,8 +41,8 @@ A user-editable name/value pair on a media item. Tags are useful for custom
 organization that does not fit into people, labels, or locations.
 
 **Label**  
-A machine-assisted category such as `beach`, `dog`, or `wedding`. Labels come
-from the classification vocabulary in Settings and can be used in filters.
+A saved search such as `beach` or `dog`. Yaffo gives it to every photo that fits,
+including new ones, and you can use it in filters.
 
 **Person**  
 A named person in your library. People are connected to photos through assigned
@@ -69,7 +69,7 @@ your preferred order and can be shared with another Yaffo device.
 
 **Background job**  
 A task Yaffo runs outside the current page interaction, such as indexing,
-reclassifying labels, generating a page, or scanning for duplicates.
+preparing photos for search, generating a page, or scanning for duplicates.
 
 **Duplicate group**  
 A set of photos Yaffo believes are duplicates or near-duplicates. You review the

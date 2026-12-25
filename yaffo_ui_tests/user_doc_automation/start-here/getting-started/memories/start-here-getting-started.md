@@ -23,6 +23,22 @@
   location / people / faces / labels, all still visible; nothing describes the tags
   section.
 
+- 2026 run: 1199 px differ (0.0198%), one 203x89 box at the sidebar's label
+  block: "LABELS (2)" + `cake` -> "LABEL (1)" + `birthday party` only. Photo,
+  file info, location, people (3), faces (3), tags (0) pixel-identical, no
+  dependency change. Labels are saved-search phrase matches
+  (`yaffo/lib/search/labels.py`, LABEL_THRESHOLD 0.093); `birthday party` is a
+  STARTER_LABEL (migration 024), `cake` survived 024 only because it had photos,
+  so its rows are recomputed from embeddings on a fixture rebuild and follow
+  the search model -> non-reproducible fixture label, not product or capture.
+  Material (a label/count, not noise), so quarantine, not promote.
+- Fix applied: `media-detail.webp` now ignores
+  `.detail-section:has(.labels-chips)` (whole section, heading included), the
+  same "host/fixture-dependent, not what this shot is about" treatment as
+  `.media-dir-path` in settings-overview. The chips are documented by their own
+  shot on organize-review/labels (`media-labels.webp`, same photo, clips the
+  same section), so nothing is lost. Prose still holds: "any automatic labels"
+  makes no count claim.
 
 ## gallery-home.webp
 - 2026 run: 12618 device px differ (0.2836% of the 2784x1600 frame), all inside one 242x82
@@ -37,3 +53,14 @@
 - 0.2836% is ~3x the 0.1% "tiny variation" promote gate and the whole control repainted, so do not
   adopt: quarantine. If the toggle keeps jittering run after run, pin the header metrics (fixed-size
   view-toggle / explicit crop) instead of chasing a baseline.
+- 2026 run (later): gallery-home gained the description search bar above the
+  Photo Library header (`_photo_search.html`, `filters/photo_search.js/css`,
+  `home.py` `q` param + 'Save as label' in the dependency diff). Frame
+  2784x1598 -> 2784x1710 (+112 device px = the new bar's height); grid, sidebar,
+  "Showing 25 of 32 photos" and all cards just shifted down. Real product change
+  -> intended_change / promote. Walkthrough framing (clip `.main-container-layout`,
+  rows pin 2 photo-grid rows) still fine, no change needed.
+- Prose brought into line: "Browse Your Library" now mentions typing a
+  description in the search box above the grid and clicking **Search**, links to
+  library-basics/browsing-filtering.md#search-by-description, and the alt text
+  names the search box.

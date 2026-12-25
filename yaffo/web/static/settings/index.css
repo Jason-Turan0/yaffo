@@ -202,149 +202,6 @@
     margin-bottom: 0;
     flex: 1;
 }
-/* Photo labels (classification vocabulary) admin */
-.label-filter {
-    width: 100%;
-    box-sizing: border-box;
-    margin-bottom: 12px;
-    padding: 10px;
-    border: var(--border-width) solid var(--color-border-strong);
-    border-radius: var(--radius-sm);
-    font-size: var(--font-size-base);
-    color: var(--color-text);
-    background: var(--color-surface);
-}
-
-.label-filter::placeholder {
-    color: var(--color-text-faint);
-}
-
-.label-filter:focus {
-    outline: none;
-    border-color: var(--color-accent);
-    box-shadow: var(--focus-ring);
-}
-
-.labels-list {
-    list-style: none;
-    margin: 0 0 15px;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-/* A label is a pill: click the name to enable/disable (a hidden checkbox holds the
-   state and persists via HTMX), ⓘ reveals its prompt, × removes it. Enabled pills
-   fill with the accent; disabled ones are muted outlines. */
-.label-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 3px 6px 3px 12px;
-    border: var(--border-width) solid var(--color-border-strong);
-    border-radius: var(--radius-pill);
-    background: var(--color-surface);
-    color: var(--color-text-muted);
-}
-
-/* Filtered-out chips (the [hidden] attr alone can't beat display:inline-flex). */
-.label-chip[hidden] {
-    display: none;
-}
-
-.label-chip:has(.label-chip-input:checked) {
-    background: var(--color-accent-soft);
-    border-color: var(--color-accent);
-    color: var(--color-text);
-}
-
-.label-chip:has(.label-chip-input:focus-visible) {
-    outline: none;
-    box-shadow: var(--focus-ring);
-}
-
-.label-chip-toggle {
-    display: inline-flex;
-    align-items: center;
-    margin: 0;
-    cursor: pointer;
-}
-
-/* Visually hidden but still focusable, so the pill itself shows the on/off state. */
-.label-chip-input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
-    pointer-events: none;
-}
-
-.label-chip-name {
-    font-weight: 600;
-    font-size: var(--font-size-sm);
-}
-
-/* The ⓘ prompt marker (data-icon="info") sits flush in the pill, faintly tinted. */
-.label-chip-info {
-    color: var(--color-text-faint);
-}
-
-/* The × remove control is the shared delete icon (data-icon="delete"); reddens on hover. */
-.label-chip-remove {
-    width: 18px;
-    height: 18px;
-    padding: 0;
-    border: none;
-    border-radius: var(--radius-pill);
-    background: transparent;
-    color: var(--color-text-faint);
-    cursor: pointer;
-}
-
-.label-chip-remove:hover {
-    background: var(--color-danger-soft);
-    color: var(--color-danger);
-}
-
-.add-label-form {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-}
-
-.add-label-form input[type="text"] {
-    flex: 1;
-    min-width: 0;
-    padding: 10px;
-    border: var(--border-width) solid var(--color-border-strong);
-    border-radius: var(--radius-sm);
-    font-size: var(--font-size-base);
-    color: var(--color-text);
-    background: var(--color-surface);
-}
-
-.add-label-form input[type="text"]::placeholder {
-    color: var(--color-text-faint);
-}
-
-.add-label-form input[type="text"]:focus {
-    outline: none;
-    border-color: var(--color-accent);
-    box-shadow: var(--focus-ring);
-}
-
-.labels-reclassify {
-    margin-top: 24px;
-    padding-top: 15px;
-    border-top: 1px solid var(--color-border-subtle);
-}
-
-/* Space between the reclassify button and its hint line. */
-.labels-reclassify .btn-secondary {
-    margin-bottom: 12px;
-}
-
 .form-error {
     color: var(--color-danger);
 }
@@ -399,15 +256,12 @@
 }
 
 /* A coarse pointer has no hover, and :focus-visible does not match a tap, so the
-   shared reveal leaves a label's prompt unreadable on touch. Give the glyph a
-   real target and show the bubble while it is being pressed or focused.
-   The shared layer already reserves 44px of *height* on every coarse-pointer
-   `button`, so only the two icon-only controls need their width widened and the
-   one control that is not a button at all needs its height. */
+   shared reveal leaves help text unreadable on touch. Give the glyph a real
+   target and show the bubble while it is being pressed or focused. The shared
+   layer already reserves 44px of *height* on every coarse-pointer `button`, so
+   only the width needs widening. */
 @media (hover: none), (pointer: coarse) {
-    /* 15px and 18px glyphs; the shared rule sizes their height, not their width. */
-    .settings-section .help-tip,
-    .label-chip-remove {
+    .settings-section .help-tip {
         min-width: 44px;
     }
 
@@ -551,12 +405,6 @@
 
 .assistant-confirm-threshold .form-control {
     width: 7em;
-}
-
-.assistant-confirm-threshold .form-control:focus {
-    outline: none;
-    border-color: var(--color-accent);
-    box-shadow: var(--focus-ring);
 }
 
 .assistant-conversations {

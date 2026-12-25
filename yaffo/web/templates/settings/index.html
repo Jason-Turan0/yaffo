@@ -138,7 +138,6 @@
     {% include "settings/_assistant.html" %}
     {% endif %}
 
-    {% include "settings/_labels.html" %}
 
     <div class="settings-section">
         <h2>{{ _("System Information") }}</h2>
@@ -189,10 +188,10 @@
             </div>
 
             <div class="system-path-item">
-                <label>{{ _("Image Classification Model:") }}</label>
-                <code>{{ classification_model_path or _("Not found") }}</code>
-                {% if classification_model_path %}
-                    <p class="path-description">{{ _("Downloaded model cache used for image classification.") }}</p>
+                <label>{{ _("Photo Search Model:") }}</label>
+                <code>{{ search_model_path or _("Not found") }}</code>
+                {% if search_model_path %}
+                    <p class="path-description">{{ _("Downloaded model that finds photos by description and gives them labels.") }}</p>
                 {% else %}
                     <p class="path-description">{{ _("Will be downloaded on app start.") }}</p>
                 {% endif %}
@@ -214,7 +213,6 @@
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='settings/index.js') }}"></script>
-<script src="{{ url_for('static', filename='settings/labels.js') }}"></script>
 <script src="{{ url_for('static', filename='assistant/settings.js') }}"></script>
 <script>
 document.addEventListener('yaffo:app-init-complete', (event) => {
@@ -224,7 +222,6 @@ document.addEventListener('yaffo:app-init-complete', (event) => {
         app.i18n,
         window.APP_CONFIG
     );
-    app.settings.initLabelFilter();
     app.assistant?.initSettings?.(app.i18n);
 });
 </script>

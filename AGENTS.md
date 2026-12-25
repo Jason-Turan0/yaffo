@@ -10,6 +10,8 @@ Use the development docs as the source of truth for project conventions:
   definitions, queue semantics, idempotency, and tests.
 - [Automations](docs/development/automations.md) - scheduled and event-driven
   automation behavior.
+- [Photo Search and Labels](docs/development/photo-search.md) - searching by
+  description, stored vectors, and labels.
 - [AI Page Builder](docs/development/ai-page-builder.md) - page generation,
   widgets, schemas, and async generation.
 - [Internationalization Standards](docs/development/internationalization.md) -

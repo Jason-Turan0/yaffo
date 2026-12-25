@@ -66,6 +66,19 @@ def upright_image_from_path(path: Path) -> PIL_Image:
     return ImageOps.exif_transpose(image_from_path(path))
 
 
+def upright_size(path: Path) -> tuple[int, int]:
+    """The width and height upright_image_from_path would give, read from the file's
+    header without decoding the picture."""
+    if path.suffix.lower() in [".heic", ".heif"]:
+        try:
+            return pillow_heif.open_heif(str(path)).size
+        except Exception:  # noqa: BLE001 - another format behind a .heic name
+            pass
+    with Image.open(path) as image:
+        width, height = image.size
+        return (height, width) if exif_orientation(image) in (5, 6, 7, 8) else (width, height)
+
+
 def upright_box(
     *,
     top: int, right: int, bottom: int, left: int,
@@ -108,13 +121,24 @@ def image_to_numpy(image: PIL_Image):
     return np.array(image)
 
 
+def image_from_numpy(pixels: np.ndarray) -> PIL_Image:
+    """The reverse, for an RGB array."""
+    return Image.fromarray(np.ascontiguousarray(pixels))
+
+
+def small_upright_image(path: Path, max_dimension: int) -> PIL_Image:
+    """upright_image_from_path shrunk to fit `max_dimension`, without decoding all of it."""
+    image = image_from_path(path)
+    # Shrink first: a JPEG is then decoded at a reduced size, which is much faster.
+    image.thumbnail((max_dimension, max_dimension))
+    return ImageOps.exif_transpose(image)
+
+
 def preview_jpeg_bytes(path: Path, max_dimension: int, quality: int = 70) -> bytes:
     """A bandwidth-friendly JPEG preview of an image file: EXIF-rotated,
-    downscaled to fit max_dimension, recompressed. Used by p2p sharing to
-    send gallery thumbnails instead of originals."""
-    image = image_from_path(path)
-    image = ImageOps.exif_transpose(image)
-    image.thumbnail((max_dimension, max_dimension))
+    downscaled to fit max_dimension, recompressed. Used by the photo grids, and
+    by p2p sharing to send gallery thumbnails instead of originals."""
+    image = small_upright_image(path, max_dimension)
     buffer = io.BytesIO()
     image.save(buffer, format="JPEG", quality=quality)
     return buffer.getvalue()

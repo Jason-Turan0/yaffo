@@ -9,8 +9,17 @@
 # fixture media is only uploaded if not already present; re-running re-seeds
 # (seed_demo.py itself skips content that's already indexed).
 #
-# Usage: ./seed-prod.sh
+# Usage: ./seed-prod.sh [--fresh]
+#   --fresh  Rebuild both devices, photos included, from the current test photos. The
+#            saved golden state is not touched: reset-prod.sh brings the old content
+#            back until save-golden-prod.sh runs.
 set -euo pipefail
+
+if [[ $# -gt 1 || ( $# -eq 1 && "$1" != "--fresh" ) ]]; then
+    echo "Usage: $0 [--fresh]" >&2
+    exit 2
+fi
+fresh="${1:-}"
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "$script_dir/../.." && pwd)"
@@ -37,7 +46,7 @@ cleanup() {
 trap cleanup EXIT
 
 echo "Checking whether fixture media is already on the VM..."
-if gcloud compute ssh "$vm" "${SSH_ARGS[@]}" --quiet \
+if [[ -z "$fresh" ]] && gcloud compute ssh "$vm" "${SSH_ARGS[@]}" --quiet \
     --command="test -n \"\$(ls -A /var/lib/yaffo-demo/fixtures/a 2>/dev/null)\"" >/dev/null 2>&1; then
     echo "Fixture media already present — skipping upload."
 else
@@ -48,7 +57,7 @@ else
     # from xattrs (e.g. quarantine/provenance) — those aren't real images and
     # break the indexer on extraction.
     # Bennett includes the beach video used by the shared sandbox.
-    COPYFILE_DISABLE=1 tar -czf "$fixture_bundle" -C "$repo_root/yaffo_ui_tests/test_data" bennett obama/images
+    COPYFILE_DISABLE=1 tar -czf "$fixture_bundle" --exclude .DS_Store -C "$repo_root/yaffo_ui_tests/test_data" bennett obama/images
 
     gcloud compute scp "$fixture_bundle" "$vm:/tmp/yaffo-demo-fixtures.tar.gz" "${SSH_ARGS[@]}" --quiet
 
@@ -57,6 +66,7 @@ else
         sudo rm -rf /tmp/yaffo-demo-fixtures-extract
         sudo mkdir -p /tmp/yaffo-demo-fixtures-extract
         sudo tar -xzf /tmp/yaffo-demo-fixtures.tar.gz -C /tmp/yaffo-demo-fixtures-extract
+        sudo find /var/lib/yaffo-demo/fixtures/a /var/lib/yaffo-demo/fixtures/b -mindepth 1 -delete
         sudo cp -R /tmp/yaffo-demo-fixtures-extract/bennett/. /var/lib/yaffo-demo/fixtures/a/
         sudo cp -R /tmp/yaffo-demo-fixtures-extract/obama/images/. /var/lib/yaffo-demo/fixtures/b/
         sudo chown -R 10001:10001 /var/lib/yaffo-demo/fixtures
@@ -86,7 +96,7 @@ gcloud compute ssh "$vm" "${SSH_ARGS[@]}" --quiet --command="
     sudo tar -xzf /tmp/yaffo-demo-seed.tar.gz -C /var/lib/yaffo-demo/deploy/seed
     sudo rm -f /tmp/yaffo-demo-seed.tar.gz
     sudo chmod +x /var/lib/yaffo-demo/deploy/seed/remote-seed.sh
-    sudo /var/lib/yaffo-demo/deploy/seed/remote-seed.sh
+    sudo /var/lib/yaffo-demo/deploy/seed/remote-seed.sh $fresh
 "
 
 echo

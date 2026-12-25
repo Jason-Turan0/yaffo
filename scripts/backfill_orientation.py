@@ -22,7 +22,7 @@ Run:  python -m scripts.backfill_orientation [--dry-run]
 import argparse
 from pathlib import Path
 
-from yaffo.web.app import create_app
+from yaffo.entrypoints.web import build
 from yaffo.lib.common import MEDIA_TYPE_PHOTO
 from yaffo.lib.db import db
 from yaffo.lib.db.models import MediaItem
@@ -60,7 +60,7 @@ def backfill_orientation(dry_run: bool = False) -> None:
     # the column it fills in arrives in one. run_migrations is idempotent.
     run_migrations(DATA_DIR)
 
-    app = create_app()
+    app = build(DATA_DIR).app
     with app.app_context():
         pending = (
             db.session.query(MediaItem)

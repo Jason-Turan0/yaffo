@@ -65,7 +65,6 @@ button.nav-context-toggle[data-icon] {
     min-width: 0;
 }
 
-.people-table,
 .table-container {
     max-width: 100%;
     overflow-x: auto;
@@ -569,57 +568,6 @@ button.nav-context-toggle[data-icon] {
     .modal-actions > * {
         width: 100%;
         min-height: 44px;
-    }
-
-    .people-table table,
-    .people-table thead,
-    .people-table tbody,
-    .people-table tr,
-    .people-table td {
-        display: block;
-        width: 100%;
-    }
-
-    .people-table thead {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip: rect(0 0 0 0);
-        white-space: nowrap;
-    }
-
-    .people-table table {
-        background: transparent;
-        box-shadow: none;
-    }
-
-    .people-table tr {
-        margin-block-end: 12px;
-        overflow: hidden;
-        border: var(--border-width) solid var(--color-border);
-        border-radius: var(--radius-md);
-        background: var(--color-surface);
-        box-shadow: var(--shadow-sm);
-    }
-
-    .people-table td {
-        display: grid;
-        grid-template-columns: minmax(5.5rem, 40%) minmax(0, 1fr);
-        gap: 12px;
-        align-items: baseline;
-        padding: 10px 12px;
-    }
-
-    .people-table td::before {
-        content: attr(data-label);
-        color: var(--color-text-muted);
-        font-size: var(--font-size-sm);
-        font-weight: 600;
-    }
-
-    .people-table .actions {
-        flex-wrap: wrap;
     }
 
     .pairing-code-qr {

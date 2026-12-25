@@ -160,3 +160,86 @@ describe('automation dry-run results', () => {
     }
   });
 });
+
+describe('setting previews', () => {
+  const counts = (at50, at80) => Array.from({ length: 101 }, (_, value) => (value === 80 ? at80 : at50));
+  const preview = {
+    total: 1000,
+    clear_winner: {
+      same_person: counts(780, 220), other_person: counts(4, 0), unclear: counts(96, 0), no_match: counts(120, 780),
+    },
+    best_match: {
+      same_person: counts(860, 220), other_person: counts(20, 0), unclear: counts(0, 0), no_match: counts(120, 780),
+    },
+  };
+  const container = () => document.querySelector('.config-preview');
+  const panel = () => document.getElementById('automation-configure-panel');
+  const type = (value) => {
+    const input = document.getElementById('config-threshold');
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  const open = async () => {
+    panel().open = true;
+    panel().dispatchEvent(new Event('toggle'));
+    await new Promise((resolve) => setTimeout(resolve));
+  };
+  const setup = async (response) => {
+    document.body.innerHTML = `
+      <details id="automation-configure-panel"><form>
+        <div class="form-group">
+          <button type="button" class="help-tip" data-tooltip="Help"></button>
+          <input type="range" id="config-threshold" name="threshold" min="0" max="100" step="1" value="50">
+          <div class="config-preview" data-preview="face_match" data-url="/preview"></div>
+        </div>
+        <input type="checkbox" id="config-assign_multiple_matches" name="assign_multiple_matches">
+      </form></details>`;
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(response)));
+    window.testI18n.t = (key, options = {}) => `${key.split('.').pop()} ${Object.values(options).join(' ')}`.trim();
+    const PO = await loadAutomations();
+    PO.automations.initConfigPreviews(window.testI18n);
+  };
+  const line = () => container().textContent;
+  const tooltip = () => {
+    const tip = document.querySelector('.help-tip');
+    expect(tip.getAttribute('aria-label')).toBe(tip.getAttribute('data-tooltip'));
+    return tip.getAttribute('data-tooltip').split('\n');
+  };
+
+  it('loads once, when the panel opens, and follows the form without the server', async () => {
+    await setup({ ok: true, json: () => Promise.resolve(preview) });
+    expect(fetch).not.toHaveBeenCalled();
+
+    await open();
+    expect(line()).toBe('summary 78% 22% mistakes 4 4');
+    expect(tooltip()).toEqual([
+      'Help', '', 'breakdown', 'samePerson 78%', 'otherPerson 4 4', 'unclear 10%', 'noMatch 12%',
+    ]);
+
+    type('80');
+    expect(line()).toBe('summary 22% 78% mistakes 0 0');
+    type('50');
+    document.getElementById('config-assign_multiple_matches').click();
+    expect(line()).toBe('summary 88% 12% mistakes 20 20');
+    expect(tooltip()).toEqual(['Help', '', 'breakdown', 'samePerson 86%', 'otherPerson 20 20', 'noMatch 12%']);
+
+    await open();
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('says so when nothing is assigned yet', async () => {
+    await setup({ ok: true, json: () => Promise.resolve({ ...preview, total: 0 }) });
+    await open();
+    expect(line()).toBe('empty');
+    expect(tooltip()).toEqual(['Help']);
+  });
+
+  it('reports a failed load and tries again when reopened', async () => {
+    await setup({ ok: false, status: 500 });
+    await open();
+    expect(line()).toBe('failed');
+    fetch.mockResolvedValue({ ok: true, json: () => Promise.resolve(preview) });
+    await open();
+    expect(line()).toContain('summary');
+  });
+});

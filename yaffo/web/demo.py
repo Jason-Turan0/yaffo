@@ -34,6 +34,7 @@ DEMO_PUBLIC_READ_ENDPOINTS = frozenset(
         "automations_index",
         "automations_runs",
         "automations_show",
+        "automations_config_preview",
         "automations_status",
         "automations_validate_cron",
         "sync_choices",
@@ -49,6 +50,7 @@ DEMO_PUBLIC_READ_ENDPOINTS = frozenset(
         "locations_list",
         "media",
         "media_poster",
+        "media_preview",
         "media_view",
         "pages_detail",
         "pages_design",
@@ -95,7 +97,7 @@ _STATIC_ENDPOINTS = frozenset(
 )
 _OSM_TILE_ORIGIN = "https://tile.openstreetmap.org"
 _BYTE_LIMITED_ENDPOINTS = frozenset(
-    {"face_thumbnail", "media", "media_poster", "sharing_device_preview"}
+    {"face_thumbnail", "media", "media_poster", "media_preview", "sharing_device_preview"}
 )
 
 

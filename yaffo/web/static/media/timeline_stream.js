@@ -58,6 +58,7 @@ timelineStreamApi.init = (i18n, config) => {
     document.body.addEventListener('htmx:afterSwap', () => {
         timelineStreamApi.mergeContinuations(timeline, i18n);
         const media = window.PHOTO_ORGANIZER.media;
+        media?.compactLayout?.layout?.();
         window.PHOTO_ORGANIZER.utils?.initImageFallbacks?.();
         media?.favorite?.init?.(i18n, config);
         media?.initGalleryVideos?.(i18n, config);

@@ -10,13 +10,14 @@ Run:  python -m scripts.backfill_media_dir_ids
 import json
 import uuid
 
-from yaffo.web.app import create_app
+from yaffo.entrypoints.web import build
+from yaffo.lib.common import DATA_DIR
 from yaffo.lib.db import db
 from yaffo.lib.db.models import ApplicationSettings
 
 
 def backfill_media_dir_ids() -> None:
-    app = create_app()
+    app = build(DATA_DIR).app
     with app.app_context():
         setting = db.session.query(ApplicationSettings).filter_by(name="media_dirs").first()
         if setting is None or not setting.value:

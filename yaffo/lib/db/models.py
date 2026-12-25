@@ -86,27 +86,21 @@ class Tag(db.Model):
 
 
 class ClassificationLabel(db.Model):
-    """An entry in the user-curated vocabulary the classify-labels automation scores
-    photos against (zero-shot CLIP). `prompt` overrides the embedded text when set;
-    otherwise the default "a photo of <name>" template is used (see effective_prompt).
-    `is_default` marks the rows seeded with a fresh install (vs. user-added)."""
+    """A saved search: photos that score at least `threshold` against `phrase` get the
+    label. `vector` is the phrase as the search model sees it (float32); NULL until a
+    worker has matched the label with the library (search/labels.py)."""
     __tablename__ = "classification_labels"
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String, unique=True, nullable=False)
-    prompt = db.Column(db.String)
-    enabled = db.Column(db.Boolean, nullable=False, default=True)
-    is_default = db.Column(db.Boolean, nullable=False, default=False)
+    phrase = db.Column(db.String, nullable=False)
+    threshold = db.Column(db.Float, nullable=False)
+    vector = db.Column(db.LargeBinary)
     created_at = db.Column(db.DateTime, default=utcnow)
-
-    @property
-    def effective_prompt(self) -> str:
-        return (self.prompt or "").strip() or f"a photo of {self.name}"
 
 
 class MediaLabel(db.Model):
-    """A label the classifier assigned to a media item, with its CLIP cosine
-    confidence. Distinct from Tag (manual, freeform k/v): these are auto-generated,
-    scored, and replaced wholesale on each re-classification of a media item."""
+    """A photo or video that a label fits, and its score against the label's phrase.
+    Distinct from Tag (manual, freeform k/v): these follow from the label's cutoff."""
     __tablename__ = "media_labels"
     media_item_id = db.Column(db.Integer, db.ForeignKey("media_items.id", ondelete="CASCADE"), nullable=False)
     label_id = db.Column(db.Integer, db.ForeignKey("classification_labels.id", ondelete="CASCADE"), nullable=False)
@@ -115,10 +109,26 @@ class MediaLabel(db.Model):
     media_item = db.relationship("MediaItem", back_populates="labels")
     label = db.relationship("ClassificationLabel")
 
+class MediaEmbedding(db.Model):
+    """What the search model computed for a photo, or for one sampled frame of a video: a
+    float16 vector (search/search_model.py). NULL when the file couldn't be read. Ids are
+    never reused, so the highest one shows whether anything was added."""
+    __tablename__ = "media_embeddings"
+    __table_args__ = (db.UniqueConstraint("media_item_id", "frame"), {"sqlite_autoincrement": True})
+    id = db.Column(db.Integer, primary_key=True)
+    media_item_id = db.Column(db.Integer, db.ForeignKey("media_items.id", ondelete="CASCADE"), nullable=False)
+    frame = db.Column(db.Integer, nullable=False, default=0)
+    vector = db.Column(db.LargeBinary)
+
+
 FACE_STATUS_UNASSIGNED = "UNASSIGNED"
 FACE_STATUS_PROCESSING = "PROCESSING"
 FACE_STATUS_ASSIGNED = "ASSIGNED"
-FACE_STATUS_IGNORED = "IGNORED"
+FACE_STATUS_IGNORED = "IGNORED"            # by the user: Yaffo never changes it
+FACE_STATUS_AUTO_IGNORED = "AUTO_IGNORED"  # by Yaffo: still open to being matched or suggested
+# Faces nobody has decided about, which Yaffo may assign or suggest.
+UNDECIDED_FACE_STATUSES = (FACE_STATUS_UNASSIGNED, FACE_STATUS_AUTO_IGNORED)
+IGNORED_FACE_STATUSES = (FACE_STATUS_IGNORED, FACE_STATUS_AUTO_IGNORED)
 
 class Face(db.Model):
     __tablename__ = "faces"
@@ -139,6 +149,14 @@ class Face(db.Model):
     location_right = db.Column(db.Integer)
     location_bottom = db.Column(db.Integer)
     location_left = db.Column(db.Integer)
+
+    @property
+    def region(self) -> dict[str, int] | None:
+        """The detection box in source-image pixels, for components/face_preview.js."""
+        box = {"top": self.location_top, "right": self.location_right,
+               "bottom": self.location_bottom, "left": self.location_left}
+        return None if None in box.values() else box
+
     # Relationships
     # One-to-one with PersonFace
     person_face = db.relationship(
@@ -209,6 +227,31 @@ class PersonFace(db.Model):
 
     face = db.relationship("Face", back_populates="person_face", uselist=False, overlaps="faces,people")
     person = db.relationship("Person", back_populates="person_faces", overlaps="faces,people")
+
+
+SUGGESTION_OPEN = "OPEN"
+SUGGESTION_DISMISSED = "DISMISSED"
+
+
+class SuggestedPerson(db.Model):
+    """Someone unknown who keeps turning up, for the user to name (faces/suggested_people).
+
+    Every run replaces the OPEN ones. A DISMISSED one stays, without its faces: its
+    embedding is how later faces of that person are recognized and not suggested again.
+    Ids are never reused, so a page showing an old suggestion can't act on a new one."""
+    __tablename__ = "suggested_people"
+    __table_args__ = {"sqlite_autoincrement": True}
+    id = db.Column(db.Integer, primary_key=True)
+    status = db.Column(db.String, nullable=False, default=SUGGESTION_OPEN)
+    embedding = db.Column(db.LargeBinary, nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+
+
+class SuggestedPersonFace(db.Model):
+    __tablename__ = "suggested_people_faces"
+    face_id = db.Column(db.Integer, db.ForeignKey("faces.id", ondelete="CASCADE"), primary_key=True)
+    suggestion_id = db.Column(db.Integer, db.ForeignKey("suggested_people.id", ondelete="CASCADE"),
+                              nullable=False, index=True)
 
 
 JOB_STATUS_PENDING = "PENDING"
@@ -357,27 +400,20 @@ AUTOMATION_HANDLER_DUPLICATE_SCAN = "duplicate_scan"
 AUTOMATION_HANDLER_EXPORT_PHOTO_TAG = "export_photo_tag"
 AUTOMATION_HANDLER_ASSIGN_LOCATION_NAME = "assign_location_name"
 AUTOMATION_HANDLER_GEOTAG_FROM_NEIGHBORS = "geotag_from_neighbors"
-AUTOMATION_HANDLER_CLASSIFY_LABELS = "classify_labels"
+AUTOMATION_HANDLER_SUGGEST_PEOPLE = "suggest_people"
+AUTOMATION_HANDLER_PREPARE_SEARCH = "prepare_search"
 
 # Default match threshold for the auto-assign-faces automation, on the SAME 0-100
 # UI similarity scale as the face screens (0 = least similar, 100 = most similar;
 # overridable via Automation.config["threshold"]). The task scales it to a cosine
 # cutoff on the face model's fixed similarity band (similarity.SIMILARITY_BANDS):
-# 80 = cosine 0.66 for buffalo_l, above where family look-alikes score (0.45-0.55).
-AUTO_ASSIGN_FACES_DEFAULT_THRESHOLD = 80
+# 40 = cosine 0.38 for buffalo_l. Look-alikes can score that high, but rarely while
+# also being clearly ahead of everyone else (faces/match_rule.py).
+AUTO_ASSIGN_FACES_DEFAULT_THRESHOLD = 40
 
 # Default window (minutes) within which the geotag-from-neighbors automation borrows
 # a GPS-tagged photo's coordinates (overridable via config["max_minutes"]).
 GEOTAG_FROM_NEIGHBORS_DEFAULT_MINUTES = 30
-
-# Defaults for the classify-labels automation. The threshold is a 0-100 strictness
-# slider (image_classifier.get_clip_threshold maps it onto the practical ViT-B/32
-# cosine band, with the neutral midpoint 50 ≈ 0.239 cosine — the measured sweet spot
-# where most photos get their top label while weak matches are dropped). 50 is the
-# default; raise it for precision, lower it for recall. At most
-# CLASSIFY_LABELS_DEFAULT_MAX labels are kept per photo. Both via Automation.config.
-CLASSIFY_LABELS_DEFAULT_THRESHOLD = 50
-CLASSIFY_LABELS_DEFAULT_MAX = 4
 
 
 # Localized display name + description for each built-in (system) automation, keyed by
@@ -421,19 +457,25 @@ SYSTEM_AUTOMATION_TEXT: dict[str, tuple] = {
             "phone shots)."
         ),
     ),
-    AUTOMATION_HANDLER_CLASSIFY_LABELS: (
-        lazy_gettext("Classify labels"),
-        lazy_gettext(
-            "When a photo is indexed, label it with the subjects, scenes, and "
-            "activities it matches from your label vocabulary (offline CLIP image "
-            "recognition)."
-        ),
-    ),
     AUTOMATION_HANDLER_DUPLICATE_SCAN: (
         lazy_gettext("Duplicate scan"),
         lazy_gettext(
             "Scan your indexed photos for duplicates on a schedule — results appear in "
             "the Remove Duplicates tool."
+        ),
+    ),
+    AUTOMATION_HANDLER_SUGGEST_PEOPLE: (
+        lazy_gettext("Suggest people"),
+        lazy_gettext(
+            "After photos are indexed, find unknown faces that keep turning up and "
+            "suggest them on the People page for you to name."
+        ),
+    ),
+    AUTOMATION_HANDLER_PREPARE_SEARCH: (
+        lazy_gettext("Prepare photo search"),
+        lazy_gettext(
+            "Look at each photo and video once, so you can find it by describing what it "
+            "shows, and give it the labels that fit."
         ),
     ),
 }
