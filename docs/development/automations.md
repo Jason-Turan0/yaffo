@@ -530,6 +530,9 @@ page reads.
   `auto_assign_faces` goes first. While indexing or face tasks are active the task
   puts itself off, and it returns at once if another run is already waiting. The
   daily schedule catches anything that slips past this.
+- **Groups of unclear faces are left out.** Backs of heads, blurs and things that
+  aren't faces look alike to the face model, so they can form one large group. A
+  group needs a median detection confidence of 0.67.
 - **Each run replaces the open suggestions.** Someone suggested again keeps their id,
   so a page opened before the run still works. Dismissed ones keep their row and
   typical face, so the same person isn't suggested again. Naming a suggestion

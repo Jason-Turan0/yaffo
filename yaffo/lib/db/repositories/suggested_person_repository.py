@@ -39,7 +39,7 @@ class OpenSuggestion:
 
 def get_unknown_faces(session: Session) -> list[UnknownFace]:
     rows = session.execute(
-        select(Face.id, _DAY, Face.embedding, MediaItem.id, MediaItem.media_type)
+        select(Face.id, _DAY, Face.embedding, MediaItem.id, MediaItem.media_type, func.coalesce(Face.det_score, 1.0))
         .join(MediaItem, MediaItem.id == Face.media_item_id)
         .where(Face.status.in_(UNDECIDED_FACE_STATUSES), Face.embedding.is_not(None))
         .order_by(Face.det_score.desc(), Face.id)
@@ -47,8 +47,8 @@ def get_unknown_faces(session: Session) -> list[UnknownFace]:
     )
     return [
         UnknownFace(face_id, day or None, media_item_id if media_type == MEDIA_TYPE_PHOTO else None,
-                    load_embedding(embedding))
-        for face_id, day, embedding, media_item_id, media_type in rows
+                    load_embedding(embedding), confidence)
+        for face_id, day, embedding, media_item_id, media_type, confidence in rows
     ]
 
 
