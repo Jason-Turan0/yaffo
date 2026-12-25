@@ -209,14 +209,14 @@ names the sync automations that had copies queued for removal
   - A burst of album edits is therefore one run. Sync automations use this; see
     [Sync Adapters](automation-sync-adapters.md).
 
-**`media_labeled` is emitted from `classify_labels_automation_task`** after a batch
-is labelled — for the photos whose assignments changed and received at least one
-label. Both classification and location naming retain changed IDs after each chunk
-commits, including chunks committed before a database-lock retry. They emit one
-event after `record_run` finishes, including any durable changes from a run whose
-retries were exhausted, so subscribers see committed rows. Fires for both the
-`media_indexed`-driven run and the Settings "re-classify all" backfill; a run that
-labels nothing emits nothing.
+**`media_labeled` is emitted from `prepare_search_task`** for the media whose labels
+changed and that have at least one. The run collects changed IDs after each batch commits
+and emits one event after `record_run` finishes, so subscribers see committed rows even
+when the run was cut short. Saving a label emits it as well. Labels converted from the old
+classifier (migration 024) are matched silently: nothing is announced for media up to
+`labels_converted_through_id`, because that isn't news about those photos. See
+[Photo Search and Labels](photo-search.md). `assign_location_name` retains changed IDs the
+same way.
 
 **`duplicates_found` is emitted directly from `find_duplicates_task`** (not via
 `JOB_EVENT_MAP`/`finalize_job`, which a find_duplicates job never reaches): the
@@ -290,7 +290,7 @@ automation/sandbox/
 
   | function | kind | does |
   |---|---|---|
-  | `data_query(query)` | read | `data_query_repository.resolve_query`; `media_items` rows are enriched with `media_dir_id` + `relative_path` (see *Media dirs*). Sources are every exposed table — incl. `classification_labels` + `media_labels` (the auto-classifier's labels, read-only; stitch to media items client-side on `media_labels.media_item_id` / `.label_id`) |
+  | `data_query(query)` | read | `data_query_repository.resolve_query`; `media_items` rows are enriched with `media_dir_id` + `relative_path` (see *Media dirs*). Sources are every exposed table — incl. `classification_labels` + `media_labels` (labels, read-only; stitch to media items client-side on `media_labels.media_item_id` / `.label_id`) |
   | `report_progress(completed, total)` | run control | update this run's Job `task_count`/`completed_count` → live percent + "N of TOTAL processed" in the run history |
   | `face_similarity(media_item_id, person_id)` | read | per-face similarity to a person (`faces/similarity`) |
   | `match_people(media_item_id)` | read | per-face similarity to all known people |
@@ -684,9 +684,8 @@ An automation can both **emit** and **subscribe to** events, so a misconfigured
 trigger graph can cycle. Because triggers are runtime-editable on system rows too,
 the cases are concrete:
 
-- `classify_labels` given a `media_labeled` trigger → it labels, emits
-  `media_labeled`, re-triggers itself → a **tight infinite loop**, and every hop is a
-  full CLIP pass over the library (the expensive worst case).
+- `prepare_search` given a `media_labeled` trigger → it labels, emits
+  `media_labeled`, and re-triggers itself.
 - `assign_location_name` ↔ `export_photo_tag`-style `A → media_modified → B → … → A`
   chains.
 
@@ -816,7 +815,7 @@ are complementary if we want both.
 3. **`automation_runs.py`** — `run_and_record` opens `event_chain_scope(context's
    origin or [], automation.id)` around the **custom-code execution**. This single
    line covers every host-action emit (current and future) for free.
-4. **The two system emitters** (`assign_location_name`, `classify_labels`) — open the
+4. **The two system emitters** (`assign_location_name`, `prepare_search`) — open the
    same scope around their explicit `emit_event`; their handlers thread the incoming
    `context.origin_automation_ids` across the queue hop into the task.
 5. **`automation_dispatch.py`** — carry `origin_automation_ids` into the custom-code

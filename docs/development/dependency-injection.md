@@ -128,7 +128,7 @@ directly, put that code in `lib`. See [Task Queue Standards](task-queue.md).
 | Object | Defined in | Web | Worker |
 |---|---|---|---|
 | `FaceDetector` | `lib/faces/face_analysis.py` | Only asks if it's installed | Yes |
-| `LabelModel` | `lib/labeling/image_classifier.py` | Only asks if it's installed | Yes |
+| `SearchModel` | `lib/search/search_model.py` | Text encoder, through `MediaSearch` | Yes |
 | `ExifTool`, `Ffmpeg` | `lib/media/` | Only asks if they're installed, and where | Yes |
 | `SecretStore` | `lib/secrets.py` | Yes | Yes |
 | `ApiKeys` | `lib/site_agents/api_keys.py` | Yes | Yes |

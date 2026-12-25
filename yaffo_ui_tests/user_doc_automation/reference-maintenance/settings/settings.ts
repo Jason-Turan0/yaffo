@@ -30,15 +30,7 @@ export default defineWalkthrough({
         },
     },
 
-    flows: async ({page, visit}) => {
+    flows: async ({visit}) => {
         await visit("/settings");
-
-        // Exercise label filter input
-        const labelFilter = page.locator("#label-filter");
-        if (await labelFilter.isVisible()) {
-            await labelFilter.fill("dog");
-            await page.waitForTimeout(100);
-            await labelFilter.clear();
-        }
     },
 });

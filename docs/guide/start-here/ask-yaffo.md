@@ -268,9 +268,8 @@ default it can:
 - **Dates and places** — change capture dates, location names, and GPS
   coordinates. It can suggest location names from photos already named nearby;
   it never looks places up online.
-- **Labels** — add labels to the vocabulary, or remove them. Photos get a new
-  label when they're classified again: click **Re-classify all photos** in
-  Settings, or let the assistant start it when **Run automation** is on.
+- **Labels** — add or delete [labels](../organize-review/labels.md). Photos that fit
+  get a new label in the background.
 - **Library upkeep** — re-index items, regenerate missing thumbnails, cancel a
   background job, and turn automations on or off.
 - **Preferences** — change the theme, the language, the distance unit, and which

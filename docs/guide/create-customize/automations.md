@@ -77,12 +77,14 @@ enabled, disabled, and tuned, but not deleted. They include:
 - **Assign location name** — names a photo's location from GPS when it is indexed.
 - **Auto-assign faces** — [assigns new faces](../organize-review/faces-and-people.md#automatic-assignment)
   to people that already match, and can ignore faces that look like nobody you know.
-- **Classify labels** — runs label classification on new photos.
 - **Duplicate scan** — looks for duplicate photos.
 - **Export photo tag** — [writes selected metadata into the original files](#write-metadata-back-to-files).
 - **File sync** — keeps the index in step with your media folders.
 - **Geotag from neighbors** — fills in missing GPS from nearby photos taken close
   in time.
+- **Prepare photo search** — looks at each new photo and video once, so you can
+  [find it by describing it](../library-basics/browsing-filtering.md#search-by-description),
+  and gives it the [labels](../organize-review/labels.md) that fit.
 - **Suggest people** — finds unknown faces that keep turning up, for you to
   [name on the People page](../organize-review/faces-and-people.md#name-people-yaffo-suggests).
 
@@ -104,7 +106,7 @@ Open **Library** → **Automations** → **Export photo tag**, then expand
 |---|---|
 | **Export Location Tags** | The assigned location name, rather than GPS coordinates. |
 | **Export People Tags** | Names of people assigned to faces in the photo. People tags are not written to videos. |
-| **Export Labels** | Classification labels as keywords. |
+| **Export Labels** | The names of its labels as keywords. |
 | **Export Custom Tags** | Manual tags as keywords: `name: value`, or just `name` when there is no value. |
 | **Export Favorite** | A `Favorite` keyword when the item is marked as a favorite. |
 
@@ -292,7 +294,7 @@ pause automatic runs.
 
 Several system automations power features documented elsewhere:
 
-- [Labels and Auto-Classification](../organize-review/labels.md) — Classify labels.
+- [Labels](../organize-review/labels.md) — Prepare photo search.
 - [Locations & Map](../organize-review/locations.md) — Assign location name and
   Geotag from neighbors.
 - [Finding Duplicates](../organize-review/duplicates.md) — Duplicate scan.

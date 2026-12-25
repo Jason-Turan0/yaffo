@@ -291,7 +291,7 @@ and media metadata.
 ## Machine sizing
 
 The demo runs no task-queue host, workers, watcher, or dispatcher — indexing, face
-analysis, label classification, automations, and AI generation are all blocked in
+analysis, preparing photo search, automations, and AI generation are all blocked in
 demo mode and precomputed in the golden fixture. The two always-on Yaffo processes
 serve HTTP and SQLite reads plus P2P presence and browsing. A sizing probe measured
 about 295 MB RSS per web process after loading all routes; two processes plus Linux,
@@ -369,7 +369,7 @@ separate maintenance profile.
 | File deletion/trash/movement | duplicate removal, automation move/trash | Blocked | Seed media mounted read-only; trash helpers omitted |
 | LLM credentials / paid generation | key set/clear, model select, page/theme/automation chat | Blocked | No provider keys; key and generation routes/tasks blocked; pre-generated content read-only |
 | P2P identity/pairing/trust/grants | code generation, pair, revoke/rename, grant, album share | Blocked | Pre-paired A/B, seeded grants, read-only trust/grant views; IAP-only pairing mode |
-| Heavy indexing/classification | reindex, reclassification, duplicate/face analysis | Blocked | Pre-indexed fixtures; only the contained inventory scan is public |
+| Heavy indexing/analysis | reindex, preparing photo search, duplicate/face analysis | Blocked | Pre-indexed fixtures; only the contained inventory scan is public |
 | Automations / scheduled work | create/configure/run/publish automations | Blocked | Periodic dispatch off; prepared run history read-only |
 | External lookup calls | reverse geocoding, URL-backed integrations | Blocked | Pre-resolved fixture locations |
 | Media/preview/video delivery | `/media/<id>`, posters, remote previews, Range | Limited | Small low-res fixtures; validated ranges; per-IP and global byte/request budgets |

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-24 17:19-0600\n"
+"POT-Creation-Date: 2026-12-24 21:09-0600\n"
 "PO-Revision-Date: 2026-06-26 20:19-0500\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh\n"
@@ -18,11 +18,11 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: yaffo/lib/distance_units.py:26 yaffo/web/routes/filter_panel.py:49
+#: yaffo/lib/distance_units.py:26 yaffo/web/routes/filter_panel.py:48
 msgid "Miles"
 msgstr "英里"
 
-#: yaffo/lib/distance_units.py:27 yaffo/web/routes/filter_panel.py:49
+#: yaffo/lib/distance_units.py:27 yaffo/web/routes/filter_panel.py:48
 msgid "Kilometers"
 msgstr "公里"
 
@@ -50,291 +50,273 @@ msgstr "照片应用程序"
 msgid "Memphis"
 msgstr "孟菲斯"
 
-#: yaffo/lib/automation/automation_config.py:78
+#: yaffo/lib/automation/automation_config.py:75
 msgid "Face detection strictness"
 msgstr "人脸检测严格度"
 
-#: yaffo/lib/automation/automation_config.py:80
+#: yaffo/lib/automation/automation_config.py:77
 msgid ""
 "How sure Yaffo must be that something is a face. Low finds more small, blurry, or side-angle "
 "faces, but also more things that aren't faces. High keeps only clear faces and may miss some. "
 "Applies the next time a photo or video is indexed."
 msgstr "Yaffo 需要多确定某物是人脸。“低”会找到更多较小、模糊或侧面的人脸，但也会误认更多非人脸的内容。“高”只保留清晰的人脸，可能会漏掉一些。下次为照片或视频建立索引时生效。"
 
-#: yaffo/lib/automation/automation_config.py:89
+#: yaffo/lib/automation/automation_config.py:86
 msgid "Low"
 msgstr "低"
 
-#: yaffo/lib/automation/automation_config.py:90
+#: yaffo/lib/automation/automation_config.py:87
 msgid "More sensitive; finds more weak, small, blurry, or side-angle faces, but may add false positives."
 msgstr "更灵敏；可检测更多模糊、细小、侧角或不清晰的人脸，但可能产生误报。"
 
-#: yaffo/lib/automation/automation_config.py:94
+#: yaffo/lib/automation/automation_config.py:91
 msgid "Medium"
 msgstr "中"
 
-#: yaffo/lib/automation/automation_config.py:95
+#: yaffo/lib/automation/automation_config.py:92
 msgid "Balanced default for normal library indexing."
 msgstr "适用于常规媒体库索引的均衡默认值。"
 
-#: yaffo/lib/automation/automation_config.py:99
+#: yaffo/lib/automation/automation_config.py:96
 msgid "High"
 msgstr "高"
 
-#: yaffo/lib/automation/automation_config.py:100
+#: yaffo/lib/automation/automation_config.py:97
 msgid "Stricter; keeps fewer, more confident faces and may miss harder faces."
 msgstr "更严格；仅保留置信度较高的人脸，可能会遗漏难以识别的人脸。"
 
-#: yaffo/lib/automation/automation_config.py:106
+#: yaffo/lib/automation/automation_config.py:103
 msgid "Face scan detail"
 msgstr "人脸扫描精细度"
 
-#: yaffo/lib/automation/automation_config.py:108
+#: yaffo/lib/automation/automation_config.py:105
 msgid ""
 "How closely Yaffo looks for faces. Fast is quickest but misses more small or distant faces. "
 "Thorough finds the most and is slowest. Applies the next time a photo or video is indexed."
 msgstr "Yaffo 查找人脸的仔细程度。“快速”最快，但会漏掉更多较小或较远的人脸。“精细”找到的最多，也最慢。下次为照片或视频建立索引时生效。"
 
-#: yaffo/lib/automation/automation_config.py:117
+#: yaffo/lib/automation/automation_config.py:114
 msgid "Fast"
 msgstr "快速"
 
-#: yaffo/lib/automation/automation_config.py:118
+#: yaffo/lib/automation/automation_config.py:115
 msgid "Faster scans that may miss small or distant faces."
 msgstr "扫描速度较快，但可能遗漏细小或远处的人脸。"
 
-#: yaffo/lib/automation/automation_config.py:122
+#: yaffo/lib/automation/automation_config.py:119
 msgid "Balanced"
 msgstr "均衡"
 
-#: yaffo/lib/automation/automation_config.py:123
+#: yaffo/lib/automation/automation_config.py:120
 msgid "Balanced default for detection quality and scan speed."
 msgstr "检测质量与扫描速度的均衡默认值。"
 
-#: yaffo/lib/automation/automation_config.py:127
+#: yaffo/lib/automation/automation_config.py:124
 msgid "Thorough"
 msgstr "精细"
 
-#: yaffo/lib/automation/automation_config.py:128
+#: yaffo/lib/automation/automation_config.py:125
 msgid "Slower scans with better detection for small or distant faces."
 msgstr "扫描速度较慢，但对细小或远处的人脸有更好的检测效果。"
 
-#: yaffo/lib/automation/automation_config.py:136
+#: yaffo/lib/automation/automation_config.py:133
 msgid "Match threshold"
 msgstr "匹配阈值"
 
-#: yaffo/lib/automation/automation_config.py:138
+#: yaffo/lib/automation/automation_config.py:135
 msgid ""
 "How alike a face must look to someone before Yaffo assigns it (0 = least similar, 100 = most "
 "similar). Higher is stricter: fewer assignments, and fewer mistakes."
 msgstr "人脸与某人有多相似时，Yaffo 才会进行分配（0 = 最不相似，100 = 最相似）。数值越高越严格：分配更少，错误也更少。"
 
-#: yaffo/lib/automation/automation_config.py:152
+#: yaffo/lib/automation/automation_config.py:149
 msgid "Assign when multiple people match"
 msgstr "多人匹配时分配"
 
-#: yaffo/lib/automation/automation_config.py:154
+#: yaffo/lib/automation/automation_config.py:151
 msgid ""
 "When on, a face that looks like more than one person is always assigned to the best match. When "
 "off, it's assigned only if one person is clearly the best match, and otherwise left for you."
 msgstr "开启时，与多人相似的人脸始终分配给最佳匹配的人。关闭时，只有某个人明显是最佳匹配时才会分配，否则留给你处理。"
 
-#: yaffo/lib/automation/automation_config.py:163
+#: yaffo/lib/automation/automation_config.py:160
 msgid "Ignore faces that look like nobody you know"
 msgstr "忽略不像任何你认识的人的面孔"
 
-#: yaffo/lib/automation/automation_config.py:165
+#: yaffo/lib/automation/automation_config.py:162
 msgid ""
 "Keeps strangers out of your unassigned faces. Turn this on once you've added the people you care "
 "about. If someone keeps turning up, Yaffo can still suggest them on the People page. To see "
 "ignored faces, tick “Include ignored faces” on the Faces page."
 msgstr "让陌生人不再出现在你的未分配面孔中。添加你关心的人之后再开启此选项。如果某人反复出现，Yaffo 仍可在“人们”页面上建议此人。要查看已忽略的面孔，请在“面孔”页面勾选“包含已忽略的人脸”。"
 
-#: yaffo/lib/automation/automation_config.py:177
+#: yaffo/lib/automation/automation_config.py:174
 msgid "Export Location Tags"
 msgstr "导出位置标签"
 
-#: yaffo/lib/automation/automation_config.py:183
+#: yaffo/lib/automation/automation_config.py:180
 msgid "Export People Tags"
 msgstr "导出人物标签"
 
-#: yaffo/lib/automation/automation_config.py:189
+#: yaffo/lib/automation/automation_config.py:186
 msgid "Export Labels"
 msgstr "出口标签"
 
-#: yaffo/lib/automation/automation_config.py:190
-msgid "Write the photo's classification labels into the file's keywords."
-msgstr "将照片的分类标签写入文件的关键字中。"
+#: yaffo/lib/automation/automation_config.py:187
+msgid "Write the photo's labels into the file's keywords."
+msgstr "将照片的标签写入文件的关键字。"
 
-#: yaffo/lib/automation/automation_config.py:196
+#: yaffo/lib/automation/automation_config.py:193
 msgid "Export Custom Tags"
 msgstr "导出自定义标签"
 
-#: yaffo/lib/automation/automation_config.py:197
+#: yaffo/lib/automation/automation_config.py:194
 msgid "Write the photo's manual tags (name, or name: value) into the file's keywords."
 msgstr "将照片的手动标签（名称或名称：值）写入文件的关键字中。"
 
-#: yaffo/lib/automation/automation_config.py:203
+#: yaffo/lib/automation/automation_config.py:200
 msgid "Export Favorite"
 msgstr "导出收藏夹"
 
-#: yaffo/lib/automation/automation_config.py:204
+#: yaffo/lib/automation/automation_config.py:201
 msgid "Write a \"Favorite\" keyword into the file when the photo is marked a favorite."
 msgstr "当照片被标记为收藏时，在文件中写入“收藏”关键字。"
 
-#: yaffo/lib/automation/automation_config.py:212
+#: yaffo/lib/automation/automation_config.py:209
 msgid "Reuse a nearby photo's name"
 msgstr "重复使用附近照片的名称"
 
-#: yaffo/lib/automation/automation_config.py:214
+#: yaffo/lib/automation/automation_config.py:211
 msgid ""
 "Copy the location name of the closest already-named photo within the radius below. Free, offline,"
 " and keeps your own naming."
 msgstr "复制下面半径内最接近的已命名照片的位置名称。免费、离线，并保留您自己的命名。"
 
-#: yaffo/lib/automation/automation_config.py:222
+#: yaffo/lib/automation/automation_config.py:219
 msgid "Nearby radius"
 msgstr "附近半径"
 
-#: yaffo/lib/automation/automation_config.py:224
+#: yaffo/lib/automation/automation_config.py:221
 msgid ""
 "How close an already-named photo must be to copy its name. Larger values reuse names more "
 "aggressively and make fewer online lookups."
 msgstr "一张已经命名的照片必须有多接近才能复制它的名字。较大的值会更积极地重用名称并减少在线查找。"
 
-#: yaffo/lib/automation/automation_config.py:234
+#: yaffo/lib/automation/automation_config.py:231
 msgid "Look up name online (OpenStreetMap)"
 msgstr "在线查找名称（OpenStreetMap）"
 
-#: yaffo/lib/automation/automation_config.py:236
+#: yaffo/lib/automation/automation_config.py:233
 msgid ""
 "When no nearby photo is named, reverse-geocode the coordinates via OpenStreetMap Nominatim "
 "(throttled to ~1 request/second)."
 msgstr "当没有命名附近的照片时，通过 OpenStreetMap Nominatim 对坐标进行反向地理编码（限制为每秒 1 个请求）。"
 
-#: yaffo/lib/automation/automation_config.py:244
+#: yaffo/lib/automation/automation_config.py:241
 msgid "Overwrite existing location names"
 msgstr "覆盖现有位置名称"
 
-#: yaffo/lib/automation/automation_config.py:245
+#: yaffo/lib/automation/automation_config.py:242
 msgid "When off, photos that already have a location name are left untouched."
 msgstr "关闭后，已有位置名称的照片将保持不变。"
 
-#: yaffo/lib/automation/automation_config.py:253
+#: yaffo/lib/automation/automation_config.py:250
 msgid "Time window (minutes)"
 msgstr "时间窗口（分钟）"
 
-#: yaffo/lib/automation/automation_config.py:255
+#: yaffo/lib/automation/automation_config.py:252
 msgid ""
 "A photo with no GPS borrows the coordinates of the closest-in-time GPS-tagged photo, but only if "
 "it was taken within this many minutes (so coordinates aren't copied across a long gap / a "
 "different place)."
 msgstr "没有 GPS 的照片会借用最近的带 GPS 标签的照片的坐标，但前提是该照片是在这么多分钟内拍摄的（因此坐标不会复制到很长的间隙/不同的地方）。"
 
-#: yaffo/lib/automation/automation_config.py:269
+#: yaffo/lib/automation/automation_config.py:266
 msgid "Days seen before suggesting"
 msgstr "建议前出现的天数"
 
-#: yaffo/lib/automation/automation_config.py:271
+#: yaffo/lib/automation/automation_config.py:268
 msgid ""
 "How many different days someone must appear in your photos before Yaffo suggests them. Lower "
 "finds people sooner but suggests more strangers. A library that covers less than a month of days "
 "uses 2."
 msgstr "某人需要在你的照片中出现在多少个不同的日期，Yaffo 才会建议此人。数值越低，越早找到人，但也会建议更多陌生人。如果照片库涵盖的日期不足 30 天，则使用 2。"
 
-#: yaffo/lib/automation/automation_config.py:285
-msgid "Confidence threshold"
-msgstr "置信阈值"
-
-#: yaffo/lib/automation/automation_config.py:287
-msgid ""
-"How well a label must match a photo before Yaffo adds it (0 = weakest match, 100 = strongest "
-"match). Higher is stricter: fewer, more confident labels."
-msgstr "标签与照片的匹配程度达到多少时，Yaffo 才会添加该标签（0 = 匹配最弱，100 = 匹配最强）。数值越高越严格：标签更少，但更可靠。"
-
-#: yaffo/lib/automation/automation_config.py:300
-msgid "Max labels per photo"
-msgstr "每张照片的最大标签数"
-
-#: yaffo/lib/automation/automation_config.py:301
-msgid "At most this many labels are kept per photo (the highest-scoring ones)."
-msgstr "每张照片最多保留这么多标签（得分最高的标签）。"
-
-#: yaffo/lib/db/models.py:431 yaffo/web/routes/utilities/run_history.py:104
+#: yaffo/lib/db/models.py:428 yaffo/web/routes/utilities/run_history.py:104
 msgid "File sync"
 msgstr "文件同步"
 
-#: yaffo/lib/db/models.py:432
+#: yaffo/lib/db/models.py:429
 msgid "Reconcile the photo index with the files on disk."
 msgstr "使照片索引与磁盘上的文件保持一致。"
 
-#: yaffo/lib/db/models.py:435
+#: yaffo/lib/db/models.py:432
 msgid "Auto-assign faces"
 msgstr "自动分配面孔"
 
-#: yaffo/lib/db/models.py:437
+#: yaffo/lib/db/models.py:434
 msgid ""
 "When a photo is indexed, assign each detected face to the one person it matches above the "
 "threshold."
 msgstr "为照片建立索引时，将每张检测到的人脸分配给超过阈值的匹配人物。"
 
-#: yaffo/lib/db/models.py:442
+#: yaffo/lib/db/models.py:439
 msgid "Export photo tag"
 msgstr "导出照片标签"
 
-#: yaffo/lib/db/models.py:444
+#: yaffo/lib/db/models.py:441
 msgid "When a photo is modified, write its people and/or location tags back into the photo file."
 msgstr "修改照片后，将其人物和/或位置标签写回到照片文件中。"
 
-#: yaffo/lib/db/models.py:449
+#: yaffo/lib/db/models.py:446
 msgid "Assign location name"
 msgstr "分配位置名称"
 
-#: yaffo/lib/db/models.py:451
+#: yaffo/lib/db/models.py:448
 msgid ""
 "When a photo is indexed, name its location from GPS — reuse a nearby named photo's name, then "
 "fall back to an OpenStreetMap lookup."
 msgstr "当照片被索引时，通过 GPS 命名其位置 - 重复使用附近的命名照片的名称，然后回退到 OpenStreetMap 查找。"
 
-#: yaffo/lib/db/models.py:456
+#: yaffo/lib/db/models.py:453
 msgid "Geotag from neighbors"
 msgstr "来自邻居的地理标记"
 
-#: yaffo/lib/db/models.py:458
+#: yaffo/lib/db/models.py:455
 msgid ""
 "When a photo is indexed, give a GPS-less photo the coordinates of the closest-in-time photo that "
 "has GPS (e.g. a camera shot taken alongside phone shots)."
 msgstr "当照片被索引时，为无 GPS 的照片提供最近的有 GPS 的照片的坐标（例如，相机拍摄的照片与手机拍摄的照片）。"
 
-#: yaffo/lib/db/models.py:464
-msgid "Classify labels"
-msgstr "对标签进行分类"
-
-#: yaffo/lib/db/models.py:466
-msgid ""
-"When a photo is indexed, label it with the subjects, scenes, and activities it matches from your "
-"label vocabulary (offline CLIP image recognition)."
-msgstr "当照片被索引时，使用与标签词汇（离线 CLIP 图像识别）相匹配的主题、场景和活动来标记它。"
-
-#: yaffo/lib/db/models.py:472
+#: yaffo/lib/db/models.py:461
 msgid "Duplicate scan"
 msgstr "重复扫描"
 
-#: yaffo/lib/db/models.py:474
+#: yaffo/lib/db/models.py:463
 msgid ""
 "Scan your indexed photos for duplicates on a schedule — results appear in the Remove Duplicates "
 "tool."
 msgstr "按计划扫描索引照片中的重复项 - 结果显示在“删除重复项”工具中。"
 
-#: yaffo/lib/db/models.py:479
+#: yaffo/lib/db/models.py:468
 msgid "Suggest people"
 msgstr "建议人物"
 
-#: yaffo/lib/db/models.py:481
+#: yaffo/lib/db/models.py:470
 msgid ""
 "After photos are indexed, find unknown faces that keep turning up and suggest them on the People "
 "page for you to name."
 msgstr "照片编入索引后，查找反复出现的未知面孔，并在“人们”页面上建议你为其命名。"
+
+#: yaffo/lib/db/models.py:475
+msgid "Prepare photo search"
+msgstr "准备照片搜索"
+
+#: yaffo/lib/db/models.py:477
+msgid ""
+"Look at each photo and video once, so you can find it by describing what it shows, and give it "
+"the labels that fit."
+msgstr "对每张照片和每个视频查看一次，以便您通过描述内容来找到它，并为其添加合适的标签。"
 
 #: yaffo/lib/site_agents/llm_config.py:107
 msgid "Claude Opus 4.8 — most capable"
@@ -426,6 +408,64 @@ msgstr "此操作在公共演示中被禁用。"
 #: yaffo/web/demo.py:423 yaffo/web/security.py:83 yaffo/web/security.py:98
 msgid "This request could not be verified. Refresh the page and try again."
 msgstr "该请求无法得到验证。刷新页面并重试。"
+
+#: yaffo/web/helpers/filter_chips.py:34
+msgid "and"
+msgstr "和"
+
+#: yaffo/web/helpers/filter_chips.py:34 yaffo/web/templates/faces/index.html:55
+#: yaffo/web/templates/faces/index.html:217
+msgid "or"
+msgstr "或者"
+
+#: yaffo/web/helpers/filter_chips.py:42
+#, python-format
+msgid "“%(text)s”"
+msgstr "“%(text)s”"
+
+#: yaffo/web/helpers/filter_chips.py:49
+#, python-format
+msgid "File: %(text)s"
+msgstr "文件：%(text)s"
+
+#: yaffo/web/helpers/filter_chips.py:60
+msgid "No location name"
+msgstr "无位置名称"
+
+#: yaffo/web/helpers/filter_chips.py:64
+#, python-format
+msgid "Within %(distance)s %(unit)s of %(place)s"
+msgstr "距%(place)s %(distance)s %(unit)s以内"
+
+#: yaffo/web/helpers/filter_chips.py:69 yaffo/web/templates/filters/_favorite.html:5
+msgid "Favorites Only"
+msgstr "仅限收藏夹"
+
+#: yaffo/web/helpers/filter_chips.py:71 yaffo/web/templates/filters/_media_type.html:6
+msgid "Videos Only"
+msgstr "仅视频"
+
+#: yaffo/web/helpers/filter_chips.py:71 yaffo/web/templates/filters/_media_type.html:5
+msgid "Photos Only"
+msgstr "仅照片"
+
+#: yaffo/web/helpers/filter_chips.py:73 yaffo/web/templates/filters/_shape.html:8
+msgid "Portrait"
+msgstr "肖像"
+
+#: yaffo/web/helpers/filter_chips.py:73 yaffo/web/templates/filters/_shape.html:9
+msgid "Landscape"
+msgstr "景观"
+
+#: yaffo/web/helpers/filter_chips.py:74 yaffo/web/templates/filters/_shape.html:10
+msgid "Square"
+msgstr "正方形"
+
+#: yaffo/web/helpers/filter_chips.py:77
+#, python-format
+msgid "%(num)d chosen item"
+msgid_plural "%(num)d chosen items"
+msgstr[0] "已选 %(num)d 项"
 
 #: yaffo/web/routes/api.py:57
 msgid "Send the request body as JSON."
@@ -545,8 +585,8 @@ msgid ""
 msgstr "出生日期决定某个人的哪些人脸按年龄相互比较，因此会重建该人物的匹配。"
 
 #: yaffo/web/routes/assistant.py:159
-msgid "Photos only get a new label when they're classified again; the assistant can start that too."
-msgstr "照片只有在再次分类时才会获得新标签；助手也可以启动该过程。"
+msgid "Yaffo gives the new label to every photo that fits, in the background."
+msgstr "Yaffo 会在后台为每张符合的照片添加新标签。"
 
 #: yaffo/web/routes/assistant.py:160
 msgid "Every photo loses that label."
@@ -918,15 +958,15 @@ msgstr "姓名为必填项"
 msgid "Person '%(name)s' already exists"
 msgstr "人 '%(name)s'已经存在"
 
-#: yaffo/web/routes/filter_panel.py:34 yaffo/web/templates/people/list.html:140
+#: yaffo/web/routes/filter_panel.py:33 yaffo/web/templates/people/list.html:140
 msgid "Male"
 msgstr "男性"
 
-#: yaffo/web/routes/filter_panel.py:35 yaffo/web/templates/people/list.html:141
+#: yaffo/web/routes/filter_panel.py:34 yaffo/web/templates/people/list.html:141
 msgid "Female"
 msgstr "女性"
 
-#: yaffo/web/routes/home.py:95 yaffo/web/templates/albums/add.html:74
+#: yaffo/web/routes/home.py:93 yaffo/web/templates/albums/add.html:74
 #: yaffo/web/templates/components/photo_card.html:46 yaffo/web/templates/components/photo_card.html:70
 #: yaffo/web/templates/people/faces.html:111 yaffo/web/templates/sharing/files.html:118
 #: yaffo/web/templates/sharing/files.html:133 yaffo/web/templates/utilities/sync_filter.html:64
@@ -934,12 +974,60 @@ msgstr "女性"
 msgid "Unknown date"
 msgstr "日期未知"
 
-#: yaffo/web/routes/home.py:367
+#: yaffo/web/routes/home.py:248
+msgid "Searching by description isn't available yet. Yaffo may still be downloading what it needs."
+msgstr "暂时无法按描述搜索。Yaffo 可能仍在下载所需内容。"
+
+#: yaffo/web/routes/home.py:275
+msgid "Save as label"
+msgstr "保存为标签"
+
+#: yaffo/web/routes/home.py:284 yaffo/web/templates/labels/edit.html:5
+msgid "Edit label"
+msgstr "编辑标签"
+
+#: yaffo/web/routes/home.py:431
 #, python-format
 msgid ""
 "Media folders are not available: %(directories)s. If they are on an external drive, make sure the"
 " drive is connected."
 msgstr "媒体文件夹不可用： %(directories)s。如果它们位于外部驱动器上，请确保驱动器已连接。"
+
+#: yaffo/web/routes/labels.py:59
+msgid "Labels can't be matched yet. Yaffo may still be downloading what it needs."
+msgstr "暂时无法匹配标签。Yaffo 可能仍在下载所需内容。"
+
+#: yaffo/web/routes/labels.py:64
+msgid "Give the label a name."
+msgstr "请为标签命名。"
+
+#: yaffo/web/routes/labels.py:66
+msgid "Describe the photos that should get this label."
+msgstr "请描述应添加此标签的照片。"
+
+#: yaffo/web/routes/labels.py:68
+msgid "That is too long. Try fewer words."
+msgstr "内容太长。请减少字数。"
+
+#: yaffo/web/routes/labels.py:70
+msgid "Choose where the matches stop."
+msgstr "请选择匹配结果的截止位置。"
+
+#: yaffo/web/routes/labels.py:73
+#, python-format
+msgid "You already have a label called “%(name)s”. Pick another name."
+msgstr "您已有名为“%(name)s”的标签。请换一个名称。"
+
+#: yaffo/web/routes/labels.py:104
+#, python-format
+msgid "Saved. %(total)s photo has the label “%(name)s”."
+msgid_plural "Saved. %(total)s photos have the label “%(name)s”."
+msgstr[0] "已保存。%(total)s 张照片带有标签“%(name)s”。"
+
+#: yaffo/web/routes/labels.py:132
+#, python-format
+msgid "Deleted the label “%(name)s”."
+msgstr "已删除标签“%(name)s”。"
 
 #: yaffo/web/routes/locations.py:134
 msgid "Media item IDs and location name are required"
@@ -1057,95 +1145,72 @@ msgid "Moved %(count)s face to %(person)s"
 msgid_plural "Moved %(count)s faces to %(person)s"
 msgstr[0] "已将 %(count)s 张人脸移至 %(person)s"
 
-#: yaffo/web/routes/settings.py:86 yaffo/web/templates/settings/index.html:19
+#: yaffo/web/routes/settings.py:81 yaffo/web/templates/settings/index.html:19
 #: yaffo/web/templates/settings/index.html:53
 msgid "Media and thumbnail directories cannot be changed while importing or indexing is in progress."
 msgstr "导入或索引正在进行时，无法更改媒体和缩略图目录。"
 
-#: yaffo/web/routes/settings.py:184 yaffo/web/routes/utilities/automations.py:381
+#: yaffo/web/routes/settings.py:178 yaffo/web/routes/utilities/automations.py:381
 msgid "Unsupported distance unit"
 msgstr "不支持的距离单位"
 
-#: yaffo/web/routes/settings.py:220
-msgid "Label name is required."
-msgstr "标签名称为必填项。"
-
-#: yaffo/web/routes/settings.py:223
-#, python-format
-msgid "Label '%(name)s' already exists."
-msgstr "标签 '%(name)s' 已经存在。"
-
-#: yaffo/web/routes/settings.py:239
-msgid "Classify-labels automation is not installed."
-msgstr "未安装分类标签自动化。"
-
-#: yaffo/web/routes/settings.py:245
-msgid "No indexed photos to classify yet."
-msgstr "尚无可分类的索引照片。"
-
-#: yaffo/web/routes/settings.py:251
-#, python-format
-msgid "Re-classifying %(count)s photo in the background…"
-msgid_plural "Re-classifying %(count)s photos in the background…"
-msgstr[0] "重新分类 %(count)s 照片在背景中…"
-
-#: yaffo/web/routes/settings.py:274
+#: yaffo/web/routes/settings.py:208
 msgid "Check the API key."
 msgstr "请检查 API 密钥。"
 
-#: yaffo/web/routes/settings.py:275
+#: yaffo/web/routes/settings.py:209
 msgid "The provider could not be reached."
 msgstr "无法连接到提供商。"
 
-#: yaffo/web/routes/settings.py:276
+#: yaffo/web/routes/settings.py:210
 msgid "The provider returned an invalid model list."
 msgstr "提供商返回了无效的模型列表。"
 
-#: yaffo/web/routes/settings.py:277
+#: yaffo/web/routes/settings.py:211
 msgid "The provider's model list exceeded the lookup limit."
 msgstr "提供商的模型列表超出了查询限制。"
 
-#: yaffo/web/routes/settings.py:278
+#: yaffo/web/routes/settings.py:212
 msgid "The provider returned no compatible text models."
 msgstr "提供商没有返回兼容的文本模型。"
 
-#: yaffo/web/routes/settings.py:279
+#: yaffo/web/routes/settings.py:213
 msgid "The API key changed during the lookup. Choose the provider again."
 msgstr "查找期间 API key 已更改。请重新选择提供方。"
 
-#: yaffo/web/routes/settings.py:293
+#: yaffo/web/routes/settings.py:227
 msgid "Choose a model from the available list."
 msgstr "请选择可用列表中的模型。"
 
-#: yaffo/web/routes/settings.py:298
+#: yaffo/web/routes/settings.py:232
 msgid "AI model updated."
 msgstr "AI模型更新。"
 
-#: yaffo/web/routes/settings.py:336 yaffo/web/routes/settings.py:437
+#: yaffo/web/routes/settings.py:270 yaffo/web/routes/settings.py:371
 msgid "Directory path is required"
 msgstr "目录路径为必填项"
 
-#: yaffo/web/routes/settings.py:344
+#: yaffo/web/routes/settings.py:278
 msgid "Could not create the directory"
 msgstr "无法创建目录"
 
-#: yaffo/web/routes/settings.py:350
+#: yaffo/web/routes/settings.py:284
 msgid "Directory is already configured"
 msgstr "目录已配置"
 
-#: yaffo/web/routes/settings.py:367
+#: yaffo/web/routes/settings.py:301
 msgid "Media directory not found"
 msgstr "找不到媒体目录"
 
-#: yaffo/web/routes/settings.py:416
+#: yaffo/web/routes/settings.py:350
 msgid "Could not count thumbnail files"
 msgstr "无法计算缩略图文件数"
 
-#: yaffo/web/routes/settings.py:454
+#: yaffo/web/routes/settings.py:388
 msgid "The new directory is the same as the current directory"
 msgstr "新目录与当前目录相同"
 
-#: yaffo/web/routes/settings.py:524
+#: yaffo/web/routes/settings.py:458
 msgid "Could not move thumbnail files"
 msgstr "无法移动缩略图文件"
 
@@ -1735,7 +1800,7 @@ msgstr "同步失败"
 msgid "Cancelled before changing anything"
 msgstr "在进行任何更改之前已取消"
 
-#: yaffo/web/routes/utilities/run_history.py:179 yaffo/web/routes/utilities/run_history.py:373
+#: yaffo/web/routes/utilities/run_history.py:179 yaffo/web/routes/utilities/run_history.py:376
 msgid "Running"
 msgstr "跑步"
 
@@ -1769,57 +1834,63 @@ msgstr[0] "找到 %(num)d 个待命名的人"
 
 #: yaffo/web/routes/utilities/run_history.py:207
 #, python-format
+msgid "Prepared %(num)d item for search"
+msgid_plural "Prepared %(num)d items for search"
+msgstr[0] "已为搜索准备 %(num)d 项"
+
+#: yaffo/web/routes/utilities/run_history.py:210
+#, python-format
 msgid "Named the location of %(named)s of %(num)d photo"
 msgid_plural "Named the location of %(named)s of %(num)d photos"
 msgstr[0] "已为 %(num)d 张照片中的 %(named)s 张命名位置"
 
-#: yaffo/web/routes/utilities/run_history.py:210
+#: yaffo/web/routes/utilities/run_history.py:213
 #, python-format
 msgid "Geotagged %(geotagged)s of %(num)d photo"
 msgid_plural "Geotagged %(geotagged)s of %(num)d photos"
 msgstr[0] "已为 %(num)d 张照片中的 %(geotagged)s 张添加地理标记"
 
-#: yaffo/web/routes/utilities/run_history.py:213
+#: yaffo/web/routes/utilities/run_history.py:216
 #, python-format
 msgid "Wrote metadata to %(written)s of %(num)d file"
 msgid_plural "Wrote metadata to %(written)s of %(num)d files"
 msgstr[0] "已将元数据写入 %(num)d 个文件中的 %(written)s 个"
 
-#: yaffo/web/routes/utilities/run_history.py:224
+#: yaffo/web/routes/utilities/run_history.py:227
 msgid "No thumbnails were missing"
 msgstr "没有缺失的缩略图"
 
-#: yaffo/web/routes/utilities/run_history.py:226
+#: yaffo/web/routes/utilities/run_history.py:229
 #, python-format
 msgid "Regenerated %(num)d thumbnail"
 msgid_plural "Regenerated %(num)d thumbnails"
 msgstr[0] "已重新生成 %(num)d 个缩略图"
 
-#: yaffo/web/routes/utilities/run_history.py:227
+#: yaffo/web/routes/utilities/run_history.py:230
 #, python-format
 msgid "Regenerated %(written)s of %(num)d thumbnail"
 msgid_plural "Regenerated %(written)s of %(num)d thumbnails"
 msgstr[0] "已重新生成 %(num)d 个缩略图中的 %(written)s 个"
 
-#: yaffo/web/routes/utilities/run_history.py:271
+#: yaffo/web/routes/utilities/run_history.py:274
 #, python-format
 msgid "%(completed)s of %(total)s processed"
 msgstr "%(completed)s 的 %(total)s 加工过的"
 
-#: yaffo/web/routes/utilities/run_history.py:277
+#: yaffo/web/routes/utilities/run_history.py:280
 #: yaffo/web/templates/fragments/job_status_fragment.html:67
 #, python-format
 msgid "%(count)s error"
 msgid_plural "%(count)s errors"
 msgstr[0] "%(count)s 错误"
 
-#: yaffo/web/routes/utilities/run_history.py:284
+#: yaffo/web/routes/utilities/run_history.py:287
 #, python-format
 msgid "%(count)s cancelled"
 msgid_plural "%(count)s cancelled"
 msgstr[0] "%(count)s 取消"
 
-#: yaffo/web/routes/utilities/run_history.py:309
+#: yaffo/web/routes/utilities/run_history.py:312
 #, python-format
 msgid ""
 "These media folders hold no files, so %(num)d item under them was left alone: %(roots)s. Check "
@@ -1829,101 +1900,101 @@ msgid_plural ""
 "the drive is connected, or remove the folder in Settings."
 msgstr[0] "这些媒体文件夹中没有任何文件，因此其下的 %(num)d 个项目未做处理：%(roots)s。请检查驱动器是否已连接，或在设置中移除该文件夹。"
 
-#: yaffo/web/routes/utilities/run_history.py:316
+#: yaffo/web/routes/utilities/run_history.py:319
 #, python-format
 msgid "%(num)d item was never processed because a background worker stopped unexpectedly."
 msgid_plural "%(num)d items were never processed because a background worker stopped unexpectedly."
 msgstr[0] "由于后台工作程序意外停止，%(num)d 个项目从未得到处理。"
 
-#: yaffo/web/routes/utilities/run_history.py:320
+#: yaffo/web/routes/utilities/run_history.py:323
 msgid "The background worker stopped unexpectedly."
 msgstr "后台工作程序意外停止。"
 
-#: yaffo/web/routes/utilities/run_history.py:322 yaffo/web/routes/utilities/run_history.py:339
+#: yaffo/web/routes/utilities/run_history.py:325 yaffo/web/routes/utilities/run_history.py:342
 msgid "The run stopped with an error."
 msgstr "运行因错误而停止。"
 
-#: yaffo/web/routes/utilities/run_history.py:324
+#: yaffo/web/routes/utilities/run_history.py:327
 msgid "The script stopped with an error."
 msgstr "脚本因错误而停止。"
 
-#: yaffo/web/routes/utilities/run_history.py:326
+#: yaffo/web/routes/utilities/run_history.py:329
 msgid "The script ran past its time limit."
 msgstr "脚本运行超过了时间限制。"
 
-#: yaffo/web/routes/utilities/run_history.py:328
+#: yaffo/web/routes/utilities/run_history.py:331
 msgid "The script made too many calls."
 msgstr "脚本调用了太多次。"
 
-#: yaffo/web/routes/utilities/run_history.py:330
+#: yaffo/web/routes/utilities/run_history.py:333
 msgid ""
 "The scheduled scope is no longer valid. Edit the trigger to choose a configured media directory "
 "or a folder inside one."
 msgstr "计划范围已失效。请编辑触发器以选择已配置的媒体目录或其中的子文件夹。"
 
-#: yaffo/web/routes/utilities/run_history.py:336
+#: yaffo/web/routes/utilities/run_history.py:339
 msgid "The scheduled run could not start."
 msgstr "计划的运行无法开始。"
 
-#: yaffo/web/routes/utilities/run_history.py:337
+#: yaffo/web/routes/utilities/run_history.py:340
 msgid "The run could not start."
 msgstr "运行无法开始。"
 
-#: yaffo/web/routes/utilities/run_history.py:372
+#: yaffo/web/routes/utilities/run_history.py:375
 msgid "Pending"
 msgstr "待办的"
 
-#: yaffo/web/routes/utilities/run_history.py:374 yaffo/web/templates/sharing/_transfers_panel.html:29
+#: yaffo/web/routes/utilities/run_history.py:377 yaffo/web/templates/sharing/_transfers_panel.html:29
 msgid "Completed"
 msgstr "完全的"
 
-#: yaffo/web/routes/utilities/run_history.py:375 yaffo/web/templates/sharing/_transfers_panel.html:32
+#: yaffo/web/routes/utilities/run_history.py:378 yaffo/web/templates/sharing/_transfers_panel.html:32
 msgid "Cancelled"
 msgstr "取消"
 
-#: yaffo/web/routes/utilities/run_history.py:376 yaffo/web/routes/utilities/sync_text.py:212
+#: yaffo/web/routes/utilities/run_history.py:379 yaffo/web/routes/utilities/sync_text.py:212
 #: yaffo/web/templates/sharing/_transfers_panel.html:31
 msgid "Failed"
 msgstr "失败的"
 
-#: yaffo/web/routes/utilities/run_history.py:403 yaffo/web/routes/utilities/sync_text.py:208
+#: yaffo/web/routes/utilities/run_history.py:406 yaffo/web/routes/utilities/sync_text.py:208
 msgid "Skipped"
 msgstr "已跳过"
 
-#: yaffo/web/routes/utilities/run_history.py:405
+#: yaffo/web/routes/utilities/run_history.py:408
 msgid "Stopping"
 msgstr "正在停止"
 
-#: yaffo/web/routes/utilities/run_history.py:407 yaffo/web/templates/sharing/_transfers_panel.html:30
+#: yaffo/web/routes/utilities/run_history.py:410 yaffo/web/templates/sharing/_transfers_panel.html:30
 msgid "Completed with errors"
 msgstr "已完成但有错误"
 
-#: yaffo/web/routes/utilities/run_history.py:470
+#: yaffo/web/routes/utilities/run_history.py:473
 msgid "less than a minute left"
 msgstr "剩余不到一分钟"
 
-#: yaffo/web/routes/utilities/run_history.py:472
+#: yaffo/web/routes/utilities/run_history.py:475
 #, python-format
 msgid "about %(num)d minute left"
 msgid_plural "about %(num)d minutes left"
 msgstr[0] "剩余约 %(num)d 分钟"
 
-#: yaffo/web/routes/utilities/run_history.py:477
+#: yaffo/web/routes/utilities/run_history.py:480
 #, python-format
 msgid "about %(hours)d h %(minutes)d min left"
 msgstr "剩余约 %(hours)d 小时 %(minutes)d 分钟"
 
-#: yaffo/web/routes/utilities/run_history.py:478 yaffo/web/routes/utilities/run_history.py:480
+#: yaffo/web/routes/utilities/run_history.py:481 yaffo/web/routes/utilities/run_history.py:483
 #, python-format
 msgid "about %(num)d hour left"
 msgid_plural "about %(num)d hours left"
 msgstr[0] "剩余约 %(num)d 小时"
 
-#: yaffo/web/routes/utilities/run_history.py:496
+#: yaffo/web/routes/utilities/run_history.py:499
 msgid "Importing"
 msgstr "正在导入"
 
-#: yaffo/web/routes/utilities/run_history.py:496
+#: yaffo/web/routes/utilities/run_history.py:499
 msgid "Indexing"
 msgstr "正在建立索引"
 
@@ -2872,6 +2943,28 @@ msgstr "处理错误导致该页面无法加载。再等一下——如果这种
 msgid "Ask Yaffo"
 msgstr "询问 Yaffo"
 
+#: yaffo/web/templates/_photo_search.html:7
+msgid "Search your photos"
+msgstr "搜索您的照片"
+
+#: yaffo/web/templates/_photo_search.html:8 yaffo/web/templates/labels/edit.html:47
+msgid "Describe a photo, like “kids building a sandcastle”"
+msgstr "描述一张照片，例如“孩子们在堆沙堡”"
+
+#: yaffo/web/templates/_photo_search.html:11
+msgid "Suggestions"
+msgstr "建议"
+
+#: yaffo/web/templates/_photo_search.html:16
+#, python-format
+msgid "Label · %(total)s photo"
+msgid_plural "Label · %(total)s photos"
+msgstr[0] "标签 · %(total)s 张照片"
+
+#: yaffo/web/templates/_photo_search.html:27
+msgid "Search"
+msgstr "搜索"
+
 #: yaffo/web/templates/_sidebar.html:11 yaffo/web/templates/components/nav_panel.html:38
 msgid "Actions"
 msgstr "行动"
@@ -2888,7 +2981,7 @@ msgstr "配置过滤器"
 msgid "Apply Filters"
 msgstr "应用过滤器"
 
-#: yaffo/web/templates/_sidebar.html:42
+#: yaffo/web/templates/_sidebar.html:42 yaffo/web/templates/index.html:72
 msgid "Clear Filters"
 msgstr "清除过滤器"
 
@@ -2997,7 +3090,7 @@ msgstr "向上"
 #: yaffo/web/templates/base.html:253 yaffo/web/templates/base.html:269
 #: yaffo/web/templates/components/chat_dialog.html:39 yaffo/web/templates/components/modal.html:17
 #: yaffo/web/templates/components/run_history.html:40
-#: yaffo/web/templates/fragments/job_status_fragment.html:46
+#: yaffo/web/templates/fragments/job_status_fragment.html:46 yaffo/web/templates/labels/edit.html:59
 #: yaffo/web/templates/sharing/_transfers_panel.html:41
 #: yaffo/web/templates/utilities/automations_triggers.html:125
 #: yaffo/web/templates/utilities/automations_triggers.html:145
@@ -3032,62 +3125,105 @@ msgstr "这一版本的 Yaffo 需要一个比它打开的数据库更新的数�
 msgid "Home - Yaffo"
 msgstr "首页 - 雅福"
 
-#: yaffo/web/templates/index.html:43
+#: yaffo/web/templates/index.html:46
 msgctxt "menu"
 msgid "View"
 msgstr "视图"
 
-#: yaffo/web/templates/index.html:45
+#: yaffo/web/templates/index.html:48
 msgid "Layout"
 msgstr "布局"
 
-#: yaffo/web/templates/index.html:47
+#: yaffo/web/templates/index.html:50
 msgid "Grid"
 msgstr "网格"
 
-#: yaffo/web/templates/index.html:48
+#: yaffo/web/templates/index.html:51
 msgid "Timeline"
 msgstr "时间轴"
 
-#: yaffo/web/templates/index.html:50
+#: yaffo/web/templates/index.html:53
 msgid "Photo size"
 msgstr "照片大小"
 
-#: yaffo/web/templates/index.html:52
+#: yaffo/web/templates/index.html:55
 msgid "Comfortable"
 msgstr "宽松"
 
-#: yaffo/web/templates/index.html:53
+#: yaffo/web/templates/index.html:56
 msgid "Compact"
 msgstr "紧凑"
 
-#: yaffo/web/templates/index.html:58
+#: yaffo/web/templates/index.html:63
+msgid "Active filters"
+msgstr "当前过滤器"
+
+#: yaffo/web/templates/index.html:68
+#, python-format
+msgid "Remove filter: %(name)s"
+msgstr "移除过滤器：%(name)s"
+
+#: yaffo/web/templates/index.html:78
+#, python-format
+msgid "%(total)s photo or video can't be found by searching yet. Yaffo is still getting it ready."
+msgid_plural "%(total)s photos and videos can't be found by searching yet. Yaffo is still getting them ready."
+msgstr[0] "有 %(total)s 个照片或视频暂时无法搜索到。Yaffo 仍在准备中。"
+
+#: yaffo/web/templates/index.html:86
 msgid "Photo Library"
 msgstr "照片库"
 
-#: yaffo/web/templates/albums/add.html:97 yaffo/web/templates/index.html:60
-#: yaffo/web/templates/index.html:155 yaffo/web/templates/utilities/sync_filter.html:71
+#: yaffo/web/templates/index.html:88 yaffo/web/templates/index.html:194
+msgid "No good matches"
+msgstr "没有合适的匹配"
+
+#: yaffo/web/templates/albums/add.html:97 yaffo/web/templates/index.html:90
+#: yaffo/web/templates/index.html:199 yaffo/web/templates/utilities/sync_filter.html:71
 #: yaffo/web/templates/utilities/sync_peer_filter.html:74
 msgid "No photos found"
 msgstr "没有找到照片"
 
-#: yaffo/web/templates/index.html:64
+#: yaffo/web/templates/index.html:94
 #, python-format
 msgid "%(total)s photo"
 msgid_plural "%(total)s photos"
 msgstr[0] "%(total)s 照片"
 
-#: yaffo/web/templates/index.html:70
+#: yaffo/web/templates/index.html:100
 #, python-format
 msgid "Showing %(shown)s of %(total)s photo"
 msgid_plural "Showing %(shown)s of %(total)s photos"
 msgstr[0] "显示中 %(shown)s 的 %(total)s 照片"
 
-#: yaffo/web/templates/index.html:89 yaffo/web/templates/index.html:110
+#: yaffo/web/templates/index.html:107
+msgid "newest first"
+msgstr "最新的在前"
+
+#: yaffo/web/templates/index.html:107
+msgid "closest match first"
+msgstr "最匹配的在前"
+
+#: yaffo/web/templates/index.html:122 yaffo/web/templates/index.html:143
 msgid "Jump to a date"
 msgstr "跳转到日期"
 
-#: yaffo/web/templates/index.html:156
+#: yaffo/web/templates/index.html:188
+msgid "No good matches with these filters"
+msgstr "使用这些过滤器没有合适的匹配"
+
+#: yaffo/web/templates/index.html:189
+msgid "Other photos in your library do match your search."
+msgstr "照片库中有其他照片符合您的搜索。"
+
+#: yaffo/web/templates/index.html:190
+msgid "Search all photos"
+msgstr "搜索所有照片"
+
+#: yaffo/web/templates/index.html:195
+msgid "Try describing it another way."
+msgstr "请尝试换一种描述。"
+
+#: yaffo/web/templates/index.html:200
 msgid "Try adjusting your filters or check back later."
 msgstr "尝试调整您的过滤器或稍后再回来查看。"
 
@@ -3249,7 +3385,8 @@ msgid "Delete album?"
 msgstr "删除相册？"
 
 #: yaffo/web/templates/albums/album.html:61 yaffo/web/templates/albums/album.html:62
-#: yaffo/web/templates/people/list.html:55 yaffo/web/templates/sharing/_device_content.html:35
+#: yaffo/web/templates/labels/edit.html:62 yaffo/web/templates/people/list.html:55
+#: yaffo/web/templates/sharing/_device_content.html:35
 #: yaffo/web/templates/sharing/_device_content.html:37 yaffo/web/templates/themes_page/index.html:75
 #: yaffo/web/templates/utilities/automations.html:110
 #: yaffo/web/templates/utilities/automations_triggers.html:51
@@ -3316,9 +3453,10 @@ msgid "Edit album"
 msgstr "编辑相册"
 
 #: yaffo/web/templates/albums/album.html:145 yaffo/web/templates/components/modal.html:18
-#: yaffo/web/templates/filters/_config_modal.html:22 yaffo/web/templates/pages/design.html:38
-#: yaffo/web/templates/people/list.html:109 yaffo/web/templates/settings/_llm_api_key.html:19
-#: yaffo/web/templates/settings/index.html:112 yaffo/web/templates/settings/index.html:131
+#: yaffo/web/templates/filters/_config_modal.html:22 yaffo/web/templates/labels/edit.html:58
+#: yaffo/web/templates/pages/design.html:38 yaffo/web/templates/people/list.html:109
+#: yaffo/web/templates/settings/_llm_api_key.html:19 yaffo/web/templates/settings/index.html:112
+#: yaffo/web/templates/settings/index.html:131
 #: yaffo/web/templates/sharing/_download_directory_panel.html:18
 #: yaffo/web/templates/themes_page/index.html:143 yaffo/web/templates/utilities/automations.html:131
 #: yaffo/web/templates/utilities/automations.html:145
@@ -3683,10 +3821,6 @@ msgstr "选择面部范围"
 msgid "Assign to selected person"
 msgstr "分配给选定的人"
 
-#: yaffo/web/templates/faces/index.html:55 yaffo/web/templates/faces/index.html:217
-msgid "or"
-msgstr "或者"
-
 #: yaffo/web/templates/faces/index.html:56 yaffo/web/templates/faces/index.html:218
 msgid "Ignore selected faces"
 msgstr "忽略选定的面孔"
@@ -3882,10 +4016,6 @@ msgstr "收藏夹"
 msgid "All Photos"
 msgstr "所有照片"
 
-#: yaffo/web/templates/filters/_favorite.html:5
-msgid "Favorites Only"
-msgstr "仅限收藏夹"
-
 #: yaffo/web/templates/filters/_gender.html:2 yaffo/web/templates/people/list.html:137
 msgid "Gender"
 msgstr "性别"
@@ -3958,14 +4088,6 @@ msgstr "媒体类型"
 msgid "All Media"
 msgstr "所有媒体"
 
-#: yaffo/web/templates/filters/_media_type.html:5
-msgid "Photos Only"
-msgstr "仅照片"
-
-#: yaffo/web/templates/filters/_media_type.html:6
-msgid "Videos Only"
-msgstr "仅视频"
-
 #: yaffo/web/templates/filters/_month.html:2
 msgid "Month"
 msgstr "月"
@@ -4007,18 +4129,6 @@ msgstr "形状"
 msgid "Any Shape"
 msgstr "任何形状"
 
-#: yaffo/web/templates/filters/_shape.html:8
-msgid "Portrait"
-msgstr "肖像"
-
-#: yaffo/web/templates/filters/_shape.html:9
-msgid "Landscape"
-msgstr "景观"
-
-#: yaffo/web/templates/filters/_shape.html:10
-msgid "Square"
-msgstr "正方形"
-
 #: yaffo/web/templates/filters/_tags.html:2
 msgid "Tag Name"
 msgstr "标签名称"
@@ -4055,6 +4165,78 @@ msgstr "显示结果"
 #: yaffo/web/templates/sharing/_transfers_panel.html:47
 msgid "Dismiss"
 msgstr "解雇"
+
+#: yaffo/web/templates/labels/edit.html:5
+msgid "New label"
+msgstr "新标签"
+
+#: yaffo/web/templates/labels/edit.html:6
+msgid "Edit label - Yaffo"
+msgstr "编辑标签 - Yaffo"
+
+#: yaffo/web/templates/labels/edit.html:6
+msgid "New label - Yaffo"
+msgstr "新标签 - Yaffo"
+
+#: yaffo/web/templates/labels/edit.html:19
+msgid ""
+"Photos above the line get this label, and so will new ones that match as well. Click the last "
+"photo that fits, or drag the slider."
+msgstr "分界线上方的照片会获得此标签，匹配程度相当的新照片也会获得。请点击最后一张符合的照片，或拖动滑块。"
+
+#: yaffo/web/templates/labels/edit.html:25
+#, python-format
+msgid "%(total)s photo or video isn't ready yet. It gets the label later if it fits."
+msgid_plural "%(total)s photos and videos aren't ready yet. They get the label later if they fit."
+msgstr[0] "有 %(total)s 个照片或视频尚未准备好。如果符合，稍后会获得标签。"
+
+#: yaffo/web/templates/labels/edit.html:39
+msgid "Label name"
+msgstr "标签名称"
+
+#: yaffo/web/templates/labels/edit.html:44
+msgid "Looks for"
+msgstr "查找内容"
+
+#: yaffo/web/templates/labels/edit.html:50
+msgid "Photos with this label:"
+msgstr "带有此标签的照片："
+
+#: yaffo/web/templates/labels/edit.html:67
+msgid "Looking through your photos…"
+msgstr "正在查看您的照片…"
+
+#: yaffo/web/templates/labels/edit.html:68
+msgid "The line moved to a new suggestion."
+msgstr "分界线已移至新的建议位置。"
+
+#: yaffo/web/templates/labels/edit.html:69
+msgid "Nothing matches well. You can still move the line, or describe it another way."
+msgstr "没有很匹配的照片。您仍可移动分界线，或换一种描述。"
+
+#: yaffo/web/templates/labels/edit.html:70
+msgid "There are no photos to show yet."
+msgstr "暂无可显示的照片。"
+
+#: yaffo/web/templates/labels/edit.html:71
+msgid "Couldn't look through your photos. Please try again."
+msgstr "无法查看您的照片。请重试。"
+
+#: yaffo/web/templates/labels/edit.html:76
+msgid "Show better matches"
+msgstr "显示更匹配的照片"
+
+#: yaffo/web/templates/labels/edit.html:77
+msgid "Label the photos up to this one"
+msgstr "为到此为止的照片添加标签"
+
+#: yaffo/web/templates/labels/edit.html:78
+msgid "Show more photos"
+msgstr "显示更多照片"
+
+#: yaffo/web/templates/labels/edit.html:80
+msgid "Photos above this line get the label"
+msgstr "此线上方的照片会获得标签"
 
 #: yaffo/web/templates/locations/list.html:3
 msgid "Locations - Yaffo"
@@ -4165,11 +4347,6 @@ msgstr "未检测到人脸"
 msgid "Label (%(count)s)"
 msgid_plural "Labels (%(count)s)"
 msgstr[0] "标签 （%(count)s)"
-
-#: yaffo/web/templates/media/view.html:168
-#, python-format
-msgid "Confidence: %(value)s"
-msgstr "信心： %(value)s"
 
 #: yaffo/web/templates/media/view.html:174
 msgid "No labels"
@@ -4569,71 +4746,6 @@ msgstr "当某项更改影响的条目超过此数量时，批准时还会要求
 msgid "Confirm large changes"
 msgstr "确认大型更改"
 
-#: yaffo/web/templates/settings/_labels.html:2
-msgid ""
-"A label’s name is the tag shown on photos. Its optional prompt is the phrase the recognizer "
-"matches against — leave it blank for simple objects like “dog”, and use a fuller phrase for "
-"activities, e.g. “people swimming in water”."
-msgstr "标签的名称是照片上显示的标签。它的可选提示是识别器匹配的短语 - 对于“狗”等简单对象将其留空，并使用更完整的短语来表示活动，例如“人们在水中游泳”。"
-
-#: yaffo/web/templates/settings/_labels.html:4
-msgid "Photo labels"
-msgstr "照片标签"
-
-#: yaffo/web/templates/settings/_labels.html:8
-msgid ""
-"Label names and prompts must be written in English — the offline image recognition model only "
-"understands English text."
-msgstr "标签名称和提示必须用英文书写——离线图像识别模型只能理解英文文本。"
-
-#: yaffo/web/templates/settings/_labels.html:14
-msgid ""
-"Enable the labels the <strong>Classify labels</strong> automation should detect in your photos, "
-"or add your own."
-msgstr "启用标签 <strong>对标签进行分类</strong> 自动化应该检测您的照片，或添加您自己的。"
-
-#: yaffo/web/templates/settings/_labels.html:18
-msgid "Filter labels…"
-msgstr "过滤标签..."
-
-#: yaffo/web/templates/settings/_labels.html:19
-msgid "Filter labels"
-msgstr "过滤标签"
-
-#: yaffo/web/templates/settings/_labels.html:32
-#, python-format
-msgid "Prompt: %(prompt)s"
-msgstr "迅速的： %(prompt)s"
-
-#: yaffo/web/templates/settings/_labels.html:36
-#, python-format
-msgid "Remove %(name)s"
-msgstr "消除 %(name)s"
-
-#: yaffo/web/templates/settings/_labels.html:43
-msgid "No labels match your filter."
-msgstr "没有标签符合您的过滤器。"
-
-#: yaffo/web/templates/settings/_labels.html:45
-msgid "No labels yet"
-msgstr "还没有标签"
-
-#: yaffo/web/templates/settings/_labels.html:50
-msgid "Label name (for example, dog)"
-msgstr "标签名称（例如狗）"
-
-#: yaffo/web/templates/settings/_labels.html:51
-msgid "Optional prompt (for example, people swimming in water)"
-msgstr "可选提示（例如，人们在水中游泳）"
-
-#: yaffo/web/templates/settings/_labels.html:52
-msgid "Add label"
-msgstr "添加标签"
-
-#: yaffo/web/templates/settings/_labels.html:58
-msgid "Re-classify all photos"
-msgstr "重新分类所有照片"
-
 #: yaffo/web/templates/settings/_llm.html:2
 msgid "AI Generation"
 msgstr "人工智能一代"
@@ -4800,94 +4912,94 @@ msgstr "首选距离单位"
 msgid "Used for distance filters and automation settings."
 msgstr "用于距离过滤器和自动化设置。"
 
-#: yaffo/web/templates/settings/index.html:144
+#: yaffo/web/templates/settings/index.html:143
 msgid "System Information"
 msgstr "系统信息"
 
-#: yaffo/web/templates/settings/index.html:145
+#: yaffo/web/templates/settings/index.html:144
 msgid "Build details and configured paths (read-only)."
 msgstr "构建详细信息和配置的路径（只读）。"
 
-#: yaffo/web/templates/settings/index.html:150
+#: yaffo/web/templates/settings/index.html:149
 msgid ""
 "An application component failed to download. Double check network settings and restart the "
 "application."
 msgstr "应用程序组件下载失败。仔细检查网络设置并重新启动应用程序。"
 
-#: yaffo/web/templates/settings/index.html:156
+#: yaffo/web/templates/settings/index.html:155
 msgid "Build Version:"
 msgstr "构建版本："
 
-#: yaffo/web/templates/settings/index.html:158
+#: yaffo/web/templates/settings/index.html:157
 msgid "The version of Yaffo currently running."
 msgstr "当前运行的 Yaffo 版本。"
 
-#: yaffo/web/templates/settings/index.html:162
+#: yaffo/web/templates/settings/index.html:161
 msgid "Build Timestamp:"
 msgstr "构建时间戳："
 
-#: yaffo/web/templates/settings/index.html:163
+#: yaffo/web/templates/settings/index.html:162
 msgid "development build"
 msgstr "开发构建"
 
-#: yaffo/web/templates/settings/index.html:164
+#: yaffo/web/templates/settings/index.html:163
 msgid "When this build was produced."
 msgstr "当这个版本产生时。"
 
-#: yaffo/web/templates/settings/index.html:168
+#: yaffo/web/templates/settings/index.html:167
 msgid "Database Path:"
 msgstr "数据库路径："
 
-#: yaffo/web/templates/settings/index.html:170
+#: yaffo/web/templates/settings/index.html:169
 msgid "Location of the SQLite database containing photo metadata, faces, and people information."
 msgstr "包含照片元数据、面孔和人物信息的 SQLite 数据库的位置。"
 
-#: yaffo/web/templates/settings/index.html:174
+#: yaffo/web/templates/settings/index.html:173
 msgid "Task Queue Database Path:"
 msgstr "任务队列数据库路径："
 
-#: yaffo/web/templates/settings/index.html:176
+#: yaffo/web/templates/settings/index.html:175
 msgid "Database used by the background task queue to process jobs."
 msgstr "后台任务队列用来处理作业的数据库。"
 
-#: yaffo/web/templates/settings/index.html:180
+#: yaffo/web/templates/settings/index.html:179
 msgid "ExifTool Path:"
 msgstr "Exif工具路径："
 
-#: yaffo/web/templates/settings/index.html:181 yaffo/web/templates/settings/index.html:187
-#: yaffo/web/templates/settings/index.html:193 yaffo/web/templates/settings/index.html:203
+#: yaffo/web/templates/settings/index.html:180 yaffo/web/templates/settings/index.html:186
+#: yaffo/web/templates/settings/index.html:192 yaffo/web/templates/settings/index.html:202
 msgid "Not found"
 msgstr "未找到"
 
-#: yaffo/web/templates/settings/index.html:182
+#: yaffo/web/templates/settings/index.html:181
 msgid "ExifTool executable used for reading and writing media metadata."
 msgstr "ExifTool 可执行文件用于读取和写入媒体元数据。"
 
-#: yaffo/web/templates/settings/index.html:186
+#: yaffo/web/templates/settings/index.html:185
 msgid "FFmpeg Path:"
 msgstr "FFmpeg 路径："
 
-#: yaffo/web/templates/settings/index.html:188
+#: yaffo/web/templates/settings/index.html:187
 msgid "FFmpeg executable used for video poster frames and frame sampling."
 msgstr "用于视频海报帧和帧采样的 FFmpeg 可执行文件。"
 
-#: yaffo/web/templates/settings/index.html:192
-msgid "Image Classification Model:"
-msgstr "图像分类模型："
+#: yaffo/web/templates/settings/index.html:191
+msgid "Photo Search Model:"
+msgstr "照片搜索模型："
 
-#: yaffo/web/templates/settings/index.html:195
-msgid "Downloaded model cache used for image classification."
-msgstr "下载的模型缓存用于图像分类。"
+#: yaffo/web/templates/settings/index.html:194
+msgid "Downloaded model that finds photos by description and gives them labels."
+msgstr "已下载的模型，可按描述查找照片并为其添加标签。"
 
-#: yaffo/web/templates/settings/index.html:197 yaffo/web/templates/settings/index.html:207
+#: yaffo/web/templates/settings/index.html:196 yaffo/web/templates/settings/index.html:206
 msgid "Will be downloaded on app start."
 msgstr "将在应用程序启动时下载。"
 
-#: yaffo/web/templates/settings/index.html:202
+#: yaffo/web/templates/settings/index.html:201
 msgid "Face Recognition Model:"
 msgstr "人脸识别模型："
 
-#: yaffo/web/templates/settings/index.html:205
+#: yaffo/web/templates/settings/index.html:204
 msgid "Downloaded model cache used for face recognition."
 msgstr "下载的模型缓存用于人脸识别。"
 

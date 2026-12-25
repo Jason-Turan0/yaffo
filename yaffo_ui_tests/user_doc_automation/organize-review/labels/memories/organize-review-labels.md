@@ -1,22 +1,10 @@
 # organize-review/labels — notes
 
-- Page's own memories dir (yaffo_ui_tests/user_doc_automation/organize-review/labels/memories) is empty.
-- Shot set: settings-labels.webp, classify-labels-automation.webp, media-labels.webp
-  (all present under docs/guide/organize-review/assets/labels/).
-- Verified 2024-run: dependency fingerprints for yaffo/web/static/base.css and
-  yaffo/web/static/sidebar.css changed, but all three shots were pixel-identical and no
-  prose claim depends on those files' internals:
-    * base.css: adds `[hidden] { display:none !important }`, form-control font/bg
-      inheritance, `.page-header-main` basis. Cosmetic hardening only.
-    * sidebar.css: scopes `.filter-group > label` to the direct child so nested
-      component labels (`.multi-select-option`, `.match-option`, `.radio-label`)
-      keep display:flex. Gallery-filter rendering only; no shot of it on this page.
-  => intended_change, action promote, no doc edit.
-- Starter vocabulary = 64 names in DEFAULT_CLASSIFICATION_LABELS
-  (scripts/db/migrations/000_MIGRATION_20260620_INIT.py); the page's enumeration
-  matches exactly (6+10+12+4+8+7+6+7+4). Defaults 50% / max 4 per photo match
-  automation_config.py.
-- Walkthrough stubs POST /settings/labels (+ /reclassify) with 204; real reads are
-  the gallery filter and media detail. "people swimming" only matches the seeded
-  swimming prompt. Detail shot uses 2017-09-12_162200_blowing-candles.png
-  (birthday party + cake).
+- Rewritten 2026-12: labels are saved searches (docs/development/photo-search.md). The
+  vocabulary in Settings, the Classify labels automation, its confidence threshold, and
+  Re-classify are gone. Don't bring them back.
+- Shot set: new-label.webp, media-labels.webp.
+- Starter labels = the 15 names in STARTER_LABELS
+  (scripts/db/migrations/024_MIGRATION_20261225_labels_as_searches.py); the page lists all.
+- The walkthrough answers the save POST with a stub page (a 204 would hang the click). Everything else is a real read.
+- The first search in a fresh app loads the model, which takes a while under emulation.

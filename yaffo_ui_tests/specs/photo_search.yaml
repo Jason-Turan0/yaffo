@@ -1,0 +1,74 @@
+feature: photo_search
+description: User can find photos by describing what they show, together with the gallery's filters
+
+tags:
+  - core
+
+preconditions:
+  - Application is running and the photo search model is available locally
+  - The Bennett sample photos are prepared for search, including the 2021 beach trip and the 2026 volleyball game
+  - The seeded starter labels include "beach"
+
+context:
+  - tag: photo-search-template
+    path: web/templates/_photo_search.html
+    description: The search box and its suggestions
+  - tag: photo-search-js
+    path: web/static/filters/photo_search.js
+    description: Suggests labels while typing, handles the arrow keys, Enter and Escape
+  - tag: home-routes
+    path: web/routes/home.py
+    description: Applies the search and the filters, and orders the results
+  - tag: filter-chips
+    path: web/helpers/filter_chips.py
+    description: The chips of the active filters and the search
+
+data:
+  - Grid shows the closest match first; Timeline shows the same photos by date
+  - A search that fits nothing shows "No good matches" instead of the least bad photos
+  - The first search in a fresh app loads the model and takes a few seconds
+
+scenarios:
+  - name: search_finds_photos_by_description
+    goal: Typing a description and pressing Enter shows only photos that fit
+    priority: high
+    steps:
+      - Search the gallery for "playing volleyball" with the Enter key
+      - Switch to the timeline
+    verify:
+      - Only the volleyball photos are shown
+      - The timeline shows the same photos
+  - name: search_applies_with_the_filters
+    goal: Filters narrow a search, and the user can get out when they are why nothing fits
+    priority: high
+    steps:
+      - Search for "playing volleyball" with Year set to 2015
+      - Click "Search all photos"
+      - Remove the search's chip
+    verify:
+      - The search and the year each have a chip, and the page says the filters are the reason
+      - Afterwards only the search is active and photos are shown
+      - Removing the chip empties the search box and shows the whole library
+  - name: search_says_when_nothing_fits
+    goal: A search for something the library doesn't have doesn't show random photos
+    priority: high
+    steps:
+      - Search for "elephant"
+    verify:
+      - The page says "No good matches", shows no photos and doesn't offer "Save as label"
+  - name: search_suggests_labels
+    goal: The user finds an existing label while typing
+    priority: medium
+    steps:
+      - Type "bea" and pick the label "beach" with the arrow key and Enter
+      - Type "bea" again and press Escape
+    verify:
+      - The label becomes the filter and the text is not searched for
+      - Escape closes the suggestions and keeps the text
+  - name: search_fits_a_phone
+    goal: The search box works on a narrow screen
+    priority: medium
+    steps:
+      - Search at 320x568 and 390x844
+    verify:
+      - The page does not scroll horizontally and the box and its button are visible

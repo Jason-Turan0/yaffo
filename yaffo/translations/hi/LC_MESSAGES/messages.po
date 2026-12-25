@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-24 17:19-0600\n"
+"POT-Creation-Date: 2026-12-24 21:09-0600\n"
 "PO-Revision-Date: 2026-06-26 20:19-0500\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: hi\n"
@@ -18,11 +18,11 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: yaffo/lib/distance_units.py:26 yaffo/web/routes/filter_panel.py:49
+#: yaffo/lib/distance_units.py:26 yaffo/web/routes/filter_panel.py:48
 msgid "Miles"
 msgstr "मील"
 
-#: yaffo/lib/distance_units.py:27 yaffo/web/routes/filter_panel.py:49
+#: yaffo/lib/distance_units.py:27 yaffo/web/routes/filter_panel.py:48
 msgid "Kilometers"
 msgstr "किलोमीटर"
 
@@ -50,11 +50,11 @@ msgstr "फ़ोटो ऐप"
 msgid "Memphis"
 msgstr "मेम्फिस"
 
-#: yaffo/lib/automation/automation_config.py:78
+#: yaffo/lib/automation/automation_config.py:75
 msgid "Face detection strictness"
 msgstr "चेहरा पहचान की सख्ती"
 
-#: yaffo/lib/automation/automation_config.py:80
+#: yaffo/lib/automation/automation_config.py:77
 msgid ""
 "How sure Yaffo must be that something is a face. Low finds more small, blurry, or side-angle "
 "faces, but also more things that aren't faces. High keeps only clear faces and may miss some. "
@@ -64,37 +64,37 @@ msgstr ""
 "दिखने वाले चेहरे ढूँढता है, लेकिन ऐसी चीज़ें भी ज़्यादा जो चेहरे नहीं हैं। \"High\" केवल साफ़ "
 "चेहरे रखता है और कुछ छूट सकते हैं। यह अगली बार फ़ोटो या वीडियो इंडेक्स होने पर लागू होता है।"
 
-#: yaffo/lib/automation/automation_config.py:89
+#: yaffo/lib/automation/automation_config.py:86
 msgid "Low"
 msgstr "Low"
 
-#: yaffo/lib/automation/automation_config.py:90
+#: yaffo/lib/automation/automation_config.py:87
 msgid "More sensitive; finds more weak, small, blurry, or side-angle faces, but may add false positives."
 msgstr ""
 "अधिक संवेदनशील; कमज़ोर, छोटे, धुंधले या साइड-एंगल चेहरे खोजता है, लेकिन गलत परिणाम भी जोड़ सकता "
 "है।"
 
-#: yaffo/lib/automation/automation_config.py:94
+#: yaffo/lib/automation/automation_config.py:91
 msgid "Medium"
 msgstr "Medium"
 
-#: yaffo/lib/automation/automation_config.py:95
+#: yaffo/lib/automation/automation_config.py:92
 msgid "Balanced default for normal library indexing."
 msgstr "सामान्य लाइब्रेरी इंडेक्सिंग के लिए संतुलित डिफ़ॉल्ट।"
 
-#: yaffo/lib/automation/automation_config.py:99
+#: yaffo/lib/automation/automation_config.py:96
 msgid "High"
 msgstr "High"
 
-#: yaffo/lib/automation/automation_config.py:100
+#: yaffo/lib/automation/automation_config.py:97
 msgid "Stricter; keeps fewer, more confident faces and may miss harder faces."
 msgstr "सख्त; कम लेकिन अधिक आत्मविश्वासी चेहरे रखता है और कठिन चेहरे छूट सकते हैं।"
 
-#: yaffo/lib/automation/automation_config.py:106
+#: yaffo/lib/automation/automation_config.py:103
 msgid "Face scan detail"
 msgstr "चेहरा स्कैन की बारीकी"
 
-#: yaffo/lib/automation/automation_config.py:108
+#: yaffo/lib/automation/automation_config.py:105
 msgid ""
 "How closely Yaffo looks for faces. Fast is quickest but misses more small or distant faces. "
 "Thorough finds the most and is slowest. Applies the next time a photo or video is indexed."
@@ -103,35 +103,35 @@ msgstr ""
 "छोड़ देता है। \"Thorough\" सबसे ज़्यादा चेहरे ढूँढता है और सबसे धीमा है। यह अगली बार फ़ोटो या "
 "वीडियो इंडेक्स होने पर लागू होता है।"
 
-#: yaffo/lib/automation/automation_config.py:117
+#: yaffo/lib/automation/automation_config.py:114
 msgid "Fast"
 msgstr "Fast"
 
-#: yaffo/lib/automation/automation_config.py:118
+#: yaffo/lib/automation/automation_config.py:115
 msgid "Faster scans that may miss small or distant faces."
 msgstr "तेज़ स्कैन जो छोटे या दूर के चेहरे छोड़ सकता है।"
 
-#: yaffo/lib/automation/automation_config.py:122
+#: yaffo/lib/automation/automation_config.py:119
 msgid "Balanced"
 msgstr "Balanced"
 
-#: yaffo/lib/automation/automation_config.py:123
+#: yaffo/lib/automation/automation_config.py:120
 msgid "Balanced default for detection quality and scan speed."
 msgstr "डिटेक्शन गुणवत्ता और स्कैन गति के लिए संतुलित डिफ़ॉल्ट।"
 
-#: yaffo/lib/automation/automation_config.py:127
+#: yaffo/lib/automation/automation_config.py:124
 msgid "Thorough"
 msgstr "Thorough"
 
-#: yaffo/lib/automation/automation_config.py:128
+#: yaffo/lib/automation/automation_config.py:125
 msgid "Slower scans with better detection for small or distant faces."
 msgstr "धीमे स्कैन जो छोटे या दूर के चेहरों की बेहतर पहचान करते हैं।"
 
-#: yaffo/lib/automation/automation_config.py:136
+#: yaffo/lib/automation/automation_config.py:133
 msgid "Match threshold"
 msgstr "मिलान सीमा"
 
-#: yaffo/lib/automation/automation_config.py:138
+#: yaffo/lib/automation/automation_config.py:135
 msgid ""
 "How alike a face must look to someone before Yaffo assigns it (0 = least similar, 100 = most "
 "similar). Higher is stricter: fewer assignments, and fewer mistakes."
@@ -139,11 +139,11 @@ msgstr ""
 "Yaffo किसी चेहरे को असाइन करे, इसके लिए वह किसी व्यक्ति से कितना मिलता-जुलता होना चाहिए (0 = सबसे"
 " कम समान, 100 = सबसे अधिक समान)। अधिक मान ज़्यादा सख्त है: कम असाइनमेंट और कम गलतियाँ।"
 
-#: yaffo/lib/automation/automation_config.py:152
+#: yaffo/lib/automation/automation_config.py:149
 msgid "Assign when multiple people match"
 msgstr "जब कई लोग मेल खाते हों तो असाइन करें"
 
-#: yaffo/lib/automation/automation_config.py:154
+#: yaffo/lib/automation/automation_config.py:151
 msgid ""
 "When on, a face that looks like more than one person is always assigned to the best match. When "
 "off, it's assigned only if one person is clearly the best match, and otherwise left for you."
@@ -152,11 +152,11 @@ msgstr ""
 " बंद होने पर, इसे केवल तभी असाइन किया जाता है जब कोई एक व्यक्ति स्पष्ट रूप से सबसे अच्छा मिलान "
 "हो, अन्यथा इसे आपके लिए छोड़ दिया जाता है।"
 
-#: yaffo/lib/automation/automation_config.py:163
+#: yaffo/lib/automation/automation_config.py:160
 msgid "Ignore faces that look like nobody you know"
 msgstr "ऐसे चेहरे अनदेखा करें जो आपके किसी परिचित जैसे नहीं दिखते"
 
-#: yaffo/lib/automation/automation_config.py:165
+#: yaffo/lib/automation/automation_config.py:162
 msgid ""
 "Keeps strangers out of your unassigned faces. Turn this on once you've added the people you care "
 "about. If someone keeps turning up, Yaffo can still suggest them on the People page. To see "
@@ -166,43 +166,43 @@ msgstr ""
 "चालू करें। अगर कोई बार-बार दिखता है, तो Yaffo अब भी “लोग” पेज पर उसका सुझाव दे सकता है। अनदेखा "
 "किए गए चेहरे देखने के लिए, “चेहरे” पेज पर “अनदेखा किए गए चेहरे शामिल करें” पर टिक करें।"
 
-#: yaffo/lib/automation/automation_config.py:177
+#: yaffo/lib/automation/automation_config.py:174
 msgid "Export Location Tags"
 msgstr "स्थान टैग निर्यात करें"
 
-#: yaffo/lib/automation/automation_config.py:183
+#: yaffo/lib/automation/automation_config.py:180
 msgid "Export People Tags"
 msgstr "लोग टैग निर्यात करें"
 
-#: yaffo/lib/automation/automation_config.py:189
+#: yaffo/lib/automation/automation_config.py:186
 msgid "Export Labels"
 msgstr "निर्यात लेबल"
 
-#: yaffo/lib/automation/automation_config.py:190
-msgid "Write the photo's classification labels into the file's keywords."
-msgstr "फ़ोटो के वर्गीकरण लेबल को फ़ाइल के कीवर्ड में लिखें।"
+#: yaffo/lib/automation/automation_config.py:187
+msgid "Write the photo's labels into the file's keywords."
+msgstr "फ़ोटो के लेबल फ़ाइल के कीवर्ड में लिखें।"
 
-#: yaffo/lib/automation/automation_config.py:196
+#: yaffo/lib/automation/automation_config.py:193
 msgid "Export Custom Tags"
 msgstr "कस्टम टैग निर्यात करें"
 
-#: yaffo/lib/automation/automation_config.py:197
+#: yaffo/lib/automation/automation_config.py:194
 msgid "Write the photo's manual tags (name, or name: value) into the file's keywords."
 msgstr "फ़ाइल के कीवर्ड में फ़ोटो के मैन्युअल टैग (नाम, या नाम: मान) लिखें।"
 
-#: yaffo/lib/automation/automation_config.py:203
+#: yaffo/lib/automation/automation_config.py:200
 msgid "Export Favorite"
 msgstr "निर्यात पसंदीदा"
 
-#: yaffo/lib/automation/automation_config.py:204
+#: yaffo/lib/automation/automation_config.py:201
 msgid "Write a \"Favorite\" keyword into the file when the photo is marked a favorite."
 msgstr "जब फोटो पसंदीदा के रूप में चिह्नित हो तो फ़ाइल में \"पसंदीदा\" कीवर्ड लिखें।"
 
-#: yaffo/lib/automation/automation_config.py:212
+#: yaffo/lib/automation/automation_config.py:209
 msgid "Reuse a nearby photo's name"
 msgstr "पास की फ़ोटो के नाम का पुन: उपयोग करें"
 
-#: yaffo/lib/automation/automation_config.py:214
+#: yaffo/lib/automation/automation_config.py:211
 msgid ""
 "Copy the location name of the closest already-named photo within the radius below. Free, offline,"
 " and keeps your own naming."
@@ -210,11 +210,11 @@ msgstr ""
 "नीचे के दायरे में निकटतम पहले से नामित फोटो के स्थान का नाम कॉपी करें। निःशुल्क, ऑफ़लाइन, और अपना"
 " स्वयं का नामकरण रखता है।"
 
-#: yaffo/lib/automation/automation_config.py:222
+#: yaffo/lib/automation/automation_config.py:219
 msgid "Nearby radius"
 msgstr "निकटवर्ती त्रिज्या"
 
-#: yaffo/lib/automation/automation_config.py:224
+#: yaffo/lib/automation/automation_config.py:221
 msgid ""
 "How close an already-named photo must be to copy its name. Larger values reuse names more "
 "aggressively and make fewer online lookups."
@@ -222,11 +222,11 @@ msgstr ""
 "पहले से नामित फोटो का नाम कॉपी करने के लिए उसका कितना करीब होना चाहिए। बड़े मान नामों का अधिक "
 "आक्रामक ढंग से पुन: उपयोग करते हैं और कम ऑनलाइन लुकअप करते हैं।"
 
-#: yaffo/lib/automation/automation_config.py:234
+#: yaffo/lib/automation/automation_config.py:231
 msgid "Look up name online (OpenStreetMap)"
 msgstr "नाम ऑनलाइन देखें (OpenStreetMap)"
 
-#: yaffo/lib/automation/automation_config.py:236
+#: yaffo/lib/automation/automation_config.py:233
 msgid ""
 "When no nearby photo is named, reverse-geocode the coordinates via OpenStreetMap Nominatim "
 "(throttled to ~1 request/second)."
@@ -234,19 +234,19 @@ msgstr ""
 "जब आस-पास की किसी तस्वीर का नाम नहीं दिया जाता है, तो OpenStreetMap Nominatim के माध्यम से "
 "निर्देशांक को रिवर्स-जियोकोड करें (~1 अनुरोध/सेकंड तक सीमित)।"
 
-#: yaffo/lib/automation/automation_config.py:244
+#: yaffo/lib/automation/automation_config.py:241
 msgid "Overwrite existing location names"
 msgstr "मौजूदा स्थान नामों को अधिलेखित करें"
 
-#: yaffo/lib/automation/automation_config.py:245
+#: yaffo/lib/automation/automation_config.py:242
 msgid "When off, photos that already have a location name are left untouched."
 msgstr "बंद होने पर, जिन फ़ोटो में पहले से ही स्थान का नाम होता है उन्हें अछूता छोड़ दिया जाता है।"
 
-#: yaffo/lib/automation/automation_config.py:253
+#: yaffo/lib/automation/automation_config.py:250
 msgid "Time window (minutes)"
 msgstr "समय विंडो (मिनट)"
 
-#: yaffo/lib/automation/automation_config.py:255
+#: yaffo/lib/automation/automation_config.py:252
 msgid ""
 "A photo with no GPS borrows the coordinates of the closest-in-time GPS-tagged photo, but only if "
 "it was taken within this many minutes (so coordinates aren't copied across a long gap / a "
@@ -256,11 +256,11 @@ msgstr ""
 "केवल तभी जब इसे इतने मिनटों के भीतर लिया गया हो (ताकि निर्देशांक लंबे अंतराल/अलग जगह पर कॉपी न "
 "किए जाएं)।"
 
-#: yaffo/lib/automation/automation_config.py:269
+#: yaffo/lib/automation/automation_config.py:266
 msgid "Days seen before suggesting"
 msgstr "सुझाव देने से पहले दिनों की संख्या"
 
-#: yaffo/lib/automation/automation_config.py:271
+#: yaffo/lib/automation/automation_config.py:268
 msgid ""
 "How many different days someone must appear in your photos before Yaffo suggests them. Lower "
 "finds people sooner but suggests more strangers. A library that covers less than a month of days "
@@ -270,39 +270,19 @@ msgstr ""
 "कम मान लोगों को जल्दी ढूँढता है, लेकिन ज़्यादा अजनबियों का सुझाव देता है। 30 से कम दिनों की फ़ोटो"
 " वाली लाइब्रेरी 2 का उपयोग करती है।"
 
-#: yaffo/lib/automation/automation_config.py:285
-msgid "Confidence threshold"
-msgstr "आत्मविश्वास की सीमा"
-
-#: yaffo/lib/automation/automation_config.py:287
-msgid ""
-"How well a label must match a photo before Yaffo adds it (0 = weakest match, 100 = strongest "
-"match). Higher is stricter: fewer, more confident labels."
-msgstr ""
-"Yaffo किसी लेबल को जोड़े, इसके लिए वह फ़ोटो से कितना मेल खाना चाहिए (0 = सबसे कमज़ोर मिलान, 100 ="
-" सबसे मज़बूत मिलान)। अधिक मान ज़्यादा सख्त है: कम, लेकिन अधिक विश्वसनीय लेबल।"
-
-#: yaffo/lib/automation/automation_config.py:300
-msgid "Max labels per photo"
-msgstr "प्रति फ़ोटो अधिकतम लेबल"
-
-#: yaffo/lib/automation/automation_config.py:301
-msgid "At most this many labels are kept per photo (the highest-scoring ones)."
-msgstr "प्रति फ़ोटो (उच्चतम स्कोरिंग वाले) अधिक से अधिक इतने ही लेबल रखे जाते हैं।"
-
-#: yaffo/lib/db/models.py:431 yaffo/web/routes/utilities/run_history.py:104
+#: yaffo/lib/db/models.py:428 yaffo/web/routes/utilities/run_history.py:104
 msgid "File sync"
 msgstr "फ़ाइल समन्वयन"
 
-#: yaffo/lib/db/models.py:432
+#: yaffo/lib/db/models.py:429
 msgid "Reconcile the photo index with the files on disk."
 msgstr "डिस्क पर मौजूद फाइलों के साथ फोटो इंडेक्स का मिलान करें।"
 
-#: yaffo/lib/db/models.py:435
+#: yaffo/lib/db/models.py:432
 msgid "Auto-assign faces"
 msgstr "चेहरों को स्वतः-असाइन करें"
 
-#: yaffo/lib/db/models.py:437
+#: yaffo/lib/db/models.py:434
 msgid ""
 "When a photo is indexed, assign each detected face to the one person it matches above the "
 "threshold."
@@ -310,19 +290,19 @@ msgstr ""
 "जब कोई फ़ोटो इंडेक्स की जाती है, तो प्रत्येक पहचाने गए चेहरे को उस एक व्यक्ति को असाइन करें जो "
 "थ्रेशोल्ड से ऊपर मेल खाता हो।"
 
-#: yaffo/lib/db/models.py:442
+#: yaffo/lib/db/models.py:439
 msgid "Export photo tag"
 msgstr "फोटो टैग निर्यात करें"
 
-#: yaffo/lib/db/models.py:444
+#: yaffo/lib/db/models.py:441
 msgid "When a photo is modified, write its people and/or location tags back into the photo file."
 msgstr "जब कोई फोटो संशोधित किया जाता है, तो उसके लोगों और/या स्थान टैग को वापस फोटो फ़ाइल में लिखें।"
 
-#: yaffo/lib/db/models.py:449
+#: yaffo/lib/db/models.py:446
 msgid "Assign location name"
 msgstr "स्थान का नाम निर्दिष्ट करें"
 
-#: yaffo/lib/db/models.py:451
+#: yaffo/lib/db/models.py:448
 msgid ""
 "When a photo is indexed, name its location from GPS — reuse a nearby named photo's name, then "
 "fall back to an OpenStreetMap lookup."
@@ -330,11 +310,11 @@ msgstr ""
 "जब कोई फोटो अनुक्रमित होता है, तो जीपीएस से उसके स्थान का नाम बताएं - पास में नामित फोटो के नाम "
 "का पुन: उपयोग करें, फिर ओपनस्ट्रीटमैप लुकअप पर वापस आएं।"
 
-#: yaffo/lib/db/models.py:456
+#: yaffo/lib/db/models.py:453
 msgid "Geotag from neighbors"
 msgstr "पड़ोसियों से जियोटैग"
 
-#: yaffo/lib/db/models.py:458
+#: yaffo/lib/db/models.py:455
 msgid ""
 "When a photo is indexed, give a GPS-less photo the coordinates of the closest-in-time photo that "
 "has GPS (e.g. a camera shot taken alongside phone shots)."
@@ -342,23 +322,11 @@ msgstr ""
 "जब कोई फोटो अनुक्रमित किया जाता है, तो जीपीएस-रहित फोटो को जीपीएस वाले निकटतम समय के फोटो के "
 "निर्देशांक दें (उदाहरण के लिए फोन शॉट्स के साथ लिया गया कैमरा शॉट)।"
 
-#: yaffo/lib/db/models.py:464
-msgid "Classify labels"
-msgstr "लेबल वर्गीकृत करें"
-
-#: yaffo/lib/db/models.py:466
-msgid ""
-"When a photo is indexed, label it with the subjects, scenes, and activities it matches from your "
-"label vocabulary (offline CLIP image recognition)."
-msgstr ""
-"जब कोई फोटो अनुक्रमित किया जाता है, तो इसे उन विषयों, दृश्यों और गतिविधियों के साथ लेबल करें जो "
-"आपके लेबल शब्दावली (ऑफ़लाइन सीएलआईपी छवि पहचान) से मेल खाते हों।"
-
-#: yaffo/lib/db/models.py:472
+#: yaffo/lib/db/models.py:461
 msgid "Duplicate scan"
 msgstr "डुप्लिकेट स्कैन"
 
-#: yaffo/lib/db/models.py:474
+#: yaffo/lib/db/models.py:463
 msgid ""
 "Scan your indexed photos for duplicates on a schedule — results appear in the Remove Duplicates "
 "tool."
@@ -366,17 +334,29 @@ msgstr ""
 "एक शेड्यूल पर डुप्लिकेट के लिए अपनी अनुक्रमित फ़ोटो को स्कैन करें - परिणाम डुप्लिकेट हटाएँ टूल "
 "में दिखाई देंगे।"
 
-#: yaffo/lib/db/models.py:479
+#: yaffo/lib/db/models.py:468
 msgid "Suggest people"
 msgstr "लोगों का सुझाव दें"
 
-#: yaffo/lib/db/models.py:481
+#: yaffo/lib/db/models.py:470
 msgid ""
 "After photos are indexed, find unknown faces that keep turning up and suggest them on the People "
 "page for you to name."
 msgstr ""
 "फ़ोटो इंडेक्स होने के बाद, बार-बार दिखने वाले अनजान चेहरे ढूँढता है और नाम देने के लिए उन्हें "
 "“लोग” पेज पर सुझाता है।"
+
+#: yaffo/lib/db/models.py:475
+msgid "Prepare photo search"
+msgstr "फ़ोटो खोज तैयार करें"
+
+#: yaffo/lib/db/models.py:477
+msgid ""
+"Look at each photo and video once, so you can find it by describing what it shows, and give it "
+"the labels that fit."
+msgstr ""
+"हर फ़ोटो और वीडियो को एक बार देखता है, ताकि आप उसमें जो दिखता है उसका वर्णन करके उसे खोज सकें, और"
+" उसे सही लेबल देता है।"
 
 #: yaffo/lib/site_agents/llm_config.py:107
 msgid "Claude Opus 4.8 — most capable"
@@ -469,6 +449,65 @@ msgstr "सार्वजनिक डेमो में यह क्रि�
 #: yaffo/web/demo.py:423 yaffo/web/security.py:83 yaffo/web/security.py:98
 msgid "This request could not be verified. Refresh the page and try again."
 msgstr "इस अनुरोध को सत्यापित नहीं किया जा सका. पृष्ठ को ताज़ा करें और पुनः प्रयास करें।"
+
+#: yaffo/web/helpers/filter_chips.py:34
+msgid "and"
+msgstr "और"
+
+#: yaffo/web/helpers/filter_chips.py:34 yaffo/web/templates/faces/index.html:55
+#: yaffo/web/templates/faces/index.html:217
+msgid "or"
+msgstr "या"
+
+#: yaffo/web/helpers/filter_chips.py:42
+#, python-format
+msgid "“%(text)s”"
+msgstr "“%(text)s”"
+
+#: yaffo/web/helpers/filter_chips.py:49
+#, python-format
+msgid "File: %(text)s"
+msgstr "फ़ाइल: %(text)s"
+
+#: yaffo/web/helpers/filter_chips.py:60
+msgid "No location name"
+msgstr "स्थान का नाम नहीं"
+
+#: yaffo/web/helpers/filter_chips.py:64
+#, python-format
+msgid "Within %(distance)s %(unit)s of %(place)s"
+msgstr "%(place)s से %(distance)s %(unit)s के भीतर"
+
+#: yaffo/web/helpers/filter_chips.py:69 yaffo/web/templates/filters/_favorite.html:5
+msgid "Favorites Only"
+msgstr "केवल पसंदीदा"
+
+#: yaffo/web/helpers/filter_chips.py:71 yaffo/web/templates/filters/_media_type.html:6
+msgid "Videos Only"
+msgstr "केवल वीडियो"
+
+#: yaffo/web/helpers/filter_chips.py:71 yaffo/web/templates/filters/_media_type.html:5
+msgid "Photos Only"
+msgstr "केवल तस्वीरें"
+
+#: yaffo/web/helpers/filter_chips.py:73 yaffo/web/templates/filters/_shape.html:8
+msgid "Portrait"
+msgstr "चित्र"
+
+#: yaffo/web/helpers/filter_chips.py:73 yaffo/web/templates/filters/_shape.html:9
+msgid "Landscape"
+msgstr "परिदृश्य"
+
+#: yaffo/web/helpers/filter_chips.py:74 yaffo/web/templates/filters/_shape.html:10
+msgid "Square"
+msgstr "वर्ग"
+
+#: yaffo/web/helpers/filter_chips.py:77
+#, python-format
+msgid "%(num)d chosen item"
+msgid_plural "%(num)d chosen items"
+msgstr[0] "%(num)d चुना गया आइटम"
+msgstr[1] "%(num)d चुने गए आइटम"
 
 #: yaffo/web/routes/api.py:57
 msgid "Send the request body as JSON."
@@ -603,10 +642,8 @@ msgstr ""
 "इसलिए उस व्यक्ति के लिए मिलान फिर से बनाया जाता है।"
 
 #: yaffo/web/routes/assistant.py:159
-msgid "Photos only get a new label when they're classified again; the assistant can start that too."
-msgstr ""
-"फ़ोटो को नया लेबल तभी मिलता है जब उन्हें फिर से वर्गीकृत किया जाता है; असिस्टेंट वह भी शुरू कर "
-"सकता है।"
+msgid "Yaffo gives the new label to every photo that fits, in the background."
+msgstr "Yaffo पृष्ठभूमि में हर सही फ़ोटो को नया लेबल देता है।"
 
 #: yaffo/web/routes/assistant.py:160
 msgid "Every photo loses that label."
@@ -991,15 +1028,15 @@ msgstr "नाम आवश्यक है"
 msgid "Person '%(name)s' already exists"
 msgstr "व्यक्ति '%(name)s' पहले से ही मौजूद है"
 
-#: yaffo/web/routes/filter_panel.py:34 yaffo/web/templates/people/list.html:140
+#: yaffo/web/routes/filter_panel.py:33 yaffo/web/templates/people/list.html:140
 msgid "Male"
 msgstr "पुरुष"
 
-#: yaffo/web/routes/filter_panel.py:35 yaffo/web/templates/people/list.html:141
+#: yaffo/web/routes/filter_panel.py:34 yaffo/web/templates/people/list.html:141
 msgid "Female"
 msgstr "महिला"
 
-#: yaffo/web/routes/home.py:95 yaffo/web/templates/albums/add.html:74
+#: yaffo/web/routes/home.py:93 yaffo/web/templates/albums/add.html:74
 #: yaffo/web/templates/components/photo_card.html:46 yaffo/web/templates/components/photo_card.html:70
 #: yaffo/web/templates/people/faces.html:111 yaffo/web/templates/sharing/files.html:118
 #: yaffo/web/templates/sharing/files.html:133 yaffo/web/templates/utilities/sync_filter.html:64
@@ -1007,7 +1044,19 @@ msgstr "महिला"
 msgid "Unknown date"
 msgstr "अज्ञात तिथि"
 
-#: yaffo/web/routes/home.py:367
+#: yaffo/web/routes/home.py:248
+msgid "Searching by description isn't available yet. Yaffo may still be downloading what it needs."
+msgstr "वर्णन से खोजना अभी उपलब्ध नहीं है। हो सकता है कि Yaffo अभी ज़रूरी चीज़ें डाउनलोड कर रहा हो।"
+
+#: yaffo/web/routes/home.py:275
+msgid "Save as label"
+msgstr "लेबल के रूप में सहेजें"
+
+#: yaffo/web/routes/home.py:284 yaffo/web/templates/labels/edit.html:5
+msgid "Edit label"
+msgstr "लेबल संपादित करें"
+
+#: yaffo/web/routes/home.py:431
 #, python-format
 msgid ""
 "Media folders are not available: %(directories)s. If they are on an external drive, make sure the"
@@ -1015,6 +1064,43 @@ msgid ""
 msgstr ""
 "मीडिया फ़ोल्डर उपलब्ध नहीं हैं: %(directories)s. यदि वे बाहरी ड्राइव पर हैं, तो सुनिश्चित करें कि"
 " ड्राइव कनेक्ट है।"
+
+#: yaffo/web/routes/labels.py:59
+msgid "Labels can't be matched yet. Yaffo may still be downloading what it needs."
+msgstr "लेबल का मिलान अभी नहीं किया जा सकता। हो सकता है कि Yaffo अभी ज़रूरी चीज़ें डाउनलोड कर रहा हो।"
+
+#: yaffo/web/routes/labels.py:64
+msgid "Give the label a name."
+msgstr "लेबल को एक नाम दें।"
+
+#: yaffo/web/routes/labels.py:66
+msgid "Describe the photos that should get this label."
+msgstr "उन फ़ोटो का वर्णन करें जिन्हें यह लेबल मिलना चाहिए।"
+
+#: yaffo/web/routes/labels.py:68
+msgid "That is too long. Try fewer words."
+msgstr "यह बहुत लंबा है। कम शब्द आज़माएँ।"
+
+#: yaffo/web/routes/labels.py:70
+msgid "Choose where the matches stop."
+msgstr "चुनें कि मिलान कहाँ रुकें।"
+
+#: yaffo/web/routes/labels.py:73
+#, python-format
+msgid "You already have a label called “%(name)s”. Pick another name."
+msgstr "आपके पास “%(name)s” नाम का लेबल पहले से है। कोई दूसरा नाम चुनें।"
+
+#: yaffo/web/routes/labels.py:104
+#, python-format
+msgid "Saved. %(total)s photo has the label “%(name)s”."
+msgid_plural "Saved. %(total)s photos have the label “%(name)s”."
+msgstr[0] "सहेजा गया। %(total)s फ़ोटो पर “%(name)s” लेबल है।"
+msgstr[1] "सहेजा गया। %(total)s फ़ोटो पर “%(name)s” लेबल है।"
+
+#: yaffo/web/routes/labels.py:132
+#, python-format
+msgid "Deleted the label “%(name)s”."
+msgstr "“%(name)s” लेबल हटा दिया गया।"
 
 #: yaffo/web/routes/locations.py:134
 msgid "Media item IDs and location name are required"
@@ -1135,96 +1221,72 @@ msgid_plural "Moved %(count)s faces to %(person)s"
 msgstr[0] "%(count)s चेहरा %(person)s में स्थानांतरित किया गया"
 msgstr[1] "%(count)s चेहरे %(person)s में स्थानांतरित किए गए"
 
-#: yaffo/web/routes/settings.py:86 yaffo/web/templates/settings/index.html:19
+#: yaffo/web/routes/settings.py:81 yaffo/web/templates/settings/index.html:19
 #: yaffo/web/templates/settings/index.html:53
 msgid "Media and thumbnail directories cannot be changed while importing or indexing is in progress."
 msgstr "आयात या अनुक्रमण जारी रहने के दौरान मीडिया और थंबनेल निर्देशिकाएं बदली नहीं जा सकतीं।"
 
-#: yaffo/web/routes/settings.py:184 yaffo/web/routes/utilities/automations.py:381
+#: yaffo/web/routes/settings.py:178 yaffo/web/routes/utilities/automations.py:381
 msgid "Unsupported distance unit"
 msgstr "असमर्थित दूरी इकाई"
 
-#: yaffo/web/routes/settings.py:220
-msgid "Label name is required."
-msgstr "लेबल नाम आवश्यक है."
-
-#: yaffo/web/routes/settings.py:223
-#, python-format
-msgid "Label '%(name)s' already exists."
-msgstr "लेबल '%(name)s' पहले से ही मौजूद है।"
-
-#: yaffo/web/routes/settings.py:239
-msgid "Classify-labels automation is not installed."
-msgstr "वर्गीकृत-लेबल स्वचालन स्थापित नहीं है."
-
-#: yaffo/web/routes/settings.py:245
-msgid "No indexed photos to classify yet."
-msgstr "वर्गीकृत करने के लिए अभी तक कोई अनुक्रमित फ़ोटो नहीं।"
-
-#: yaffo/web/routes/settings.py:251
-#, python-format
-msgid "Re-classifying %(count)s photo in the background…"
-msgid_plural "Re-classifying %(count)s photos in the background…"
-msgstr[0] "फिर से वर्गीकृत करने %(count)s पृष्ठभूमि में फोटो..."
-msgstr[1] "फिर से वर्गीकृत करने %(count)s पृष्ठभूमि में तस्वीरें..."
-
-#: yaffo/web/routes/settings.py:274
+#: yaffo/web/routes/settings.py:208
 msgid "Check the API key."
 msgstr "API कुंजी जाँचें।"
 
-#: yaffo/web/routes/settings.py:275
+#: yaffo/web/routes/settings.py:209
 msgid "The provider could not be reached."
 msgstr "प्रदाता से संपर्क नहीं हो सका।"
 
-#: yaffo/web/routes/settings.py:276
+#: yaffo/web/routes/settings.py:210
 msgid "The provider returned an invalid model list."
 msgstr "प्रदाता ने अमान्य मॉडल सूची लौटाई।"
 
-#: yaffo/web/routes/settings.py:277
+#: yaffo/web/routes/settings.py:211
 msgid "The provider's model list exceeded the lookup limit."
 msgstr "प्रदाता की मॉडल सूची खोज की सीमा से अधिक थी।"
 
-#: yaffo/web/routes/settings.py:278
+#: yaffo/web/routes/settings.py:212
 msgid "The provider returned no compatible text models."
 msgstr "प्रदाता ने कोई संगत टेक्स्ट मॉडल नहीं लौटाया।"
 
-#: yaffo/web/routes/settings.py:279
+#: yaffo/web/routes/settings.py:213
 msgid "The API key changed during the lookup. Choose the provider again."
 msgstr "लुकअप के दौरान API key बदल गई। प्रदाता को फिर से चुनें।"
 
-#: yaffo/web/routes/settings.py:293
+#: yaffo/web/routes/settings.py:227
 msgid "Choose a model from the available list."
 msgstr "उपलब्ध सूची से मॉडल चुनें।"
 
-#: yaffo/web/routes/settings.py:298
+#: yaffo/web/routes/settings.py:232
 msgid "AI model updated."
 msgstr "एआई मॉडल अपडेट किया गया।"
 
-#: yaffo/web/routes/settings.py:336 yaffo/web/routes/settings.py:437
+#: yaffo/web/routes/settings.py:270 yaffo/web/routes/settings.py:371
 msgid "Directory path is required"
 msgstr "निर्देशिका पथ आवश्यक है"
 
-#: yaffo/web/routes/settings.py:344
+#: yaffo/web/routes/settings.py:278
 msgid "Could not create the directory"
 msgstr "निर्देशिका नहीं बनाई जा सकी"
 
-#: yaffo/web/routes/settings.py:350
+#: yaffo/web/routes/settings.py:284
 msgid "Directory is already configured"
 msgstr "निर्देशिका पहले से ही कॉन्फ़िगर है"
 
-#: yaffo/web/routes/settings.py:367
+#: yaffo/web/routes/settings.py:301
 msgid "Media directory not found"
 msgstr "मीडिया निर्देशिका नहीं मिली"
 
-#: yaffo/web/routes/settings.py:416
+#: yaffo/web/routes/settings.py:350
 msgid "Could not count thumbnail files"
 msgstr "थंबनेल फ़ाइलों की गिनती नहीं की जा सकी"
 
-#: yaffo/web/routes/settings.py:454
+#: yaffo/web/routes/settings.py:388
 msgid "The new directory is the same as the current directory"
 msgstr "नई निर्देशिका वर्तमान निर्देशिका के समान ही है"
 
-#: yaffo/web/routes/settings.py:524
+#: yaffo/web/routes/settings.py:458
 msgid "Could not move thumbnail files"
 msgstr "थंबनेल फ़ाइलें स्थानांतरित नहीं की जा सकीं"
 
@@ -1826,7 +1888,7 @@ msgstr "सिंक विफल रहा"
 msgid "Cancelled before changing anything"
 msgstr "कुछ भी बदलने से पहले रद्द कर दिया गया"
 
-#: yaffo/web/routes/utilities/run_history.py:179 yaffo/web/routes/utilities/run_history.py:373
+#: yaffo/web/routes/utilities/run_history.py:179 yaffo/web/routes/utilities/run_history.py:376
 msgid "Running"
 msgstr "दौड़ना"
 
@@ -1864,49 +1926,56 @@ msgstr[1] "नाम देने के लिए %(num)d लोग मिल�
 
 #: yaffo/web/routes/utilities/run_history.py:207
 #, python-format
+msgid "Prepared %(num)d item for search"
+msgid_plural "Prepared %(num)d items for search"
+msgstr[0] "%(num)d आइटम खोज के लिए तैयार किया गया"
+msgstr[1] "%(num)d आइटम खोज के लिए तैयार किए गए"
+
+#: yaffo/web/routes/utilities/run_history.py:210
+#, python-format
 msgid "Named the location of %(named)s of %(num)d photo"
 msgid_plural "Named the location of %(named)s of %(num)d photos"
 msgstr[0] "%(num)d फ़ोटो में से %(named)s का स्थान नामित किया गया"
 msgstr[1] "%(num)d फ़ोटो में से %(named)s का स्थान नामित किया गया"
 
-#: yaffo/web/routes/utilities/run_history.py:210
+#: yaffo/web/routes/utilities/run_history.py:213
 #, python-format
 msgid "Geotagged %(geotagged)s of %(num)d photo"
 msgid_plural "Geotagged %(geotagged)s of %(num)d photos"
 msgstr[0] "%(num)d फ़ोटो में से %(geotagged)s को जियोटैग किया गया"
 msgstr[1] "%(num)d फ़ोटो में से %(geotagged)s को जियोटैग किया गया"
 
-#: yaffo/web/routes/utilities/run_history.py:213
+#: yaffo/web/routes/utilities/run_history.py:216
 #, python-format
 msgid "Wrote metadata to %(written)s of %(num)d file"
 msgid_plural "Wrote metadata to %(written)s of %(num)d files"
 msgstr[0] "%(num)d फ़ाइल में से %(written)s में मेटाडेटा लिखा गया"
 msgstr[1] "%(num)d फ़ाइल में से %(written)s में मेटाडेटा लिखा गया"
 
-#: yaffo/web/routes/utilities/run_history.py:224
+#: yaffo/web/routes/utilities/run_history.py:227
 msgid "No thumbnails were missing"
 msgstr "कोई थंबनेल गुम नहीं था"
 
-#: yaffo/web/routes/utilities/run_history.py:226
+#: yaffo/web/routes/utilities/run_history.py:229
 #, python-format
 msgid "Regenerated %(num)d thumbnail"
 msgid_plural "Regenerated %(num)d thumbnails"
 msgstr[0] "%(num)d थंबनेल फिर से बनाया गया"
 msgstr[1] "%(num)d थंबनेल फिर से बनाए गए"
 
-#: yaffo/web/routes/utilities/run_history.py:227
+#: yaffo/web/routes/utilities/run_history.py:230
 #, python-format
 msgid "Regenerated %(written)s of %(num)d thumbnail"
 msgid_plural "Regenerated %(written)s of %(num)d thumbnails"
 msgstr[0] "%(num)d में से %(written)s थंबनेल फिर से बनाया गया"
 msgstr[1] "%(num)d में से %(written)s थंबनेल फिर से बनाए गए"
 
-#: yaffo/web/routes/utilities/run_history.py:271
+#: yaffo/web/routes/utilities/run_history.py:274
 #, python-format
 msgid "%(completed)s of %(total)s processed"
 msgstr "%(completed)s का %(total)s प्रसंस्कृत"
 
-#: yaffo/web/routes/utilities/run_history.py:277
+#: yaffo/web/routes/utilities/run_history.py:280
 #: yaffo/web/templates/fragments/job_status_fragment.html:67
 #, python-format
 msgid "%(count)s error"
@@ -1914,14 +1983,14 @@ msgid_plural "%(count)s errors"
 msgstr[0] "%(count)s गलती"
 msgstr[1] "%(count)s त्रुटियाँ"
 
-#: yaffo/web/routes/utilities/run_history.py:284
+#: yaffo/web/routes/utilities/run_history.py:287
 #, python-format
 msgid "%(count)s cancelled"
 msgid_plural "%(count)s cancelled"
 msgstr[0] "%(count)s रद्द कर दिया गया"
 msgstr[1] "%(count)s रद्द कर दिया गया"
 
-#: yaffo/web/routes/utilities/run_history.py:309
+#: yaffo/web/routes/utilities/run_history.py:312
 #, python-format
 msgid ""
 "These media folders hold no files, so %(num)d item under them was left alone: %(roots)s. Check "
@@ -1936,34 +2005,34 @@ msgstr[1] ""
 "इन मीडिया फ़ोल्डरों में कोई फ़ाइल नहीं है, इसलिए उनके अंतर्गत %(num)d आइटम को अछूता छोड़ दिया "
 "गया: %(roots)s। जांचें कि ड्राइव कनेक्ट है, या सेटिंग्स में फ़ोल्डर हटाएं।"
 
-#: yaffo/web/routes/utilities/run_history.py:316
+#: yaffo/web/routes/utilities/run_history.py:319
 #, python-format
 msgid "%(num)d item was never processed because a background worker stopped unexpectedly."
 msgid_plural "%(num)d items were never processed because a background worker stopped unexpectedly."
 msgstr[0] "%(num)d आइटम कभी संसाधित नहीं किया गया क्योंकि एक बैकग्राउंड वर्कर अप्रत्याशित रूप से रुक गया।"
 msgstr[1] "%(num)d आइटम कभी संसाधित नहीं किए गए क्योंकि एक बैकग्राउंड वर्कर अप्रत्याशित रूप से रुक गया।"
 
-#: yaffo/web/routes/utilities/run_history.py:320
+#: yaffo/web/routes/utilities/run_history.py:323
 msgid "The background worker stopped unexpectedly."
 msgstr "बैकग्राउंड वर्कर अप्रत्याशित रूप से रुक गया।"
 
-#: yaffo/web/routes/utilities/run_history.py:322 yaffo/web/routes/utilities/run_history.py:339
+#: yaffo/web/routes/utilities/run_history.py:325 yaffo/web/routes/utilities/run_history.py:342
 msgid "The run stopped with an error."
 msgstr "रन एक त्रुटि के साथ रुक गया।"
 
-#: yaffo/web/routes/utilities/run_history.py:324
+#: yaffo/web/routes/utilities/run_history.py:327
 msgid "The script stopped with an error."
 msgstr "स्क्रिप्ट एक त्रुटि के साथ रुक गई।"
 
-#: yaffo/web/routes/utilities/run_history.py:326
+#: yaffo/web/routes/utilities/run_history.py:329
 msgid "The script ran past its time limit."
 msgstr "स्क्रिप्ट अपनी समय सीमा से आगे चली गई।"
 
-#: yaffo/web/routes/utilities/run_history.py:328
+#: yaffo/web/routes/utilities/run_history.py:331
 msgid "The script made too many calls."
 msgstr "स्क्रिप्ट ने बहुत अधिक कॉल किए।"
 
-#: yaffo/web/routes/utilities/run_history.py:330
+#: yaffo/web/routes/utilities/run_history.py:333
 msgid ""
 "The scheduled scope is no longer valid. Edit the trigger to choose a configured media directory "
 "or a folder inside one."
@@ -1971,71 +2040,71 @@ msgstr ""
 "निर्धारित स्कोप अब मान्य नहीं है। ट्रिगर संपादित करके कोई कॉन्फ़िगर किया गया मीडिया डायरेक्टरी या"
 " उसके अंदर का कोई फ़ोल्डर चुनें।"
 
-#: yaffo/web/routes/utilities/run_history.py:336
+#: yaffo/web/routes/utilities/run_history.py:339
 msgid "The scheduled run could not start."
 msgstr "निर्धारित रन शुरू नहीं हो सका।"
 
-#: yaffo/web/routes/utilities/run_history.py:337
+#: yaffo/web/routes/utilities/run_history.py:340
 msgid "The run could not start."
 msgstr "रन शुरू नहीं हो सका।"
 
-#: yaffo/web/routes/utilities/run_history.py:372
+#: yaffo/web/routes/utilities/run_history.py:375
 msgid "Pending"
 msgstr "लंबित"
 
-#: yaffo/web/routes/utilities/run_history.py:374 yaffo/web/templates/sharing/_transfers_panel.html:29
+#: yaffo/web/routes/utilities/run_history.py:377 yaffo/web/templates/sharing/_transfers_panel.html:29
 msgid "Completed"
 msgstr "पुरा होना।"
 
-#: yaffo/web/routes/utilities/run_history.py:375 yaffo/web/templates/sharing/_transfers_panel.html:32
+#: yaffo/web/routes/utilities/run_history.py:378 yaffo/web/templates/sharing/_transfers_panel.html:32
 msgid "Cancelled"
 msgstr "रद्द कर दिया गया"
 
-#: yaffo/web/routes/utilities/run_history.py:376 yaffo/web/routes/utilities/sync_text.py:212
+#: yaffo/web/routes/utilities/run_history.py:379 yaffo/web/routes/utilities/sync_text.py:212
 #: yaffo/web/templates/sharing/_transfers_panel.html:31
 msgid "Failed"
 msgstr "असफल"
 
-#: yaffo/web/routes/utilities/run_history.py:403 yaffo/web/routes/utilities/sync_text.py:208
+#: yaffo/web/routes/utilities/run_history.py:406 yaffo/web/routes/utilities/sync_text.py:208
 msgid "Skipped"
 msgstr "छोड़ा गया"
 
-#: yaffo/web/routes/utilities/run_history.py:405
+#: yaffo/web/routes/utilities/run_history.py:408
 msgid "Stopping"
 msgstr "रोका जा रहा है"
 
-#: yaffo/web/routes/utilities/run_history.py:407 yaffo/web/templates/sharing/_transfers_panel.html:30
+#: yaffo/web/routes/utilities/run_history.py:410 yaffo/web/templates/sharing/_transfers_panel.html:30
 msgid "Completed with errors"
 msgstr "त्रुटियों के साथ पूर्ण हुआ"
 
-#: yaffo/web/routes/utilities/run_history.py:470
+#: yaffo/web/routes/utilities/run_history.py:473
 msgid "less than a minute left"
 msgstr "एक मिनट से कम बचा है"
 
-#: yaffo/web/routes/utilities/run_history.py:472
+#: yaffo/web/routes/utilities/run_history.py:475
 #, python-format
 msgid "about %(num)d minute left"
 msgid_plural "about %(num)d minutes left"
 msgstr[0] "लगभग %(num)d मिनट बचा है"
 msgstr[1] "लगभग %(num)d मिनट बचे हैं"
 
-#: yaffo/web/routes/utilities/run_history.py:477
+#: yaffo/web/routes/utilities/run_history.py:480
 #, python-format
 msgid "about %(hours)d h %(minutes)d min left"
 msgstr "लगभग %(hours)d घं %(minutes)d मि बचा है"
 
-#: yaffo/web/routes/utilities/run_history.py:478 yaffo/web/routes/utilities/run_history.py:480
+#: yaffo/web/routes/utilities/run_history.py:481 yaffo/web/routes/utilities/run_history.py:483
 #, python-format
 msgid "about %(num)d hour left"
 msgid_plural "about %(num)d hours left"
 msgstr[0] "लगभग %(num)d घंटा बचा है"
 msgstr[1] "लगभग %(num)d घंटे बचे हैं"
 
-#: yaffo/web/routes/utilities/run_history.py:496
+#: yaffo/web/routes/utilities/run_history.py:499
 msgid "Importing"
 msgstr "आयात किया जा रहा है"
 
-#: yaffo/web/routes/utilities/run_history.py:496
+#: yaffo/web/routes/utilities/run_history.py:499
 msgid "Indexing"
 msgstr "अनुक्रमण किया जा रहा है"
 
@@ -3015,6 +3084,29 @@ msgstr ""
 msgid "Ask Yaffo"
 msgstr "Yaffo से पूछें"
 
+#: yaffo/web/templates/_photo_search.html:7
+msgid "Search your photos"
+msgstr "अपनी फ़ोटो में खोजें"
+
+#: yaffo/web/templates/_photo_search.html:8 yaffo/web/templates/labels/edit.html:47
+msgid "Describe a photo, like “kids building a sandcastle”"
+msgstr "फ़ोटो का वर्णन करें, जैसे “रेत का किला बनाते बच्चे”"
+
+#: yaffo/web/templates/_photo_search.html:11
+msgid "Suggestions"
+msgstr "सुझाव"
+
+#: yaffo/web/templates/_photo_search.html:16
+#, python-format
+msgid "Label · %(total)s photo"
+msgid_plural "Label · %(total)s photos"
+msgstr[0] "लेबल · %(total)s फ़ोटो"
+msgstr[1] "लेबल · %(total)s फ़ोटो"
+
+#: yaffo/web/templates/_photo_search.html:27
+msgid "Search"
+msgstr "खोजें"
+
 #: yaffo/web/templates/_sidebar.html:11 yaffo/web/templates/components/nav_panel.html:38
 msgid "Actions"
 msgstr "कार्रवाई"
@@ -3031,7 +3123,7 @@ msgstr "फ़िल्टर कॉन्फ़िगर करें"
 msgid "Apply Filters"
 msgstr "फ़िल्टर लागू करें"
 
-#: yaffo/web/templates/_sidebar.html:42
+#: yaffo/web/templates/_sidebar.html:42 yaffo/web/templates/index.html:72
 msgid "Clear Filters"
 msgstr "फ़िल्टर साफ़ करें"
 
@@ -3141,7 +3233,7 @@ msgstr "ऊपर"
 #: yaffo/web/templates/base.html:253 yaffo/web/templates/base.html:269
 #: yaffo/web/templates/components/chat_dialog.html:39 yaffo/web/templates/components/modal.html:17
 #: yaffo/web/templates/components/run_history.html:40
-#: yaffo/web/templates/fragments/job_status_fragment.html:46
+#: yaffo/web/templates/fragments/job_status_fragment.html:46 yaffo/web/templates/labels/edit.html:59
 #: yaffo/web/templates/sharing/_transfers_panel.html:41
 #: yaffo/web/templates/utilities/automations_triggers.html:125
 #: yaffo/web/templates/utilities/automations_triggers.html:145
@@ -3178,64 +3270,108 @@ msgstr ""
 msgid "Home - Yaffo"
 msgstr "घर - याफ़ो"
 
-#: yaffo/web/templates/index.html:43
+#: yaffo/web/templates/index.html:46
 msgctxt "menu"
 msgid "View"
 msgstr "दृश्य"
 
-#: yaffo/web/templates/index.html:45
+#: yaffo/web/templates/index.html:48
 msgid "Layout"
 msgstr "लेआउट"
 
-#: yaffo/web/templates/index.html:47
+#: yaffo/web/templates/index.html:50
 msgid "Grid"
 msgstr "ग्रिड"
 
-#: yaffo/web/templates/index.html:48
+#: yaffo/web/templates/index.html:51
 msgid "Timeline"
 msgstr "टाइमलाइन"
 
-#: yaffo/web/templates/index.html:50
+#: yaffo/web/templates/index.html:53
 msgid "Photo size"
 msgstr "फ़ोटो का आकार"
 
-#: yaffo/web/templates/index.html:52
+#: yaffo/web/templates/index.html:55
 msgid "Comfortable"
 msgstr "आरामदायक"
 
-#: yaffo/web/templates/index.html:53
+#: yaffo/web/templates/index.html:56
 msgid "Compact"
 msgstr "सघन"
 
-#: yaffo/web/templates/index.html:58
+#: yaffo/web/templates/index.html:63
+msgid "Active filters"
+msgstr "सक्रिय फ़िल्टर"
+
+#: yaffo/web/templates/index.html:68
+#, python-format
+msgid "Remove filter: %(name)s"
+msgstr "फ़िल्टर हटाएँ: %(name)s"
+
+#: yaffo/web/templates/index.html:78
+#, python-format
+msgid "%(total)s photo or video can't be found by searching yet. Yaffo is still getting it ready."
+msgid_plural "%(total)s photos and videos can't be found by searching yet. Yaffo is still getting them ready."
+msgstr[0] "%(total)s फ़ोटो या वीडियो अभी खोजने पर नहीं मिलेगा। Yaffo उसे अभी तैयार कर रहा है।"
+msgstr[1] "%(total)s फ़ोटो और वीडियो अभी खोजने पर नहीं मिलेंगे। Yaffo उन्हें अभी तैयार कर रहा है।"
+
+#: yaffo/web/templates/index.html:86
 msgid "Photo Library"
 msgstr "चित्र पुस्तकालय"
 
-#: yaffo/web/templates/albums/add.html:97 yaffo/web/templates/index.html:60
-#: yaffo/web/templates/index.html:155 yaffo/web/templates/utilities/sync_filter.html:71
+#: yaffo/web/templates/index.html:88 yaffo/web/templates/index.html:194
+msgid "No good matches"
+msgstr "कोई अच्छा मिलान नहीं"
+
+#: yaffo/web/templates/albums/add.html:97 yaffo/web/templates/index.html:90
+#: yaffo/web/templates/index.html:199 yaffo/web/templates/utilities/sync_filter.html:71
 #: yaffo/web/templates/utilities/sync_peer_filter.html:74
 msgid "No photos found"
 msgstr "कोई फ़ोटो नहीं मिली"
 
-#: yaffo/web/templates/index.html:64
+#: yaffo/web/templates/index.html:94
 #, python-format
 msgid "%(total)s photo"
 msgid_plural "%(total)s photos"
 msgstr[0] "%(total)s तस्वीर"
 msgstr[1] "%(total)s तस्वीरें"
 
-#: yaffo/web/templates/index.html:70
+#: yaffo/web/templates/index.html:100
 #, python-format
 msgid "Showing %(shown)s of %(total)s photo"
 msgid_plural "Showing %(shown)s of %(total)s photos"
 msgstr[0] "दिखा %(shown)s का %(total)s तस्वीर"
 msgstr[1] "दिखा %(shown)s का %(total)s तस्वीरें"
 
-#: yaffo/web/templates/index.html:89 yaffo/web/templates/index.html:110
+#: yaffo/web/templates/index.html:107
+msgid "newest first"
+msgstr "सबसे नई पहले"
+
+#: yaffo/web/templates/index.html:107
+msgid "closest match first"
+msgstr "सबसे सटीक मिलान पहले"
+
+#: yaffo/web/templates/index.html:122 yaffo/web/templates/index.html:143
 msgid "Jump to a date"
 msgstr "डेट पर जाएं"
 
-#: yaffo/web/templates/index.html:156
+#: yaffo/web/templates/index.html:188
+msgid "No good matches with these filters"
+msgstr "इन फ़िल्टर के साथ कोई अच्छा मिलान नहीं"
+
+#: yaffo/web/templates/index.html:189
+msgid "Other photos in your library do match your search."
+msgstr "आपकी लाइब्रेरी की अन्य फ़ोटो आपकी खोज से मेल खाती हैं।"
+
+#: yaffo/web/templates/index.html:190
+msgid "Search all photos"
+msgstr "सभी फ़ोटो में खोजें"
+
+#: yaffo/web/templates/index.html:195
+msgid "Try describing it another way."
+msgstr "इसका वर्णन किसी और तरह से करके देखें।"
+
+#: yaffo/web/templates/index.html:200
 msgid "Try adjusting your filters or check back later."
 msgstr "अपने फ़िल्टर समायोजित करने का प्रयास करें या बाद में दोबारा जाँचें।"
 
@@ -3404,7 +3540,8 @@ msgid "Delete album?"
 msgstr "एल्बम हटाएं?"
 
 #: yaffo/web/templates/albums/album.html:61 yaffo/web/templates/albums/album.html:62
-#: yaffo/web/templates/people/list.html:55 yaffo/web/templates/sharing/_device_content.html:35
+#: yaffo/web/templates/labels/edit.html:62 yaffo/web/templates/people/list.html:55
+#: yaffo/web/templates/sharing/_device_content.html:35
 #: yaffo/web/templates/sharing/_device_content.html:37 yaffo/web/templates/themes_page/index.html:75
 #: yaffo/web/templates/utilities/automations.html:110
 #: yaffo/web/templates/utilities/automations_triggers.html:51
@@ -3471,9 +3608,10 @@ msgid "Edit album"
 msgstr "एल्बम संपादित करें"
 
 #: yaffo/web/templates/albums/album.html:145 yaffo/web/templates/components/modal.html:18
-#: yaffo/web/templates/filters/_config_modal.html:22 yaffo/web/templates/pages/design.html:38
-#: yaffo/web/templates/people/list.html:109 yaffo/web/templates/settings/_llm_api_key.html:19
-#: yaffo/web/templates/settings/index.html:112 yaffo/web/templates/settings/index.html:131
+#: yaffo/web/templates/filters/_config_modal.html:22 yaffo/web/templates/labels/edit.html:58
+#: yaffo/web/templates/pages/design.html:38 yaffo/web/templates/people/list.html:109
+#: yaffo/web/templates/settings/_llm_api_key.html:19 yaffo/web/templates/settings/index.html:112
+#: yaffo/web/templates/settings/index.html:131
 #: yaffo/web/templates/sharing/_download_directory_panel.html:18
 #: yaffo/web/templates/themes_page/index.html:143 yaffo/web/templates/utilities/automations.html:131
 #: yaffo/web/templates/utilities/automations.html:145
@@ -3850,10 +3988,6 @@ msgstr "चेहरों की श्रेणी चुनें"
 msgid "Assign to selected person"
 msgstr "चयनित व्यक्ति को असाइन करें"
 
-#: yaffo/web/templates/faces/index.html:55 yaffo/web/templates/faces/index.html:217
-msgid "or"
-msgstr "या"
-
 #: yaffo/web/templates/faces/index.html:56 yaffo/web/templates/faces/index.html:218
 msgid "Ignore selected faces"
 msgstr "चयनित चेहरों पर ध्यान न दें"
@@ -4063,10 +4197,6 @@ msgstr "पसंदीदा"
 msgid "All Photos"
 msgstr "सभी तस्वीरें"
 
-#: yaffo/web/templates/filters/_favorite.html:5
-msgid "Favorites Only"
-msgstr "केवल पसंदीदा"
-
 #: yaffo/web/templates/filters/_gender.html:2 yaffo/web/templates/people/list.html:137
 msgid "Gender"
 msgstr "लिंग"
@@ -4139,14 +4269,6 @@ msgstr "मीडिया प्रकार"
 msgid "All Media"
 msgstr "सभी मीडिया"
 
-#: yaffo/web/templates/filters/_media_type.html:5
-msgid "Photos Only"
-msgstr "केवल तस्वीरें"
-
-#: yaffo/web/templates/filters/_media_type.html:6
-msgid "Videos Only"
-msgstr "केवल वीडियो"
-
 #: yaffo/web/templates/filters/_month.html:2
 msgid "Month"
 msgstr "महीना"
@@ -4188,18 +4310,6 @@ msgstr "आकार"
 msgid "Any Shape"
 msgstr "कोई भी आकार"
 
-#: yaffo/web/templates/filters/_shape.html:8
-msgid "Portrait"
-msgstr "चित्र"
-
-#: yaffo/web/templates/filters/_shape.html:9
-msgid "Landscape"
-msgstr "परिदृश्य"
-
-#: yaffo/web/templates/filters/_shape.html:10
-msgid "Square"
-msgstr "वर्ग"
-
 #: yaffo/web/templates/filters/_tags.html:2
 msgid "Tag Name"
 msgstr "टैग नाम"
@@ -4236,6 +4346,83 @@ msgstr "परिणाम दिखाएं"
 #: yaffo/web/templates/sharing/_transfers_panel.html:47
 msgid "Dismiss"
 msgstr "नकार देना"
+
+#: yaffo/web/templates/labels/edit.html:5
+msgid "New label"
+msgstr "नया लेबल"
+
+#: yaffo/web/templates/labels/edit.html:6
+msgid "Edit label - Yaffo"
+msgstr "लेबल संपादित करें - Yaffo"
+
+#: yaffo/web/templates/labels/edit.html:6
+msgid "New label - Yaffo"
+msgstr "नया लेबल - Yaffo"
+
+#: yaffo/web/templates/labels/edit.html:19
+msgid ""
+"Photos above the line get this label, and so will new ones that match as well. Click the last "
+"photo that fits, or drag the slider."
+msgstr ""
+"लाइन के ऊपर की फ़ोटो को यह लेबल मिलता है, और उतनी ही अच्छी तरह मेल खाने वाली नई फ़ोटो को भी "
+"मिलेगा। सही बैठने वाली आख़िरी फ़ोटो पर क्लिक करें, या स्लाइडर खींचें।"
+
+#: yaffo/web/templates/labels/edit.html:25
+#, python-format
+msgid "%(total)s photo or video isn't ready yet. It gets the label later if it fits."
+msgid_plural "%(total)s photos and videos aren't ready yet. They get the label later if they fit."
+msgstr[0] "%(total)s फ़ोटो या वीडियो अभी तैयार नहीं है। सही बैठने पर उसे लेबल बाद में मिलेगा।"
+msgstr[1] "%(total)s फ़ोटो और वीडियो अभी तैयार नहीं हैं। सही बैठने पर उन्हें लेबल बाद में मिलेगा।"
+
+#: yaffo/web/templates/labels/edit.html:39
+msgid "Label name"
+msgstr "लेबल का नाम"
+
+#: yaffo/web/templates/labels/edit.html:44
+msgid "Looks for"
+msgstr "क्या खोजता है"
+
+#: yaffo/web/templates/labels/edit.html:50
+msgid "Photos with this label:"
+msgstr "इस लेबल वाली फ़ोटो:"
+
+#: yaffo/web/templates/labels/edit.html:67
+msgid "Looking through your photos…"
+msgstr "आपकी फ़ोटो देखी जा रही हैं…"
+
+#: yaffo/web/templates/labels/edit.html:68
+msgid "The line moved to a new suggestion."
+msgstr "लाइन एक नए सुझाव पर चली गई।"
+
+#: yaffo/web/templates/labels/edit.html:69
+msgid "Nothing matches well. You can still move the line, or describe it another way."
+msgstr ""
+"कुछ भी अच्छी तरह मेल नहीं खाता। आप फिर भी लाइन को खिसका सकते हैं, या किसी और तरह से वर्णन कर सकते"
+" हैं।"
+
+#: yaffo/web/templates/labels/edit.html:70
+msgid "There are no photos to show yet."
+msgstr "अभी दिखाने के लिए कोई फ़ोटो नहीं है।"
+
+#: yaffo/web/templates/labels/edit.html:71
+msgid "Couldn't look through your photos. Please try again."
+msgstr "आपकी फ़ोटो देखी नहीं जा सकीं। कृपया फिर से कोशिश करें।"
+
+#: yaffo/web/templates/labels/edit.html:76
+msgid "Show better matches"
+msgstr "बेहतर मिलान दिखाएँ"
+
+#: yaffo/web/templates/labels/edit.html:77
+msgid "Label the photos up to this one"
+msgstr "इस फ़ोटो तक की फ़ोटो को लेबल दें"
+
+#: yaffo/web/templates/labels/edit.html:78
+msgid "Show more photos"
+msgstr "और फ़ोटो दिखाएँ"
+
+#: yaffo/web/templates/labels/edit.html:80
+msgid "Photos above this line get the label"
+msgstr "इस लाइन के ऊपर की फ़ोटो को लेबल मिलता है"
 
 #: yaffo/web/templates/locations/list.html:3
 msgid "Locations - Yaffo"
@@ -4349,11 +4536,6 @@ msgid "Label (%(count)s)"
 msgid_plural "Labels (%(count)s)"
 msgstr[0] "लेबल (%(count)s)"
 msgstr[1] "लेबल (%(count)s)"
-
-#: yaffo/web/templates/media/view.html:168
-#, python-format
-msgid "Confidence: %(value)s"
-msgstr "आत्मविश्वास: %(value)s"
 
 #: yaffo/web/templates/media/view.html:174
 msgid "No labels"
@@ -4770,78 +4952,6 @@ msgstr ""
 msgid "Confirm large changes"
 msgstr "बड़े बदलावों की पुष्टि करें"
 
-#: yaffo/web/templates/settings/_labels.html:2
-msgid ""
-"A label’s name is the tag shown on photos. Its optional prompt is the phrase the recognizer "
-"matches against — leave it blank for simple objects like “dog”, and use a fuller phrase for "
-"activities, e.g. “people swimming in water”."
-msgstr ""
-"लेबल का नाम फ़ोटो पर दिखाया गया टैग है। इसका वैकल्पिक संकेत वह वाक्यांश है जिससे पहचानकर्ता मेल "
-"खाता है - इसे \"कुत्ते\" जैसी सरल वस्तुओं के लिए खाली छोड़ दें, और गतिविधियों के लिए पूर्ण "
-"वाक्यांश का उपयोग करें, जैसे। \"लोग पानी में तैर रहे हैं\"।"
-
-#: yaffo/web/templates/settings/_labels.html:4
-msgid "Photo labels"
-msgstr "फोटो लेबल"
-
-#: yaffo/web/templates/settings/_labels.html:8
-msgid ""
-"Label names and prompts must be written in English — the offline image recognition model only "
-"understands English text."
-msgstr ""
-"लेबल नाम और संकेत अंग्रेजी में लिखे जाने चाहिए - ऑफ़लाइन छवि पहचान मॉडल केवल अंग्रेजी पाठ को "
-"समझता है।"
-
-#: yaffo/web/templates/settings/_labels.html:14
-msgid ""
-"Enable the labels the <strong>Classify labels</strong> automation should detect in your photos, "
-"or add your own."
-msgstr ""
-"लेबल सक्षम करें <strong>लेबल वर्गीकृत करें</strong> स्वचालन को आपकी तस्वीरों में पता लगाना चाहिए,"
-" या अपना खुद का जोड़ना चाहिए।"
-
-#: yaffo/web/templates/settings/_labels.html:18
-msgid "Filter labels…"
-msgstr "लेबल फ़िल्टर करें…"
-
-#: yaffo/web/templates/settings/_labels.html:19
-msgid "Filter labels"
-msgstr "लेबल फ़िल्टर करें"
-
-#: yaffo/web/templates/settings/_labels.html:32
-#, python-format
-msgid "Prompt: %(prompt)s"
-msgstr "तत्पर: %(prompt)s"
-
-#: yaffo/web/templates/settings/_labels.html:36
-#, python-format
-msgid "Remove %(name)s"
-msgstr "निकालना %(name)s"
-
-#: yaffo/web/templates/settings/_labels.html:43
-msgid "No labels match your filter."
-msgstr "कोई भी लेबल आपके फ़िल्टर से मेल नहीं खाता."
-
-#: yaffo/web/templates/settings/_labels.html:45
-msgid "No labels yet"
-msgstr "अभी तक कोई लेबल नहीं"
-
-#: yaffo/web/templates/settings/_labels.html:50
-msgid "Label name (for example, dog)"
-msgstr "लेबल का नाम (उदाहरण के लिए, कुत्ता)"
-
-#: yaffo/web/templates/settings/_labels.html:51
-msgid "Optional prompt (for example, people swimming in water)"
-msgstr "वैकल्पिक संकेत (उदाहरण के लिए, पानी में तैर रहे लोग)"
-
-#: yaffo/web/templates/settings/_labels.html:52
-msgid "Add label"
-msgstr "लेबल जोड़ें"
-
-#: yaffo/web/templates/settings/_labels.html:58
-msgid "Re-classify all photos"
-msgstr "सभी फ़ोटो को पुनः वर्गीकृत करें"
-
 #: yaffo/web/templates/settings/_llm.html:2
 msgid "AI Generation"
 msgstr "एआई पीढ़ी"
@@ -5016,15 +5126,15 @@ msgstr "पसंदीदा दूरी इकाई"
 msgid "Used for distance filters and automation settings."
 msgstr "दूरी फ़िल्टर और स्वचालन सेटिंग्स के लिए उपयोग किया जाता है।"
 
-#: yaffo/web/templates/settings/index.html:144
+#: yaffo/web/templates/settings/index.html:143
 msgid "System Information"
 msgstr "व्यवस्था जानकारी"
 
-#: yaffo/web/templates/settings/index.html:145
+#: yaffo/web/templates/settings/index.html:144
 msgid "Build details and configured paths (read-only)."
 msgstr "विवरण और कॉन्फ़िगर पथ बनाएं (केवल पढ़ने के लिए)।"
 
-#: yaffo/web/templates/settings/index.html:150
+#: yaffo/web/templates/settings/index.html:149
 msgid ""
 "An application component failed to download. Double check network settings and restart the "
 "application."
@@ -5032,80 +5142,80 @@ msgstr ""
 "एक एप्लिकेशन घटक डाउनलोड करने में विफल रहा। नेटवर्क सेटिंग्स को दोबारा जांचें और एप्लिकेशन को "
 "पुनरारंभ करें।"
 
-#: yaffo/web/templates/settings/index.html:156
+#: yaffo/web/templates/settings/index.html:155
 msgid "Build Version:"
 msgstr "संस्करण बनाएँ:"
 
-#: yaffo/web/templates/settings/index.html:158
+#: yaffo/web/templates/settings/index.html:157
 msgid "The version of Yaffo currently running."
 msgstr "याफ़ो का संस्करण वर्तमान में चल रहा है।"
 
-#: yaffo/web/templates/settings/index.html:162
+#: yaffo/web/templates/settings/index.html:161
 msgid "Build Timestamp:"
 msgstr "टाइमस्टैम्प बनाएं:"
 
-#: yaffo/web/templates/settings/index.html:163
+#: yaffo/web/templates/settings/index.html:162
 msgid "development build"
 msgstr "विकास निर्माण"
 
-#: yaffo/web/templates/settings/index.html:164
+#: yaffo/web/templates/settings/index.html:163
 msgid "When this build was produced."
 msgstr "जब इस बिल्ड का निर्माण किया गया था."
 
-#: yaffo/web/templates/settings/index.html:168
+#: yaffo/web/templates/settings/index.html:167
 msgid "Database Path:"
 msgstr "डेटाबेस पथ:"
 
-#: yaffo/web/templates/settings/index.html:170
+#: yaffo/web/templates/settings/index.html:169
 msgid "Location of the SQLite database containing photo metadata, faces, and people information."
 msgstr "SQLite डेटाबेस का स्थान जिसमें फ़ोटो मेटाडेटा, चेहरे और लोगों की जानकारी शामिल है।"
 
-#: yaffo/web/templates/settings/index.html:174
+#: yaffo/web/templates/settings/index.html:173
 msgid "Task Queue Database Path:"
 msgstr "कार्य कतार डेटाबेस पथ:"
 
-#: yaffo/web/templates/settings/index.html:176
+#: yaffo/web/templates/settings/index.html:175
 msgid "Database used by the background task queue to process jobs."
 msgstr "नौकरियों को संसाधित करने के लिए पृष्ठभूमि कार्य कतार द्वारा उपयोग किया जाने वाला डेटाबेस।"
 
-#: yaffo/web/templates/settings/index.html:180
+#: yaffo/web/templates/settings/index.html:179
 msgid "ExifTool Path:"
 msgstr "एक्सिफ़टूल पथ:"
 
-#: yaffo/web/templates/settings/index.html:181 yaffo/web/templates/settings/index.html:187
-#: yaffo/web/templates/settings/index.html:193 yaffo/web/templates/settings/index.html:203
+#: yaffo/web/templates/settings/index.html:180 yaffo/web/templates/settings/index.html:186
+#: yaffo/web/templates/settings/index.html:192 yaffo/web/templates/settings/index.html:202
 msgid "Not found"
 msgstr "नहीं मिला"
 
-#: yaffo/web/templates/settings/index.html:182
+#: yaffo/web/templates/settings/index.html:181
 msgid "ExifTool executable used for reading and writing media metadata."
 msgstr "ExifTool निष्पादन योग्य का उपयोग मीडिया मेटाडेटा को पढ़ने और लिखने के लिए किया जाता है।"
 
-#: yaffo/web/templates/settings/index.html:186
+#: yaffo/web/templates/settings/index.html:185
 msgid "FFmpeg Path:"
 msgstr "FFmpeg पथ:"
 
-#: yaffo/web/templates/settings/index.html:188
+#: yaffo/web/templates/settings/index.html:187
 msgid "FFmpeg executable used for video poster frames and frame sampling."
 msgstr "वीडियो पोस्टर फ्रेम और फ्रेम सैंपलिंग के लिए उपयोग किया जाने वाला FFmpeg निष्पादन योग्य।"
 
-#: yaffo/web/templates/settings/index.html:192
-msgid "Image Classification Model:"
-msgstr "छवि वर्गीकरण मॉडल:"
+#: yaffo/web/templates/settings/index.html:191
+msgid "Photo Search Model:"
+msgstr "फ़ोटो खोज मॉडल:"
 
-#: yaffo/web/templates/settings/index.html:195
-msgid "Downloaded model cache used for image classification."
-msgstr "डाउनलोड किया गया मॉडल कैश छवि वर्गीकरण के लिए उपयोग किया जाता है।"
+#: yaffo/web/templates/settings/index.html:194
+msgid "Downloaded model that finds photos by description and gives them labels."
+msgstr "डाउनलोड किया गया मॉडल, जो वर्णन से फ़ोटो खोजता है और उन्हें लेबल देता है।"
 
-#: yaffo/web/templates/settings/index.html:197 yaffo/web/templates/settings/index.html:207
+#: yaffo/web/templates/settings/index.html:196 yaffo/web/templates/settings/index.html:206
 msgid "Will be downloaded on app start."
 msgstr "ऐप शुरू होने पर डाउनलोड हो जाएगा."
 
-#: yaffo/web/templates/settings/index.html:202
+#: yaffo/web/templates/settings/index.html:201
 msgid "Face Recognition Model:"
 msgstr "चेहरा पहचान मॉडल:"
 
-#: yaffo/web/templates/settings/index.html:205
+#: yaffo/web/templates/settings/index.html:204
 msgid "Downloaded model cache used for face recognition."
 msgstr "डाउनलोड किया गया मॉडल कैश चेहरे की पहचान के लिए उपयोग किया जाता है।"
 

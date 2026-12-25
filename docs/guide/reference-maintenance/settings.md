@@ -154,22 +154,10 @@ the model and key from **AI Generation**.
 - **Confirm large changes** — above this many items, **Approve** also asks you to
   confirm the count. The default is 500.
 
-## Photo Labels
-
-The vocabulary of labels Yaffo can auto-assign to photos.
-
-- **Add label** — a label name (for example, `dog`) with an optional prompt that
-  describes what it should match (for example, `people swimming in water`).
-- **Re-classify all photos** — re-run classification across the library after
-  changing the vocabulary.
-
-See [Labels and Auto-Classification](../organize-review/labels.md) for how labels
-are used.
-
 ## System Information
 
-Read-only build details and configured paths, including the build version. Useful
-when reporting a problem.
+Read-only build details and configured paths, including the build version and whether
+the models for faces and photo search are installed. Useful when reporting a problem.
 
 ## Automations
 

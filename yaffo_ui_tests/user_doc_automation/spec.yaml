@@ -94,12 +94,14 @@ pages:
 
   library-basics/browsing-filtering:
     covers: >-
-      Every filter group in the sidebar, any/all matching, clearing filters,
+      Searching by description and what it is good and bad at, every filter group in the
+      sidebar, the chips of active filters, any/all matching, clearing filters,
       configuring which groups are visible, the View menu (layout and photo size), and what
       to do when results look wrong. A new filter is a gap.
     walkthrough: true
     also_depends_on:
       - yaffo/lib/filters/layout.py   # the canonical filter group list
+      - yaffo/lib/search/media_search.py  # what a search returns and in which order
 
   library-basics/photo-details:
     covers: >-
@@ -145,15 +147,16 @@ pages:
 
   organize-review/labels:
     covers: >-
-      How classification works, managing the vocabulary, adding custom labels,
-      re-classifying, filtering by label, and reviewing labels on a photo. The
-      shipped default vocabulary is enumerable and must stay accurate.
+      Labels as saved searches: creating one from a search, moving its line,
+      changing what it looks for, editing and deleting, filtering by label,
+      labels on new photos, and seeing a photo's labels. The labels a new
+      library starts with are enumerable and must stay accurate.
     walkthrough: true
     also_depends_on:
-      - yaffo/scripts/db/migrations/000_MIGRATION_20260620_INIT.py  # seeded vocabulary
-      - yaffo/lib/automation/automation_config.py  # confidence and per-photo limits
+      - yaffo/scripts/db/migrations/024_MIGRATION_20261225_labels_as_searches.py  # starter labels, conversion of old ones
       - yaffo/tasks/implementations/prepare_search.py  # labels new photos
-      - yaffo/lib/db/repositories/classification_repository.py  # enabled vocabulary and assignments
+      - yaffo/lib/search/labels.py  # matching, and the cutoffs
+      - yaffo/lib/db/repositories/classification_repository.py  # labels and which media have them
 
   organize-review/locations:
     covers: >-

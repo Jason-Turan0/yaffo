@@ -788,10 +788,9 @@ def index_media_library(photos_dir: Path, thumbnail_dir: Path) -> int:
         media_item.year = index_result["year"]
         media_item.month = index_result["month"]
         media_item.full_file_path = index_result["full_file_path"]
+        media_item.width, media_item.height = index_result.get("width"), index_result.get("height")
         if index_result.get("media_type") == MEDIA_TYPE_VIDEO:
             media_item.duration_seconds = index_result.get("duration_seconds")
-            media_item.height = index_result.get("height")
-            media_item.width = index_result.get("width")
             media_item.video_codec = index_result.get("video_codec")
             media_item.poster_path = index_result.get("poster_path")
             media_item.media_type = index_result.get("media_type")

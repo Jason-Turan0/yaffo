@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-24 17:19-0600\n"
+"POT-Creation-Date: 2026-12-24 21:09-0600\n"
 "PO-Revision-Date: 2026-06-26 20:19-0500\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -18,11 +18,11 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: yaffo/lib/distance_units.py:26 yaffo/web/routes/filter_panel.py:49
+#: yaffo/lib/distance_units.py:26 yaffo/web/routes/filter_panel.py:48
 msgid "Miles"
 msgstr "Milles"
 
-#: yaffo/lib/distance_units.py:27 yaffo/web/routes/filter_panel.py:49
+#: yaffo/lib/distance_units.py:27 yaffo/web/routes/filter_panel.py:48
 msgid "Kilometers"
 msgstr "Kilomètres"
 
@@ -50,11 +50,11 @@ msgstr "Application Photos"
 msgid "Memphis"
 msgstr "Memphis"
 
-#: yaffo/lib/automation/automation_config.py:78
+#: yaffo/lib/automation/automation_config.py:75
 msgid "Face detection strictness"
 msgstr "Rigueur de la détection des visages"
 
-#: yaffo/lib/automation/automation_config.py:80
+#: yaffo/lib/automation/automation_config.py:77
 msgid ""
 "How sure Yaffo must be that something is a face. Low finds more small, blurry, or side-angle "
 "faces, but also more things that aren't faces. High keeps only clear faces and may miss some. "
@@ -64,39 +64,39 @@ msgstr ""
 "flous ou de profil, mais aussi plus d'éléments qui n'en sont pas. Élevé ne garde que les visages "
 "nets et peut en manquer. S'applique lors de la prochaine indexation d'une photo ou d'une vidéo."
 
-#: yaffo/lib/automation/automation_config.py:89
+#: yaffo/lib/automation/automation_config.py:86
 msgid "Low"
 msgstr "Bas"
 
-#: yaffo/lib/automation/automation_config.py:90
+#: yaffo/lib/automation/automation_config.py:87
 msgid "More sensitive; finds more weak, small, blurry, or side-angle faces, but may add false positives."
 msgstr ""
 "Plus sensible ; trouve davantage de visages faibles, petits, flous ou de profil, mais peut "
 "générer des faux positifs."
 
-#: yaffo/lib/automation/automation_config.py:94
+#: yaffo/lib/automation/automation_config.py:91
 msgid "Medium"
 msgstr "Moyen"
 
-#: yaffo/lib/automation/automation_config.py:95
+#: yaffo/lib/automation/automation_config.py:92
 msgid "Balanced default for normal library indexing."
 msgstr "Valeur par défaut équilibrée pour l'indexation normale de la bibliothèque."
 
-#: yaffo/lib/automation/automation_config.py:99
+#: yaffo/lib/automation/automation_config.py:96
 msgid "High"
 msgstr "Élevé"
 
-#: yaffo/lib/automation/automation_config.py:100
+#: yaffo/lib/automation/automation_config.py:97
 msgid "Stricter; keeps fewer, more confident faces and may miss harder faces."
 msgstr ""
 "Plus strict ; conserve moins de visages, mais plus fiables, et peut manquer les visages "
 "difficiles à détecter."
 
-#: yaffo/lib/automation/automation_config.py:106
+#: yaffo/lib/automation/automation_config.py:103
 msgid "Face scan detail"
 msgstr "Précision de la recherche de visages"
 
-#: yaffo/lib/automation/automation_config.py:108
+#: yaffo/lib/automation/automation_config.py:105
 msgid ""
 "How closely Yaffo looks for faces. Fast is quickest but misses more small or distant faces. "
 "Thorough finds the most and is slowest. Applies the next time a photo or video is indexed."
@@ -105,35 +105,35 @@ msgstr ""
 "manque plus de visages petits ou éloignés. Approfondi en trouve le plus et est la plus lente. "
 "S'applique lors de la prochaine indexation d'une photo ou d'une vidéo."
 
-#: yaffo/lib/automation/automation_config.py:117
+#: yaffo/lib/automation/automation_config.py:114
 msgid "Fast"
 msgstr "Rapide"
 
-#: yaffo/lib/automation/automation_config.py:118
+#: yaffo/lib/automation/automation_config.py:115
 msgid "Faster scans that may miss small or distant faces."
 msgstr "Analyses plus rapides qui peuvent manquer les visages petits ou éloignés."
 
-#: yaffo/lib/automation/automation_config.py:122
+#: yaffo/lib/automation/automation_config.py:119
 msgid "Balanced"
 msgstr "Équilibré"
 
-#: yaffo/lib/automation/automation_config.py:123
+#: yaffo/lib/automation/automation_config.py:120
 msgid "Balanced default for detection quality and scan speed."
 msgstr "Valeur par défaut équilibrée entre qualité de détection et vitesse d'analyse."
 
-#: yaffo/lib/automation/automation_config.py:127
+#: yaffo/lib/automation/automation_config.py:124
 msgid "Thorough"
 msgstr "Approfondi"
 
-#: yaffo/lib/automation/automation_config.py:128
+#: yaffo/lib/automation/automation_config.py:125
 msgid "Slower scans with better detection for small or distant faces."
 msgstr "Analyses plus lentes avec une meilleure détection des visages petits ou éloignés."
 
-#: yaffo/lib/automation/automation_config.py:136
+#: yaffo/lib/automation/automation_config.py:133
 msgid "Match threshold"
 msgstr "Seuil de correspondance"
 
-#: yaffo/lib/automation/automation_config.py:138
+#: yaffo/lib/automation/automation_config.py:135
 msgid ""
 "How alike a face must look to someone before Yaffo assigns it (0 = least similar, 100 = most "
 "similar). Higher is stricter: fewer assignments, and fewer mistakes."
@@ -142,11 +142,11 @@ msgstr ""
 "ressemblant, 100 = le plus ressemblant). Une valeur plus élevée est plus stricte : moins "
 "d'attributions et moins d'erreurs."
 
-#: yaffo/lib/automation/automation_config.py:152
+#: yaffo/lib/automation/automation_config.py:149
 msgid "Assign when multiple people match"
 msgstr "Attribuer lorsque plusieurs personnes correspondent"
 
-#: yaffo/lib/automation/automation_config.py:154
+#: yaffo/lib/automation/automation_config.py:151
 msgid ""
 "When on, a face that looks like more than one person is always assigned to the best match. When "
 "off, it's assigned only if one person is clearly the best match, and otherwise left for you."
@@ -155,11 +155,11 @@ msgstr ""
 " meilleure correspondance. Sinon, il n'est attribué que si une personne est clairement la "
 "meilleure correspondance ; dans le cas contraire, c'est à vous de décider."
 
-#: yaffo/lib/automation/automation_config.py:163
+#: yaffo/lib/automation/automation_config.py:160
 msgid "Ignore faces that look like nobody you know"
 msgstr "Ignorer les visages qui ne ressemblent à personne que vous connaissez"
 
-#: yaffo/lib/automation/automation_config.py:165
+#: yaffo/lib/automation/automation_config.py:162
 msgid ""
 "Keeps strangers out of your unassigned faces. Turn this on once you've added the people you care "
 "about. If someone keeps turning up, Yaffo can still suggest them on the People page. To see "
@@ -170,43 +170,43 @@ msgstr ""
 " suggérer sur la page Personnes. Pour voir les visages ignorés, cochez « Inclure les visages "
 "ignorés » sur la page Visages."
 
-#: yaffo/lib/automation/automation_config.py:177
+#: yaffo/lib/automation/automation_config.py:174
 msgid "Export Location Tags"
 msgstr "Exporter les balises d'emplacement"
 
-#: yaffo/lib/automation/automation_config.py:183
+#: yaffo/lib/automation/automation_config.py:180
 msgid "Export People Tags"
 msgstr "Exporter les balises de personnes"
 
-#: yaffo/lib/automation/automation_config.py:189
+#: yaffo/lib/automation/automation_config.py:186
 msgid "Export Labels"
 msgstr "Exporter des étiquettes"
 
-#: yaffo/lib/automation/automation_config.py:190
-msgid "Write the photo's classification labels into the file's keywords."
-msgstr "Écrivez les étiquettes de classification de la photo dans les mots-clés du fichier."
+#: yaffo/lib/automation/automation_config.py:187
+msgid "Write the photo's labels into the file's keywords."
+msgstr "Écrit les étiquettes de la photo dans les mots-clés du fichier."
 
-#: yaffo/lib/automation/automation_config.py:196
+#: yaffo/lib/automation/automation_config.py:193
 msgid "Export Custom Tags"
 msgstr "Exporter des balises personnalisées"
 
-#: yaffo/lib/automation/automation_config.py:197
+#: yaffo/lib/automation/automation_config.py:194
 msgid "Write the photo's manual tags (name, or name: value) into the file's keywords."
 msgstr "Écrivez les balises manuelles de la photo (nom ou nom : valeur) dans les mots-clés du fichier."
 
-#: yaffo/lib/automation/automation_config.py:203
+#: yaffo/lib/automation/automation_config.py:200
 msgid "Export Favorite"
 msgstr "Exporter le favori"
 
-#: yaffo/lib/automation/automation_config.py:204
+#: yaffo/lib/automation/automation_config.py:201
 msgid "Write a \"Favorite\" keyword into the file when the photo is marked a favorite."
 msgstr "Écrivez un mot-clé « Favoris » dans le fichier lorsque la photo est marquée comme favorite."
 
-#: yaffo/lib/automation/automation_config.py:212
+#: yaffo/lib/automation/automation_config.py:209
 msgid "Reuse a nearby photo's name"
 msgstr "Réutiliser le nom d'une photo à proximité"
 
-#: yaffo/lib/automation/automation_config.py:214
+#: yaffo/lib/automation/automation_config.py:211
 msgid ""
 "Copy the location name of the closest already-named photo within the radius below. Free, offline,"
 " and keeps your own naming."
@@ -214,11 +214,11 @@ msgstr ""
 "Copiez le nom de l'emplacement de la photo déjà nommée la plus proche dans le rayon ci-dessous. "
 "Gratuit, hors ligne et conserve votre propre nom."
 
-#: yaffo/lib/automation/automation_config.py:222
+#: yaffo/lib/automation/automation_config.py:219
 msgid "Nearby radius"
 msgstr "Rayon à proximité"
 
-#: yaffo/lib/automation/automation_config.py:224
+#: yaffo/lib/automation/automation_config.py:221
 msgid ""
 "How close an already-named photo must be to copy its name. Larger values reuse names more "
 "aggressively and make fewer online lookups."
@@ -226,11 +226,11 @@ msgstr ""
 "À quel point une photo déjà nommée doit être proche pour copier son nom. Des valeurs plus élevées"
 " réutilisent les noms de manière plus agressive et effectuent moins de recherches en ligne."
 
-#: yaffo/lib/automation/automation_config.py:234
+#: yaffo/lib/automation/automation_config.py:231
 msgid "Look up name online (OpenStreetMap)"
 msgstr "Rechercher un nom en ligne (OpenStreetMap)"
 
-#: yaffo/lib/automation/automation_config.py:236
+#: yaffo/lib/automation/automation_config.py:233
 msgid ""
 "When no nearby photo is named, reverse-geocode the coordinates via OpenStreetMap Nominatim "
 "(throttled to ~1 request/second)."
@@ -238,19 +238,19 @@ msgstr ""
 "Lorsqu'aucune photo à proximité n'est nommée, géocodez inversement les coordonnées via "
 "OpenStreetMap Nominatim (limité à ~ 1 requête/seconde)."
 
-#: yaffo/lib/automation/automation_config.py:244
+#: yaffo/lib/automation/automation_config.py:241
 msgid "Overwrite existing location names"
 msgstr "Remplacer les noms d'emplacement existants"
 
-#: yaffo/lib/automation/automation_config.py:245
+#: yaffo/lib/automation/automation_config.py:242
 msgid "When off, photos that already have a location name are left untouched."
 msgstr "Lorsqu'elle est désactivée, les photos qui ont déjà un nom de lieu ne sont pas modifiées."
 
-#: yaffo/lib/automation/automation_config.py:253
+#: yaffo/lib/automation/automation_config.py:250
 msgid "Time window (minutes)"
 msgstr "Fenêtre de temps (minutes)"
 
-#: yaffo/lib/automation/automation_config.py:255
+#: yaffo/lib/automation/automation_config.py:252
 msgid ""
 "A photo with no GPS borrows the coordinates of the closest-in-time GPS-tagged photo, but only if "
 "it was taken within this many minutes (so coordinates aren't copied across a long gap / a "
@@ -260,11 +260,11 @@ msgstr ""
 " mais seulement si elle a été prise dans ce nombre de minutes (afin que les coordonnées ne soient"
 " pas copiées sur un long espace / un endroit différent)."
 
-#: yaffo/lib/automation/automation_config.py:269
+#: yaffo/lib/automation/automation_config.py:266
 msgid "Days seen before suggesting"
 msgstr "Jours avant de suggérer"
 
-#: yaffo/lib/automation/automation_config.py:271
+#: yaffo/lib/automation/automation_config.py:268
 msgid ""
 "How many different days someone must appear in your photos before Yaffo suggests them. Lower "
 "finds people sooner but suggests more strangers. A library that covers less than a month of days "
@@ -274,40 +274,19 @@ msgstr ""
 "suggère. Une valeur plus basse trouve les personnes plus tôt, mais suggère plus d’inconnus. Une "
 "photothèque qui couvre moins de 30 jours utilise 2."
 
-#: yaffo/lib/automation/automation_config.py:285
-msgid "Confidence threshold"
-msgstr "Seuil de confiance"
-
-#: yaffo/lib/automation/automation_config.py:287
-msgid ""
-"How well a label must match a photo before Yaffo adds it (0 = weakest match, 100 = strongest "
-"match). Higher is stricter: fewer, more confident labels."
-msgstr ""
-"À quel point une étiquette doit correspondre à une photo pour que Yaffo l'ajoute (0 = "
-"correspondance la plus faible, 100 = correspondance la plus forte). Une valeur plus élevée est "
-"plus stricte : moins d'étiquettes, mais plus sûres."
-
-#: yaffo/lib/automation/automation_config.py:300
-msgid "Max labels per photo"
-msgstr "Nombre maximum d'étiquettes par photo"
-
-#: yaffo/lib/automation/automation_config.py:301
-msgid "At most this many labels are kept per photo (the highest-scoring ones)."
-msgstr "Tout au plus ce nombre d'étiquettes est conservé par photo (les plus performantes)."
-
-#: yaffo/lib/db/models.py:431 yaffo/web/routes/utilities/run_history.py:104
+#: yaffo/lib/db/models.py:428 yaffo/web/routes/utilities/run_history.py:104
 msgid "File sync"
 msgstr "Synchronisation de fichiers"
 
-#: yaffo/lib/db/models.py:432
+#: yaffo/lib/db/models.py:429
 msgid "Reconcile the photo index with the files on disk."
 msgstr "Réconciliez l'index des photos avec les fichiers sur le disque."
 
-#: yaffo/lib/db/models.py:435
+#: yaffo/lib/db/models.py:432
 msgid "Auto-assign faces"
 msgstr "Attribuer automatiquement des visages"
 
-#: yaffo/lib/db/models.py:437
+#: yaffo/lib/db/models.py:434
 msgid ""
 "When a photo is indexed, assign each detected face to the one person it matches above the "
 "threshold."
@@ -315,21 +294,21 @@ msgstr ""
 "Lors de l'indexation d'une photo, associer chaque visage détecté à la personne correspondante au-"
 "dessus du seuil."
 
-#: yaffo/lib/db/models.py:442
+#: yaffo/lib/db/models.py:439
 msgid "Export photo tag"
 msgstr "Exporter la balise photo"
 
-#: yaffo/lib/db/models.py:444
+#: yaffo/lib/db/models.py:441
 msgid "When a photo is modified, write its people and/or location tags back into the photo file."
 msgstr ""
 "Lorsqu'une photo est modifiée, réécrivez ses personnes et/ou ses balises de localisation dans le "
 "fichier photo."
 
-#: yaffo/lib/db/models.py:449
+#: yaffo/lib/db/models.py:446
 msgid "Assign location name"
 msgstr "Attribuer un nom d'emplacement"
 
-#: yaffo/lib/db/models.py:451
+#: yaffo/lib/db/models.py:448
 msgid ""
 "When a photo is indexed, name its location from GPS — reuse a nearby named photo's name, then "
 "fall back to an OpenStreetMap lookup."
@@ -337,11 +316,11 @@ msgstr ""
 "Lorsqu'une photo est indexée, nommez son emplacement à partir du GPS - réutilisez le nom d'une "
 "photo nommée à proximité, puis revenez à une recherche OpenStreetMap."
 
-#: yaffo/lib/db/models.py:456
+#: yaffo/lib/db/models.py:453
 msgid "Geotag from neighbors"
 msgstr "Géolocalisation des voisins"
 
-#: yaffo/lib/db/models.py:458
+#: yaffo/lib/db/models.py:455
 msgid ""
 "When a photo is indexed, give a GPS-less photo the coordinates of the closest-in-time photo that "
 "has GPS (e.g. a camera shot taken alongside phone shots)."
@@ -349,23 +328,11 @@ msgstr ""
 "Lorsqu'une photo est indexée, donnez à une photo sans GPS les coordonnées de la photo la plus "
 "proche dans le temps dotée d'un GPS (par exemple, une photo prise avec un téléphone)."
 
-#: yaffo/lib/db/models.py:464
-msgid "Classify labels"
-msgstr "Classer les étiquettes"
-
-#: yaffo/lib/db/models.py:466
-msgid ""
-"When a photo is indexed, label it with the subjects, scenes, and activities it matches from your "
-"label vocabulary (offline CLIP image recognition)."
-msgstr ""
-"Lorsqu'une photo est indexée, étiquetez-la avec les sujets, scènes et activités auxquels elle "
-"correspond à partir de votre vocabulaire d'étiquette (reconnaissance d'image CLIP hors ligne)."
-
-#: yaffo/lib/db/models.py:472
+#: yaffo/lib/db/models.py:461
 msgid "Duplicate scan"
 msgstr "Analyse en double"
 
-#: yaffo/lib/db/models.py:474
+#: yaffo/lib/db/models.py:463
 msgid ""
 "Scan your indexed photos for duplicates on a schedule — results appear in the Remove Duplicates "
 "tool."
@@ -373,17 +340,29 @@ msgstr ""
 "Analysez vos photos indexées à la recherche de doublons selon un calendrier : les résultats "
 "apparaissent dans l'outil Supprimer les doublons."
 
-#: yaffo/lib/db/models.py:479
+#: yaffo/lib/db/models.py:468
 msgid "Suggest people"
 msgstr "Suggérer des personnes"
 
-#: yaffo/lib/db/models.py:481
+#: yaffo/lib/db/models.py:470
 msgid ""
 "After photos are indexed, find unknown faces that keep turning up and suggest them on the People "
 "page for you to name."
 msgstr ""
 "Après l’indexation des photos, recherche les visages inconnus qui reviennent souvent et les "
 "suggère sur la page Personnes pour que vous les nommiez."
+
+#: yaffo/lib/db/models.py:475
+msgid "Prepare photo search"
+msgstr "Préparer la recherche de photos"
+
+#: yaffo/lib/db/models.py:477
+msgid ""
+"Look at each photo and video once, so you can find it by describing what it shows, and give it "
+"the labels that fit."
+msgstr ""
+"Examine chaque photo et vidéo une fois, pour que vous puissiez la retrouver en décrivant ce "
+"qu’elle montre, et lui donne les étiquettes qui conviennent."
 
 #: yaffo/lib/site_agents/llm_config.py:107
 msgid "Claude Opus 4.8 — most capable"
@@ -476,6 +455,65 @@ msgstr "Cette action est désactivée dans la démo publique."
 #: yaffo/web/demo.py:423 yaffo/web/security.py:83 yaffo/web/security.py:98
 msgid "This request could not be verified. Refresh the page and try again."
 msgstr "Cette demande n'a pas pu être vérifiée. Actualisez la page et réessayez."
+
+#: yaffo/web/helpers/filter_chips.py:34
+msgid "and"
+msgstr "et"
+
+#: yaffo/web/helpers/filter_chips.py:34 yaffo/web/templates/faces/index.html:55
+#: yaffo/web/templates/faces/index.html:217
+msgid "or"
+msgstr "ou"
+
+#: yaffo/web/helpers/filter_chips.py:42
+#, python-format
+msgid "“%(text)s”"
+msgstr "« %(text)s »"
+
+#: yaffo/web/helpers/filter_chips.py:49
+#, python-format
+msgid "File: %(text)s"
+msgstr "Fichier : %(text)s"
+
+#: yaffo/web/helpers/filter_chips.py:60
+msgid "No location name"
+msgstr "Sans nom de lieu"
+
+#: yaffo/web/helpers/filter_chips.py:64
+#, python-format
+msgid "Within %(distance)s %(unit)s of %(place)s"
+msgstr "À moins de %(distance)s %(unit)s de %(place)s"
+
+#: yaffo/web/helpers/filter_chips.py:69 yaffo/web/templates/filters/_favorite.html:5
+msgid "Favorites Only"
+msgstr "Favoris uniquement"
+
+#: yaffo/web/helpers/filter_chips.py:71 yaffo/web/templates/filters/_media_type.html:6
+msgid "Videos Only"
+msgstr "Vidéos uniquement"
+
+#: yaffo/web/helpers/filter_chips.py:71 yaffo/web/templates/filters/_media_type.html:5
+msgid "Photos Only"
+msgstr "Photos uniquement"
+
+#: yaffo/web/helpers/filter_chips.py:73 yaffo/web/templates/filters/_shape.html:8
+msgid "Portrait"
+msgstr "Portrait"
+
+#: yaffo/web/helpers/filter_chips.py:73 yaffo/web/templates/filters/_shape.html:9
+msgid "Landscape"
+msgstr "Paysage"
+
+#: yaffo/web/helpers/filter_chips.py:74 yaffo/web/templates/filters/_shape.html:10
+msgid "Square"
+msgstr "Carré"
+
+#: yaffo/web/helpers/filter_chips.py:77
+#, python-format
+msgid "%(num)d chosen item"
+msgid_plural "%(num)d chosen items"
+msgstr[0] "%(num)d élément choisi"
+msgstr[1] "%(num)d éléments choisis"
 
 #: yaffo/web/routes/api.py:57
 msgid "Send the request body as JSON."
@@ -610,10 +648,8 @@ msgstr ""
 " de sorte que la correspondance pour cette personne est reconstruite."
 
 #: yaffo/web/routes/assistant.py:159
-msgid "Photos only get a new label when they're classified again; the assistant can start that too."
-msgstr ""
-"Les photos ne reçoivent une nouvelle étiquette que lorsqu'elles sont classifiées à nouveau ; "
-"l'assistant peut aussi lancer cela."
+msgid "Yaffo gives the new label to every photo that fits, in the background."
+msgstr "Yaffo donne la nouvelle étiquette à chaque photo qui convient, en arrière-plan."
 
 #: yaffo/web/routes/assistant.py:160
 msgid "Every photo loses that label."
@@ -1001,15 +1037,15 @@ msgstr "Le nom est requis"
 msgid "Person '%(name)s' already exists"
 msgstr "Personne '%(name)s'existe déjà"
 
-#: yaffo/web/routes/filter_panel.py:34 yaffo/web/templates/people/list.html:140
+#: yaffo/web/routes/filter_panel.py:33 yaffo/web/templates/people/list.html:140
 msgid "Male"
 msgstr "Mâle"
 
-#: yaffo/web/routes/filter_panel.py:35 yaffo/web/templates/people/list.html:141
+#: yaffo/web/routes/filter_panel.py:34 yaffo/web/templates/people/list.html:141
 msgid "Female"
 msgstr "Femelle"
 
-#: yaffo/web/routes/home.py:95 yaffo/web/templates/albums/add.html:74
+#: yaffo/web/routes/home.py:93 yaffo/web/templates/albums/add.html:74
 #: yaffo/web/templates/components/photo_card.html:46 yaffo/web/templates/components/photo_card.html:70
 #: yaffo/web/templates/people/faces.html:111 yaffo/web/templates/sharing/files.html:118
 #: yaffo/web/templates/sharing/files.html:133 yaffo/web/templates/utilities/sync_filter.html:64
@@ -1017,7 +1053,21 @@ msgstr "Femelle"
 msgid "Unknown date"
 msgstr "Date inconnue"
 
-#: yaffo/web/routes/home.py:367
+#: yaffo/web/routes/home.py:248
+msgid "Searching by description isn't available yet. Yaffo may still be downloading what it needs."
+msgstr ""
+"La recherche par description n’est pas encore disponible. Yaffo télécharge peut-être encore ce "
+"dont il a besoin."
+
+#: yaffo/web/routes/home.py:275
+msgid "Save as label"
+msgstr "Enregistrer comme étiquette"
+
+#: yaffo/web/routes/home.py:284 yaffo/web/templates/labels/edit.html:5
+msgid "Edit label"
+msgstr "Modifier l’étiquette"
+
+#: yaffo/web/routes/home.py:431
 #, python-format
 msgid ""
 "Media folders are not available: %(directories)s. If they are on an external drive, make sure the"
@@ -1025,6 +1075,45 @@ msgid ""
 msgstr ""
 "Les dossiers multimédias ne sont pas disponibles : %(directories)s. S'ils se trouvent sur un "
 "disque externe, assurez-vous que le disque est connecté."
+
+#: yaffo/web/routes/labels.py:59
+msgid "Labels can't be matched yet. Yaffo may still be downloading what it needs."
+msgstr ""
+"Les étiquettes ne peuvent pas encore être attribuées. Yaffo télécharge peut-être encore ce dont "
+"il a besoin."
+
+#: yaffo/web/routes/labels.py:64
+msgid "Give the label a name."
+msgstr "Donnez un nom à l’étiquette."
+
+#: yaffo/web/routes/labels.py:66
+msgid "Describe the photos that should get this label."
+msgstr "Décrivez les photos qui doivent recevoir cette étiquette."
+
+#: yaffo/web/routes/labels.py:68
+msgid "That is too long. Try fewer words."
+msgstr "C’est trop long. Essayez avec moins de mots."
+
+#: yaffo/web/routes/labels.py:70
+msgid "Choose where the matches stop."
+msgstr "Choisissez où s’arrêtent les correspondances."
+
+#: yaffo/web/routes/labels.py:73
+#, python-format
+msgid "You already have a label called “%(name)s”. Pick another name."
+msgstr "Vous avez déjà une étiquette nommée « %(name)s ». Choisissez un autre nom."
+
+#: yaffo/web/routes/labels.py:104
+#, python-format
+msgid "Saved. %(total)s photo has the label “%(name)s”."
+msgid_plural "Saved. %(total)s photos have the label “%(name)s”."
+msgstr[0] "Enregistré. %(total)s photo porte l’étiquette « %(name)s »."
+msgstr[1] "Enregistré. %(total)s photos portent l’étiquette « %(name)s »."
+
+#: yaffo/web/routes/labels.py:132
+#, python-format
+msgid "Deleted the label “%(name)s”."
+msgstr "L’étiquette « %(name)s » a été supprimée."
 
 #: yaffo/web/routes/locations.py:134
 msgid "Media item IDs and location name are required"
@@ -1145,98 +1234,74 @@ msgid_plural "Moved %(count)s faces to %(person)s"
 msgstr[0] "%(count)s visage déplacé vers %(person)s"
 msgstr[1] "%(count)s visages déplacés vers %(person)s"
 
-#: yaffo/web/routes/settings.py:86 yaffo/web/templates/settings/index.html:19
+#: yaffo/web/routes/settings.py:81 yaffo/web/templates/settings/index.html:19
 #: yaffo/web/templates/settings/index.html:53
 msgid "Media and thumbnail directories cannot be changed while importing or indexing is in progress."
 msgstr ""
 "Les répertoires multimédias et de miniatures ne peuvent pas être modifiés pendant une importation"
 " ou une indexation."
 
-#: yaffo/web/routes/settings.py:184 yaffo/web/routes/utilities/automations.py:381
+#: yaffo/web/routes/settings.py:178 yaffo/web/routes/utilities/automations.py:381
 msgid "Unsupported distance unit"
 msgstr "Unité de distance non prise en charge"
 
-#: yaffo/web/routes/settings.py:220
-msgid "Label name is required."
-msgstr "Le nom de l’étiquette est obligatoire."
-
-#: yaffo/web/routes/settings.py:223
-#, python-format
-msgid "Label '%(name)s' already exists."
-msgstr "Étiquette '%(name)s'existe déjà."
-
-#: yaffo/web/routes/settings.py:239
-msgid "Classify-labels automation is not installed."
-msgstr "L’automatisation des étiquettes de classification n’est pas installée."
-
-#: yaffo/web/routes/settings.py:245
-msgid "No indexed photos to classify yet."
-msgstr "Aucune photo indexée à classer pour l'instant."
-
-#: yaffo/web/routes/settings.py:251
-#, python-format
-msgid "Re-classifying %(count)s photo in the background…"
-msgid_plural "Re-classifying %(count)s photos in the background…"
-msgstr[0] "Reclassement %(count)s photo en arrière-plan…"
-msgstr[1] "Reclassement %(count)s photos en arrière-plan…"
-
-#: yaffo/web/routes/settings.py:274
+#: yaffo/web/routes/settings.py:208
 msgid "Check the API key."
 msgstr "Vérifiez la clé API."
 
-#: yaffo/web/routes/settings.py:275
+#: yaffo/web/routes/settings.py:209
 msgid "The provider could not be reached."
 msgstr "Impossible de joindre le fournisseur."
 
-#: yaffo/web/routes/settings.py:276
+#: yaffo/web/routes/settings.py:210
 msgid "The provider returned an invalid model list."
 msgstr "Le fournisseur a renvoyé une liste de modèles non valide."
 
-#: yaffo/web/routes/settings.py:277
+#: yaffo/web/routes/settings.py:211
 msgid "The provider's model list exceeded the lookup limit."
 msgstr "La liste des modèles du fournisseur a dépassé la limite de consultation."
 
-#: yaffo/web/routes/settings.py:278
+#: yaffo/web/routes/settings.py:212
 msgid "The provider returned no compatible text models."
 msgstr "Le fournisseur n’a renvoyé aucun modèle de texte compatible."
 
-#: yaffo/web/routes/settings.py:279
+#: yaffo/web/routes/settings.py:213
 msgid "The API key changed during the lookup. Choose the provider again."
 msgstr "La clé API a changé pendant la recherche. Choisissez à nouveau le fournisseur."
 
-#: yaffo/web/routes/settings.py:293
+#: yaffo/web/routes/settings.py:227
 msgid "Choose a model from the available list."
 msgstr "Choisissez un modèle dans la liste disponible."
 
-#: yaffo/web/routes/settings.py:298
+#: yaffo/web/routes/settings.py:232
 msgid "AI model updated."
 msgstr "Modèle d'IA mis à jour."
 
-#: yaffo/web/routes/settings.py:336 yaffo/web/routes/settings.py:437
+#: yaffo/web/routes/settings.py:270 yaffo/web/routes/settings.py:371
 msgid "Directory path is required"
 msgstr "Le chemin du répertoire est requis"
 
-#: yaffo/web/routes/settings.py:344
+#: yaffo/web/routes/settings.py:278
 msgid "Could not create the directory"
 msgstr "Impossible de créer le répertoire"
 
-#: yaffo/web/routes/settings.py:350
+#: yaffo/web/routes/settings.py:284
 msgid "Directory is already configured"
 msgstr "Le répertoire est déjà configuré"
 
-#: yaffo/web/routes/settings.py:367
+#: yaffo/web/routes/settings.py:301
 msgid "Media directory not found"
 msgstr "Répertoire multimédia introuvable"
 
-#: yaffo/web/routes/settings.py:416
+#: yaffo/web/routes/settings.py:350
 msgid "Could not count thumbnail files"
 msgstr "Impossible de compter les fichiers miniatures"
 
-#: yaffo/web/routes/settings.py:454
+#: yaffo/web/routes/settings.py:388
 msgid "The new directory is the same as the current directory"
 msgstr "Le nouveau répertoire est le même que le répertoire actuel"
 
-#: yaffo/web/routes/settings.py:524
+#: yaffo/web/routes/settings.py:458
 msgid "Could not move thumbnail files"
 msgstr "Impossible de déplacer les fichiers miniatures"
 
@@ -1844,7 +1909,7 @@ msgstr "La synchronisation a échoué"
 msgid "Cancelled before changing anything"
 msgstr "Annulé avant toute modification"
 
-#: yaffo/web/routes/utilities/run_history.py:179 yaffo/web/routes/utilities/run_history.py:373
+#: yaffo/web/routes/utilities/run_history.py:179 yaffo/web/routes/utilities/run_history.py:376
 msgid "Running"
 msgstr "En cours d'exécution"
 
@@ -1882,49 +1947,56 @@ msgstr[1] "%(num)d personnes à nommer trouvées"
 
 #: yaffo/web/routes/utilities/run_history.py:207
 #, python-format
+msgid "Prepared %(num)d item for search"
+msgid_plural "Prepared %(num)d items for search"
+msgstr[0] "%(num)d élément préparé pour la recherche"
+msgstr[1] "%(num)d éléments préparés pour la recherche"
+
+#: yaffo/web/routes/utilities/run_history.py:210
+#, python-format
 msgid "Named the location of %(named)s of %(num)d photo"
 msgid_plural "Named the location of %(named)s of %(num)d photos"
 msgstr[0] "Emplacement nommé pour %(named)s sur %(num)d photo"
 msgstr[1] "Emplacement nommé pour %(named)s sur %(num)d photos"
 
-#: yaffo/web/routes/utilities/run_history.py:210
+#: yaffo/web/routes/utilities/run_history.py:213
 #, python-format
 msgid "Geotagged %(geotagged)s of %(num)d photo"
 msgid_plural "Geotagged %(geotagged)s of %(num)d photos"
 msgstr[0] "Géolocalisé %(geotagged)s sur %(num)d photo"
 msgstr[1] "Géolocalisé %(geotagged)s sur %(num)d photos"
 
-#: yaffo/web/routes/utilities/run_history.py:213
+#: yaffo/web/routes/utilities/run_history.py:216
 #, python-format
 msgid "Wrote metadata to %(written)s of %(num)d file"
 msgid_plural "Wrote metadata to %(written)s of %(num)d files"
 msgstr[0] "Métadonnées écrites dans %(written)s sur %(num)d fichier"
 msgstr[1] "Métadonnées écrites dans %(written)s sur %(num)d fichiers"
 
-#: yaffo/web/routes/utilities/run_history.py:224
+#: yaffo/web/routes/utilities/run_history.py:227
 msgid "No thumbnails were missing"
 msgstr "Aucune vignette ne manquait"
 
-#: yaffo/web/routes/utilities/run_history.py:226
+#: yaffo/web/routes/utilities/run_history.py:229
 #, python-format
 msgid "Regenerated %(num)d thumbnail"
 msgid_plural "Regenerated %(num)d thumbnails"
 msgstr[0] "%(num)d vignette régénérée"
 msgstr[1] "%(num)d vignettes régénérées"
 
-#: yaffo/web/routes/utilities/run_history.py:227
+#: yaffo/web/routes/utilities/run_history.py:230
 #, python-format
 msgid "Regenerated %(written)s of %(num)d thumbnail"
 msgid_plural "Regenerated %(written)s of %(num)d thumbnails"
 msgstr[0] "%(written)s sur %(num)d vignette régénérée"
 msgstr[1] "%(written)s sur %(num)d vignettes régénérées"
 
-#: yaffo/web/routes/utilities/run_history.py:271
+#: yaffo/web/routes/utilities/run_history.py:274
 #, python-format
 msgid "%(completed)s of %(total)s processed"
 msgstr "%(completed)s de %(total)s traité"
 
-#: yaffo/web/routes/utilities/run_history.py:277
+#: yaffo/web/routes/utilities/run_history.py:280
 #: yaffo/web/templates/fragments/job_status_fragment.html:67
 #, python-format
 msgid "%(count)s error"
@@ -1932,14 +2004,14 @@ msgid_plural "%(count)s errors"
 msgstr[0] "%(count)s erreur"
 msgstr[1] "%(count)s erreurs"
 
-#: yaffo/web/routes/utilities/run_history.py:284
+#: yaffo/web/routes/utilities/run_history.py:287
 #, python-format
 msgid "%(count)s cancelled"
 msgid_plural "%(count)s cancelled"
 msgstr[0] "%(count)s annulé"
 msgstr[1] "%(count)s annulé"
 
-#: yaffo/web/routes/utilities/run_history.py:309
+#: yaffo/web/routes/utilities/run_history.py:312
 #, python-format
 msgid ""
 "These media folders hold no files, so %(num)d item under them was left alone: %(roots)s. Check "
@@ -1956,7 +2028,7 @@ msgstr[1] ""
 "laissés de côté : %(roots)s. Vérifiez que le disque est connecté, ou retirez le dossier dans les "
 "paramètres."
 
-#: yaffo/web/routes/utilities/run_history.py:316
+#: yaffo/web/routes/utilities/run_history.py:319
 #, python-format
 msgid "%(num)d item was never processed because a background worker stopped unexpectedly."
 msgid_plural "%(num)d items were never processed because a background worker stopped unexpectedly."
@@ -1967,27 +2039,27 @@ msgstr[1] ""
 "%(num)d éléments n'ont jamais été traités car un processus d'arrière-plan s'est arrêté de façon "
 "inattendue."
 
-#: yaffo/web/routes/utilities/run_history.py:320
+#: yaffo/web/routes/utilities/run_history.py:323
 msgid "The background worker stopped unexpectedly."
 msgstr "Le processus d'arrière-plan s'est arrêté de façon inattendue."
 
-#: yaffo/web/routes/utilities/run_history.py:322 yaffo/web/routes/utilities/run_history.py:339
+#: yaffo/web/routes/utilities/run_history.py:325 yaffo/web/routes/utilities/run_history.py:342
 msgid "The run stopped with an error."
 msgstr "L'exécution s'est arrêtée sur une erreur."
 
-#: yaffo/web/routes/utilities/run_history.py:324
+#: yaffo/web/routes/utilities/run_history.py:327
 msgid "The script stopped with an error."
 msgstr "Le script s'est arrêté sur une erreur."
 
-#: yaffo/web/routes/utilities/run_history.py:326
+#: yaffo/web/routes/utilities/run_history.py:329
 msgid "The script ran past its time limit."
 msgstr "Le script a dépassé sa limite de temps."
 
-#: yaffo/web/routes/utilities/run_history.py:328
+#: yaffo/web/routes/utilities/run_history.py:331
 msgid "The script made too many calls."
 msgstr "Le script a effectué trop d'appels."
 
-#: yaffo/web/routes/utilities/run_history.py:330
+#: yaffo/web/routes/utilities/run_history.py:333
 msgid ""
 "The scheduled scope is no longer valid. Edit the trigger to choose a configured media directory "
 "or a folder inside one."
@@ -1995,71 +2067,71 @@ msgstr ""
 "La portée planifiée n'est plus valide. Modifiez le déclencheur pour choisir un répertoire "
 "multimédia configuré ou un dossier à l'intérieur de l'un d'eux."
 
-#: yaffo/web/routes/utilities/run_history.py:336
+#: yaffo/web/routes/utilities/run_history.py:339
 msgid "The scheduled run could not start."
 msgstr "L'exécution planifiée n'a pas pu démarrer."
 
-#: yaffo/web/routes/utilities/run_history.py:337
+#: yaffo/web/routes/utilities/run_history.py:340
 msgid "The run could not start."
 msgstr "L'exécution n'a pas pu démarrer."
 
-#: yaffo/web/routes/utilities/run_history.py:372
+#: yaffo/web/routes/utilities/run_history.py:375
 msgid "Pending"
 msgstr "En attente"
 
-#: yaffo/web/routes/utilities/run_history.py:374 yaffo/web/templates/sharing/_transfers_panel.html:29
+#: yaffo/web/routes/utilities/run_history.py:377 yaffo/web/templates/sharing/_transfers_panel.html:29
 msgid "Completed"
 msgstr "Complété"
 
-#: yaffo/web/routes/utilities/run_history.py:375 yaffo/web/templates/sharing/_transfers_panel.html:32
+#: yaffo/web/routes/utilities/run_history.py:378 yaffo/web/templates/sharing/_transfers_panel.html:32
 msgid "Cancelled"
 msgstr "Annulé"
 
-#: yaffo/web/routes/utilities/run_history.py:376 yaffo/web/routes/utilities/sync_text.py:212
+#: yaffo/web/routes/utilities/run_history.py:379 yaffo/web/routes/utilities/sync_text.py:212
 #: yaffo/web/templates/sharing/_transfers_panel.html:31
 msgid "Failed"
 msgstr "Échoué"
 
-#: yaffo/web/routes/utilities/run_history.py:403 yaffo/web/routes/utilities/sync_text.py:208
+#: yaffo/web/routes/utilities/run_history.py:406 yaffo/web/routes/utilities/sync_text.py:208
 msgid "Skipped"
 msgstr "Ignoré"
 
-#: yaffo/web/routes/utilities/run_history.py:405
+#: yaffo/web/routes/utilities/run_history.py:408
 msgid "Stopping"
 msgstr "Arrêt en cours"
 
-#: yaffo/web/routes/utilities/run_history.py:407 yaffo/web/templates/sharing/_transfers_panel.html:30
+#: yaffo/web/routes/utilities/run_history.py:410 yaffo/web/templates/sharing/_transfers_panel.html:30
 msgid "Completed with errors"
 msgstr "Complété avec des erreurs"
 
-#: yaffo/web/routes/utilities/run_history.py:470
+#: yaffo/web/routes/utilities/run_history.py:473
 msgid "less than a minute left"
 msgstr "moins d'une minute restante"
 
-#: yaffo/web/routes/utilities/run_history.py:472
+#: yaffo/web/routes/utilities/run_history.py:475
 #, python-format
 msgid "about %(num)d minute left"
 msgid_plural "about %(num)d minutes left"
 msgstr[0] "environ %(num)d minute restante"
 msgstr[1] "environ %(num)d minutes restantes"
 
-#: yaffo/web/routes/utilities/run_history.py:477
+#: yaffo/web/routes/utilities/run_history.py:480
 #, python-format
 msgid "about %(hours)d h %(minutes)d min left"
 msgstr "environ %(hours)d h %(minutes)d min restantes"
 
-#: yaffo/web/routes/utilities/run_history.py:478 yaffo/web/routes/utilities/run_history.py:480
+#: yaffo/web/routes/utilities/run_history.py:481 yaffo/web/routes/utilities/run_history.py:483
 #, python-format
 msgid "about %(num)d hour left"
 msgid_plural "about %(num)d hours left"
 msgstr[0] "environ %(num)d heure restante"
 msgstr[1] "environ %(num)d heures restantes"
 
-#: yaffo/web/routes/utilities/run_history.py:496
+#: yaffo/web/routes/utilities/run_history.py:499
 msgid "Importing"
 msgstr "Importation"
 
-#: yaffo/web/routes/utilities/run_history.py:496
+#: yaffo/web/routes/utilities/run_history.py:499
 msgid "Indexing"
 msgstr "Indexation"
 
@@ -3051,6 +3123,29 @@ msgstr ""
 msgid "Ask Yaffo"
 msgstr "Demander à Yaffo"
 
+#: yaffo/web/templates/_photo_search.html:7
+msgid "Search your photos"
+msgstr "Rechercher dans vos photos"
+
+#: yaffo/web/templates/_photo_search.html:8 yaffo/web/templates/labels/edit.html:47
+msgid "Describe a photo, like “kids building a sandcastle”"
+msgstr "Décrivez une photo, comme « enfants construisant un château de sable »"
+
+#: yaffo/web/templates/_photo_search.html:11
+msgid "Suggestions"
+msgstr "Suggestions"
+
+#: yaffo/web/templates/_photo_search.html:16
+#, python-format
+msgid "Label · %(total)s photo"
+msgid_plural "Label · %(total)s photos"
+msgstr[0] "Étiquette · %(total)s photo"
+msgstr[1] "Étiquette · %(total)s photos"
+
+#: yaffo/web/templates/_photo_search.html:27
+msgid "Search"
+msgstr "Rechercher"
+
 #: yaffo/web/templates/_sidebar.html:11 yaffo/web/templates/components/nav_panel.html:38
 msgid "Actions"
 msgstr "Actes"
@@ -3067,7 +3162,7 @@ msgstr "Configurer les filtres"
 msgid "Apply Filters"
 msgstr "Appliquer des filtres"
 
-#: yaffo/web/templates/_sidebar.html:42
+#: yaffo/web/templates/_sidebar.html:42 yaffo/web/templates/index.html:72
 msgid "Clear Filters"
 msgstr "Effacer les filtres"
 
@@ -3177,7 +3272,7 @@ msgstr "En haut"
 #: yaffo/web/templates/base.html:253 yaffo/web/templates/base.html:269
 #: yaffo/web/templates/components/chat_dialog.html:39 yaffo/web/templates/components/modal.html:17
 #: yaffo/web/templates/components/run_history.html:40
-#: yaffo/web/templates/fragments/job_status_fragment.html:46
+#: yaffo/web/templates/fragments/job_status_fragment.html:46 yaffo/web/templates/labels/edit.html:59
 #: yaffo/web/templates/sharing/_transfers_panel.html:41
 #: yaffo/web/templates/utilities/automations_triggers.html:125
 #: yaffo/web/templates/utilities/automations_triggers.html:145
@@ -3215,64 +3310,112 @@ msgstr ""
 msgid "Home - Yaffo"
 msgstr "Accueil - Yaffo"
 
-#: yaffo/web/templates/index.html:43
+#: yaffo/web/templates/index.html:46
 msgctxt "menu"
 msgid "View"
 msgstr "Affichage"
 
-#: yaffo/web/templates/index.html:45
+#: yaffo/web/templates/index.html:48
 msgid "Layout"
 msgstr "Disposition"
 
-#: yaffo/web/templates/index.html:47
+#: yaffo/web/templates/index.html:50
 msgid "Grid"
 msgstr "Grille"
 
-#: yaffo/web/templates/index.html:48
+#: yaffo/web/templates/index.html:51
 msgid "Timeline"
 msgstr "Chronologie"
 
-#: yaffo/web/templates/index.html:50
+#: yaffo/web/templates/index.html:53
 msgid "Photo size"
 msgstr "Taille des photos"
 
-#: yaffo/web/templates/index.html:52
+#: yaffo/web/templates/index.html:55
 msgid "Comfortable"
 msgstr "Confortable"
 
-#: yaffo/web/templates/index.html:53
+#: yaffo/web/templates/index.html:56
 msgid "Compact"
 msgstr "Compact"
 
-#: yaffo/web/templates/index.html:58
+#: yaffo/web/templates/index.html:63
+msgid "Active filters"
+msgstr "Filtres actifs"
+
+#: yaffo/web/templates/index.html:68
+#, python-format
+msgid "Remove filter: %(name)s"
+msgstr "Retirer le filtre : %(name)s"
+
+#: yaffo/web/templates/index.html:78
+#, python-format
+msgid "%(total)s photo or video can't be found by searching yet. Yaffo is still getting it ready."
+msgid_plural "%(total)s photos and videos can't be found by searching yet. Yaffo is still getting them ready."
+msgstr[0] ""
+"%(total)s photo ou vidéo ne peut pas encore être trouvée par la recherche. Yaffo est encore en "
+"train de la préparer."
+msgstr[1] ""
+"%(total)s photos et vidéos ne peuvent pas encore être trouvées par la recherche. Yaffo est encore"
+" en train de les préparer."
+
+#: yaffo/web/templates/index.html:86
 msgid "Photo Library"
 msgstr "Photothèque"
 
-#: yaffo/web/templates/albums/add.html:97 yaffo/web/templates/index.html:60
-#: yaffo/web/templates/index.html:155 yaffo/web/templates/utilities/sync_filter.html:71
+#: yaffo/web/templates/index.html:88 yaffo/web/templates/index.html:194
+msgid "No good matches"
+msgstr "Aucune bonne correspondance"
+
+#: yaffo/web/templates/albums/add.html:97 yaffo/web/templates/index.html:90
+#: yaffo/web/templates/index.html:199 yaffo/web/templates/utilities/sync_filter.html:71
 #: yaffo/web/templates/utilities/sync_peer_filter.html:74
 msgid "No photos found"
 msgstr "Aucune photo trouvée"
 
-#: yaffo/web/templates/index.html:64
+#: yaffo/web/templates/index.html:94
 #, python-format
 msgid "%(total)s photo"
 msgid_plural "%(total)s photos"
 msgstr[0] "%(total)s photo"
 msgstr[1] "%(total)s des photos"
 
-#: yaffo/web/templates/index.html:70
+#: yaffo/web/templates/index.html:100
 #, python-format
 msgid "Showing %(shown)s of %(total)s photo"
 msgid_plural "Showing %(shown)s of %(total)s photos"
 msgstr[0] "Affichage %(shown)s de %(total)s photo"
 msgstr[1] "Affichage %(shown)s de %(total)s des photos"
 
-#: yaffo/web/templates/index.html:89 yaffo/web/templates/index.html:110
+#: yaffo/web/templates/index.html:107
+msgid "newest first"
+msgstr "les plus récentes d’abord"
+
+#: yaffo/web/templates/index.html:107
+msgid "closest match first"
+msgstr "les meilleures correspondances d’abord"
+
+#: yaffo/web/templates/index.html:122 yaffo/web/templates/index.html:143
 msgid "Jump to a date"
 msgstr "Aller à une date"
 
-#: yaffo/web/templates/index.html:156
+#: yaffo/web/templates/index.html:188
+msgid "No good matches with these filters"
+msgstr "Aucune bonne correspondance avec ces filtres"
+
+#: yaffo/web/templates/index.html:189
+msgid "Other photos in your library do match your search."
+msgstr "D’autres photos de votre photothèque correspondent à votre recherche."
+
+#: yaffo/web/templates/index.html:190
+msgid "Search all photos"
+msgstr "Rechercher dans toutes les photos"
+
+#: yaffo/web/templates/index.html:195
+msgid "Try describing it another way."
+msgstr "Essayez de la décrire autrement."
+
+#: yaffo/web/templates/index.html:200
 msgid "Try adjusting your filters or check back later."
 msgstr "Essayez d'ajuster vos filtres ou revenez plus tard."
 
@@ -3444,7 +3587,8 @@ msgid "Delete album?"
 msgstr "Supprimer l'album ?"
 
 #: yaffo/web/templates/albums/album.html:61 yaffo/web/templates/albums/album.html:62
-#: yaffo/web/templates/people/list.html:55 yaffo/web/templates/sharing/_device_content.html:35
+#: yaffo/web/templates/labels/edit.html:62 yaffo/web/templates/people/list.html:55
+#: yaffo/web/templates/sharing/_device_content.html:35
 #: yaffo/web/templates/sharing/_device_content.html:37 yaffo/web/templates/themes_page/index.html:75
 #: yaffo/web/templates/utilities/automations.html:110
 #: yaffo/web/templates/utilities/automations_triggers.html:51
@@ -3511,9 +3655,10 @@ msgid "Edit album"
 msgstr "Modifier l'album"
 
 #: yaffo/web/templates/albums/album.html:145 yaffo/web/templates/components/modal.html:18
-#: yaffo/web/templates/filters/_config_modal.html:22 yaffo/web/templates/pages/design.html:38
-#: yaffo/web/templates/people/list.html:109 yaffo/web/templates/settings/_llm_api_key.html:19
-#: yaffo/web/templates/settings/index.html:112 yaffo/web/templates/settings/index.html:131
+#: yaffo/web/templates/filters/_config_modal.html:22 yaffo/web/templates/labels/edit.html:58
+#: yaffo/web/templates/pages/design.html:38 yaffo/web/templates/people/list.html:109
+#: yaffo/web/templates/settings/_llm_api_key.html:19 yaffo/web/templates/settings/index.html:112
+#: yaffo/web/templates/settings/index.html:131
 #: yaffo/web/templates/sharing/_download_directory_panel.html:18
 #: yaffo/web/templates/themes_page/index.html:143 yaffo/web/templates/utilities/automations.html:131
 #: yaffo/web/templates/utilities/automations.html:145
@@ -3895,10 +4040,6 @@ msgstr "Sélectionnez une plage de visages"
 msgid "Assign to selected person"
 msgstr "Attribuer à la personne sélectionnée"
 
-#: yaffo/web/templates/faces/index.html:55 yaffo/web/templates/faces/index.html:217
-msgid "or"
-msgstr "ou"
-
 #: yaffo/web/templates/faces/index.html:56 yaffo/web/templates/faces/index.html:218
 msgid "Ignore selected faces"
 msgstr "Ignorer les visages sélectionnés"
@@ -4103,10 +4244,6 @@ msgstr "Favoris"
 msgid "All Photos"
 msgstr "Toutes les photos"
 
-#: yaffo/web/templates/filters/_favorite.html:5
-msgid "Favorites Only"
-msgstr "Favoris uniquement"
-
 #: yaffo/web/templates/filters/_gender.html:2 yaffo/web/templates/people/list.html:137
 msgid "Gender"
 msgstr "Genre"
@@ -4179,14 +4316,6 @@ msgstr "Type de média"
 msgid "All Media"
 msgstr "Tous les médias"
 
-#: yaffo/web/templates/filters/_media_type.html:5
-msgid "Photos Only"
-msgstr "Photos uniquement"
-
-#: yaffo/web/templates/filters/_media_type.html:6
-msgid "Videos Only"
-msgstr "Vidéos uniquement"
-
 #: yaffo/web/templates/filters/_month.html:2
 msgid "Month"
 msgstr "Mois"
@@ -4228,18 +4357,6 @@ msgstr "Forme"
 msgid "Any Shape"
 msgstr "N'importe quelle forme"
 
-#: yaffo/web/templates/filters/_shape.html:8
-msgid "Portrait"
-msgstr "Portrait"
-
-#: yaffo/web/templates/filters/_shape.html:9
-msgid "Landscape"
-msgstr "Paysage"
-
-#: yaffo/web/templates/filters/_shape.html:10
-msgid "Square"
-msgstr "Carré"
-
 #: yaffo/web/templates/filters/_tags.html:2
 msgid "Tag Name"
 msgstr "Nom de la balise"
@@ -4276,6 +4393,88 @@ msgstr "Afficher les résultats"
 #: yaffo/web/templates/sharing/_transfers_panel.html:47
 msgid "Dismiss"
 msgstr "Rejeter"
+
+#: yaffo/web/templates/labels/edit.html:5
+msgid "New label"
+msgstr "Nouvelle étiquette"
+
+#: yaffo/web/templates/labels/edit.html:6
+msgid "Edit label - Yaffo"
+msgstr "Modifier l’étiquette - Yaffo"
+
+#: yaffo/web/templates/labels/edit.html:6
+msgid "New label - Yaffo"
+msgstr "Nouvelle étiquette - Yaffo"
+
+#: yaffo/web/templates/labels/edit.html:19
+msgid ""
+"Photos above the line get this label, and so will new ones that match as well. Click the last "
+"photo that fits, or drag the slider."
+msgstr ""
+"Les photos au-dessus de la ligne reçoivent cette étiquette, tout comme les nouvelles qui "
+"correspondent aussi bien. Cliquez sur la dernière photo qui convient ou faites glisser le "
+"curseur."
+
+#: yaffo/web/templates/labels/edit.html:25
+#, python-format
+msgid "%(total)s photo or video isn't ready yet. It gets the label later if it fits."
+msgid_plural "%(total)s photos and videos aren't ready yet. They get the label later if they fit."
+msgstr[0] ""
+"%(total)s photo ou vidéo n’est pas encore prête. Elle recevra l’étiquette plus tard si elle "
+"convient."
+msgstr[1] ""
+"%(total)s photos et vidéos ne sont pas encore prêtes. Elles recevront l’étiquette plus tard si "
+"elles conviennent."
+
+#: yaffo/web/templates/labels/edit.html:39
+msgid "Label name"
+msgstr "Nom de l’étiquette"
+
+#: yaffo/web/templates/labels/edit.html:44
+msgid "Looks for"
+msgstr "Recherche"
+
+#: yaffo/web/templates/labels/edit.html:50
+msgid "Photos with this label:"
+msgstr "Photos avec cette étiquette :"
+
+#: yaffo/web/templates/labels/edit.html:67
+msgid "Looking through your photos…"
+msgstr "Parcours de vos photos…"
+
+#: yaffo/web/templates/labels/edit.html:68
+msgid "The line moved to a new suggestion."
+msgstr "La ligne a été déplacée vers une nouvelle suggestion."
+
+#: yaffo/web/templates/labels/edit.html:69
+msgid "Nothing matches well. You can still move the line, or describe it another way."
+msgstr ""
+"Rien ne correspond vraiment. Vous pouvez quand même déplacer la ligne ou reformuler la "
+"description."
+
+#: yaffo/web/templates/labels/edit.html:70
+msgid "There are no photos to show yet."
+msgstr "Il n’y a pas encore de photos à afficher."
+
+#: yaffo/web/templates/labels/edit.html:71
+msgid "Couldn't look through your photos. Please try again."
+msgstr "Impossible de parcourir vos photos. Veuillez réessayer."
+
+#: yaffo/web/templates/labels/edit.html:76
+msgid "Show better matches"
+msgstr "Afficher de meilleures correspondances"
+
+#: yaffo/web/templates/labels/edit.html:77
+msgid "Label the photos up to this one"
+msgstr "Étiqueter les photos jusqu’à celle-ci"
+
+#: yaffo/web/templates/labels/edit.html:78
+msgid "Show more photos"
+msgstr "Afficher plus de photos"
+
+#: yaffo/web/templates/labels/edit.html:80
+msgid "Photos above this line get the label"
+msgstr "Les photos au-dessus de cette ligne reçoivent l’étiquette"
 
 #: yaffo/web/templates/locations/list.html:3
 msgid "Locations - Yaffo"
@@ -4391,11 +4590,6 @@ msgid "Label (%(count)s)"
 msgid_plural "Labels (%(count)s)"
 msgstr[0] "Étiquette (%(count)s)"
 msgstr[1] "Les étiquettes (%(count)s)"
-
-#: yaffo/web/templates/media/view.html:168
-#, python-format
-msgid "Confidence: %(value)s"
-msgstr "Confiance: %(value)s"
 
 #: yaffo/web/templates/media/view.html:174
 msgid "No labels"
@@ -4813,79 +5007,6 @@ msgstr ""
 msgid "Confirm large changes"
 msgstr "Confirmer les modifications importantes"
 
-#: yaffo/web/templates/settings/_labels.html:2
-msgid ""
-"A label’s name is the tag shown on photos. Its optional prompt is the phrase the recognizer "
-"matches against — leave it blank for simple objects like “dog”, and use a fuller phrase for "
-"activities, e.g. “people swimming in water”."
-msgstr ""
-"Le nom d’une étiquette est l’étiquette affichée sur les photos. Son invite facultative est la "
-"phrase à laquelle le module de reconnaissance correspond – laissez-la vide pour des objets "
-"simples comme « chien » et utilisez une phrase plus complète pour les activités, par exemple « "
-"chien ». \"les gens qui nagent dans l'eau\"."
-
-#: yaffo/web/templates/settings/_labels.html:4
-msgid "Photo labels"
-msgstr "Étiquettes photos"
-
-#: yaffo/web/templates/settings/_labels.html:8
-msgid ""
-"Label names and prompts must be written in English — the offline image recognition model only "
-"understands English text."
-msgstr ""
-"Les noms d'étiquettes et les invites doivent être rédigés en anglais : le modèle de "
-"reconnaissance d'image hors ligne ne comprend que le texte anglais."
-
-#: yaffo/web/templates/settings/_labels.html:14
-msgid ""
-"Enable the labels the <strong>Classify labels</strong> automation should detect in your photos, "
-"or add your own."
-msgstr ""
-"Activez les étiquettes <strong>Classer les étiquettes</strong> l'automatisation doit détecter "
-"dans vos photos, ou ajouter les vôtres."
-
-#: yaffo/web/templates/settings/_labels.html:18
-msgid "Filter labels…"
-msgstr "Filtrer les étiquettes…"
-
-#: yaffo/web/templates/settings/_labels.html:19
-msgid "Filter labels"
-msgstr "Filtrer les étiquettes"
-
-#: yaffo/web/templates/settings/_labels.html:32
-#, python-format
-msgid "Prompt: %(prompt)s"
-msgstr "Rapide: %(prompt)s"
-
-#: yaffo/web/templates/settings/_labels.html:36
-#, python-format
-msgid "Remove %(name)s"
-msgstr "Retirer %(name)s"
-
-#: yaffo/web/templates/settings/_labels.html:43
-msgid "No labels match your filter."
-msgstr "Aucun libellé ne correspond à votre filtre."
-
-#: yaffo/web/templates/settings/_labels.html:45
-msgid "No labels yet"
-msgstr "Pas encore d'étiquettes"
-
-#: yaffo/web/templates/settings/_labels.html:50
-msgid "Label name (for example, dog)"
-msgstr "Nom de l'étiquette (par exemple, chien)"
-
-#: yaffo/web/templates/settings/_labels.html:51
-msgid "Optional prompt (for example, people swimming in water)"
-msgstr "Invite facultative (par exemple, personnes nageant dans l'eau)"
-
-#: yaffo/web/templates/settings/_labels.html:52
-msgid "Add label"
-msgstr "Ajouter une étiquette"
-
-#: yaffo/web/templates/settings/_labels.html:58
-msgid "Re-classify all photos"
-msgstr "Reclasser toutes les photos"
-
 #: yaffo/web/templates/settings/_llm.html:2
 msgid "AI Generation"
 msgstr "Génération d'IA"
@@ -5063,15 +5184,15 @@ msgstr "Unité de distance préférée"
 msgid "Used for distance filters and automation settings."
 msgstr "Utilisé pour les filtres de distance et les paramètres d'automatisation."
 
-#: yaffo/web/templates/settings/index.html:144
+#: yaffo/web/templates/settings/index.html:143
 msgid "System Information"
 msgstr "Informations système"
 
-#: yaffo/web/templates/settings/index.html:145
+#: yaffo/web/templates/settings/index.html:144
 msgid "Build details and configured paths (read-only)."
 msgstr "Détails de la construction et chemins configurés (lecture seule)."
 
-#: yaffo/web/templates/settings/index.html:150
+#: yaffo/web/templates/settings/index.html:149
 msgid ""
 "An application component failed to download. Double check network settings and restart the "
 "application."
@@ -5079,82 +5200,82 @@ msgstr ""
 "Un composant d'application n'a pas pu être téléchargé. Double check network settings and restart "
 "the application."
 
-#: yaffo/web/templates/settings/index.html:156
+#: yaffo/web/templates/settings/index.html:155
 msgid "Build Version:"
 msgstr "Version de construction :"
 
-#: yaffo/web/templates/settings/index.html:158
+#: yaffo/web/templates/settings/index.html:157
 msgid "The version of Yaffo currently running."
 msgstr "La version de Yaffo actuellement en cours d'exécution."
 
-#: yaffo/web/templates/settings/index.html:162
+#: yaffo/web/templates/settings/index.html:161
 msgid "Build Timestamp:"
 msgstr "Horodatage de construction :"
 
-#: yaffo/web/templates/settings/index.html:163
+#: yaffo/web/templates/settings/index.html:162
 msgid "development build"
 msgstr "construction de développement"
 
-#: yaffo/web/templates/settings/index.html:164
+#: yaffo/web/templates/settings/index.html:163
 msgid "When this build was produced."
 msgstr "Quand cette version a été produite."
 
-#: yaffo/web/templates/settings/index.html:168
+#: yaffo/web/templates/settings/index.html:167
 msgid "Database Path:"
 msgstr "Chemin de la base de données :"
 
-#: yaffo/web/templates/settings/index.html:170
+#: yaffo/web/templates/settings/index.html:169
 msgid "Location of the SQLite database containing photo metadata, faces, and people information."
 msgstr ""
 "Emplacement de la base de données SQLite contenant les métadonnées des photos, les visages et les"
 " informations sur les personnes."
 
-#: yaffo/web/templates/settings/index.html:174
+#: yaffo/web/templates/settings/index.html:173
 msgid "Task Queue Database Path:"
 msgstr "Chemin de la base de données de la file d'attente des tâches :"
 
-#: yaffo/web/templates/settings/index.html:176
+#: yaffo/web/templates/settings/index.html:175
 msgid "Database used by the background task queue to process jobs."
 msgstr "Base de données utilisée par la file d'attente des tâches en arrière-plan pour traiter les tâches."
 
-#: yaffo/web/templates/settings/index.html:180
+#: yaffo/web/templates/settings/index.html:179
 msgid "ExifTool Path:"
 msgstr "Chemin ExifTool :"
 
-#: yaffo/web/templates/settings/index.html:181 yaffo/web/templates/settings/index.html:187
-#: yaffo/web/templates/settings/index.html:193 yaffo/web/templates/settings/index.html:203
+#: yaffo/web/templates/settings/index.html:180 yaffo/web/templates/settings/index.html:186
+#: yaffo/web/templates/settings/index.html:192 yaffo/web/templates/settings/index.html:202
 msgid "Not found"
 msgstr "Pas trouvé"
 
-#: yaffo/web/templates/settings/index.html:182
+#: yaffo/web/templates/settings/index.html:181
 msgid "ExifTool executable used for reading and writing media metadata."
 msgstr "Exécutable ExifTool utilisé pour lire et écrire des métadonnées multimédias."
 
-#: yaffo/web/templates/settings/index.html:186
+#: yaffo/web/templates/settings/index.html:185
 msgid "FFmpeg Path:"
 msgstr "Chemin FFmpeg :"
 
-#: yaffo/web/templates/settings/index.html:188
+#: yaffo/web/templates/settings/index.html:187
 msgid "FFmpeg executable used for video poster frames and frame sampling."
 msgstr "Exécutable FFmpeg utilisé pour les affiches vidéo et l'échantillonnage des images."
 
-#: yaffo/web/templates/settings/index.html:192
-msgid "Image Classification Model:"
-msgstr "Modèle de classification d'images :"
+#: yaffo/web/templates/settings/index.html:191
+msgid "Photo Search Model:"
+msgstr "Modèle de recherche de photos :"
 
-#: yaffo/web/templates/settings/index.html:195
-msgid "Downloaded model cache used for image classification."
-msgstr "Cache de modèle téléchargé utilisé pour la classification des images."
+#: yaffo/web/templates/settings/index.html:194
+msgid "Downloaded model that finds photos by description and gives them labels."
+msgstr "Modèle téléchargé qui trouve les photos à partir d’une description et leur donne des étiquettes."
 
-#: yaffo/web/templates/settings/index.html:197 yaffo/web/templates/settings/index.html:207
+#: yaffo/web/templates/settings/index.html:196 yaffo/web/templates/settings/index.html:206
 msgid "Will be downloaded on app start."
 msgstr "Sera téléchargé au démarrage de l'application."
 
-#: yaffo/web/templates/settings/index.html:202
+#: yaffo/web/templates/settings/index.html:201
 msgid "Face Recognition Model:"
 msgstr "Modèle de reconnaissance faciale :"
 
-#: yaffo/web/templates/settings/index.html:205
+#: yaffo/web/templates/settings/index.html:204
 msgid "Downloaded model cache used for face recognition."
 msgstr "Cache de modèle téléchargé utilisé pour la reconnaissance faciale."
 

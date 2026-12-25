@@ -21,6 +21,7 @@ export default defineWalkthrough({
         // "Browse the Gallery"
         "gallery-home.webp": {
             annotations: {
+                "search-box": "#photo-search",
                 "filter-sidebar": "#home-filters",
                 "photo-count": ".photo-gallery .page-header .subtitle",
                 "view-menu": ".view-menu",
@@ -33,6 +34,19 @@ export default defineWalkthrough({
             clip: ".main-container-layout",
             // End on a whole row; a raw height cut slices the bottom tiles in half.
             rows: {grid: ".photo-grid", item: ".photo-card", count: 2},
+        },
+
+        // "Search by Description"
+        "gallery-search.webp": {
+            annotations: {
+                "your-search": ".photo-search-field",
+                "active-filters": ".active-filters",
+                "save-as-label": ".photo-gallery a[href^='/labels/new']",
+            },
+            viewport: {width: 1400, height: 1000},
+            goto: "/?view=grid&density=comfortable&q=kids+building+a+sandcastle&year=2021",
+            clip: ".photo-gallery",
+            rows: {grid: ".photo-grid", item: ".photo-card", count: 1},
         },
 
         // "Use the Filter Sidebar"
@@ -78,6 +92,12 @@ export default defineWalkthrough({
         // down the timeline only load once scrolled to.
         await page.goto("/?view=timeline");
         await page.locator(".timeline .photo-card").first().waitFor();
+
+        // "Search by Description" — filters are why nothing fits, and nothing fits at all.
+        await visit("/?view=grid&q=kids+building+a+sandcastle&year=2015");
+        await page.getByRole("link", {name: "Search all photos"}).click();
+        await page.locator(".photo-card").first().waitFor();
+        await visit("/?view=grid&q=elephant");
 
         // "When Results Look Wrong" — the empty state is its own template branch.
         await visit("/?view=grid&year=1900");

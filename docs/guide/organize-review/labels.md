@@ -1,179 +1,129 @@
-# Labels and Auto-Classification
+# Labels
 
-Labels are automatic categories Yaffo can assign to photos, such as `dog`,
-`beach`, `wedding`, or `city skyline`. They help you find photos by content even
-when you did not tag them manually.
+A label is a saved search. Describe what you're looking for once, such as `beach` or
+`kids building a sandcastle`, and Yaffo gives the label to every photo and video that
+fits, including the ones you add later.
 
-## Explore the Vocabulary
+Use a [search](../library-basics/browsing-filtering.md#search-by-description) to find
+something once. Save it as a label when you want to:
 
-<div class="annotated-screenshot" markdown="1">
+- filter by it, together with people, dates, and places;
+- use it in an [automation](../create-customize/automations.md);
+- write it [into your files](../create-customize/automations.md#write-metadata-back-to-files)
+  as a keyword.
 
-![The Photo labels settings section with the enabled starter vocabulary](assets/labels/settings-labels.webp)
+## Create a Label
 
-<div class="screenshot-annotation" data-x="95.9" data-y="22.1" data-region="2.6 19.6 94.8 7.2" markdown="1">
+1. On **Home**, search for what the label should find, such as `beach`.
+2. Click **Save as label**.
+3. Check where the line is. Photos above it get the label.
+4. Click **Save**. Yaffo takes you back to your search.
 
-### Filter Labels
-
-Type to narrow the label list.
-
-</div>
-
-<div class="screenshot-annotation" data-x="95.9" data-y="31.6" data-region="2.6 29.1 94.8 37.3" markdown="1">
-
-### Label Pills
-
-Click a name to turn the label on or off. ⓘ shows its prompt, and the bin removes it along with its saved assignments.
-
-</div>
-
-<div class="screenshot-annotation" data-x="95.9" data-y="71.7" data-region="2.6 69.2 94.8 7.2" markdown="1">
-
-### Add Label
-
-A short label name and an optional prompt that describes what it should match. [Read about custom labels](#add-custom-labels).
-
-</div>
-
-<div class="screenshot-annotation" data-x="13.5" data-y="86.5" data-region="2.6 84 12.4 6.8" markdown="1">
-
-### Re-classify All Photos
-
-Checks existing photos against the current vocabulary in the background.
-
-</div>
-
-</div>
-
-## How Labels Work
-
-The built-in **Classify labels** automation compares newly indexed photos and
-sampled video frames against the enabled label vocabulary using an offline CLIP
-image-recognition model. Labels that clear the configured confidence threshold
-appear on the media detail page and become available in gallery filters.
-
-Labels are machine-generated. Treat them as helpful search hints, not perfect
-truth. Some labels may be missed, and some may be wrong.
-
-## Manage the Vocabulary
-
-Open **Settings** and find **Photo labels**.
-
-From there you can:
-
-- enable or disable built-in labels;
-- filter the label list;
-- add your own labels;
-- remove labels you do not need.
-
-Disabled labels are not used on future classification runs. Existing assignments
-remain until you reclassify the library. Removing a label also removes its saved
-assignments.
-
-## Starter Vocabulary
-
-New libraries start with these 64 labels:
-
-- **Animals:** `dog`, `cat`, `bird`, `horse`, `fish`, `rabbit`.
-- **Activities:** `swimming`, `hiking`, `skiing`, `running`, `cycling`,
-  `dancing`, `fishing`, `camping`, `surfing`, `playing sports`.
-- **Nature and scenes:** `beach`, `mountains`, `forest`, `lake`, `river`,
-  `ocean`, `waterfall`, `garden`, `park`, `sunset`, `snow`, `autumn leaves`.
-- **Urban:** `city skyline`, `street`, `building`, `bridge`.
-- **Events:** `wedding`, `birthday party`, `graduation`, `concert`, `parade`,
-  `fireworks`, `christmas`, `halloween`.
-- **Food and drink:** `food`, `coffee`, `dessert`, `cake`, `pizza`, `barbecue`,
-  `wine`.
-- **People:** `baby`, `children`, `group of people`, `selfie`, `portrait`,
-  `crowd`.
-- **Objects and transport:** `car`, `boat`, `airplane`, `bicycle`, `train`,
-  `flowers`, `christmas tree`.
-- **Utility:** `document`, `screenshot`, `artwork`, `map`.
-
-## Add Custom Labels
-
-When adding a label, provide:
-
-- **Label name:** the short name shown in the UI, such as `kayak`.
-- **Optional prompt:** a more descriptive phrase, such as `people kayaking on a
-  lake`.
-
-Simple object labels often work with just the label name. Activities and scenes
-usually benefit from a fuller prompt.
-
-Label names and prompts should be written in English because the offline image
-recognition model understands English text.
-
-## Configure Classification
-
-Open **Library** → **Automations** → **Classify labels**, then expand
-**Configuration**. Two settings control the results:
-
-- **Confidence threshold:** the minimum image-to-text similarity required for a
-  label. Higher values produce fewer, more confident labels. The default is
-  **50%**.
-- **Max labels per photo:** the maximum number of highest-scoring matches retained
-  for each item. The default is **4**.
+If you already have a label for that search, the button says **Edit label** instead.
 
 <div class="annotated-screenshot" markdown="1">
 
-![The Classify labels automation configuration with confidence and per-photo limits](assets/labels/classify-labels-automation.webp)
+![The page for a new label, with a line between the photos that get it and those that don't](assets/labels/new-label.webp)
 
-<div class="screenshot-annotation" data-x="51.6" data-y="28.3" data-region="3.2 25.8 49.9 17.3" markdown="1">
+<div class="screenshot-annotation" data-x="25.2" data-y="22.7" data-region="3.8 20.2 22.9 6.7" markdown="1">
 
-### Confidence Threshold
+### Label Name
 
-The minimum similarity for a label. Higher values give fewer, more confident labels.
-
-</div>
-
-<div class="screenshot-annotation" data-x="51.6" data-y="52.7" data-region="3.2 50.2 49.9 17.3" markdown="1">
-
-### Max Labels per Photo
-
-How many of the highest-scoring labels each item keeps.
+What the label is called in filters and on photos. Changing it doesn't change which photos match.
 
 </div>
 
-<div class="screenshot-annotation" data-x="8.1" data-y="77.1" data-region="3.2 74.6 6.4 12.7" markdown="1">
+<div class="screenshot-annotation" data-x="49.2" data-y="22.7" data-region="27.8 20.2 22.9 6.7" markdown="1">
 
-### Save
+### Looks For
 
-Saves the configuration for future classification runs.
+The description Yaffo matches photos against. [Read about good descriptions](#describe-what-the-label-looks-for).
+
+</div>
+
+<div class="screenshot-annotation" data-x="81.8" data-y="22.4" data-region="51.8 20.2 31.5 4.5" markdown="1">
+
+### Slider
+
+Moves the line, and shows how many photos get the label.
+
+</div>
+
+<div class="screenshot-annotation" data-x="95.9" data-y="77.7" data-region="2.6 76.8 94.8 1.8" markdown="1">
+
+### The Line
+
+Photos above it get the label. [Read about moving it](#choose-where-the-line-goes).
 
 </div>
 
 </div>
 
-## Re-Classify Photos
+### Choose Where the Line Goes
 
-Click **Re-classify all photos** after changing the label vocabulary if you want
-existing photos to be checked against the new vocabulary.
+Photos are in order, best match first. The line starts where your search stopped. To
+move it:
 
-Reclassification runs in the background and may take time for large libraries.
-Newly indexed media is classified automatically while the built-in automation
-and its **Media indexed** event trigger are enabled.
+- **Click the last photo that fits.** The line moves to just after it.
+- **Drag the slider.** While you drag, a small strip shows the photos on both sides of
+  the line.
+- **Press an arrow key** while the slider is selected, to move one photo at a time.
 
-## Use Labels in Filters
+Good and wrong photos often mix near the line, so a few mistakes are normal. Move the
+line up if wrong photos would be a problem, for example when an automation uses the
+label. Move it down if missing photos would be worse.
 
-Labels appear in the gallery filter sidebar. Use them to find broad categories
-of photos, such as:
+The label page always shows your whole library, even if you had filters on when you
+clicked **Save as label**.
 
-- beach scenes;
-- dogs;
-- weddings;
-- food;
-- city skylines;
-- screenshots.
+### Describe What the Label Looks For
 
-When selecting multiple labels, use the match type controls to decide whether
-photos should match **any** selected label or **all** selected labels.
+**Looks for** starts as the words you searched for. Change it and press **Enter** to
+match your photos again; the line then moves to a new suggestion.
 
-## Review Labels on a Photo
+- Describe what is visible: `people kayaking on a lake` works better than `summer trip`.
+- For activities and scenes, a short phrase usually works better than one word.
+- Names don't work. Yaffo doesn't know who Maya is here; filter by
+  [people](faces-and-people.md) instead.
 
-Open a photo detail page to see labels assigned to that specific media item.
-Hover over a label chip to see confidence information when available.
+## Edit or Delete a Label
 
-![A photo detail section showing birthday party and cake labels](assets/labels/media-labels.webp)
+Choose the label under **Label** in the filter sidebar and click **Apply Filters**.
+Then click **Edit label** beside the photo count.
 
-Labels cannot be edited directly on the detail page. Change the vocabulary in
-Settings, then reclassify when needed.
+You can rename the label, change what it looks for, and move the line. **Delete**
+removes the label from all your photos. It doesn't delete any photos.
+
+## Filter by Label
+
+The **Label** filter lists each label with how many photos have it. Choose one or more,
+then pick whether photos should match **any** or **all** of them.
+
+You can also type part of a label's name in the search box and pick it from the
+suggestions.
+
+## Labels on New Photos
+
+The built-in **Prepare photo search** automation looks at each new photo and video once.
+It runs every hour and after photos are indexed, and gives them the labels that fit. For a
+video, one matching moment is enough.
+
+New libraries start with 15 labels: `beach`, `birthday party`, `cat`, `christmas`,
+`concert`, `document`, `dog`, `fireworks`, `flowers`, `food`, `halloween`, `mountains`,
+`snow`, `sunset`, and `wedding`. Edit or delete them like your own.
+
+## See a Photo's Labels
+
+Open a photo to see its labels in the **Labels** section.
+
+![A photo's Labels section](assets/labels/media-labels.webp)
+
+You can't add or remove a label on a single photo. To mark individual photos, use a
+[tag](../library-basics/photo-details.md#edit-tags) or an [album](albums.md).
+
+## Labels from Earlier Versions
+
+Labels used to be managed in **Settings**. When you update, Yaffo keeps the ones that
+photos or automations use and removes the rest. Each photo keeps its old labels until
+**Prepare photo search** has looked at it, then gets the ones that fit now. Some photos
+will gain or lose a label.

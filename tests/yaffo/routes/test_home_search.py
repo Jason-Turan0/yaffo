@@ -182,3 +182,10 @@ def test_a_search_for_a_label_in_the_filter_is_only_the_label(client, library, a
 @pytest.mark.parametrize("asked", ["q=beach", "q=beach&labels=11", "q=elephant&labels=10"])
 def test_other_searches_stay(client, library, asked):
     assert client.get(f"/?{asked}").status_code == 200
+
+
+@pytest.mark.parametrize("locale, chip", [("de", "Im Umkreis von 5 Meilen um Oslo"), ("es", "A menos de 5 millas de Oslo")])
+def test_the_distance_unit_is_written_as_the_language_does(client, library, locale, chip):
+    client.post("/settings/locale", data={"locale": locale})
+    page = _page(client, "/?proximity-lat=1&proximity-lon=2&proximity-distance=5&proximity-location=Oslo")
+    assert _chips(page) == [chip]

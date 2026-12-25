@@ -1,8 +1,8 @@
 # Project Context
 
 Yaffo is a Flask-based photo organization tool that uses EXIF metadata, face
-recognition, duplicate detection, and offline ML classification to organize and
-index media.
+recognition, duplicate detection, and offline search by description to organize and
+find media.
 
 ## Architecture
 
@@ -26,7 +26,9 @@ The app package is `yaffo/`
 Database models live in `yaffo/lib/db/models.py`.
 
 - `Photo`, `Face`, `Person`, `Tag` - core media, people, and tagging.
-- `PhotoLabel`, `ClassificationLabel` - CLIP auto-labeling.
+- `MediaEmbedding` - what the search model saw in each photo or sampled video frame.
+- `ClassificationLabel`, `MediaLabel` - labels: a name, a phrase, and a cutoff, and the
+  media that have them.
 - `Automation`, `AutomationTrigger` - automation definitions and run history via
   `Job`.
 - `CustomPage`, `PageVersion`, `Widget`, `Conversation` - AI page builder.
@@ -51,7 +53,8 @@ dlib stack was slower and less accurate; see `benchmarks/face/README.md`.
 - Face recognition: InsightFace, SCRFD, ArcFace, ONNX Runtime.
 - Image processing: Pillow and OpenCV.
 - Duplicate detection: ImageHash perceptual hashing.
-- Auto-labeling: offline CLIP zero-shot classification.
+- Search by description, and labels: SigLIP 2 on ONNX Runtime. See
+  [Photo Search and Labels](photo-search.md).
 - EXIF and metadata: exiftool primary, piexif where applicable.
 - Database: SQLAlchemy and SQLite.
 - Web UI: Flask, Jinja, HTMX, and namespaced JavaScript modules.

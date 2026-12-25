@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlencode
 
-from flask_babel import format_decimal, gettext, ngettext
+from flask_babel import format_decimal, get_locale, gettext, ngettext
 
 from yaffo.lib.common import MEDIA_TYPE_VIDEO, SHAPE_LANDSCAPE, SHAPE_PORTRAIT
 
@@ -61,8 +61,11 @@ def filter_chips(filters: Mapping[str, Any], params: Mapping[str, Any], base_url
     near = ("proximity-lat", "proximity-lon", "proximity-distance", "proximity-location")
     if all(params.get(name) is not None for name in near[:3]):
         place = params.get(near[3]) or f"{params[near[0]]:.3f}, {params[near[1]]:.3f}"
+        unit = filters["selected_distance_unit_label"]
+        if get_locale().language != "de":  # German nouns keep their capital
+            unit = unit.lower()
         add(gettext("Within %(distance)s %(unit)s of %(place)s", distance=format_decimal(params[near[2]]),
-                    unit=filters["selected_distance_unit_label"].lower(), place=place), *near)
+                    unit=unit, place=place), *near)
     if params.get("device"):
         add(params["device"], "device")
     if params.get("favorite"):
