@@ -24,7 +24,7 @@ in a panel over the page you're on, so you can keep working while it answers.
 
 ![The full Ask Yaffo page with the conversation list beside a conversation, one step's script expanded](assets/ask-yaffo/ask-yaffo-conversation.webp)
 
-<div class="screenshot-annotation" data-x="18.3" data-y="4.2" data-region="1.1 1.7 18.7 96.5" markdown="1">
+<div class="screenshot-annotation" data-x="17.8" data-y="4.2" data-region="1.1 1.7 18.2 96.5" markdown="1">
 
 ### Conversation List
 
@@ -32,7 +32,7 @@ Earlier conversations, kept until you delete them. **Delete all conversations** 
 
 </div>
 
-<div class="screenshot-annotation" data-x="31.5" data-y="4.6" data-region="21.9 2.9 8.1 3.5" markdown="1">
+<div class="screenshot-annotation" data-x="30.7" data-y="4.6" data-region="21.3 2.9 7.9 3.5" markdown="1">
 
 ### New and Delete
 
@@ -40,7 +40,7 @@ Earlier conversations, kept until you delete them. **Delete all conversations** 
 
 </div>
 
-<div class="screenshot-annotation" data-x="42.3" data-y="30.3" data-region="22.2 27.8 21.6 5.1" markdown="1">
+<div class="screenshot-annotation" data-x="41" data-y="30.3" data-region="21.6 27.8 20.9 5.1" markdown="1">
 
 ### Sources
 
@@ -48,7 +48,7 @@ The guide pages a how-to answer used.
 
 </div>
 
-<div class="screenshot-annotation" data-x="49.3" data-y="41" data-region="22.2 38.5 28.6 14.2" markdown="1">
+<div class="screenshot-annotation" data-x="47.9" data-y="41" data-region="21.6 38.5 27.8 14.2" markdown="1">
 
 ### Activity
 
@@ -56,7 +56,7 @@ Each check or script appears as a line under the answer. Expand it to see what w
 
 </div>
 
-<div class="screenshot-annotation" data-x="34.9" data-y="60.1" data-region="22.2 58.4 14.2 3.5" markdown="1">
+<div class="screenshot-annotation" data-x="33.9" data-y="60.1" data-region="21.6 58.4 13.8 3.5" markdown="1">
 
 ### Open Links
 
@@ -64,7 +64,7 @@ Links into the app, such as a gallery filtered to the photos the answer found. N
 
 </div>
 
-<div class="screenshot-annotation" data-x="97.3" data-y="80.3" data-region="21 77.8 77.7 20.4" markdown="1">
+<div class="screenshot-annotation" data-x="94.9" data-y="80.3" data-region="20.5 77.8 76 20.4" markdown="1">
 
 ### Message Box
 
