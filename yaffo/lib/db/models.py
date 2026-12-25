@@ -244,7 +244,8 @@ class SuggestedPerson(db.Model):
 
     Every run replaces the OPEN ones. A DISMISSED one stays, without its faces: its
     embedding is how later faces of that person are recognized and not suggested again.
-    Ids are never reused, so a page showing an old suggestion can't act on a new one."""
+    An id only ever means one person, so a page showing an old suggestion can't act on
+    someone else: a run keeps it for the same person, and never reuses it."""
     __tablename__ = "suggested_people"
     __table_args__ = {"sqlite_autoincrement": True}
     id = db.Column(db.Integer, primary_key=True)

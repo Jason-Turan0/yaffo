@@ -21,6 +21,7 @@ from yaffo.lib.db.repositories.person_repository import (
     clear_faces,
     delete_person,
     get_media_item_ids_for_person,
+    get_person_with_all_faces,
     likely_misassigned_faces,
     unmatched_faces,
     update_person_embedding,
@@ -124,7 +125,13 @@ def init_people_routes(app: Flask):
             return redirect(url_for("people_list"))
         face_ids = suggested_person_repository.get_open_face_ids(db.session, suggestion_id)
         if not face_ids:
-            flash(gettext("That suggestion is no longer available"), "error")
+            # Naming someone else has the remaining faces matched again, which may have
+            # assigned these since the page was opened.
+            owner = get_person_with_all_faces(db.session, request.form.getlist("faces", type=int))
+            if owner is not None:
+                flash(gettext("Yaffo already assigned these faces to %(person)s", person=owner.name), "success")
+            else:
+                flash(gettext("That suggestion is no longer available"), "error")
             return redirect(url_for("people_list"))
 
         person = (Person.query.filter(Person.name == name).first()

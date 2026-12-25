@@ -21,7 +21,9 @@ from yaffo.lib.db.models import (
     SuggestedPersonFace,
 )
 from yaffo.lib.db.repositories.media_repository import delete_media_items
+from yaffo.lib.db.repositories.suggested_person_repository import replace_open_suggestions
 from yaffo.lib.faces.similarity import serialize_embedding
+from yaffo.lib.faces.suggested_people import SuggestedGroup
 
 pytestmark = pytest.mark.unit
 
@@ -155,3 +157,46 @@ def test_a_suggestion_that_is_gone_changes_nothing(client, suggestion, queued, a
 def test_deleting_photos_removes_their_faces_from_suggestions(client, suggestion):
     delete_media_items(db.session, [1, 2])
     assert db.session.query(SuggestedPersonFace).count() == 5
+
+
+def _rebuild(*groups: list[int]) -> None:
+    """What a suggest_people run does, on a page someone still has open."""
+    replace_open_suggestions(db.session, [
+        SuggestedGroup(face_ids=ids, embedding=np.zeros(512, dtype=np.float32), day_count=len(ids)) for ids in groups])
+
+
+def test_a_page_from_before_the_suggestions_were_rebuilt_still_works(client, suggestion):
+    db.session.add(Person(id=3, name="Maya"))
+    db.session.commit()
+    _rebuild([1, 2, 3, 4, 5, 6, 8])
+    client.post("/people/suggestions/5/name", data={"name": "Maya"})
+    assert {face_id for (face_id,) in db.session.query(PersonFace.face_id)} == {1, 2, 3, 4, 5, 6, 8}
+
+
+@pytest.mark.parametrize("groups", [[[1, 2, 3], [4, 5, 6]], [[8, 9, 10, 11, 12, 13, 14, 1, 2, 3, 4]]])
+def test_a_rebuilt_suggestion_that_is_mostly_different_is_not_named_by_an_old_page(client, suggestion, groups):
+    db.session.add_all([Face(id=i, media_item_id=1, status=FACE_STATUS_UNASSIGNED) for i in range(9, 15)])
+    db.session.commit()
+    _rebuild(*groups)
+    response = client.post("/people/suggestions/5/name", data={"name": "Maya"}, follow_redirects=True)
+    assert "no longer available" in response.get_data(as_text=True)
+    assert db.session.query(Person).count() == db.session.query(PersonFace).count() == 0
+
+
+def test_faces_yaffo_assigned_meanwhile_are_reported_as_such(client, suggestion):
+    db.session.add(Person(id=3, name="Maya"))
+    db.session.flush()
+    db.session.add_all([PersonFace(face_id=i, person_id=3) for i in range(1, 8)])
+    db.session.query(Face).filter(Face.id < 8).update({Face.status: FACE_STATUS_ASSIGNED})
+    db.session.commit()
+    _rebuild()
+    response = client.post("/people/suggestions/5/name", data={"name": "Maya", "faces": ["1", "2"]}, follow_redirects=True)
+    body = response.get_data(as_text=True)
+    assert "Yaffo already assigned these faces to Maya" in body
+    assert "no longer available" not in body
+
+
+def test_the_name_form_says_which_faces_it_shows(client, suggestion):
+    form = BeautifulSoup(_page(client), "html.parser").select_one(".people-suggestion-name")
+    shown = [field["value"] for field in form.select('input[name="faces"]')]
+    assert len(shown) == 4 and set(shown) <= {str(i) for i in range(1, 8)}

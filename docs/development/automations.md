@@ -530,7 +530,8 @@ page reads.
   `auto_assign_faces` goes first. While indexing or face tasks are active the task
   puts itself off, and it returns at once if another run is already waiting. The
   daily schedule catches anything that slips past this.
-- **Each run replaces the open suggestions.** Dismissed ones keep their row and
+- **Each run replaces the open suggestions.** Someone suggested again keeps their id,
+  so a page opened before the run still works. Dismissed ones keep their row and
   typical face, so the same person isn't suggested again. Naming a suggestion
   deletes it, assigns its faces, then queues `auto_assign_faces` and
   `suggest_people` for what's left, each only if enabled.

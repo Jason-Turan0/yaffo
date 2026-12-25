@@ -119,6 +119,13 @@ def get_person_by_id(session: Session, person_id: int) -> Person | None:
     return session.get(Person, person_id)
 
 
+def get_person_with_all_faces(session: Session, face_ids: list[int]) -> Person | None:
+    """The person all of these faces are assigned to, if it is one person."""
+    owners = dict(session.query(PersonFace.face_id, PersonFace.person_id).filter(PersonFace.face_id.in_(face_ids)).all())
+    people = set(owners.values())
+    return session.get(Person, people.pop()) if len(people) == 1 and len(owners) == len(set(face_ids)) else None
+
+
 def existing_person_ids(session: Session, person_ids: list[int]) -> set[int]:
     """Which of `person_ids` are real people — one query, so a batch assign can drop
     unknown ids before linking."""

@@ -104,6 +104,9 @@
                 <form method="POST" class="people-suggestion-name"
                       action="{{ url_for('people_suggestion_name', suggestion_id=suggestion.id) }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    {% for face in suggestion.sample_faces %}
+                    <input type="hidden" name="faces" value="{{ face.id }}">
+                    {% endfor %}
                     <input type="text" name="name" class="form-control" list="suggestionPeople" autocomplete="off" required
                            placeholder="{{ _('Add a name') }}" aria-label="{{ _('Add a name') }}">
                     <button type="submit" class="btn-primary">{{ _("Save") }}</button>
